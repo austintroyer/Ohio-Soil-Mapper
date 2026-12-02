@@ -346,8 +346,15 @@ function nextName(f){   // the evaluator's naming style (profile): "A, B, B, C" 
 }
 function presetsFor(name){ const own = (FD.rowPresets.byHorizon[hzClass(name)] || []), seen = new Set(own.map(p => p.tex + "|" + p.grade));
   return [...own, ...FD.rowPresets.any.filter(p => !seen.has(p.tex + "|" + p.grade))]; }
-function presetOptions(name, cur, blank){ const short = innerWidth >= 600 && innerWidth < 900, list = presetsFor(name), own = (FD.rowPresets.byHorizon[hzClass(name)] || []).length;
+function likelyBelow(f, i){   // most likely soils under the horizon above (FD.nextSoil), as "tex|grade"
+  const a = f && f.hz[i - 1]; if(!a || !a.tex) return [];
+  const N = FD.nextSoil || {byPosition: {}, any: {}}, k = `${a.tex}|${a.grade}`;
+  return (N.byPosition[`${Math.min(i, 4)}|${k}`] || N.any[k] || []).slice(0, 3).map(([t, g]) => `${t}|${g}`); }
+function presetOptions(name, cur, blank, f, i){ const short = innerWidth >= 600 && innerWidth < 900, likely = likelyBelow(f, i), base = presetsFor(name);
+  const pick = v => base.find(p => p.tex + "|" + p.grade === v) || {tex: v.split("|")[0], grade: v.split("|")[1]};
+  const list = [...likely.map(pick), ...base.filter(p => !likely.includes(p.tex + "|" + p.grade))], own = likely.length || (FD.rowPresets.byHorizon[hzClass(name)] || []).length;
   let o = `<option value="">${blank ? "+ soil…" : "soil…"}</option>`;
+  if(likely.length) o += `<option disabled>── most likely here ──</option>`;
   list.forEach((p, k) => { if(k === own && own) o += `<option disabled>── other soils ──</option>`;
     const v = p.tex + "|" + p.grade; o += `<option value="${v}"${v === cur ? " selected" : ""}>${p.tex.toUpperCase()} · ${short ? "" : "grade "}${p.grade}</option>`; });
   if(cur && !list.some(p => p.tex + "|" + p.grade === cur)) o += `<option value="${cur}" selected>${cur.replace("|", " · grade ").toUpperCase()}</option>`;
@@ -382,7 +389,7 @@ function renderLog(){ logPending = false;
   const tops = f.hz.map((z, i) => i ? f.hz[i-1].bot : (z.top !== "" && z.top != null ? z.top : "0"));
   const rowHTML = (z, i, blank) => { const c = k => z && isSug(z, k) ? " sug" : "", v = k => esc(z ? z[k] ?? "" : "");
     const name = blank ? nextName(f) : z.hz, cur = z && z.tex ? `${z.tex}|${z.grade}` : "";
-    return `<tr data-i="${i}"${blank ? ' class="blank"' : ""}><td class="pick"><select data-r="preset" aria-label="Soil for ${esc(name)}">${presetOptions(name, cur, blank)}</select></td>` +
+    return `<tr data-i="${i}"${blank ? ' class="blank"' : ""}><td class="pick"><select data-r="preset" aria-label="Soil for ${esc(name)}">${presetOptions(name, cur, blank, f, i)}</select></td>` +
       `<td><input class="c${c("hz")}" data-z="hz" value="${blank ? "" : v("hz")}" placeholder="${esc(name)}" aria-label="Horizon"></td>` +
       `<td class="dep">${i === 0 && !blank ? `<input class="c top${c("top")}" data-z="top" value="${esc(tops[0])}" inputmode="decimal" aria-label="Top depth">` : `<span>${esc(blank ? (f.hz.length ? f.hz[f.hz.length-1].bot : "0") : tops[i])}</span>`}<b>–</b><input class="c bot${blank ? "" : c("bot")}" data-z="bot" value="${blank ? "" : v("bot")}" inputmode="decimal" placeholder="${blank ? "" : "?"}" aria-label="Bottom depth"></td>` +
       `<td><input class="c${c("matrix")}" data-z="matrix" value="${v("matrix")}" list="mxList" aria-label="Matrix color"></td>` +
