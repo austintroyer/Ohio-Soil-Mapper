@@ -1,0 +1,6 @@
+{
+  // Cloudflare deploys the files in ./public as a static site on every push to main
+  "name": "fragrant-king-2f22",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" }
+}

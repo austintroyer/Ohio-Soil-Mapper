@@ -1,0 +1,16 @@
+{
+  "name": "Ohio Soil Mapper",
+  "short_name": "Soil Mapper",
+  "description": "Make soil evaluation maps: import a soil report's test holes, draw soil areas, dimensions and labels over Ohio aerials, and print the map.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2f2419",
+  "theme_color": "#2f2419",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
