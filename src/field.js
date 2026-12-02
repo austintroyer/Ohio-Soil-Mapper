@@ -503,7 +503,7 @@ function renderForm(it, f){
   const deep = hzDeep(f), tops = [...new Set(f.hz.map(z => String(z.top ?? "")).concat(f.hz.map(z => String(z.bot ?? ""))).filter(v => v !== "" && v !== "0"))].sort((a, b) => +a - +b);
   h += `<div class="tblwrap lt"><table class="hzt flim"><colgroup><col style="width:34%"><col style="width:22%"><col></colgroup><thead><tr><th><b>Limiting Conditions</b></th><th>Depth to (in.)</th><th>Descriptive Notes</th></tr></thead><tbody>`;
   LIMS.forEach(([k, name], r) => { const l = f.lim[k] || {}, v = l.v ?? "", known = ["", "__deep", "n/a"].includes(v) || tops.includes(String(v));
-    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><button type="button" class="c pk${limOf(f, k).blank ? " dflt" : ""}" data-lv="${k}" aria-label="${name} depth" aria-haspopup="listbox">${esc(limOf(f, k).v)}</button></td>`+
+    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><input class="c lv" data-lv="${k}" value="${esc(limOf(f, k).blank ? "" : limOf(f, k).v)}" placeholder="NA" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="${name} depth (in.), blank = NA"></td>`+
       `<td><input class="c wide" data-ln="${k}" value="${esc(l.note || "")}" autocomplete="off" aria-label="${name} notes"></td></tr>`; });
   h += `</tbody></table></div>` + fld("Remarks / risk factors", `<textarea class="inp" data-f="remarks" rows="2">${esc(f.remarks || "")}</textarea>`);
   h += siteHTML(it, f);
@@ -531,6 +531,7 @@ $("logBody").addEventListener("change", ev => {
     logChanged(true); const nx = $("logBody").querySelector(`.flim tr[data-r="${r + 1}"] [data-lv]`); if(nx){ nx.focus(); try { nx.showPicker(); } catch(e){} } return; }
 }, true);
 $("logBody").addEventListener("input", ev => { const el = ev.target;
+  if(el.dataset && el.dataset.lv && el.tagName === "INPUT"){ const f = fieldOf(logHole()); f.lim[el.dataset.lv] = {...(f.lim[el.dataset.lv] || {}), v: el.value.trim(), set: true}; saveLogSoon(); ev.stopImmediatePropagation(); return; }
   if(el.dataset && el.dataset.ln){ const f = fieldOf(logHole()); f.lim[el.dataset.ln] = {...(f.lim[el.dataset.ln] || {}), note: el.value, set: true}; saveLogSoon(); ev.stopImmediatePropagation(); return; }
   const tr = el.closest && el.closest(".fz tr[data-i]");
   if(tr && el.tagName === "INPUT" && el.dataset.col != null){ ev.stopImmediatePropagation(); const i = +tr.dataset.i, col = +el.dataset.col, f = fieldOf(logHole());
@@ -538,7 +539,9 @@ $("logBody").addEventListener("input", ev => { const el = ev.target;
     if(isNew){ logChanged(true); focusCell(i, col); const n = $("logBody").querySelector(`.fz tr[data-i="${i}"] [data-col="${col}"]`); if(n && n.setSelectionRange) n.setSelectionRange(n.value.length, n.value.length); return; }
     if(FORM_COLS[col].k === "bot"){ const sp = $("logBody").querySelector(`.fz tr[data-i="${i + 1}"] .dep span`); if(sp) sp.textContent = el.value; refreshDeep(f); }
     saveLogSoon(); } }, true);
-$("logBody").addEventListener("keydown", ev => { const el = ev.target, tr = el.closest && el.closest(".fz tr[data-i]");
+$("logBody").addEventListener("keydown", ev => { const el = ev.target;
+  if(ev.key === "Enter" && el.dataset && el.dataset.lv){ ev.preventDefault(); ev.stopImmediatePropagation(); const r = +el.closest("tr").dataset.r, nx = $("logBody").querySelector(`.flim tr[data-r="${r + 1}"] [data-lv]`); if(nx){ nx.focus(); nx.select(); } else el.blur(); return; }
+  const tr = el.closest && el.closest(".fz tr[data-i]");
   if(tr && ev.key === "Enter" && el.tagName === "INPUT"){ ev.preventDefault(); ev.stopImmediatePropagation(); const i = +tr.dataset.i, col = +el.dataset.col; formOther = null; if(FORM_COLS[col].k === "bot" || el.dataset.col) { logChanged(true); formNext(i, col); } } }, true);
 function refreshDeep(f){ const d = hzDeep(f); for(const o of $("logBody").querySelectorAll('.flim option[value="__deep"]')) o.textContent = d != null ? ">" + d : ">depth of hole"; }
 
