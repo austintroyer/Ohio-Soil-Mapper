@@ -403,6 +403,19 @@ details.job .grid2{margin-top:6px}
  .quick{padding:2px 0}.quick .inp,.quick .btn{min-height:38px;font-size:15px}.quick .hint{display:none}
  .logbody{padding:6px 10px 16px;gap:6px}
 }
+.qt{border-collapse:collapse;width:100%;background:#fff;font:15px Figtree,system-ui,sans-serif}
+.qt th{font-size:12px;font-weight:700;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:2px solid var(--line)}.qt th span{font-weight:500}
+.qt td{border-bottom:1px solid var(--line);padding:2px 3px;height:52px}
+.qt .c{width:100%;min-height:46px;border:1px solid var(--line);border-radius:9px;background:#fff;font:16px Figtree,system-ui,sans-serif;color:var(--ink);padding:0 6px}
+.qt select.c{-webkit-appearance:none;appearance:none;text-align:center;text-align-last:center}.qt .c.sug{color:var(--ochre);font-style:italic}.qt .up{text-transform:uppercase;font-weight:700}
+.qt td.dep{white-space:nowrap;width:30%}.qt td.dep span{display:inline-block;min-width:26px;text-align:right;font-size:16px}.qt td.dep b{font-weight:400;padding:0 4px}.qt td.dep .c{width:58px;text-align:center}.qt td.dep .top{width:46px}
+.qt td:nth-child(2){width:22%}.qt td:nth-child(3){width:24%}.qt td.x{width:36px}.qt td.x button{border:0;background:none;color:var(--red);width:34px;height:44px;font-size:16px;cursor:pointer}
+.qt tr.blank .c{border-style:dashed}
+.lims2{display:grid;gap:6px}.lim2{display:grid;grid-template-columns:1fr;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.lim2 .chk{font-weight:700;min-height:40px}.lim2 .chk input{width:22px;height:22px}.lim2 .nf{font-size:13px;color:var(--muted)}
+.lim2:not(.on){grid-template-columns:1fr auto;align-items:center}.lim2.on{background:#f5f2ee}
+.lim2 .ll .num{width:80px;text-align:center}.lim2 .u{color:var(--muted)}
+@media (min-width:600px){.lim2.on{grid-template-columns:1fr auto 1.2fr;align-items:center}}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 </style>
@@ -498,7 +511,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <!-- field soil log -->
 <div class="dlg log" id="logDlg" hidden>
   <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="logT">
-    <div class="loghead"><h3 id="logT">Soil log</h3><button type="button" class="btn alt sm" id="logProfile">Profile</button><button type="button" class="btn alt sm" id="logPdf">Form PDF</button><button type="button" class="btn sm" id="logClose">Done</button></div>
+    <div class="loghead"><h3 id="logT">Soil log</h3><button type="button" class="btn alt sm" id="logMode">Full form</button><button type="button" class="btn alt sm" id="logProfile">Profile</button><button type="button" class="btn alt sm" id="logPdf">Form PDF</button><button type="button" class="btn sm" id="logClose">Done</button></div>
     <div class="logbody" id="logBody"></div>
   </div>
 </div>

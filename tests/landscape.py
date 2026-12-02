@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 async def run(b, w, h, mobile, name):
     ctx = await b.new_context(viewport={"width":w,"height":h}, is_mobile=mobile, has_touch=mobile); pg = await ctx.new_page()
     await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(500)
-    await pg.click("#fileBtn"); await pg.click("#simItem"); await pg.click("#gpsHole"); await pg.wait_for_selector("#logDlg:not([hidden])")
+    await pg.click("#fileBtn"); await pg.click("#simItem"); await pg.click("#gpsHole"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.click("#logMode"); await pg.wait_for_timeout(100)
     for pick, bot in [("sil|2","8"),("sil|2","16"),("sil|2","23"),("l|1","43")]:
       await pg.select_option('.hzt tr.blank select[data-r=preset]', pick); await pg.keyboard.type(bot); await pg.wait_for_timeout(80)
     await pg.fill('.hzt tr[data-i="3"] [data-z=other]', "auger refusal at 43")

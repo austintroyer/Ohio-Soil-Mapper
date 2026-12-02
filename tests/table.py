@@ -5,7 +5,7 @@ async def run(b, w, h, mobile):
     pg.on("pageerror", lambda e: errs.append(str(e)))
     await pg.goto("http://localhost:8765/"); await pg.wait_for_timeout(600)
     await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(600)
-    await pg.click("#fileBtn"); await pg.click("#simItem"); await pg.click("#gpsHole"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.wait_for_timeout(300)
+    await pg.click("#fileBtn"); await pg.click("#simItem"); await pg.click("#gpsHole"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.click("#logMode"); await pg.wait_for_timeout(100); await pg.wait_for_timeout(300)
     opts = await pg.evaluate("[...document.querySelectorAll('.hzt tr.blank select[data-r=preset] option')].slice(0,8).map(o=>o.textContent)")
     print("blank row options:", opts)
     # row 1: A, SIL grade 2, bottom 8
