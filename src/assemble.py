@@ -1,0 +1,33 @@
+parts = ["core.js","report.js","engine.js","app.js","search.js","import.js","lib.js","export.js","pv.js"]
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "public", "index.html")
+js = "\n".join(open(os.path.join(HERE, p)).read() for p in parts)
+tail = '''
+/* ---------- install as an app ---------- */
+{
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const snoozed = () => { try { return Date.now() < +(localStorage.getItem("osm-install-snooze") || 0); } catch(e){ return false; } };
+  const snooze = days => { try { localStorage.setItem("osm-install-snooze", Date.now() + days*864e5); } catch(e){} };
+  let deferred = null;
+  const show = () => { if(!standalone && !snoozed()) $("install").hidden = false; };
+  if("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  window.addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); deferred = ev; show(); });
+  window.addEventListener("appinstalled", () => { $("install").hidden = true; snooze(3650); });
+  if(ios && !standalone){
+    $("instxt").innerHTML = 'Tap <svg class="ios-share" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4M5 11v9h14v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Share, then <b style="display:inline;font-size:inherit">Add to Home Screen</b>.';
+    $("instgo").hidden = true; setTimeout(show, 4000);
+  }
+  $("instgo").addEventListener("click", async () => { if(!deferred) return; deferred.prompt(); const r = await deferred.userChoice.catch(() => null);
+    deferred = null; $("install").hidden = true; if(!r || r.outcome !== "accepted") snooze(7); });
+  $("instx").addEventListener("click", () => { $("install").hidden = true; snooze(7); });
+}
+if(wide()) sheet.classList.add("open");
+window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
+resize(); loadCounties(); touched(); layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
+window.__osm = {get items(){ return items; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
+'''
+html = open(os.path.join(HERE, "head.html")).read() + "<script>\n{\n" + js + tail + "\n}\n</script>\n</body>\n</html>\n"
+open(OUT,"w").write(html)
+print(len(html.splitlines()), "lines")

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://maps.ohio.gov">
+<link rel="preconnect" href="https://maps.ohio.gov" crossorigin>
+<link rel="preconnect" href="https://services2.arcgis.com" crossorigin>
+<link rel="preconnect" href="https://elevation.nationalmap.gov" crossorigin>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f2419">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Soil Mapper">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Ohio Soil Mapper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a soil scientist's drafting table — plain, exact, legible on a phone in a field
+   COLOUR and TYPE: soil brown #2f2419, ochre accent, cyan selection that reads on any aerial; Figtree
+   LAYOUT: full-screen map; search on top; tools + item list in a bottom tray (phone) / left panel (desktop) */
+:root{color-scheme:light;--soil:#2f2419;--ochre:#c8862b;--red:#d4342c;--ink:#16130f;--muted:#6a6158;--line:#e2ddd6;--soft:#f5f2ee;--sel:#12b5e0;--blue:#1d6fe8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#2a3036;color:var(--ink);font:15px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;overscroll-behavior:none}
+button,input,select,textarea{font:inherit}
+.mapwrap{position:fixed;inset:0}
+#map{position:absolute;inset:0;touch-action:none;cursor:grab}
+#map.drag{cursor:grabbing}
+#map.draw{cursor:crosshair}
+#map.over{cursor:move}
+#map.vtx{cursor:pointer}
+#map canvas{position:absolute;inset:0;width:100%;height:100%}
+/* search */
+.search{position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:8}
+.sbar{display:flex;align-items:center;gap:4px;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.32);padding:0 5px 0 12px;height:50px}
+.sbar svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.sbar input{border:0;outline:0;background:transparent;color:var(--ink);height:48px;padding:0 6px;flex:1;font-size:16px}
+.sbar select{border:0;border-left:1px solid var(--line);background:transparent;color:var(--ink);height:32px;padding:0 2px 0 8px;width:112px;flex:none;font-size:15px;font-weight:600;cursor:pointer}
+.sbar select.empty{color:var(--muted);font-weight:500}
+.sbar.need select{color:var(--red);font-weight:700}
+.sbar.need{box-shadow:0 0 0 2px var(--red),0 2px 12px rgba(0,0,0,.32)}
+.sbar button{border:0;border-radius:9px;background:var(--soil);color:#fff;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;flex:none}
+.sbar:focus-within{box-shadow:0 0 0 2px var(--blue),0 2px 12px rgba(0,0,0,.32)}
+.sres{margin-top:6px;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.32);max-height:min(360px,55vh);overflow:auto}
+#status{padding:10px 14px;font-size:14px;color:var(--muted)}
+#status:empty{display:none}
+#status.err{color:var(--red)}
+#results{list-style:none;margin:0;padding:0}
+#results li{border-top:1px solid var(--line)}
+#results button{all:unset;display:block;width:100%;box-sizing:border-box;padding:11px 14px;cursor:pointer}
+#results button:hover,#results button:focus-visible{background:var(--soft)}
+.pid{font-weight:700;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:13px}
+/* right-hand map buttons */
+.tools{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 128px);display:grid;gap:8px;z-index:5}
+.tools button{width:44px;height:44px;border-radius:12px;border:0;background:#fff;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer;font-size:20px;line-height:1}
+.tools button svg{width:22px;height:22px}
+#locate.on{color:var(--blue)}
+#locate.follow{background:var(--blue);color:#fff}
+.mapnote{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 128px);transform:translateX(-50%);background:rgba(47,36,25,.92);color:#fff;font-size:13px;padding:6px 12px;border-radius:20px;pointer-events:none;white-space:nowrap;z-index:4;max-width:calc(100% - 120px);overflow:hidden;text-overflow:ellipsis}
+.mapnote:empty{display:none}
+.busy{position:absolute;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 128px);background:#fff;font-size:12px;padding:4px 10px;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none;max-width:calc(100% - 80px);z-index:4}
+.busy:empty{display:none}
+.coords{position:absolute;right:10px;bottom:24px;background:rgba(255,255,255,.9);font-size:12px;padding:3px 8px;border-radius:5px;pointer-events:none;font-variant-numeric:tabular-nums}
+.coords:empty{display:none}
+.attr{position:absolute;right:0;bottom:calc(96px + env(safe-area-inset-bottom));background:rgba(255,255,255,.75);color:#333;font-size:10.5px;padding:1px 6px}
+/* drawing bar */
+.drawbar{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 58px);z-index:6;background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(0,0,0,.35);
+  display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;max-width:calc(100% - 20px)}
+.drawbar .t{font-size:13.5px;line-height:1.25;flex:1}
+.drawbar .t b{display:block;font-size:14px}
+.drawbar .len{font-variant-numeric:tabular-nums;font-weight:800;color:var(--soil)}
+.drawbar button{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:38px;padding:0 10px;font-weight:700;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.drawbar button.go{background:var(--soil);border-color:var(--soil);color:#fff}
+/* tray (phone) / panel (desktop) */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:7;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.3);
+  padding:0 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;max-height:72dvh}
+.grab{all:unset;display:block;align-self:center;width:100%;height:20px;cursor:pointer;position:relative;flex:none}
+.grab::after{content:"";position:absolute;left:50%;top:7px;width:40px;height:5px;border-radius:3px;background:#cfc8bf;transform:translateX(-50%)}
+.toolbar{position:absolute;z-index:6;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 58px);
+  display:flex;gap:2px;overflow-x:auto;padding:3px;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.32);scrollbar-width:none}
+.toolbar::-webkit-scrollbar{display:none}
+.tb{flex:none;display:grid;justify-items:center;align-content:center;gap:2px;width:94px;height:54px;border:0;background:#fff;border-radius:10px;cursor:pointer;color:var(--ink);padding:0 6px}
+.tb:hover{background:var(--soft)}
+.tb svg{width:25px;height:25px}
+.tb span{font-size:12px;font-weight:700;line-height:1.1;white-space:nowrap}
+.tb[aria-pressed=true]{background:var(--soil);border-color:var(--soil);color:#fff}
+.tb.sm{width:94px}
+.tb.tbgo{background:var(--ochre);color:#fff}
+.tb.tbgo:hover{background:#b3741f}
+.tb.on,#snapBtn[aria-pressed=true]{color:var(--sel);background:#fff}
+#snapBtn[aria-pressed=true]:hover{background:var(--soft)}
+.tb:disabled{opacity:.35;cursor:default}
+.tsep{flex:none;width:1px;background:var(--line);margin:8px 4px}
+.sum{display:flex;align-items:center;gap:8px;padding:2px 0 8px;flex:none}
+.sum{flex-wrap:wrap}
+.sum .txt{flex:1 1 160px;line-height:1.25}
+@media(min-width:820px){.sum .txt{flex-basis:100%}.sum .btn{flex:1}.sum #fileBtn{flex:none;width:44px}}
+.sum b{display:block;font-size:15px}
+.btn{font-weight:700;font-size:15px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--soil);background:var(--soil);color:#fff;cursor:pointer}
+.btn.alt{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.ochre{background:var(--ochre);border-color:var(--ochre)}
+.btn.red{background:var(--red);border-color:var(--red)}
+.btn.sm{min-height:36px;font-size:13.5px;padding:0 12px;border-radius:10px}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.more{overflow-y:auto;display:grid;grid-auto-rows:max-content;align-content:start;gap:12px;padding:12px 2px 4px;border-top:1px solid var(--line)}
+.sheet:not(.open) .more{display:none}
+/* properties */
+.props{display:grid;gap:10px;background:var(--soft);border-radius:14px;padding:12px}
+.props .ph{display:flex;align-items:center;gap:8px}
+.props .ph b{flex:1;font-size:15px}
+.props .ph button{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted);font-size:18px}
+.props .ph button:hover{background:#fff}
+.props label.f{display:grid;gap:3px;font-size:15px;font-weight:700;color:#3a332c}
+.inp{font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);min-height:40px;width:100%}
+textarea.inp{min-height:64px;resize:vertical;line-height:1.3}
+.swatches{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.swatches button{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);cursor:pointer;padding:0}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.swatches input[type=color]{width:34px;height:30px;border:0;padding:0;background:none;cursor:pointer}
+.pr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pr > *{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.seg label{flex:1;text-align:center;padding:8px 4px;cursor:pointer;font-weight:700;font-size:13px;position:relative;white-space:nowrap}
+.seg input{position:absolute;inset:0;opacity:0;pointer-events:none;margin:0}
+.seg label:has(input:checked){background:var(--soil);color:#fff}
+.seg label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:-3px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:32px}
+.chk input{width:19px;height:19px;margin:0;accent-color:var(--soil);flex:none}
+.ro{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:var(--soil)}
+.shp{width:17px;height:17px;display:block;margin:0 auto}
+/* compact properties */
+.props{gap:7px;padding:10px 10px 9px}
+.props .ph{gap:4px}
+.props .ph .tn{font-weight:800;font-size:13.5px;color:#3a332c;text-transform:uppercase;letter-spacing:.04em;flex:none}
+.props .ph input.inp{flex:1;min-height:32px;font-size:15px;font-weight:700;padding:3px 8px}
+.props .ph button{width:38px;height:38px;color:var(--ink);border-radius:9px}
+.props .ph button svg,.irow button svg{display:block}
+.props .ph button.del,.irow button.del{color:var(--red)}
+.props .inp{min-height:30px;font-size:14px;padding:3px 7px;border-radius:7px}
+.props textarea.inp{min-height:46px}
+.props .kv{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:8px}
+.props .kv>span{font-size:15px;font-weight:700;color:#3a332c;line-height:1.15}
+.props .kv.off>:not(span):not(#rLegend .lg):not(#rRadius .lg){opacity:.35;pointer-events:none}
+.props #rRadius.off .rv{opacity:.35;pointer-events:none}
+.props .kv.off>span{opacity:.5}
+.props #rLegend.off .inp{opacity:.4}
+.props .lg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+.props .lg .chk{margin:0}
+.props .ll{display:flex;gap:6px}.props .ll>*{flex:1;min-width:0}
+.props .ll .btn{flex:none;min-height:30px;padding:0 9px;font-size:12.5px}
+.props .two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px;align-items:center}
+.props .swatches{gap:4px}
+.props .swatches button{width:21px;height:21px;border-width:1.5px}
+.props .swatches input[type=color]{width:26px;height:22px}
+.props .seg{border-radius:7px}
+.props .seg label{padding:4px 2px;font-size:12px}
+.props input[type=range]{width:100%;margin:0;height:18px;min-width:0}
+.props .rv,#libDlg .rv,#xyDlg .rv{display:flex;align-items:center;gap:5px;min-width:0}
+.props .rv input[type=range],#libDlg .rv input[type=range],#xyDlg .rv input[type=range]{flex:1}
+.props .rv .num,#libDlg .rv .num,#xyDlg .rv .num{width:46px;flex:none;font:600 13px/1 Figtree,system-ui,sans-serif;padding:4px 4px;border:1px solid var(--line);border-radius:6px;text-align:center;background:#fff;color:var(--ink);-moz-appearance:textfield}
+.props .rv .num::-webkit-inner-spin-button,.props .rv .num::-webkit-outer-spin-button,#libDlg .rv .num::-webkit-inner-spin-button,#libDlg .rv .num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.props .rv .u,#libDlg .rv .u{font-size:12px;color:var(--muted);margin-left:-3px}
+.props .chks{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.props .chk{min-height:24px;font-size:14px;gap:6px}
+.props .chk input{width:16px;height:16px}
+.props .ro{font-size:13px;margin:0}
+.props .hint{font-size:13px;margin:-2px 0 0}
+.props > .btn{justify-self:start}
+/* desktop: settings fly out beside the list, next to the selected row */
+@media(min-width:820px){
+  #props{position:fixed;left:424px;width:400px;z-index:8;background:#fff;box-shadow:0 6px 26px rgba(0,0,0,.35);border-radius:14px;
+    max-height:calc(100dvh - 24px);overflow:auto;top:var(--pt,84px)}
+  #props .seg,#props .inp{background:#fff}
+}
+/* item list */
+.ilist h4{margin:6px 0 2px;font-size:12.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.irow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
+.irow.sel{background:#e4f6fb;border-radius:8px}
+.irow .sw{width:18px;height:18px;border-radius:5px;flex:none;border:1px solid rgba(0,0,0,.25)}
+.irow .t{flex:1;line-height:1.2}
+.irow .t b{display:block;font-weight:700;font-size:14.5px;overflow-wrap:anywhere}
+.irow button{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:8px;color:var(--ink);flex:none}
+.irow button:hover{background:var(--soft)}
+.empty{color:var(--muted);font-size:14px;margin:0}
+/* dialogs */
+.dlg{position:fixed;inset:0;z-index:10;background:rgba(10,14,20,.45);display:flex;align-items:flex-end;justify-content:center}
+.dbox{background:#fff;width:min(460px,100%);max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:12px;box-shadow:0 -6px 28px rgba(0,0,0,.3)}
+.dbox.wide{width:min(720px,100%)}
+.dbox h3{margin:0;font-size:19px}
+.dbox h3 span{font-weight:500;color:var(--muted);font-size:14px}
+.dbox .row{display:flex;gap:8px;flex-wrap:wrap}
+.dbox .row .btn{flex:1}
+.dbox p{margin:0}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.bad{color:var(--red)}
+.ok{color:#0f7b3f}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid2 .full{grid-column:1/-1}
+@media(min-width:820px){.dlg{align-items:center}.dbox{border-radius:16px}}
+.dlg.side{background:transparent;pointer-events:none}
+.dlg.side .dbox{pointer-events:auto}
+@media(min-width:820px){.dlg.side{justify-content:flex-end;align-items:flex-start}.dlg.side .dbox{margin:10px 64px 0 0;max-height:calc(100dvh - 20px);box-shadow:0 4px 24px rgba(0,0,0,.35)}}
+@media(max-width:819px){.dlg.side .dbox{max-height:62dvh}}
+/* import review table */
+.found{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:44dvh}
+.found table{border-collapse:collapse;width:100%;font-size:14px}
+.found th{position:sticky;top:0;background:var(--soft);text-align:left;font-size:12px;color:var(--muted);padding:6px 6px}
+.found td{border-top:1px solid var(--line);padding:5px 6px;vertical-align:top}
+.found td input.inp{min-height:34px;padding:4px 7px;font-size:15px}
+.found td input[type=checkbox]{width:19px;height:19px;accent-color:var(--soil)}
+.found .src{font-size:11.5px;color:var(--muted);max-width:260px;overflow-wrap:anywhere}
+.found .warn{color:var(--red);font-weight:700;font-size:12px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ochre);width:0;transition:width .2s}
+/* layers */
+.opt{display:flex;align-items:center;gap:10px;min-height:38px;font-size:15px;cursor:pointer}
+.opt input[type=checkbox],.opt input[type=radio]{width:20px;height:20px;flex:none;margin:0;accent-color:var(--soil)}
+.opt .num{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);min-height:38px}
+.foot{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+/* file menu */
+.menu{position:fixed;z-index:11;background:#fff;border-radius:12px;box-shadow:0 6px 26px rgba(0,0,0,.35);padding:6px;display:grid;min-width:220px}
+.menu button{all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:15px}
+.menu button:hover,.menu button:focus-visible{background:var(--soft)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+/* install */
+.install{position:fixed;left:10px;right:10px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:8;background:#fff;border-radius:16px;box-shadow:0 6px 28px rgba(0,0,0,.35);
+  padding:12px 12px 12px 14px;display:flex;align-items:center;gap:12px;max-width:440px;margin:0 auto}
+.install img{width:44px;height:44px;border-radius:10px;flex:none}
+.install .t{flex:1;font-size:14px}.install b{display:block;font-size:15px}
+.install .x{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted);font-size:20px}
+.install .btn{min-height:40px;padding:0 14px;font-size:14px}
+.ios-share{display:inline-block;vertical-align:-3px;width:16px;height:16px}
+@media(min-width:820px){
+  .install{left:auto;right:70px;bottom:auto;top:10px;margin:0}
+  .attr{bottom:0}
+  .sheet{left:12px;right:auto;bottom:12px;top:74px;width:400px;border-radius:16px;max-height:none;padding:10px 12px 12px}
+  .sheet .grab{display:none}
+  .sheet .more{display:grid!important}
+  .search{left:12px;right:auto;top:12px;width:400px}
+  .toolbar{left:424px;right:auto;max-width:calc(100% - 436px);top:10px;height:62px;align-items:center;padding:4px}
+  .toolbar.compact .tb span{display:none}
+  .toolbar.compact .tb{width:52px}
+  .tools{top:74px;right:12px}
+  .mapnote,.busy,.drawbar{top:84px}
+  .search{top:16px}
+  .busy{left:424px}
+  .mapnote,.drawbar{left:calc(50% + 206px)}
+  .drawbar{max-width:calc(100% - 520px)}
+  .coords{bottom:24px}
+  .sheet .brand{display:flex}
+}
+@media(max-width:819px){ .coords{display:none}
+  .drawbar{left:10px;right:10px;transform:none;max-width:none;padding:6px}
+  .drawbar .t{font-size:12.5px} .drawbar .t b{display:inline;font-size:13px;margin-right:4px}
+  .drawbar button{padding:0 9px;font-size:13px}
+  .sum{flex-wrap:nowrap} .sum .txt{flex:1 1 0;white-space:nowrap;overflow:hidden} .sum .txt b,.sum .txt span{overflow:hidden;text-overflow:ellipsis;display:block}
+  #importBtn .long{display:none}
+  body.drawing .toolbar{visibility:hidden} }
+
+.brand{display:none;flex:none;margin:0 0 10px;height:44px;background:var(--soil);color:#fff;border-radius:11px;align-items:center;gap:10px;padding:0 12px}
+.brand img{width:28px;height:28px;border-radius:7px}
+.brand b{font-size:16.5px;letter-spacing:.01em}
+.brand span{font-size:12.5px;opacity:.75;margin-left:auto}
+/* add pin box */
+.llrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.pickwide{width:100%;justify-content:center}
+.llrow label.f{display:grid;gap:4px;font-size:15px;font-weight:700;color:#3a332c}
+.pickbtn{display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:40px;padding:0 12px;font-size:14px}
+
+#xyDlg label.f:not(.lab1):not(.lab2){display:grid;gap:4px;font-size:15px;font-weight:700;color:#3a332c}
+/* styles */
+.toolmenu{min-width:240px;padding:6px}
+.toolmenu .mh{font-size:12px;font-weight:800;color:var(--muted);padding:6px 10px 4px;text-transform:uppercase;letter-spacing:.04em}
+.toolmenu button{display:flex;align-items:center;gap:10px}
+.toolmenu button span{flex:1}
+.toolmenu .chkm{color:var(--soil)}
+.toolmenu button[aria-checked=true]{background:var(--soft);font-weight:700}
+.sws{width:30px;height:18px;flex:none;border-radius:4px;background:none}
+.libbody{display:grid;gap:8px}
+.libbody h4{margin:8px 0 0;font-size:12.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.lrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.lrow .t{flex:1;line-height:1.25}.lrow .t b{display:block}
+.lrow .x{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted);font-size:20px}
+.lrow .x:hover{background:var(--soft)}
+.addst{justify-self:start}
+.libbody label.f{display:grid;gap:3px;font-size:15px;font-weight:700;color:#3a332c}
+.libbody .lab{font-size:15px;font-weight:700;color:#3a332c}
+.seg .oi{display:block;margin:0 auto;pointer-events:none}
+#toolMenu .mempty{margin:4px 12px 6px;font-size:13px;color:var(--muted)}
+#libDlg .lrow2{display:grid;gap:4px}
+.soilpop{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:16px;
+  background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);padding:16px 48px 16px 20px;max-width:min(680px,calc(100% - 32px))}
+.soilpop[hidden]{display:none}
+.soilpop #soilSym{font:800 28px/1 Figtree,system-ui,sans-serif;background:#ffe14d;color:#3a2a00;border-radius:10px;padding:10px 14px;flex:none}
+.soilpop #soilName{font:700 18px/1.25 Figtree,system-ui,sans-serif}
+.soilpop #soilMeta{font:600 15px/1.3 Figtree,system-ui,sans-serif;color:var(--muted);margin-top:4px}
+.soilpop .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:24px;line-height:1;color:var(--muted);cursor:pointer;padding:4px 6px}
+.ctip{position:fixed;left:0;top:0;z-index:60;pointer-events:none;background:rgba(22,20,18,.88);color:#fff;border-radius:9px;padding:6px 10px;
+  font:700 14px/1.25 Figtree,system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.ctip[hidden]{display:none}
+.ctip small{display:block;font-weight:500;font-size:12.5px;opacity:.82;margin-top:2px}
+.lcv{display:block;width:100%;height:230px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.lprev[hidden]{display:none}
+#libAlpha.off{opacity:.35;pointer-events:none}
+.lprev{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:10px;padding:10px 12px}
+.lprev .sws{width:44px;height:26px}
+/* create map preview */
+.pv{position:fixed;inset:0;z-index:12;background:#3a3f46;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.pvmain{position:relative;min-height:0}
+#pvc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#pvc.drag{cursor:grabbing}
+.pvz{position:absolute;right:12px;top:12px;display:grid;gap:8px}
+.pvz button{width:46px;height:46px;border-radius:12px;border:0;background:#fff;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer;font-size:24px;font-weight:700;line-height:1}
+.pvz button.txt{font-size:13px}
+.pvhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-size:12.5px;padding:4px 12px;border-radius:12px;pointer-events:none;white-space:nowrap}
+.pvside{background:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px;align-content:start;overflow:auto;max-height:46dvh;box-shadow:0 -4px 20px rgba(0,0,0,.3)}
+.pvside .pvh{display:flex;align-items:center;gap:8px}
+.pvside .pvh h3{margin:0;font-size:19px;flex:1}
+.pvside label.f{display:grid;gap:3px;font-size:15px;font-weight:700;color:#3a332c}
+.pvside h4{margin:6px 0 0;font-size:12.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.pvside .row{display:flex;gap:8px;position:sticky;bottom:calc(-14px - env(safe-area-inset-bottom));background:#fff;padding:10px 0 4px;margin-top:-4px;box-shadow:0 -8px 10px -6px rgba(255,255,255,1)}.pvside .row .btn{flex:1}
+#pvScaleNow{font-weight:800;color:var(--ink);font-size:14px}
+@media(max-width:819px){ .pvz{grid-auto-flow:column;top:8px;right:8px;gap:6px} .pvz button{width:40px;height:40px;font-size:21px} .pvhint{bottom:6px;font-size:11.5px} }
+@media(min-width:820px){ .pv{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr)} .pvside{max-height:none;box-shadow:-4px 0 20px rgba(0,0,0,.3)} }
+</style>
+</head>
+<body>
+<div class="mapwrap">
+  <div id="map"><canvas id="cv"></canvas></div>
+
+  <div class="search">
+    <form id="f" class="sbar" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="search" id="q" autocomplete="off" enterkeyhint="search" placeholder="Parcel #, address or lat, long" aria-label="Search parcel number, address or coordinates">
+      <select id="county" aria-label="County to search" class="empty"><option value="" disabled selected>County</option></select>
+      <button id="go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </form>
+    <div class="sres" id="sres" hidden><div id="status" role="status"></div><ul id="results"></ul></div>
+  </div>
+
+  <div class="toolbar" id="toolbar" role="toolbar" aria-label="Drawing tools">
+    <button class="tb" data-tool="select" aria-pressed="true" title="Select and move (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Select</span></button>
+    <button class="tb" data-tool="pin" aria-pressed="false" title="Add pin (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg><span>Add Pin</span></button>
+        <button class="tb" data-tool="well" aria-pressed="false" title="Well — click the map to place it (W)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.4"/><path d="M9 9l6 6M15 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Well</span></button>
+    <div class="tsep"></div>
+    <button class="tb" data-tool="polyline" aria-pressed="false" title="Polyline — click the first point to close it into an area (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l6-9 5 6 7-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Polyline</span></button>
+    <button class="tb" data-tool="rect" aria-pressed="false" title="Rectangle (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="1" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2"/></svg><span>Rectangle</span></button>
+    <button class="tb" data-tool="dim" aria-pressed="false" title="Dimension (D)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v10M21 7v10M5 12h14M5 12l3-2.5M5 12l3 2.5M19 12l-3-2.5M19 12l-3 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dimension</span></button>
+    <button class="tb" data-tool="text" aria-pressed="false" title="Label (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Label</span></button>
+    <div class="tsep"></div>
+    <button class="tb sm" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg><span>Undo</span></button>
+    <button class="tb sm" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg><span>Redo</span></button>
+    <div class="tsep"></div>
+    <button class="tb tbgo" id="tbMap" type="button" title="Create the soil map PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg><span>Create Map</span></button>
+  </div>
+
+  <div class="tools">
+    <button type="button" id="layersBtn" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 13l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+    <button type="button" id="locate" aria-label="Show my location" title="My location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button type="button" id="fitAll" aria-label="Zoom to everything drawn" title="Zoom to everything drawn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div class="mapnote" id="mapnote"></div>
+  <div class="soilpop" id="soilPop" hidden role="status"><button type="button" class="x" id="soilX" aria-label="Close">×</button><b id="soilSym"></b><div><div id="soilName"></div><div id="soilMeta"></div></div></div>
+  <div class="ctip" id="ctip" hidden></div>
+  <div class="drawbar" id="drawbar" hidden>
+    <div class="t"><b id="dbT">Polyline</b><span id="dbS"></span> <span class="len" id="dbL"></span></div>
+    <button type="button" id="dbUndo">Undo point</button>
+    <button type="button" id="dbDone" class="go">Finish</button>
+    <button type="button" id="dbX" aria-label="Cancel drawing">✕</button>
+  </div>
+  <div class="busy" id="busy"></div>
+  <div class="coords" id="coords"></div>
+  <div class="attr" id="attr"></div>
+</div>
+
+<section class="sheet" id="sheet" aria-label="Drawing tools and map items">
+  <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
+  <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span></div>
+  <div class="sum">
+    <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
+    <button class="btn sm" id="importBtn" type="button">Import<span class="long"> report</span></button>
+    <button class="btn alt sm" id="fileBtn" type="button" aria-label="File menu" aria-haspopup="menu">⋯</button>
+  </div>
+  <div class="more" id="more">
+    <div id="props" class="props" hidden></div>
+    <div id="ilist" class="ilist"></div>
+  </div>
+</section>
+
+<input type="file" id="importFile" accept=".pdf,application/pdf,image/*" multiple hidden>
+<input type="file" id="openFile" accept=".json,application/json" hidden>
+
+<div class="menu" id="fileMenu" role="menu" hidden>
+  <button type="button" role="menuitem" data-act="new">New map</button>
+  <button type="button" role="menuitem" data-act="open">Open saved map…</button>
+  <button type="button" role="menuitem" data-act="save">Save map file</button>
+  <hr>
+  <button type="button" role="menuitem" data-act="styles">Styles library…</button>
+</div>
+
+<!-- import review -->
+<div class="dlg" id="impDlg" hidden>
+  <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="impT">
+    <h3 id="impT">Reading report <span id="impName"></span></h3>
+    <div id="impProg"><div class="bar"><i id="impBar"></i></div><p class="hint" id="impMsg">Opening…</p></div>
+    <div id="impRes" hidden>
+      <p id="impSum"></p>
+      <div class="found"><table><thead><tr><th></th><th>Label</th><th>Latitude</th><th>Longitude</th><th>Found in</th></tr></thead><tbody id="impRows"></tbody></table></div>
+      <p class="hint" id="impMeta"></p>
+    </div>
+    <div class="row"><button class="btn alt" id="impCancel" type="button">Cancel</button><button class="btn" id="impGo" type="button" disabled>Place pins</button></div>
+  </div>
+</div>
+
+<div class="menu toolmenu" id="toolMenu" role="menu" hidden></div>
+
+<!-- styles library -->
+<div class="dlg" id="libDlg" hidden>
+  <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="libT">
+    <h3 id="libT">Styles library <span>saved on this device</span></h3>
+    <div id="libBody" class="libbody"></div>
+    <div class="row" id="libFoot"><button class="btn" id="libClose" type="button">Done</button></div>
+  </div>
+</div>
+
+<!-- add test hole -->
+<div class="dlg" id="xyDlg" hidden>
+  <form class="dbox" role="dialog" aria-modal="true" aria-labelledby="xyT" id="xyForm">
+    <h3 id="xyT">Add pin</h3>
+    <div class="seg" role="radiogroup" aria-label="Type"><label><input type="radio" name="xyKind" value="hole" checked>Test hole</label><label><input type="radio" name="xyKind" value="other">Other point</label></div>
+    <label class="f" style="display:grid;gap:4px;font-size:15px;font-weight:700;color:#3a332c">Label<input class="inp" id="xyLabel" autocomplete="off"></label>
+    <div style="display:grid;gap:4px"><span style="font-size:15px;font-weight:700;color:#3a332c">Symbol</span><div class="seg" role="radiogroup" aria-label="Symbol" id="xyShape"></div></div>
+    <div style="display:grid;gap:4px"><span style="font-size:15px;font-weight:700;color:#3a332c">Symbol size</span><div id="xySize"></div></div>
+    <div style="display:grid;gap:4px"><span style="font-size:15px;font-weight:700;color:#3a332c">Color</span><div class="swatches" id="xySw"></div></div>
+    <div class="llrow">
+      <label class="f lab1">Latitude<input class="inp" id="xyLat" autocomplete="off" inputmode="decimal" placeholder="40.547323"></label>
+      <label class="f lab2">Longitude<input class="inp" id="xyLon" autocomplete="off" inputmode="decimal" placeholder="-81.075887"></label>
+    </div>
+    <button class="btn alt pickbtn pickwide" id="xyPick" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Or choose location</button>
+    <p class="hint bad" id="xyErr"></p>
+    <div class="row xybtns"><button class="btn alt" id="xyCancel" type="button">Cancel</button><button class="btn" type="submit" id="xyAdd">Add pin</button></div>
+  </form>
+</div>
+
+<!-- text entry -->
+<div class="dlg" id="txtDlg" hidden>
+  <form class="dbox" role="dialog" aria-modal="true" aria-labelledby="txtT" id="txtForm">
+    <h3 id="txtT">Label</h3>
+    <textarea class="inp" id="txtIn" rows="3" placeholder="e.g. Wet area — do not disturb"></textarea>
+    <label class="chk"><input type="checkbox" id="txtLeader"> Add a leader arrow</label>
+    <div class="row"><button class="btn alt" id="txtCancel" type="button">Cancel</button><button class="btn" type="submit">Place label</button></div>
+  </form>
+</div>
+
+
+
+<!-- layers -->
+<div class="dlg side" id="layDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="false" aria-labelledby="layT" style="gap:4px">
+    <h3 id="layT" style="display:flex;align-items:center">Map layers <button class="btn alt sm" id="layClose" type="button" style="margin-left:auto">Done</button></h3>
+    <p class="hint" style="margin-top:6px">Background</p>
+    <label class="opt"><input type="radio" name="basemap" value="current" checked> OGRIP aerial, most current</label>
+    <label class="opt"><input type="radio" name="basemap" value="osip3"> OGRIP aerial, leaf-off 2017–24</label>
+    <label class="opt"><input type="radio" name="basemap" value="none"> None</label>
+    <p class="hint" style="margin-top:8px">Lines</p>
+    <label class="opt"><input type="checkbox" id="L_parcels" checked> Parcel lines</label>
+    <label class="opt"><input type="checkbox" id="L_roads" checked> Road centerlines</label>
+    <label class="opt"><input type="checkbox" id="L_contours" checked> Contours <span class="num"><select class="f" id="cint" aria-label="Contour interval"><option value="1">1</option><option value="2" selected>2</option><option value="5">5</option><option value="10">10</option></select> ft</span></label>
+    <label class="opt"><input type="checkbox" id="L_soils"> Soil survey (NRCS)</label>
+    <label class="opt"><input type="checkbox" id="L_townships"> Township lines</label>
+    <label class="opt"><input type="checkbox" id="L_counties" checked> County lines</label>
+    <p class="hint" style="margin-top:8px">Labels</p>
+    <label class="opt"><input type="checkbox" id="T_ppn"> Parcel numbers</label>
+    <label class="opt"><input type="checkbox" id="T_roads" checked> Road names</label>
+    <label class="opt"><input type="checkbox" id="T_contours" checked> Contour elevations</label>
+    <p class="foot">Aerials: OGRIP OSIP. Contours: USGS 3DEP lidar. Parcels and roads: OGRIP statewide layers. Lines from these services are approximate and not a survey.</p>
+  </div>
+</div>
+
+<!-- create map -->
+<div class="pv" id="pv" hidden>
+  <div class="pvmain" id="pvMain"><canvas id="pvc" aria-label="Map sheet preview"></canvas>
+    <div class="pvz"><button type="button" id="pvIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="pvOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="pvFitBtn" class="txt" title="Fit everything drawn">Fit</button></div>
+    <div class="pvhint">Drag to move the map · scroll or pinch to zoom</div>
+  </div>
+  <aside class="pvside" aria-label="Map sheet settings">
+    <div class="pvh"><h3>Create map</h3><button class="btn alt sm" id="pvClose" type="button">Close</button></div>
+    <label class="f">Page<select class="f" id="pvPage"><option value="L-l">Letter, landscape</option><option value="L-p">Letter, portrait</option><option value="T-l">Tabloid 11×17, landscape</option><option value="T-p">Tabloid 11×17, portrait</option></select></label>
+    <label class="f">Scale<select class="f" id="pvScale"></select></label>
+    <label class="f">Export resolution<select class="f" id="pvDpi"><option value="150">150 dpi (small file)</option><option value="200">200 dpi</option><option value="300" selected>300 dpi (standard)</option><option value="400">400 dpi</option><option value="600">600 dpi (very large file)</option></select></label>
+    <p class="ro" id="pvScaleNow" hidden></p>
+    <div class="grid2" id="pvFields"></div>
+    <p class="hint" id="pvMsg"></p>
+    <div class="row"><button class="btn alt" id="pvPng" type="button">Save PNG</button><button class="btn ochre" id="pvPdf" type="button">Save PDF</button></div>
+  </aside>
+</div>
+
+<div class="install" id="install" hidden role="dialog" aria-label="Install the app">
+  <img src="icon-192.png" alt="">
+  <div class="t"><b>Install Soil Mapper</b><span id="instxt">Opens full screen from your home screen, like an app.</span></div>
+  <button class="btn" id="instgo" type="button">Install</button>
+  <button class="x" id="instx" type="button" aria-label="Not now">×</button>
+</div>
+
+<div hidden aria-hidden="true">
+  <select id="smooth"><option value="2" selected>Light</option></select>
+  <input type="checkbox" id="L_row"><input type="checkbox" id="T_addr"><input type="checkbox" id="T_townships" checked><input type="checkbox" id="T_counties" checked>
+  <input type="checkbox" id="T_owner"><input type="checkbox" id="T_mail"><input type="checkbox" id="T_acres"><input type="checkbox" id="T_twp"><input type="checkbox" id="T_selonly" checked>
+</div>
