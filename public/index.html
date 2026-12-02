@@ -162,9 +162,9 @@ input[type=range]{accent-color:var(--soil)}
 .props .seg{border-radius:7px}
 .props .seg label{padding:4px 2px;font-size:12px}
 .props input[type=range]{width:100%;margin:0;height:18px;min-width:0}
-.props .rv,#libDlg .rv{display:flex;align-items:center;gap:5px;min-width:0}
-.props .rv input[type=range],#libDlg .rv input[type=range]{flex:1}
-.props .rv .num,#libDlg .rv .num{width:46px;flex:none;font:600 13px/1 Figtree,system-ui,sans-serif;padding:4px 4px;border:1px solid var(--line);border-radius:6px;text-align:center;background:#fff;color:var(--ink);-moz-appearance:textfield}
+.props .rv,#libDlg .rv,#xyDlg .rv{display:flex;align-items:center;gap:5px;min-width:0}
+.props .rv input[type=range],#libDlg .rv input[type=range],#xyDlg .rv input[type=range]{flex:1}
+.props .rv .num,#libDlg .rv .num,#xyDlg .rv .num{width:46px;flex:none;font:600 13px/1 Figtree,system-ui,sans-serif;padding:4px 4px;border:1px solid var(--line);border-radius:6px;text-align:center;background:#fff;color:var(--ink);-moz-appearance:textfield}
 .props .rv .num::-webkit-inner-spin-button,.props .rv .num::-webkit-outer-spin-button,#libDlg .rv .num::-webkit-inner-spin-button,#libDlg .rv .num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .props .rv .u,#libDlg .rv .u{font-size:12px;color:var(--muted);margin-left:-3px}
 .props .chks{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
@@ -345,12 +345,11 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
   <div class="toolbar" id="toolbar" role="toolbar" aria-label="Drawing tools">
     <button class="tb" data-tool="select" aria-pressed="true" title="Select and move (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Select</span></button>
     <button class="tb" data-tool="pin" aria-pressed="false" title="Add pin (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg><span>Add Pin</span></button>
-    <button class="tb" id="tbImport" type="button" title="Import a soil report (PDF or photo)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5M12 11v6M9 14l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Import Report</span></button>
-    <div class="tsep"></div>
+        <div class="tsep"></div>
     <button class="tb" data-tool="polyline" aria-pressed="false" title="Polyline — click the first point to close it into an area (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l6-9 5 6 7-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Polyline</span></button>
     <button class="tb" data-tool="rect" aria-pressed="false" title="Rectangle (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="1" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2"/></svg><span>Rectangle</span></button>
     <button class="tb" data-tool="dim" aria-pressed="false" title="Dimension (D)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v10M21 7v10M5 12h14M5 12l3-2.5M5 12l3 2.5M19 12l-3-2.5M19 12l-3 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dimension</span></button>
-    <button class="tb" data-tool="text" aria-pressed="false" title="Text label (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Text</span></button>
+    <button class="tb" data-tool="text" aria-pressed="false" title="Label (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Label</span></button>
     <div class="tsep"></div>
     <button class="tb sm" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg><span>Undo</span></button>
     <button class="tb sm" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg><span>Redo</span></button>
@@ -398,7 +397,6 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
-  <button type="button" role="menuitem" data-act="import">Import soil report…</button>
   <button type="button" role="menuitem" data-act="styles">Styles library…</button>
 </div>
 
@@ -434,6 +432,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
     <div class="seg" role="radiogroup" aria-label="Type"><label><input type="radio" name="xyKind" value="hole" checked>Test hole</label><label><input type="radio" name="xyKind" value="other">Other point</label></div>
     <label class="f" style="display:grid;gap:4px;font-weight:700;font-size:13px;color:var(--muted)">Label<input class="inp" id="xyLabel" autocomplete="off"></label>
     <div style="display:grid;gap:4px"><span style="font-weight:700;font-size:13px;color:var(--muted)">Symbol</span><div class="seg" role="radiogroup" aria-label="Symbol" id="xyShape"></div></div>
+    <div style="display:grid;gap:4px"><span style="font-weight:700;font-size:13px;color:var(--muted)">Symbol size</span><div id="xySize"></div></div>
     <div style="display:grid;gap:4px"><span style="font-weight:700;font-size:13px;color:var(--muted)">Color</span><div class="swatches" id="xySw"></div></div>
     <div class="llrow">
       <label class="f lab1">Latitude<input class="inp" id="xyLat" autocomplete="off" inputmode="decimal" placeholder="40.547323"></label>
@@ -448,7 +447,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 <!-- text entry -->
 <div class="dlg" id="txtDlg" hidden>
   <form class="dbox" role="dialog" aria-modal="true" aria-labelledby="txtT" id="txtForm">
-    <h3 id="txtT">Text label</h3>
+    <h3 id="txtT">Label</h3>
     <textarea class="inp" id="txtIn" rows="3" placeholder="e.g. Wet area — do not disturb"></textarea>
     <label class="chk"><input type="checkbox" id="txtLeader"> Add a leader arrow</label>
     <div class="row"><button class="btn alt" id="txtCancel" type="button">Cancel</button><button class="btn" type="submit">Place label</button></div>
@@ -490,8 +489,8 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
     <div class="pvh"><h3>Create map</h3><button class="btn alt sm" id="pvClose" type="button">Close</button></div>
     <label class="f">Page<select class="f" id="pvPage"><option value="L-l">Letter, landscape</option><option value="L-p">Letter, portrait</option><option value="T-l">Tabloid 11×17, landscape</option><option value="T-p">Tabloid 11×17, portrait</option></select></label>
     <label class="f">Scale<select class="f" id="pvScale"></select></label>
+    <label class="f">Export resolution<select class="f" id="pvDpi"><option value="150">150 dpi (small file)</option><option value="200">200 dpi</option><option value="300" selected>300 dpi (standard)</option><option value="400">400 dpi</option><option value="600">600 dpi (very large file)</option></select></label>
     <p class="ro" id="pvScaleNow" hidden></p>
-    <div class="pr"><label class="chk"><input type="checkbox" id="pvLegend" checked> Legend</label><label class="chk"><input type="checkbox" id="pvCont" checked> Contours</label></div>
     <div class="grid2" id="pvFields"></div>
     <p class="hint" id="pvMsg"></p>
     <div class="row"><button class="btn alt" id="pvPng" type="button">Save PNG</button><button class="btn ochre" id="pvPdf" type="button">Save PDF</button></div>
@@ -1006,8 +1005,11 @@ const resAt = z => 2*O/(256*2**z);
 const ext = () => { const r = resAt(view.z); return [view.cx - W/2*r, view.cy - H/2*r, view.cx + W/2*r, view.cy + H/2*r]; };
 /* the map underneath (photo, contours, parcels, labels…) is kept as a picture; while you draw or drag, only your
    own items are redrawn on top of it, which keeps moving things smooth */
-let baseOK = false, baseKey = "", baseC = null, basePlaced = [];
+let baseOK = false, baseKey = "", baseC = null, basePlaced = [], baseView = null, lastFull = 0, lastMove = 0, settleT = 0;
 const schedule = () => { baseOK = false; if(!raf) raf = requestAnimationFrame(render); pvTouch(); };
+/* panning / zooming: slide and scale the last map picture instantly, and redraw the full map at most ~5 times a second
+   while moving, plus once when you stop — so moving the map stays smooth however much is on it */
+const scheduleView = () => { lastMove = performance.now(); if(!raf) raf = requestAnimationFrame(render); pvTouch(); };
 const scheduleItems = () => { if(!raf) raf = requestAnimationFrame(render); };
 function resize(){ const b = $("map").getBoundingClientRect(); W = Math.max(50, b.width); H = Math.max(50, b.height); DPR = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
@@ -1445,6 +1447,15 @@ function render(){
   if(!EXP && baseOK && baseKey === key && baseC){   // fast path: reuse the map picture, redraw only items
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(baseC, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     placed = basePlaced.slice(); drawItems(e, r); drawScale(r, aer); return; }
+  const now = performance.now();
+  if(!EXP && baseC && baseView && baseView.W === W && baseView.H === H && baseView.DPR === DPR && now - lastMove < 300 && now - lastFull < 200
+     && Math.abs(view.z - baseView.z) < 2.5){   // moving: shift/scale the last picture
+    const rB = resAt(baseView.z), eB = [baseView.cx - W/2*rB, baseView.cy - H/2*rB, baseView.cx + W/2*rB, baseView.cy + H/2*rB];
+    ctx.fillStyle = aer ? "#2a3036" : "#eef0f2"; ctx.fillRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(baseC, (eB[0]-e[0])/r, (e[3]-eB[3])/r, W*rB/r, H*rB/r);
+    placed = []; drawItems(e, r); drawScale(r, aer);
+    clearTimeout(settleT); settleT = setTimeout(() => { baseOK = false; if(!raf) raf = requestAnimationFrame(render); }, 160);
+    return; }
   ctx.fillStyle = aer ? "#2a3036" : "#eef0f2"; ctx.fillRect(0, 0, W, H);
   if(EXP && !EXP.live){ if(EXP.bg) ctx.drawImage(EXP.bg, 0, 0, W, H); }
   else if(EXP && EXP.bg) ctx.drawImage(EXP.bg, 0, 0, W, H);   // preview: full-resolution photo for this exact page, once it has arrived
@@ -1454,7 +1465,7 @@ function render(){
   }
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   // contours
-  const CL = EXP && !EXP.live ? EXP.contours : (on("L_contours") && (!EXP || $("pvCont").checked) && view.z >= LMIN.contours ? contourLinesTiled(e) : []);
+  const CL = EXP && !EXP.live ? EXP.contours : (on("L_contours") && view.z >= LMIN.contours ? contourLinesTiled(e) : []);
   if(CL.length){
     for(const major of [false, true]){ ctx.beginPath(); trace(CL.filter(c => c.major === major && vis(c.bb, e)).map(c => c.pts), e, r, false);
       stroke(P.topo, major ? 1.6 : .7); }
@@ -1524,7 +1535,7 @@ function render(){
     if(!baseC) baseC = document.createElement("canvas");
     if(baseC.width !== cv.width || baseC.height !== cv.height){ baseC.width = cv.width; baseC.height = cv.height; }
     const bg = baseC.getContext("2d"); bg.setTransform(1, 0, 0, 1, 0, 0); bg.clearRect(0, 0, baseC.width, baseC.height); bg.drawImage(cv, 0, 0);
-    baseOK = true; baseKey = key; basePlaced = placed.slice(); }
+    baseOK = true; baseKey = key; basePlaced = placed.slice(); baseView = {cx: view.cx, cy: view.cy, z: view.z, W, H, DPR}; lastFull = performance.now(); }
   drawItems(e, r);
   if(!EXP) drawScale(r, aer);
 }
@@ -1557,7 +1568,7 @@ const busy = () => { const e = [...errs].slice(-2).join(" · ");
   $("busy").textContent = (pending > 0 ? "Loading… " : "") + (e ? "⚠ " + e : "");
   $("busy").title = [...errs].join("\n"); };
 function changed(){ errs.clear(); schedule(); clearTimeout(loadTimer); loadVisible(); loadContoursView(); mapNote(); saveView(); }
-function changedSoon(){ schedule(); clearTimeout(loadTimer); loadTimer = setTimeout(() => { loadVisible(); loadContoursView(); mapNote(); saveView(); }, 220); }
+function changedSoon(){ scheduleView(); clearTimeout(loadTimer); loadTimer = setTimeout(() => { loadVisible(); loadContoursView(); mapNote(); saveView(); }, 220); }
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 $("county").insertAdjacentHTML("beforeend", COUNTIES.map(c => `<option>${c}</option>`).join(""));
 
@@ -1582,7 +1593,7 @@ const styleFor = type => { const t = type === "rect" ? "poly" : type, s = {...DE
   return s; };
 function rememberStyle(it){ const t = it.type === "rect" ? "poly" : it.type; styleMem[t] = {...it.style}; try { localStorage.setItem(KEY + "-style2", JSON.stringify(styleMem)); } catch(e){} }
 const TYPE_NAME = {pin:"Pin", line:"Line", poly:"Area", rect:"Rectangle", dim:"Dimension", text:"Label"};
-const LEGEND_DEF = it => it.type === "pin" ? (it.kind === "other" ? "Other point" : "Test Hole Locations") : it.type === "poly" || it.type === "rect" ? "Soil area" : it.type === "line" ? (isFilledLine(it) ? "Soil area" : "Line") : "";
+const LEGEND_DEF = it => it.type === "pin" ? (it.kind === "other" ? "Other point" : "Test hole locations") : it.type === "poly" || it.type === "rect" ? "Soil area" : it.type === "line" ? (isFilledLine(it) ? "Soil area" : "Line") : "";
 
 /* geometry in feet (web mercator → ground) */
 const latOfY = y => toLL(0, y)[1];
@@ -2253,6 +2264,7 @@ document.addEventListener("keydown", ev => {
   if(k === "backspace" && draft){ ev.preventDefault(); draftBack(); return; }
   const map = {v: "select", l: "polyline", o: "polyline", r: "rect", d: "dim", t: "text"};
   if(k === "p"){ openXY(); return; }
+  if(map[k] === "polyline" || map[k] === "rect"){ startDrawing(map[k]); return; }
   if(map[k]) setTool(map[k]);
 });
 function deleteItem(id){ const before = snap(); items = items.filter(i => i.id !== id); if(selId === id){ selId = null; selVtx = -1; } commit(before); }
@@ -2275,8 +2287,7 @@ addEventListener("resize", layoutToolbar);
 /* toolbar buttons */
 for(const b of document.querySelectorAll(".tb[data-tool]")) b.addEventListener("click", () => { const t = b.dataset.tool;
   if(t === tool && t !== "select"){ setTool("select"); closeToolMenu(); return; }
-  if(t === "polyline" || t === "rect"){   // start drawing right away in the TOP style of the library; the menu is optional
-    const top = LIB.find(s => s.group === "line"); activeStyle[t] = top ? top.id : null; setTool(t); openToolMenu(b, t); return; }
+  if(t === "polyline" || t === "rect"){ startDrawing(t); openToolMenu(b, t); return; }   // last style used; the menu is optional
   if(t === "pin"){ closeToolMenu(); if(draft) setTool("select"); openXY(); return; }
   closeToolMenu(); setTool(t); });
 snapOn = true;   // snapping is always on (hold Alt while clicking to place a point freely)
@@ -2436,7 +2447,7 @@ function renderProps(){
   const ll = () => { const a = parseFloat($("pLat").value), b = parseFloat($("pLon").value);
     if(isFinite(a) && isFinite(b) && Math.abs(a) <= 85 && Math.abs(b) <= 180){ before = snap(); it.pts[0] = toMerc(b < 0 || b > 60 ? -Math.abs(b) : b, a); end(); } };
   if($("pLat")){ $("pLat").addEventListener("change", ll); $("pLon").addEventListener("change", ll); }
-  if($("pStyle")) $("pStyle").addEventListener("change", () => { const s = libGet($("pStyle").value); if(!s) return; before = snap(); applyStyleToItem(it, s); end(); });
+  if($("pStyle")) $("pStyle").addEventListener("change", () => { const s = libGet($("pStyle").value); if(!s) return; before = snap(); applyStyleToItem(it, s); activeStyle.polyline = activeStyle.rect = s.id; saveActive(); end(); });
   if($("pLegOn")) $("pLegOn").addEventListener("change", () => { before = snap(); it.noLegend = !$("pLegOn").checked; end(); fades(); });
   if($("pSaveStyle")) $("pSaveStyle").addEventListener("click", () => saveItemAsStyle(it));
   box.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
@@ -2458,6 +2469,8 @@ function xySync(){
   $("xySw").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { xyStyle.color = b.dataset.c; xySync(); }));
   $("xyCol").addEventListener("input", () => { xyStyle.color = $("xyCol").value; });
   $("xyShape").querySelectorAll("input").forEach(el => el.addEventListener("change", () => { xyStyle.shape = el.value; }));
+  $("xySize").innerHTML = sliderHTML('data-x="size"', 4, 16, 1, xyStyle.size || 8, LBL.symbolSize); wireSliders($("xySize"));
+  $("xySize").querySelector("input[type=range]").addEventListener("input", ev => { xyStyle.size = parseFloat(ev.target.value); });
 }
 let xyLib = null;
 function openXY(lib){
@@ -2501,7 +2514,7 @@ $("xyForm").addEventListener("submit", ev => { ev.preventDefault();
   let c; try { c = xyRead(); } catch(e){ $("xyErr").textContent = e.message; return; }
   if(!c){ $("xyErr").textContent = "Enter the latitude and longitude, or use Choose on map."; return; }
   keepPinStyle();
-  const before = snap(), it = addPin(toMerc(c.lon, c.lat), $("xyLabel").value.trim() || (xyKind() === "hole" ? nextHoleLabel() : "Point"), xyKind(), {color: xyStyle.color, shape: xyStyle.shape, size: xyStyle.size || 8});
+  const before = snap(), it = addPin(toMerc(c.lon, c.lat), $("xyLabel").value.trim() || (xyKind() === "hole" ? nextHoleLabel() : "Point"), xyKind(), {color: xyStyle.color, shape: xyStyle.shape, size: xyStyle.size || 8}); rememberStyle(it);
   selId = it.id; commit(before); marker = null;
   $("xyDlg").hidden = true; const [sx, sy] = S(it.pts[0], ext(), resAt(view.z));
   if(sx < 0 || sy < 0 || sx > W || sy > H || view.z < 17){ view = {cx: it.pts[0][0], cy: it.pts[0][1], z: Math.max(view.z, 18.5)}; changed(); }
@@ -2568,6 +2581,13 @@ function showSoil(s){
   $("soilPop").hidden = false; }
 $("soilX").addEventListener("click", () => $("soilPop").hidden = true);
 $("L_soils").addEventListener("change", () => { if(!$("L_soils").checked) $("soilPop").hidden = true; });
+
+/* Polyline / Rectangle start in the last style you used (either tool, menu or side panel); the top style if you haven't picked one yet */
+function startDrawing(t){
+  const last = libGet(activeStyle.polyline) ? activeStyle.polyline : libGet(activeStyle.rect) ? activeStyle.rect : null;
+  const id = last || (LIB.find(s => s.group === "line") || {}).id || null;
+  activeStyle.polyline = activeStyle.rect = id; saveActive(); setTool(t);
+}
 
 /* ---------- my location ---------- */
 let watchId = null, me = null, follow = false, firstFix = null;
@@ -2778,7 +2798,7 @@ $("impGo").addEventListener("click", () => {
 });
 $("impCancel").addEventListener("click", () => { impCancel = true; $("impDlg").hidden = true; });
 $("importBtn").addEventListener("click", () => $("importFile").click());
-$("tbImport").addEventListener("click", () => { if(draft || tool !== "select") setTool("select"); $("importFile").click(); });
+
 $("importFile").addEventListener("change", () => { const fs = [...$("importFile").files]; $("importFile").value = ""; if(fs.length) readFiles(fs); });
 // drop a report anywhere on the map
 document.addEventListener("dragover", ev => { if([...ev.dataTransfer.types].includes("Files")) ev.preventDefault(); });
@@ -2792,8 +2812,8 @@ const LIB_KEY = KEY + "-styles";
 const LIB_SEED = [
   {id: "s-soil", group: "line", name: "Soil delineation", color: "#ffd400", width: 2.5, dash: "solid", fill: "none", alpha: 0.2, legend: ""},
   {id: "s-wet",  group: "line", name: "Wet area",         color: "#0a84ff", width: 2,   dash: "dash",  fill: "hatch", alpha: 0.25, legend: ""},
-  {id: "s-th",   group: "pin",  name: "Test hole",        color: "#ff69b4", shape: "pin",    size: 8, kind: "hole", prefix: "TH",  legend: "Test Hole Locations"},
-  {id: "s-pit",  group: "pin",  name: "Soil pit",         color: "#ff9500", shape: "square", size: 7, kind: "hole", prefix: "Pit", legend: "Soil Pit Locations"}];
+  {id: "s-th",   group: "pin",  name: "Test hole",        color: "#ff69b4", shape: "pin",    size: 8, kind: "hole", prefix: "TH",  legend: "Test hole locations"},
+  {id: "s-pit",  group: "pin",  name: "Soil pit",         color: "#ff9500", shape: "square", size: 7, kind: "hole", prefix: "Pit", legend: "Soil pit locations"}];
 let LIB = (() => { try { const v = JSON.parse(localStorage.getItem(LIB_KEY) || "null"); if(Array.isArray(v)) return v.filter(s => s.group === "line"); } catch(e){} return LIB_SEED.filter(s => s.group === "line").map(s => ({...s})); })();
 const saveLib = () => { try { localStorage.setItem(LIB_KEY, JSON.stringify(LIB)); } catch(e){} };
 const activeStyle = {polyline: null, rect: null, pin: null};   // style chosen in each tool's menu (null = Default)
@@ -2847,7 +2867,7 @@ function closeToolMenu(){ const m = $("toolMenu"); if(m.contains(document.active
 $("toolMenu").addEventListener("click", ev => {
   const b = ev.target.closest("button"); if(!b) return; const t = menuFor; closeToolMenu(); b.blur();
   if(b.dataset.manage){ openLibrary(); return; }
-  activeStyle[t] = b.dataset.sid || null; saveActive();
+  activeStyle[t] = b.dataset.sid || null; if(t !== "pin") activeStyle.polyline = activeStyle.rect = activeStyle[t]; saveActive();
   if(t === "pin"){ if(draft) setTool("select"); openXY(libGet(activeStyle.pin)); }
   else if(tool === t && draft){ Object.assign(draft, toolStyle(t)); updateDrawbar(); schedule(); }   // switch style without losing points
   else setTool(t);
@@ -3011,13 +3031,24 @@ async function fetchBg(box, w, h){
   const src = bm === "current" ? {url: "https://maps.ohio.gov/image/rest/services/osip_most_current/ImageServer/exportImage", kind: "image"}
     : bm === "osip3" ? {url: "https://maps.ohio.gov/image/rest/services/osip_3_cache/MapServer/export", kind: "map"}
     : {url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export", kind: "map"};
-  const s = Math.min(1, 4000/Math.max(w, h)), pw = Math.round(w*s), ph = Math.round(h*s);
-  const p = {bbox: box.join(","), bboxSR: 102100, imageSR: 102100, size: `${pw},${ph}`, format: "jpg", f: "image"};
-  if(src.kind === "map") Object.assign(p, {transparent: "false", dpi: "96"}); else Object.assign(p, {compressionQuality: "88", interpolation: "RSP_BilinearInterpolation"});
-  const r = await fetch(src.url, {method: "POST", body: new URLSearchParams(p)});
-  if(!r.ok) throw new Error("aerial service answered " + r.status);
-  const blob = await r.blob(); if(/json|text/.test(blob.type)) throw new Error("aerial service sent an error");
-  return createImageBitmap(blob);
+  const one = async (bb, pw, ph) => {
+    const p = {bbox: bb.join(","), bboxSR: 102100, imageSR: 102100, size: `${pw},${ph}`, format: "jpg", f: "image"};
+    if(src.kind === "map") Object.assign(p, {transparent: "false", dpi: "96"}); else Object.assign(p, {compressionQuality: "88", interpolation: "RSP_BilinearInterpolation"});
+    const r = await fetch(src.url, {method: "POST", body: new URLSearchParams(p)});
+    if(!r.ok) throw new Error("aerial service answered " + r.status);
+    const blob = await r.blob(); if(/json|text/.test(blob.type)) throw new Error("aerial service sent an error");
+    return createImageBitmap(blob); };
+  const MAX = 3000;   // the service won't hand out giant images, so big (high-dpi) pages are fetched in pieces and joined
+  if(Math.max(w, h) <= MAX) return one(box, Math.round(w), Math.round(h));
+  const nx = Math.ceil(w/MAX), ny = Math.ceil(h/MAX), c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h);
+  const g = c.getContext("2d"), jobs = [];
+  for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){
+    const x0 = Math.round(i*w/nx), x1 = Math.round((i+1)*w/nx), y0 = Math.round(j*h/ny), y1 = Math.round((j+1)*h/ny);
+    const bx = box[2] - box[0], by = box[3] - box[1];
+    const bb = [box[0] + bx*x0/w, box[3] - by*y1/h, box[0] + bx*x1/w, box[3] - by*y0/h];
+    jobs.push(one(bb, x1 - x0, y1 - y0).then(img => g.drawImage(img, x0, y0, x1 - x0, y1 - y0))); }
+  await Promise.all(jobs);
+  return c;
 }
 async function renderMap(fr, dpi, msg){
   const pxW = Math.round(fr.L.map[2]*dpi), pxH = Math.round(fr.L.map[3]*dpi), k = dpi/96;
@@ -3025,7 +3056,7 @@ async function renderMap(fr, dpi, msg){
   msg("Getting the aerial…");
   let bg = null; try { bg = await fetchBg(box, pxW, pxH); if(bg && aerialBase()) bg = recolorPhoto(bg, photoLUT || FIXED_LUT); } catch(e){ notes.push("no aerial (" + e.message + ")"); }
   let contours = [];
-  if($("pvCont").checked && $("L_contours").checked){
+  if($("L_contours").checked){
     // reuse the contours the preview already built for this page; only fetch elevation if some are missing
     let ready = null; const sv = {W, H, view};
     try { W = fr.L.map[2]*96; H = fr.L.map[3]*96; view = {cx: fr.c[0], cy: fr.c[1], z: Math.log2(2*O/(256*(fr.wM/W)))}; ready = contourLinesReady(grow(ext(), 0)); }
@@ -3062,7 +3093,7 @@ function legendEntries(withContours, fr){
 function wrap(g, s, maxW){ const out = []; for(const para of String(s).split("\n")){ let line = "";
     for(const w of para.split(/\s+/)){ const t = line ? line + " " + w : w; if(g.measureText(t).width > maxW && line){ out.push(line); line = w; } else line = t; } out.push(line); } return out; }
 async function makeSheet(fr, msg){
-  const dpi = 200, {canvas: mapC, notes, contours} = await renderMap(fr, dpi, msg);
+  const dpi = +($("pvDpi").value) || 300, {canvas: mapC, notes, contours} = await renderMap(fr, dpi, msg);
   msg("Laying out the sheet…");
   return {canvas: composeSheet(fr, dpi, mapC, contours), notes, L: fr.L};
 }
@@ -3088,7 +3119,7 @@ function composeSheet(fr, dpi, mapC, contours){
     lines.forEach((l, i) => g.fillText(l, mx + inset + pad, my + inset + pad + i*lh));
     if(loc){ font(10, 600); g.fillStyle = "#444"; g.fillText(loc, mx + inset + pad, my + inset + pad + lines.length*lh + (lines.length ? pt(1*s) : 0)); } }
   // upper right: legend
-  const ents = $("pvLegend").checked ? legendEntries(contours, fr) : [];
+  const ents = legendEntries(contours, fr);
   if(ents.length){ const rowH = pt(18*s), headH = pt(19*s), sw = pt(18*s), gap = pt(9*s);
     font(11.5, 800); const headW = g.measureText("Legend").width; font(10.5, 600);
     const textW = Math.max(headW - sw - gap, ...ents.map(e => g.measureText(e.name).width));
@@ -3269,7 +3300,7 @@ function pvDraw(){
   g.fillStyle = "#4a5058"; g.fillRect(0, 0, g0.box.width, g0.box.height);
   const fr = pvFrame(); PV.frame = g0;
   const dpi = g0.P*sd, mapC = pvRenderMap(fr, dpi);
-  const contoursOn = $("L_contours").checked && $("pvCont").checked;
+  const contoursOn = $("L_contours").checked;
   const page = composeSheet(fr, dpi, mapC, contoursOn);
   g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 18; g.shadowOffsetY = 4; g.fillStyle = "#fff"; g.fillRect(g0.ox, g0.oy, g0.pw, g0.ph); g.restore();
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;   // 1:1 onto screen pixels, no resampling
@@ -3310,7 +3341,9 @@ $("pvScale").addEventListener("change", () => { const v = $("pvScale").value; if
 $("pvIn").addEventListener("click", () => setScale(PV.scale - STEP));
 $("pvOut").addEventListener("click", () => setScale(PV.scale + STEP));
 $("pvFitBtn").addEventListener("click", () => { pvFit(); PV.dirty = true; pvLoad(); });
-for(const id of ["pvLegend", "pvCont"]) $(id).addEventListener("change", () => { PV.dirty = true; pvLoad(); });
+/* export resolution: 300 dpi unless you pick another; remembered */
+try { const d = localStorage.getItem(KEY + "-dpi"); if(d && $("pvDpi").querySelector(`option[value="${d}"]`)) $("pvDpi").value = d; } catch(e){}
+$("pvDpi").addEventListener("change", () => { try { localStorage.setItem(KEY + "-dpi", $("pvDpi").value); } catch(e){} });
 new ResizeObserver(() => { PV.dirty = true; }).observe($("pvMain"));
 /* drag to pan, wheel / pinch to zoom */
 { const el = $("pvc"), P2 = new Map(); let pin = null;
