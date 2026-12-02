@@ -12,6 +12,7 @@ Live: https://fragrant-king-2f22.saltcreekseptic.workers.dev (Cloudflare Worker,
   - `engine.js` map engine: tiles, roads/parcels/soils/contours loading, `render()` (with base-picture cache for smooth drag/pan)
   - `app.js` items, drawing tools, snapping (Shift ortho, square corner), side panel, Add pin / Well / Label
   - `lib.js` styles library; `export.js` PDF/PNG page composer; `pv.js` Create Map preview
+  - `field-defaults.json` learned auto-fill defaults for the field evaluation feature (data only, not yet loaded by the app — see below)
 - `tests/` — Playwright scripts (Chrome at `/usr/bin/google-chrome`, site served on `http://localhost:8765/` from `public/`). Core regression set: t12 t21b t24 t26 t28 t29 t35 t40.
 - `wrangler.jsonc` — Cloudflare Workers Builds deploys `./public` on every push to `main`.
 
@@ -47,3 +48,12 @@ Goal: evaluator finishes the whole Ohio soil evaluation on site from a phone; mu
 - **Offline:** most sites have signal, a few don't → holes save on the phone first (IndexedDB), sync when accounts exist; "pre-load this job's map" before leaving; push iPhone users to Add to Home Screen (Safari clears data of unused sites).
 - **Output:** the standard Ohio Department of Health "Site and Soil Evaluation for Sewage Treatment and Dispersal" form as the default — one page per test hole + the reference/legend page (sample in the user's Medina 7187 Ballash Rd report) — plus the soil map. Later options: evaluator logo/header/signature & stamp image on the standard form; then preset variations; then customer's own uploaded form layout.
 - Order: (1) test-hole records + standard form output, (2) voice, (3) smarter defaults from SSURGO typical profiles and the user's past reports (from Gmail, 2020+).
+
+### Learned defaults — `src/field-defaults.json` (done 2026-12-02, data only)
+Built from every ODH soil evaluation in the user's Gmail (mailbox only goes back to Jan 2026): 103 test holes, 441 horizons, 26 sites, 10 counties, 6 evaluators. No client details in the file. What it holds and how to use it:
+- `clayByTexture` — % clay default per texture code (sil 20, sicl 30, l 15, cl 30, scl 30, sl 15, sic 45 …) + USDA range for a "clay doesn't fit texture" warning.
+- `horizonDefaults` — per horizon type (A, BE, Bt, Btg, Bx, BC, C): texture, clay, grade/size/type, consistence, typical thickness. Use to pre-fill a new row once the evaluator types the horizon name. `commonMatrixColours` is for ordering quick-pick buttons only — colours/redox are never auto-filled.
+- `countyStartingProfiles` — a starting horizon stack per county (most common sequence, each site counted once, median depths) with a confidence flag; `statewideStartingProfile` as fallback.
+- `limitingRules` — PSWT rule (first horizon with depletions, or first B/C with matrix chroma ≤2: matched 101/103 past holes); restrictive rule (first x horizon that is platy/prismatic/firm, any platy B/C, very firm, or massive; else auger-refusal bottom: matched 44/47 + 55/56 "none"). How evaluators write "not found" varies (n/a 239×, >60 40×, >bottom 22×) → make it a profile setting.
+- `fieldPatterns` / `qaChecks` — copy-previous-hole is how evaluators work (most holes repeat the previous one apart from depths); evaluator style varies a lot on the same ground, so later learn from the signed-in evaluator's own holes first.
+- Not yet wired in: load it in the field form when that feature starts (step 1/3 above).
