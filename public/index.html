@@ -1570,14 +1570,16 @@ const META_FIELDS = [["title","Map title"],["client","Client / applicant"],["add
 const meta = {title: "Soil Evaluation Map"};
 const PRESETS = ["#ff69b4","#ff3b30","#ff9500","#ffd400","#34c759","#00c7be","#0a84ff","#bf5af2","#ffffff","#8e8e93","#1c1c1e","#a0522d"];
 const DEF = {
-  pin:  {color:"#ff69b4", size:8, shape:"circle"},
+  pin:  {color:"#ff69b4", size:8, shape:"pin"},
   line: {color:"#ff3b30", width:2.5, dash:"solid"},
   poly: {color:"#ff3b30", width:2.5, dash:"solid", fill:"none", alpha:0.2},
   dim:  {color:"#ffffff", width:1.6},
   text: {color:"#ffffff", size:15, halo:true, bold:true}};
 const styleMem = (() => { try { return JSON.parse(localStorage.getItem(KEY + "-style2") || "{}"); } catch(e){ return {}; } })();
 if(styleMem.pin && styleMem.pin.color === "#ff2d55") delete styleMem.pin.color;   // old default red → new pink default
-const styleFor = type => ({...DEF[type === "rect" ? "poly" : type], ...(styleMem[type === "rect" ? "poly" : type] || {})});
+const styleFor = type => { const t = type === "rect" ? "poly" : type, s = {...DEF[t], ...(styleMem[t] || {})};
+  if(t === "pin") s.shape = "pin";   // new pins always start as the map-pin symbol
+  return s; };
 function rememberStyle(it){ const t = it.type === "rect" ? "poly" : it.type; styleMem[t] = {...it.style}; try { localStorage.setItem(KEY + "-style2", JSON.stringify(styleMem)); } catch(e){} }
 const TYPE_NAME = {pin:"Pin", line:"Line", poly:"Area", rect:"Rectangle", dim:"Dimension", text:"Label"};
 const LEGEND_DEF = it => it.type === "pin" ? (it.kind === "other" ? "Other point" : "Test Hole Locations") : it.type === "poly" || it.type === "rect" ? "Soil area" : it.type === "line" ? (isFilledLine(it) ? "Soil area" : "Line") : "";
