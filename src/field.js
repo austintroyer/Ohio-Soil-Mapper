@@ -78,38 +78,27 @@ function checks(f){
   return out;
 }
 
-/* ---- GPS test hole ---- */
+/* ---- GPS test hole: placed at the first fix (or right away if My location is already on) ---- */
 let gps = null;
 function gpsStart(){
   if(!navigator.geolocation){ note("Location isn't available in this browser"); return; }
   if(gps) return;
-  gps = {reads: [], t0: Date.now(), id: null};
-  $("gpsbar").hidden = false; gpsShow();
-  gps.id = navigator.geolocation.watchPosition(p => { if(!gps) return;
-      gps.reads.push({lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 99}); if(gps.reads.length > 12) gps.reads.shift();
-      const b = gpsBest(); gpsShow();
-      if(gps.reads.length >= 5 && b.acc <= 5) gpsPlace(); },
-    err => { note(err.code === 1 ? "Location permission was denied — allow it in your browser settings" : "Couldn't get your location"); gpsStop(); },
-    {enableHighAccuracy: true, maximumAge: 0, timeout: 30000});
-  gps.timer = setInterval(() => { if(!gps) return; gpsShow(); if(Date.now() - gps.t0 > 25000 && gps.reads.length) gpsPlace(); }, 1000);
+  if(typeof me !== "undefined" && me && me.lat != null){ gpsPlace({lat: me.lat, lon: me.lon, acc: me.acc}); return; }
+  gps = {cancelled: false}; const g = gps;
+  const t = setTimeout(() => { if(gps === g){ $("gpsbar").hidden = false; $("gpsT").textContent = "Getting location…"; $("gpsS").textContent = ""; } }, 300);
+  navigator.geolocation.getCurrentPosition(p => { clearTimeout(t); if(g.cancelled) return; gpsStop();
+      gpsPlace({lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0}); },
+    err => { clearTimeout(t); if(g.cancelled) return; gpsStop(); note(err.code === 1 ? "Location permission was denied — allow it in your browser settings" : "Couldn't get your location"); },
+    {enableHighAccuracy: true, maximumAge: 5000, timeout: 20000});
 }
-function gpsBest(){ const r = gps.reads; if(!r.length) return null;
-  const min = Math.min(...r.map(x => x.acc)), use = r.filter(x => x.acc <= min*1.5);
-  let w = 0, la = 0, lo = 0; for(const x of use){ const k = 1/(x.acc*x.acc); w += k; la += x.lat*k; lo += x.lon*k; }
-  return {lat: la/w, lon: lo/w, acc: min, n: use.length}; }
-function gpsShow(){ if(!gps) return; const b = gpsBest(), s = Math.round((Date.now() - gps.t0)/1000);
-  $("gpsT").textContent = b ? `GPS ±${Math.round(b.acc*3.28)} ft` : "Waiting for GPS…";
-  $("gpsS").textContent = b ? ` · ${gps.reads.length} reading${gps.reads.length > 1 ? "s" : ""}${b.acc > 5 ? " · hold still" : ""}` : ` · ${s}s`;
-  $("gpsGo").disabled = !b; }
-function gpsStop(){ if(!gps) return; if(gps.id !== null) navigator.geolocation.clearWatch(gps.id); clearInterval(gps.timer); gps = null; $("gpsbar").hidden = true; }
-function gpsPlace(){ const b = gps && gpsBest(); if(!b) return; gpsStop();
-  const before = snap(), p = toMerc(b.lon, b.lat), it = addPin(p, nextHoleLabel(), "hole");
-  it.gps = {acc: Math.round(b.acc*3.28), n: b.n}; fieldOf(it);
+function gpsStop(){ if(gps) gps.cancelled = true; gps = null; $("gpsbar").hidden = true; }
+function gpsPlace(fix){
+  const before = snap(), p = toMerc(fix.lon, fix.lat), it = addPin(p, nextHoleLabel(), "hole");
+  it.gps = {acc: Math.round(fix.acc*3.28)}; fieldOf(it);
   selId = it.id; selVtx = -1; if(tool !== "select") setTool("select");
   view.cx = p[0]; view.cy = p[1]; view.z = Math.max(view.z, 19); changed(); commit(before);
   note(`${it.label} placed — GPS ±${it.gps.acc} ft. Drag the pin if it's off.`, 4000); openLog(it.id); }
 $("gpsHole").addEventListener("click", gpsStart);
-$("gpsGo").addEventListener("click", gpsPlace);
 $("gpsX").addEventListener("click", gpsStop);
 
 /* ---- slope from the USGS 3DEP elevation (plane fit over ~80 ft around the hole) ---- */
