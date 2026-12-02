@@ -1864,5 +1864,61 @@
    }
   ]
  },
- "rowPresetsNote": "Soil-log dropdown: for a horizon type (A, BE, Bt, Btg, Bx, BC, C) and texture + grade, the most common clay %, fragments %, size, type, consistence and matrix colour in past holes (n = how many). 'any' ignores the horizon type. Redox (concentrations/depletions) is never preset."
+ "rowPresetsNote": "Soil-log dropdown: for a horizon type (A, BE, Bt, Btg, Bx, BC, C) and texture + grade, the most common clay %, fragments %, size, type, consistence and matrix colour in past holes (n = how many). 'any' ignores the horizon type. Redox (concentrations/depletions) is never preset.",
+ "redox": {
+  "byHorizon": {
+   "BE": {
+    "n": 74,
+    "pctDepl": 26,
+    "pctConc": 58,
+    "depl": "10YR 6/2",
+    "conc": "2.5Y 5/4"
+   },
+   "Bt": {
+    "n": 1251,
+    "pctDepl": 55,
+    "pctConc": 51,
+    "depl": "10YR 6/2",
+    "conc": "10YR 5/6"
+   },
+   "Bx": {
+    "n": 130,
+    "pctDepl": 100,
+    "pctConc": 98,
+    "depl": "10YR 6/2",
+    "conc": "10YR 5/6"
+   },
+   "C": {
+    "n": 150,
+    "pctDepl": 55,
+    "pctConc": 30,
+    "depl": "2.5Y 5/1",
+    "conc": "10YR 5/6"
+   },
+   "BC": {
+    "n": 65,
+    "pctDepl": 77,
+    "pctConc": 75,
+    "depl": "2.5Y 5/1",
+    "conc": "10YR 5/6"
+   },
+   "A": {
+    "n": 605,
+    "pctDepl": 3,
+    "pctConc": 4,
+    "depl": "2.5Y 5/1",
+    "conc": "7.5YR 5/6"
+   },
+   "Btg": {
+    "n": 20,
+    "pctDepl": 35,
+    "pctConc": 95,
+    "depl": "2.5Y 5/1",
+    "conc": "7.5YR 5/6"
+   }
+  },
+  "continuesBelow": 94,
+  "startDepth": 12,
+  "rule": "Suggest redox (ochre) in a horizon when: a horizon above has redox (continues in 94% of past holes), or it is a Bx (100%) or BC, or the evaluator typed a matrix with chroma <= 2, or its top is 12 in. or deeper (best single depth cut-off: right for 79% of past horizons, but the PSWT start exactly right in only ~43% of holes). Never in A horizons. Colours copy the horizon above, else the most common for the horizon type."
+ }
 }

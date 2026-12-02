@@ -1037,8 +1037,11 @@ function renderSelected(){ touched(); }
 /* file menu */
 function closeMenu(){ $("fileMenu").hidden = true; }
 $("fileBtn").addEventListener("click", ev => { ev.stopPropagation(); const m = $("fileMenu"); if(!m.hidden){ closeMenu(); return; }
-  m.hidden = false; const b = $("fileBtn").getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, b.right - mw)) + "px"; m.style.top = (b.top - mh - 6 > 8 ? b.top - mh - 6 : b.bottom + 6) + "px"; m.querySelector("button").focus(); });
+  m.hidden = false; m.style.maxHeight = ""; const b = $("fileBtn").getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, b.right - mw)) + "px";
+  const above = b.top - 14, below = innerHeight - b.bottom - 14;   // short screens (phone on its side): fit the menu and let it scroll
+  if(mh <= above) m.style.top = (b.top - mh - 6) + "px"; else if(mh <= below) m.style.top = (b.bottom + 6) + "px";
+  else if(below >= above){ m.style.top = (b.bottom + 6) + "px"; m.style.maxHeight = below + "px"; } else { m.style.top = "8px"; m.style.maxHeight = (b.top - 14) + "px"; } m.querySelector("button").focus(); });
 document.addEventListener("click", ev => { if(!$("fileMenu").contains(ev.target)) closeMenu(); });
 $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && ev.target.dataset.act; if(!a) return; closeMenu();
   if(a === "new"){ if(items.length && !confirm("Start a new map? Save this one first if you need it — this clears the drawing.")) return;
