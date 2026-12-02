@@ -338,7 +338,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 @media (min-width:820px){.dlg.log{align-items:center}.dlg.log .dbox{height:94dvh;border-radius:16px}}
 .loghead{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
 .loghead h3{flex:1;font-size:17px}
-.logbody{overflow:auto;padding:10px 14px calc(24px + env(safe-area-inset-bottom));display:grid;gap:10px;align-content:start}
+.logbody{grid-auto-rows:max-content;overflow:auto;padding:10px 14px calc(24px + env(safe-area-inset-bottom));display:grid;gap:10px;align-content:start}
 .logbody h4{margin:8px 0 0;font-size:15px}.logbody h4 span{font-weight:500;color:var(--muted);font-size:13px}
 .logbody .hint{font-size:13px;color:var(--muted);margin:0}
 .fl{display:grid;gap:4px;min-width:0}.fl>span{font-size:12.5px;font-weight:700;color:var(--muted)}
@@ -357,7 +357,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .lims{display:grid;gap:6px}
 .lim{display:grid;grid-template-columns:minmax(110px,1.3fr) 70px 1.4fr auto;gap:6px;align-items:center}.lim b{font-size:13px}
 .lim .tag{font-size:11px;color:var(--ochre);font-weight:700;min-width:44px;text-align:center}
-@media (max-width:560px){.lim{grid-template-columns:1fr 70px auto}.lim [data-l=note]{grid-column:1/-1}}
+@media (max-width:560px){.lims{gap:2px}.lim{grid-template-columns:1fr 64px;gap:4px 6px;padding:4px 0;border-bottom:1px solid var(--line)}.lim [data-l=note]{grid-column:1/-1;min-height:34px;font-size:14px}.lim .tag{display:none}.lim .btn{grid-column:1/-1;justify-self:start}}
 .warn{background:#fff6e5;border:1px solid #f0c36d;border-radius:10px;padding:8px 10px;font-size:13.5px;display:grid;gap:4px}
 details.job summary{font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center;gap:8px}details.job summary span{font-weight:500;color:var(--muted);font-size:13px}
 details.job .grid2{margin-top:6px}
@@ -368,6 +368,19 @@ details.job .grid2{margin-top:6px}
 .quick .inp{font-size:17px;min-height:48px}.quick .btn{min-height:48px}.quick .mic.on{background:var(--red);color:#fff;border-color:var(--red)}
 .hrow{display:flex;gap:10px;align-items:center;text-align:left;width:100%;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font:inherit;color:var(--ink)}
 .hrow b{min-width:44px;font-size:16px}.hrow span{flex:1;font-size:14px;color:var(--muted)}.hrow i{font-style:normal;font-size:22px;color:var(--muted)}
+.tblwrap{overflow-x:auto;border:2px solid #222;border-radius:4px;-webkit-overflow-scrolling:touch}
+.hzt{border-collapse:collapse;font:13px "Times New Roman",Times,serif;min-width:980px;width:100%;background:#fff}
+.hzt th{font-weight:400;font-size:12px;border:1px solid #333;padding:3px 2px;text-align:center;background:#fff;line-height:1.15}
+.hzt td{border:1px solid #333;padding:0;height:44px;text-align:center}
+.hzt td .c{width:100%;height:44px;border:0;background:transparent;text-align:center;font:15px "Times New Roman",Times,serif;color:var(--ink);padding:0 2px;min-width:0;-webkit-appearance:none;appearance:none;border-radius:0}
+.hzt td select.c{text-align-last:center;cursor:pointer}.hzt .up{text-transform:uppercase}.hzt .c.sug{color:var(--ochre);font-style:italic}
+.hzt td .c:focus{outline:2px solid var(--blue);outline-offset:-2px;background:#eef5ff}
+.hzt .pick{position:sticky;left:0;z-index:1;background:#f5f2ee;width:118px;min-width:118px}
+.hzt td.pick select{width:100%;height:44px;border:0;background:#f5f2ee;font:700 13px Figtree,system-ui,sans-serif;color:var(--soil);padding:0 4px}
+.hzt tr.blank td.pick select{color:var(--blue)}.hzt tr.blank td{background:#fbfbfb}
+.hzt td:nth-child(4),.hzt td:nth-child(5),.hzt td:nth-child(6){min-width:86px}.hzt td:nth-child(7){min-width:64px}.hzt td:nth-child(8),.hzt td:nth-child(9),.hzt td:nth-child(10),.hzt td:nth-child(11){min-width:50px}.hzt td:nth-child(12){min-width:70px}.hzt td:nth-child(13){min-width:66px}.hzt td:nth-child(14){min-width:130px}.hzt td:nth-child(2){min-width:62px}
+.hzt td.dep{white-space:nowrap;width:86px;min-width:86px}.hzt td.dep span,.hzt td.dep b{font:15px "Times New Roman",serif;font-weight:400}.hzt td.dep .c{width:34px;display:inline-block}.hzt td.dep .top{width:28px}
+.hzt td .wide{text-align:left;padding-left:4px}.hzt td.x button{border:0;background:none;color:var(--red);width:34px;height:40px;cursor:pointer;font-size:15px}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 </style>
@@ -465,6 +478,11 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <div class="logbody" id="logBody"></div>
   </div>
 </div>
+<datalist id="mxList"><option value="10YR 4/3"><option value="10YR 4/4"><option value="10YR 5/4"><option value="10YR 5/6"><option value="10YR 3/2"><option value="2.5Y 5/4"><option value="2.5Y 4/4"><option value="10YR 6/2"><option value="10YR 5/2"></datalist>
+<datalist id="cxList"><option value="10YR 5/6"><option value="10YR 5/8"><option value="7.5YR 5/6"><option value="7.5YR 4/6"><option value="10YR 4/6"></datalist>
+<datalist id="dxList"><option value="10YR 6/2"><option value="10YR 6/1"><option value="2.5Y 6/2"><option value="2.5Y 6/1"><option value="10YR 5/2"></datalist>
+<datalist id="szList"><option value="vf"><option value="f"><option value="m"><option value="m/co"><option value="co"><option value="vc"><option value="tn"><option value="tk"></datalist>
+<datalist id="tyList"><option value="gr"><option value="gr/sbk"><option value="sbk"><option value="abk"><option value="pl"><option value="pr"><option value="pr/pl"><option value="m"><option value="sg"></datalist>
 <datalist id="luList"><option value="hay field"><option value="corn field"><option value="soybean stubble"><option value="pasture"><option value="mowed grass"><option value="lawn"><option value="woods"><option value="brush"><option value="crop field"></datalist>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">

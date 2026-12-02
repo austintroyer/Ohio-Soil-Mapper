@@ -1029,5 +1029,840 @@
    "check": "hole identical to the previous hole including depths",
    "action": "gentle reminder it was copied"
   }
- ]
+ ],
+ "rowPresets": {
+  "byHorizon": {
+   "A": [
+    {
+     "tex": "sil",
+     "grade": "2",
+     "n": 496,
+     "clay": 20,
+     "frag": 3,
+     "size": "m",
+     "type": "gr",
+     "cons": "fr",
+     "matrix": "10YR 4/3"
+    },
+    {
+     "tex": "sil",
+     "grade": "1",
+     "n": 53,
+     "clay": 16,
+     "frag": 15,
+     "size": "m",
+     "type": "gr",
+     "cons": "fr",
+     "matrix": "2.5Y 4/4"
+    },
+    {
+     "tex": "l",
+     "grade": "2",
+     "n": 29,
+     "clay": 15,
+     "frag": null,
+     "size": "m",
+     "type": "gr",
+     "cons": "fr",
+     "matrix": "10YR 4/3"
+    },
+    {
+     "tex": "sicl",
+     "grade": "2",
+     "n": 21,
+     "clay": 30,
+     "frag": 5,
+     "size": "m",
+     "type": "gr",
+     "cons": "fr",
+     "matrix": "10YR 4/3"
+    },
+    {
+     "tex": "sicl",
+     "grade": "1",
+     "n": 3,
+     "clay": 31,
+     "frag": 15,
+     "size": "m",
+     "type": "gr",
+     "cons": "fr",
+     "matrix": "2.5Y 4/3"
+    }
+   ],
+   "Bt": [
+    {
+     "tex": "sil",
+     "grade": "2",
+     "n": 440,
+     "clay": 25,
+     "frag": 3,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sicl",
+     "grade": "2",
+     "n": 401,
+     "clay": 30,
+     "frag": 3,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sil",
+     "grade": "1",
+     "n": 90,
+     "clay": 25,
+     "frag": 5,
+     "size": "m/co",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "sicl",
+     "grade": "1",
+     "n": 68,
+     "clay": 30,
+     "frag": 3,
+     "size": "m/co",
+     "type": "sbk",
+     "cons": "fi",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "l",
+     "grade": "1",
+     "n": 48,
+     "clay": 15,
+     "frag": 15,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "l",
+     "grade": "2",
+     "n": 32,
+     "clay": 15,
+     "frag": 10,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "scl",
+     "grade": "2",
+     "n": 32,
+     "clay": 30,
+     "frag": null,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fi",
+     "matrix": "7.5YR 4/4"
+    },
+    {
+     "tex": "cl",
+     "grade": "2",
+     "n": 30,
+     "clay": 28,
+     "frag": 10,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fi",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sl",
+     "grade": "2",
+     "n": 25,
+     "clay": 15,
+     "frag": null,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fi",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "sic",
+     "grade": "2",
+     "n": 24,
+     "clay": 45,
+     "frag": null,
+     "size": "m",
+     "type": "pr",
+     "cons": "fi",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "sl",
+     "grade": "1",
+     "n": 12,
+     "clay": 5,
+     "frag": 10,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sicl",
+     "grade": "0",
+     "n": 12,
+     "clay": 30,
+     "frag": 1,
+     "size": "",
+     "type": "m",
+     "cons": "fi",
+     "matrix": "10YR 5/6"
+    },
+    {
+     "tex": "fsl",
+     "grade": "2",
+     "n": 8,
+     "clay": 15,
+     "frag": null,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fi",
+     "matrix": "7.5YR 4/4"
+    },
+    {
+     "tex": "s",
+     "grade": "0",
+     "n": 6,
+     "clay": 5,
+     "frag": 1,
+     "size": "",
+     "type": "m",
+     "cons": "fr",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "cl",
+     "grade": "1",
+     "n": 6,
+     "clay": 30,
+     "frag": 5,
+     "size": "m/co",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "c",
+     "grade": "0",
+     "n": 3,
+     "clay": 45,
+     "frag": 1,
+     "size": "",
+     "type": "m",
+     "cons": "fr",
+     "matrix": "10YR 6/2"
+    }
+   ],
+   "Bx": [
+    {
+     "tex": "sil",
+     "grade": "2",
+     "n": 81,
+     "clay": 25,
+     "frag": 5,
+     "size": "m/co",
+     "type": "pr/pl",
+     "cons": "fr",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "sil",
+     "grade": "1",
+     "n": 17,
+     "clay": 24,
+     "frag": 15,
+     "size": "co",
+     "type": "sbk/pl",
+     "cons": "fr-fi",
+     "matrix": "2.5Y 5/4"
+    },
+    {
+     "tex": "l",
+     "grade": "1",
+     "n": 11,
+     "clay": 16,
+     "frag": 15,
+     "size": "co",
+     "type": "pr",
+     "cons": "fr-fi",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "sicl",
+     "grade": "2",
+     "n": 7,
+     "clay": 25,
+     "frag": 5,
+     "size": "m/co",
+     "type": "pr/pl",
+     "cons": "fr",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "l",
+     "grade": "2",
+     "n": 7,
+     "clay": 24,
+     "frag": 15,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr-fi",
+     "matrix": "10YR 5/5"
+    },
+    {
+     "tex": "cl",
+     "grade": "2",
+     "n": 5,
+     "clay": 28,
+     "frag": 10,
+     "size": "co",
+     "type": "pr",
+     "cons": "fi",
+     "matrix": "10YR 4/4"
+    }
+   ],
+   "C": [
+    {
+     "tex": "sil",
+     "grade": "1",
+     "n": 53,
+     "clay": 24,
+     "frag": 15,
+     "size": "m",
+     "type": "pl",
+     "cons": "fi",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sicl",
+     "grade": "1",
+     "n": 21,
+     "clay": 30,
+     "frag": 10,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fi",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sicl",
+     "grade": "0",
+     "n": 17,
+     "clay": 35,
+     "frag": 1,
+     "size": "",
+     "type": "m",
+     "cons": "fi",
+     "matrix": "10YR 4/3"
+    },
+    {
+     "tex": "sil",
+     "grade": "0",
+     "n": 15,
+     "clay": 24,
+     "frag": 15,
+     "size": "",
+     "type": "m",
+     "cons": "fi",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "l",
+     "grade": "0",
+     "n": 9,
+     "clay": 16,
+     "frag": 15,
+     "size": "",
+     "type": "m",
+     "cons": "fi",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sic",
+     "grade": "0",
+     "n": 7,
+     "clay": 45,
+     "frag": null,
+     "size": "",
+     "type": "m",
+     "cons": "fi",
+     "matrix": "2.5Y 5/4"
+    },
+    {
+     "tex": "sicl",
+     "grade": "2",
+     "n": 5,
+     "clay": 30,
+     "frag": 10,
+     "size": "m/co",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sl",
+     "grade": "0",
+     "n": 5,
+     "clay": 12,
+     "frag": 50,
+     "size": "",
+     "type": "m",
+     "cons": "vfr",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sl",
+     "grade": "1",
+     "n": 4,
+     "clay": 5,
+     "frag": 55,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 6/4"
+    },
+    {
+     "tex": "l",
+     "grade": "1",
+     "n": 3,
+     "clay": 16,
+     "frag": 15,
+     "size": "m",
+     "type": "pl",
+     "cons": "fi",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sil",
+     "grade": "2",
+     "n": 3,
+     "clay": 25,
+     "frag": 10,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 4/2"
+    }
+   ],
+   "BE": [
+    {
+     "tex": "sil",
+     "grade": "1",
+     "n": 44,
+     "clay": 16,
+     "frag": 15,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "2.5Y 5/5"
+    },
+    {
+     "tex": "sil",
+     "grade": "2",
+     "n": 22,
+     "clay": 25,
+     "frag": null,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sicl",
+     "grade": "2",
+     "n": 5,
+     "clay": 28,
+     "frag": null,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fi",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "l",
+     "grade": "2",
+     "n": 3,
+     "clay": 25,
+     "frag": null,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 5/4"
+    }
+   ],
+   "BC": [
+    {
+     "tex": "sil",
+     "grade": "1",
+     "n": 36,
+     "clay": 24,
+     "frag": 15,
+     "size": "co",
+     "type": "sbk/pl",
+     "cons": "fr-fi",
+     "matrix": "2.5Y 5/4"
+    },
+    {
+     "tex": "sicl",
+     "grade": "1",
+     "n": 8,
+     "clay": 31,
+     "frag": 15,
+     "size": "m",
+     "type": "pr/pl",
+     "cons": "fr-fi",
+     "matrix": "2.5Y 5/3"
+    },
+    {
+     "tex": "cl",
+     "grade": "1",
+     "n": 4,
+     "clay": 28,
+     "frag": 20,
+     "size": "co",
+     "type": "pr",
+     "cons": "fi",
+     "matrix": "10YR 4/4"
+    },
+    {
+     "tex": "sl",
+     "grade": "1",
+     "n": 4,
+     "clay": 12,
+     "frag": 30,
+     "size": "m",
+     "type": "sbk",
+     "cons": "fr",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "l",
+     "grade": "1",
+     "n": 4,
+     "clay": 25,
+     "frag": 20,
+     "size": "co",
+     "type": "sbk",
+     "cons": "fi",
+     "matrix": "10YR 5/4"
+    },
+    {
+     "tex": "sic",
+     "grade": "1",
+     "n": 3,
+     "clay": 60,
+     "frag": null,
+     "size": "co",
+     "type": "pr",
+     "cons": "vfi",
+     "matrix": "2.5Y 5/4"
+    }
+   ],
+   "Btg": [
+    {
+     "tex": "sicl",
+     "grade": "2",
+     "n": 9,
+     "clay": 31,
+     "frag": 15,
+     "size": "m",
+     "type": "pr/sbk",
+     "cons": "fr",
+     "matrix": "2.5Y 5/2"
+    },
+    {
+     "tex": "sic",
+     "grade": "2",
+     "n": 7,
+     "clay": 45,
+     "frag": null,
+     "size": "m",
+     "type": "pr",
+     "cons": "fi",
+     "matrix": "10YR 6/1"
+    }
+   ]
+  },
+  "any": [
+   {
+    "tex": "sil",
+    "grade": "2",
+    "n": 1045,
+    "clay": 20,
+    "frag": 3,
+    "size": "m",
+    "type": "sbk",
+    "cons": "fr",
+    "matrix": "10YR 4/3"
+   },
+   {
+    "tex": "sicl",
+    "grade": "2",
+    "n": 448,
+    "clay": 30,
+    "frag": 3,
+    "size": "m",
+    "type": "sbk",
+    "cons": "fr",
+    "matrix": "10YR 5/4"
+   },
+   {
+    "tex": "sil",
+    "grade": "1",
+    "n": 294,
+    "clay": 24,
+    "frag": 15,
+    "size": "m",
+    "type": "sbk",
+    "cons": "fr",
+    "matrix": "10YR 5/4"
+   },
+   {
+    "tex": "sicl",
+    "grade": "1",
+    "n": 103,
+    "clay": 30,
+    "frag": 3,
+    "size": "m/co",
+    "type": "sbk",
+    "cons": "fi",
+    "matrix": "10YR 4/4"
+   },
+   {
+    "tex": "l",
+    "grade": "2",
+    "n": 72,
+    "clay": 15,
+    "frag": 10,
+    "size": "m",
+    "type": "sbk",
+    "cons": "fr",
+    "matrix": "10YR 4/3"
+   },
+   {
+    "tex": "l",
+    "grade": "1",
+    "n": 66,
+    "clay": 15,
+    "frag": 15,
+    "size": "m",
+    "type": "sbk",
+    "cons": "fr",
+    "matrix": "10YR 4/4"
+   },
+   {
+    "tex": "cl",
+    "grade": "2",
+    "n": 37,
+    "clay": 28,
+    "frag": 10,
+    "size": "m",
+    "type": "sbk",
+    "cons": "fi",
+    "matrix": "10YR 5/4"
+   },
+   {
+    "tex": "scl",
+    "grade": "2",
+    "n": 34,
+    "clay": 30,
+    "frag": 5,
+    "size": "m",
+    "type": "sbk",
+    "cons": "fi",
+    "matrix": "7.5YR 4/4"
+   },
+   {
+    "tex": "sic",
+    "grade": "2",
+    "n": 33,
+    "clay": 45,
+    "frag": null,
+    "size": "m",
+    "type": "pr",
+    "cons": "fi",
+    "matrix": "10YR 4/4"
+   },
+   {
+    "tex": "sicl",
+    "grade": "0",
+    "n": 29,
+    "clay": 30,
+    "frag": 1,
+    "size": "",
+    "type": "m",
+    "cons": "fi",
+    "matrix": "10YR 4/3"
+   },
+   {
+    "tex": "sl",
+    "grade": "2",
+    "n": 26,
+    "clay": 15,
+    "frag": null,
+    "size": "m",
+    "type": "sbk",
+    "cons": "fi",
+    "matrix": "10YR 4/4"
+   },
+   {
+    "tex": "sl",
+    "grade": "1",
+    "n": 21,
+    "clay": 5,
+    "frag": 10,
+    "size": "m",
+    "type": "sbk",
+    "cons": "fr",
+    "matrix": "10YR 5/4"
+   },
+   {
+    "tex": "sil",
+    "grade": "0",
+    "n": 16,
+    "clay": 24,
+    "frag": 15,
+    "size": "",
+    "type": "m",
+    "cons": "fi",
+    "matrix": "10YR 5/4"
+   },
+   {
+    "tex": "cl",
+    "grade": "1",
+    "n": 10,
+    "clay": 30,
+    "frag": 20,
+    "size": "co",
+    "type": "sbk",
+    "cons": "fi",
+    "matrix": "10YR 4/4"
+   },
+   {
+    "tex": "sic",
+    "grade": "0",
+    "n": 9,
+    "clay": 45,
+    "frag": 1,
+    "size": "",
+    "type": "m",
+    "cons": "fi",
+    "matrix": "2.5Y 5/4"
+   },
+   {
+    "tex": "l",
+    "grade": "0",
+    "n": 9,
+    "clay": 16,
+    "frag": 15,
+    "size": "",
+    "type": "m",
+    "cons": "fi",
+    "matrix": "10YR 5/4"
+   },
+   {
+    "tex": "fsl",
+    "grade": "2",
+    "n": 8,
+    "clay": 15,
+    "frag": null,
+    "size": "m",
+    "type": "sbk",
+    "cons": "fi",
+    "matrix": "7.5YR 4/4"
+   },
+   {
+    "tex": "s",
+    "grade": "0",
+    "n": 7,
+    "clay": 5,
+    "frag": 1,
+    "size": "",
+    "type": "m",
+    "cons": "fr",
+    "matrix": "10YR 4/4"
+   },
+   {
+    "tex": "sl",
+    "grade": "0",
+    "n": 5,
+    "clay": 12,
+    "frag": 50,
+    "size": "",
+    "type": "m",
+    "cons": "vfr",
+    "matrix": "10YR 5/4"
+   },
+   {
+    "tex": "sic",
+    "grade": "1",
+    "n": 4,
+    "clay": 42,
+    "frag": null,
+    "size": "co",
+    "type": "pr",
+    "cons": "fi",
+    "matrix": "2.5Y 5/4"
+   },
+   {
+    "tex": "c",
+    "grade": "0",
+    "n": 3,
+    "clay": 45,
+    "frag": 1,
+    "size": "",
+    "type": "m",
+    "cons": "fr",
+    "matrix": "10YR 6/2"
+   },
+   {
+    "tex": "c",
+    "grade": "2",
+    "n": 2,
+    "clay": 40,
+    "frag": null,
+    "size": "co",
+    "type": "pr",
+    "cons": "fi",
+    "matrix": "10YR 4/3"
+   },
+   {
+    "tex": "cl",
+    "grade": "0",
+    "n": 2,
+    "clay": 31,
+    "frag": 10,
+    "size": "",
+    "type": "m",
+    "cons": "fi",
+    "matrix": "10YR 4/4"
+   },
+   {
+    "tex": "scl",
+    "grade": "0",
+    "n": 2,
+    "clay": 22,
+    "frag": 30,
+    "size": "",
+    "type": "m",
+    "cons": "fi",
+    "matrix": "10YR 4/4"
+   }
+  ]
+ },
+ "rowPresetsNote": "Soil-log dropdown: for a horizon type (A, BE, Bt, Btg, Bx, BC, C) and texture + grade, the most common clay %, fragments %, size, type, consistence and matrix colour in past holes (n = how many). 'any' ignores the horizon type. Redox (concentrations/depletions) is never preset."
 }
