@@ -304,6 +304,10 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .soilpop #soilName{font:700 18px/1.25 Figtree,system-ui,sans-serif}
 .soilpop #soilMeta{font:600 15px/1.3 Figtree,system-ui,sans-serif;color:var(--muted);margin-top:4px}
 .soilpop .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:24px;line-height:1;color:var(--muted);cursor:pointer;padding:4px 6px}
+.ctip{position:fixed;left:0;top:0;z-index:60;pointer-events:none;background:rgba(22,20,18,.88);color:#fff;border-radius:9px;padding:6px 10px;
+  font:700 14px/1.25 Figtree,system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.ctip[hidden]{display:none}
+.ctip small{display:block;font-weight:500;font-size:12.5px;opacity:.82;margin-top:2px}
 .lcv{display:block;width:100%;height:230px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .lprev[hidden]{display:none}
 #libAlpha.off{opacity:.35;pointer-events:none}
@@ -366,6 +370,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
   </div>
   <div class="mapnote" id="mapnote"></div>
   <div class="soilpop" id="soilPop" hidden role="status"><button type="button" class="x" id="soilX" aria-label="Close">×</button><b id="soilSym"></b><div><div id="soilName"></div><div id="soilMeta"></div></div></div>
+  <div class="ctip" id="ctip" hidden></div>
   <div class="drawbar" id="drawbar" hidden>
     <div class="t"><b id="dbT">Polyline</b><span id="dbS"></span> <span class="len" id="dbL"></span></div>
     <button type="button" id="dbUndo">Undo point</button>
@@ -1948,7 +1953,7 @@ function drawItems(e, r){
     for(const [pa, pu] of [[og.a, og.u], [og.a2, og.u2]]){ if(!pa) continue; const [ax, ay] = S(pa, e, r), ux = pu[0], uy = -pu[1];
       ctx.moveTo(ax - ux*far, ay - uy*far); ctx.lineTo(ax + ux*far, ay + uy*far); }
     ctx.stroke(); ctx.restore();
-    const [hx, hy] = S(draft ? hover : og.p, e, r); txt(orthoG.label, hx + 14, hy + 18, {size: 12, color: "#fff", align: "left", haloColor: "rgba(0,0,0,.85)"}); }
+    const [hx, hy] = S(draft ? hover : og.p, e, r); txt(orthoG.label, hx + 14, hy - 16, {size: 12, color: "#fff", align: "left", haloColor: "rgba(0,0,0,.85)"}); }
   if(snapPt && (draft || drag)){ const [x, y] = S(snapPt.p, e, r); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI*2); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI*2); ctx.lineWidth = 1; ctx.strokeStyle = "#000"; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
 }
@@ -2039,13 +2044,34 @@ function setTool(t){
   mapEl.classList.toggle("draw", t !== "select");
   if(DRAW_TOOLS.has(t)){ draft = {type: t, pts: [], ...toolStyle(t), touch: false};
     if(!wide()) sheet.classList.remove("open"); }
-  if(t === "text") note("Tap where the label goes", 3000);
-  if(t === "well") note(`${wide() ? "Click" : "Tap"} the map where the well is`, 3000);
+  if(t === "text" && !mouseMode) note("Tap where the label goes", 3000);
+  if(t === "well" && !mouseMode) note("Tap the map where the well is", 3000);
   if(t === "parcel") note(view.z < LMIN.parcels ? "Zoom in to see parcels, then tap the subject parcel" : "Tap the subject parcel (tap again to remove)", 3500);
   updateDrawbar(); schedule(); mapNote();
 }
+/* with a mouse, drawing hints follow the cursor in a small tip instead of the bar at the top; touch keeps the bar (it has Finish / ✕) */
+let mouseMode = window.matchMedia("(pointer: fine)").matches, tipXY = null;
+function tipText(){
+  const sname = draft && draft.styleId && libGet(draft.styleId) ? libGet(draft.styleId).name : "";
+  if(tool === "pin" && !draft) return ["Click to place the pin", "Esc to cancel"];
+  if(tool === "text") return ["Click to place a label", "Esc to cancel"];
+  if(tool === "well") return ["Click to place a well", "Esc to cancel"];
+  if(!draft) return null;
+  const t = draft.type, n = draft.pts.length;
+  if(t === "rect") return [["Click to start rectangle", "Click the end of the first side", "Click to set the width"][n] || "", n === 0 ? [sname, "Esc to cancel"].filter(Boolean).join(" · ") : "Esc to cancel"];
+  if(t === "dim") return [n === 0 ? "Click to start dimension" : "Click to end dimension", "Esc to cancel"];
+  if(n === 0) return ["Click to start polyline", [sname, "Esc to cancel"].filter(Boolean).join(" · ")];
+  return [`Click to add point ${n + 1}`, n >= 3 ? "Double-click or Enter to finish · click the start to close" : n >= 2 ? "Double-click or Enter to finish" : "Hold Shift to square up · Esc to cancel"];
+}
+function updateTip(){
+  const tip = $("ctip"), s = mouseMode && tipXY ? tipText() : null;
+  if(!s){ tip.hidden = true; return; }
+  tip.innerHTML = esc(s[0]) + (s[1] ? `<small>${esc(s[1])}</small>` : "");
+  tip.hidden = false; tip.style.transform = `translate(${Math.round(tipXY[0] + 18)}px, ${Math.round(tipXY[1] + 20)}px)`;
+}
 function updateDrawbar(){
-  const bar = $("drawbar");
+  const bar = $("drawbar"); updateTip();
+  if(mouseMode){ document.body.classList.toggle("drawing", !!draft || tool === "pin"); bar.hidden = true; $("undoBtn").disabled = !draft && !undo.length; return; }
   document.body.classList.toggle("drawing", !!draft || tool === "pin");
   if(tool === "pin" && !draft){ bar.hidden = false; $("mapnote").textContent = "";
     $("dbT").textContent = "Add pin"; $("dbS").textContent = `${wide() ? "Click" : "Tap"} the map where ${$("xyLabel").value.trim() || "the pin"} goes.`; $("dbL").textContent = "";
@@ -2629,6 +2655,11 @@ function startDrawing(t){
   const id = last || (LIB.find(s => s.group === "line") || {}).id || null;
   activeStyle.polyline = activeStyle.rect = id; saveActive(); setTool(t);
 }
+
+/* cursor tip follows the mouse over the map */
+mapEl.addEventListener("pointermove", ev => { const was = mouseMode; mouseMode = ev.pointerType === "mouse"; tipXY = [ev.clientX, ev.clientY]; updateTip();
+  if(was !== mouseMode) updateDrawbar(); });
+mapEl.addEventListener("pointerleave", () => { tipXY = null; updateTip(); });
 
 /* ---------- my location ---------- */
 let watchId = null, me = null, follow = false, firstFix = null;
