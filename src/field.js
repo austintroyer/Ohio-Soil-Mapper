@@ -70,10 +70,10 @@ function autoLim(f, k){
   if(k === "bedrock"){ const r = hs.find(z => /^R/.test(z.hz || "") || /bedrock/i.test(z.other || "")); if(r) return {v: String(numOr(r.top) ?? ""), note: ""}; }
   return {v: notFoundText(f), note: ""};
 }
-const limOf = (f, k) => { const l = f.lim[k] || {};   // exactly what the evaluator picked; "__deep" = > the depth of this hole
+const limOf = (f, k) => { const l = f.lim[k] || {};   // what the evaluator picked; "__deep" = > the depth of this hole; left blank = NA
   let v = l.v ?? ""; if(v === "__deep"){ const d = hzDeep(f); v = d != null ? ">" + d : ""; }
-  if(l.present === false && !l.v) v = notFoundText(f);
-  return {v, note: l.note || "", set: true, present: v !== "" && numOr(v) != null && !/^[>n]/i.test(v)}; };
+  const blank = v === ""; if(blank) v = "NA";
+  return {v, note: l.note || "", set: true, blank, present: !blank && numOr(v) != null && !/^[>n]/i.test(v)}; };
 function checks(f){
   const out = [];
   f.hz.forEach((z, i) => { const c = FD.clayByTexture[z.tex], cl = numOr(z.clay);
@@ -447,7 +447,7 @@ let pickSt = null;
 function closePicker(){ if(pickSt && pickSt.btn) pickSt.btn.classList.remove("picking"); pickSt = null; const p = $("pickPop"); p.hidden = true; p.innerHTML = ""; }
 function limDepthItems(f){ const deep = hzDeep(f), set = new Set();
   for(const z of f.hz) for(const v of [z.top, z.bot]) if(v !== "" && v != null && String(v) !== "0") set.add(String(v));
-  return [{v: "__deep", l: deep != null ? ">" + deep : ">depth of hole"}, {v: "n/a", l: "n/a"}, ...[...set].sort((a, b) => +a - +b).map(v => ({v, l: v})), {v: "__other", l: "other…"}]; }
+  return [{v: "__deep", l: deep != null ? ">" + deep : ">depth of hole"}, {v: "NA", l: "NA"}, ...[...set].sort((a, b) => +a - +b).map(v => ({v, l: v})), {v: "__other", l: "other…"}]; }
 function openPicker(btn){
   closePicker(); const f = fieldOf(logHole()); let items, cur, info;
   if(btn.dataset.lv){ const k = btn.dataset.lv; info = {kind: "lim", k, r: +btn.closest("tr").dataset.r}; cur = (f.lim[k] || {}).v ?? ""; items = [{v: "", l: "—"}, ...limDepthItems(f)]; }
@@ -503,7 +503,7 @@ function renderForm(it, f){
   const deep = hzDeep(f), tops = [...new Set(f.hz.map(z => String(z.top ?? "")).concat(f.hz.map(z => String(z.bot ?? ""))).filter(v => v !== "" && v !== "0"))].sort((a, b) => +a - +b);
   h += `<div class="tblwrap lt"><table class="hzt flim"><colgroup><col style="width:34%"><col style="width:22%"><col></colgroup><thead><tr><th><b>Limiting Conditions</b></th><th>Depth to (in.)</th><th>Descriptive Notes</th></tr></thead><tbody>`;
   LIMS.forEach(([k, name], r) => { const l = f.lim[k] || {}, v = l.v ?? "", known = ["", "__deep", "n/a"].includes(v) || tops.includes(String(v));
-    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><button type="button" class="c pk" data-lv="${k}" aria-label="${name} depth" aria-haspopup="listbox">${esc(limOf(f, k).v)}</button></td>`+
+    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><button type="button" class="c pk${limOf(f, k).blank ? " dflt" : ""}" data-lv="${k}" aria-label="${name} depth" aria-haspopup="listbox">${esc(limOf(f, k).v)}</button></td>`+
       `<td><input class="c wide" data-ln="${k}" value="${esc(l.note || "")}" autocomplete="off" aria-label="${name} notes"></td></tr>`; });
   h += `</tbody></table></div>` + fld("Remarks / risk factors", `<textarea class="inp" data-f="remarks" rows="2">${esc(f.remarks || "")}</textarea>`);
   h += siteHTML(it, f);
@@ -746,8 +746,7 @@ $("logDlg").addEventListener("keydown", ev => { if(ev.key === "Escape"){ if(pick
 const PF = [["company","Company"],["name","Evaluator name"],["addr1","Street address"],["addr2","City, state ZIP"],["phone","Phone"],["cert","Certification #"]];
 function openProfile(){
   $("profBody").innerHTML = PF.map(([k, l]) => fld(l, `<input class="inp" data-p="${k}" value="${esc(profile[k] || "")}" autocomplete="off"${k === "phone" ? ' inputmode="tel"' : ""}>`)).join("") +
-    fld('"Not found" written as', `<div class="seg" role="radiogroup">${[["depth",">depth of hole"],["na","n/a"]].map(([v, l]) => `<label><input type="radio" name="pfNF" value="${v}" ${(profile.notFound || "depth") === v ? "checked" : ""}>${l}</label>`).join("")}</div>`) +
-    `<p class="hint">">depth of hole" uses how deep that hole went: dig to 48" and it shows >48. Saved on this device and printed on every soil evaluation form.</p>`;
+    `<p class="hint">Saved on this device and printed on every soil evaluation form.</p>`;
   $("profDlg").hidden = false; }
 $("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); } });
 $("profBody").addEventListener("change", ev => { if(ev.target.name === "pfNF"){ profile.notFound = ev.target.value; saveProfile(); if(logId) renderLog(); } });
