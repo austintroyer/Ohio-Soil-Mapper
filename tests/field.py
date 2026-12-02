@@ -26,6 +26,9 @@ async def run(b, w, h, mobile):
   await pg.screenshot(path=f"/home/claude/shots/log_{w}.png", full_page=False)
   await pg.evaluate("document.getElementById('logBody').scrollTop = 99999"); await pg.wait_for_timeout(100)
   await pg.screenshot(path=f"/home/claude/shots/log_{w}_end.png")
+  await pg.fill('[data-f="remarks"]', "Remarks test: seasonal wetness from 19 in. Drainage swale 60 ft east of TH 1; keep the system upslope and away from the swale.")
+  if w > 1000:
+    for _ in range(3): await pg.click('button[data-a="addhz"]'); await pg.wait_for_timeout(100)
   await pg.click("#logProfile"); await pg.wait_for_selector("#profDlg:not([hidden])")
   for k,v in [("company","Test Soil Co"),("name","Pat Evaluator"),("addr1","1 Main St"),("addr2","Wooster OH 44691"),("phone","330-555-0100"),("cert","12345")]: await pg.fill(f'[data-p="{k}"]', v)
   await pg.click('label:has(input[name=pfNF][value=bottom])'); await pg.click("#profClose")

@@ -267,20 +267,27 @@ function pdfPage(w, h){ const ops = [];
     text(x, y, s, size = 8, o = {}){ s = String(s ?? ""); if(!s) return; let sz = size; const b = !!o.b;
       if(o.max) while(sz > 5 && tw(s, sz, b) > o.max) sz -= 0.25;
       const wd = tw(s, sz, b), xx = o.align === "c" ? x - wd/2 : o.align === "r" ? x - wd : x;
-      ops.push(`BT /${b ? "F2" : "F1"} ${sz.toFixed(2)} Tf ${xx.toFixed(2)} ${(h - y).toFixed(2)} Td ${pdfStr(s)} Tj ET`); },
+      ops.push(`BT /${b ? "OF2" : "OF1"} ${sz.toFixed(2)} Tf ${xx.toFixed(2)} ${(h - y).toFixed(2)} Td ${pdfStr(s)} Tj ET`); },
     line(x1, y1, x2, y2, lw = 0.6){ ops.push(`${lw} w ${x1.toFixed(2)} ${(h - y1).toFixed(2)} m ${x2.toFixed(2)} ${(h - y2).toFixed(2)} l S`); },
     rect(x, y, rw, rh, o = {}){ const cmd = `${x.toFixed(2)} ${(h - y - rh).toFixed(2)} ${rw.toFixed(2)} ${rh.toFixed(2)} re`;
       if(o.fill) ops.push(`${o.fill} g ${cmd} f 0 g`); if(o.stroke !== false) ops.push(`${o.lw || 0.6} w ${cmd} S`); }};
   return P; }
-function pdfBytes(pages){
+function pdfBytes(pages){   // pages: {w,h,ops} drawn in their own (landscape) coordinates; tmpl = index of an ODH page used as the background
   const objs = [], add = s => { objs.push(s); return objs.length; };
   add("<< /Type /Catalog /Pages 2 0 R >>"); add("PAGES");
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-  const kids = [];
-  for(const p of pages){ const content = "0 G 0 g 0.6 w\n" + p.ops.join("\n");
-    const c = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.w} ${p.h}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${c} 0 R >>`)); }
+  const base = objs.length, fix = t => t.replace(/@@(\d+)@@/g, (m, n) => String(base + +n));
+  if(pages.some(p => p.tmpl != null)) for(const o of ODH.objs) add(o.stream != null ? `${fix(o.head)}\nstream\n${atob(o.stream)}\nendstream` : fix(o.head));
+  const stream = t => add(`<< /Length ${t.length} >>\nstream\n${t}\nendstream`), kids = [];
+  for(const p of pages){
+    const T = p.tmpl != null ? ODH.pages[p.tmpl] : null, rot = T ? T.rotate : 0;
+    const body = p.ops.join("\n"), over = rot === 90 ? `q 0 1 -1 0 ${T.mediabox[2]} 0 cm\n0 G 0 g\n${body}\nQ` : `q 0 G 0 g\n${body}\nQ`;
+    let contents, mb, res;
+    if(T){ const q = stream("q"), c = stream("Q\n" + over); contents = `[${q} 0 R ${T.contents.map(fix).join(" ")} ${c} 0 R]`; mb = T.mediabox.join(" ");
+      res = `<< ${fix(T.res)} /Font << ${fix(T.fonts)} /OF1 3 0 R /OF2 4 0 R >> >>`; }
+    else { contents = `${stream(over)} 0 R`; mb = `0 0 ${p.w} ${p.h}`; res = "<< /Font << /OF1 3 0 R /OF2 4 0 R >> >>"; }
+    kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [${mb}]${rot ? " /Rotate " + rot : ""} /Resources ${res} /Contents ${contents} >>`)); }
   objs[1] = `<< /Type /Pages /Kids [${kids.map(k => k + " 0 R").join(" ")}] /Count ${kids.length} >>`;
   let out = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"; const offs = [];
   objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
@@ -289,104 +296,44 @@ function pdfBytes(pages){
     `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   const bytes = new Uint8Array(out.length); for(let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255; return bytes;
 }
-function formPage(it){
-  const P = pdfPage(792, 612), f = fieldOf(it), [lat, lon] = llOf(it.pts[0]);
-  P.text(396, 34, "Site and Soil Evaluation for Sewage Treatment and Dispersal", 12.5, {b: true, align: "c"});
-  const pair = (lx, vx, vw, y, label, val) => { P.text(lx, y, label, 7.5, {align: "r"}); P.text(vx, y, val, 8, {max: vw - 2}); P.line(vx - 1, y + 2.5, vx + vw, y + 2.5, 0.5); };
-  const L = [["County:", meta.county || ""], ["Township / Sec.:", meta.township || ""], ["Property Address/Location:", meta.address || ""], ["", meta.address2 || ""],
-    ["Applicant Name:", meta.client || ""], ["Address:", meta.appAddr || ""], ["", meta.appAddr2 || ""], ["Phone #:", meta.appPhone || ""], ["Lot #:", meta.parcel || ""],
-    ["Test Hole #:", String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, "")], ["Latitude/Longitude:", `${lat.toFixed(6)}  ${lon.toFixed(6)}`]];
-  L.forEach(([l, v], i) => pair(150, 154, 186, 62 + i*12.4, l, v));
-  const my = 62 + L.length*12.4;
-  P.text(150, my, "Method:", 7.5, {align: "r"});
-  [["pit","Pit"],["auger","Auger"],["probe","Probe"]].forEach(([k, l], i) => { const x = 156 + i*62; P.line(x, my + 2.5, x + 14, my + 2.5, 0.5); if(f.method === k) P.text(x + 4, my, "X", 8, {b: true}); P.text(x + 17, my, l, 7.5); });
-  const M = [["Land Use / Vegetation:", f.landuse], ["Landform:", f.landform], ["Position on Landform:", f.position], ["Percent Slope:", f.slope ? String(f.slope).replace(/%$/, "") + "%" : ""], ["Shape of Slope:", f.shape]];
-  M.forEach(([l, v], i) => pair(392, 396, 150, 62 + i*12.4, l, v || ""));
-  const E = [["Date:", f.date], ["Evaluator:", profile.company || profile.name || ""], ["", profile.company ? profile.name || "" : ""], ["", profile.addr1 || ""], ["", profile.addr2 || ""]];
-  E.forEach(([l, v], i) => pair(392, 396, 150, 62 + (i + 6)*12.4, l, v || ""));
-  P.text(560, 62 + 6*12.4, "Certification Stamp or Certification #:", 7.5); P.text(690, 62 + 6*12.4, profile.cert || "", 9, {b: true});
-  P.text(560, 62 + 8.3*12.4, "Signature:", 7.5); P.line(596, 62 + 8.3*12.4 + 2.5, 750, 62 + 8.3*12.4 + 2.5, 0.5);
-  P.text(560, 62 + 10*12.4, "Phone#:", 7.5); P.text(592, 62 + 10*12.4, profile.phone || "", 9);
-  // soil table
-  const X = [44, 102, 150, 212, 264, 320, 372, 414, 458, 502, 548, 594, 640, 750], top = 228;
-  P.rect(X[0], top, X[13] - X[0], 10, {fill: 0.55, stroke: false}); P.rect(X[0], top, X[13] - X[0], 10);
-  const hy = top + 10, hh = 46;
-  const vline = (x, y1, y2) => P.line(x, y1, x, y2);
-  P.text((X[0] + X[2])/2, hy + 9, "Soil Profile", 7.5, {b: true, align: "c"});
-  P.text((X[2] + X[5])/2, hy + 9, "Estimating Soil Saturation", 7.5, {b: true, align: "c"});
-  P.text((X[5] + X[12])/2, hy + 9, "Estimating Soil Permeability", 7.5, {b: true, align: "c"});
-  P.text((X[2] + X[5])/2, hy + 20, "Munsell Color (hue, value, chroma)", 7, {align: "c"}); P.line(X[2], hy + 13, X[5], hy + 13);
-  P.text((X[3] + X[5])/2, hy + 30, "Redoximorphic Features", 7, {align: "c"}); P.line(X[2], hy + 23, X[5], hy + 23);
-  P.text((X[5] + X[8])/2, hy + 20, "Texture", 7, {align: "c"}); P.text((X[8] + X[11])/2, hy + 20, "Structure", 7, {align: "c"}); P.line(X[5], hy + 23, X[11], hy + 23);
-  const HD = [["Horizon"], ["Depth", "(inches)"], ["Matrix", "Color"], ["Concentrations"], ["Depletions"], ["Class"], ["Approx.", "% Clay"], ["Approx. %", "Fragments"], ["Grade"], ["Size"], ["Type", "(shape)"], ["Consistence"]];
-  HD.forEach((ls, i) => ls.forEach((l, j) => P.text((X[i] + X[i+1])/2, hy + (ls.length === 2 ? 34 + j*8.5 : 40), l, 7, {align: "c", max: X[i+1] - X[i] - 2})));
-  P.text((X[12] + X[13])/2, hy + 40, "Other Soil Features", 7, {b: true, align: "c"});
-  const nrow = Math.max(7, f.hz.length), rh = Math.min(22, 168/nrow), ry0 = hy + hh;
-  const up = s => String(s || "").toUpperCase();
-  for(let r = 0; r < nrow; r++){ const y = ry0 + r*rh, z = f.hz[r]; P.line(X[0], y, X[13], y);
-    if(!z) continue; const ty = y + rh/2 + 3;
-    const vals = [z.hz, z.top !== "" || z.bot !== "" ? `${z.top}-${z.bot}` : "", z.matrix, z.conc, z.depl, up(z.tex), z.clay, z.frag, z.grade, String(z.size || "").replace(/\bco\b/gi, "Co").replace(/^(\w)/, c => c.toUpperCase()), up(z.type), up(z.cons)];
-    vals.forEach((v, i) => P.text((X[i] + X[i+1])/2, ty, v, 9, {align: "c", max: X[i+1] - X[i] - 3}));
-    P.text(X[12] + 3, ty, z.other || "", 7.5, {max: X[13] - X[12] - 6}); }
-  const tb = ry0 + nrow*rh; P.line(X[0], tb, X[13], tb);
-  P.rect(X[0], top, X[13] - X[0], tb - top);
-  const startY = {1: hy + 23, 2: hy, 3: hy + 23, 4: hy + 33, 5: hy, 6: hy + 23, 7: hy + 23, 8: hy + 13, 9: hy + 23, 10: hy + 23, 11: hy + 13, 12: hy};
-  for(let i = 1; i < 13; i++) vline(X[i], startY[i], tb);
-  P.line(X[0], hy, X[13], hy); P.line(X[3], hy + 33, X[5], hy + 33); P.line(X[5], hy + 13, X[12], hy + 13);
-  // limiting conditions
-  const ly = tb + 4; P.rect(X[0], ly, X[13] - X[0], 9, {fill: 0.55, stroke: false});
-  const lx = [44, 180, 250, 380, 750], lh = 11.5, ly2 = ly + 9;
-  P.text((lx[0] + lx[1])/2, ly2 + 8.5, "Limiting Conditions", 7.5, {b: true, align: "c"}); P.text((lx[1] + lx[2])/2, ly2 + 8.5, "Depth to (in.)", 7.5, {align: "c"});
-  P.text((lx[2] + lx[3])/2, ly2 + 8.5, "Descriptive Notes", 7.5, {align: "c"}); P.text(lx[3] + 4, ly2 + 8.5, "Remarks / Risk Factors:", 7.5, {b: true});
-  LIMS.forEach(([k, name], i) => { const y = ly2 + lh*(i + 1), l = limOf(f, k); P.line(lx[0], y, lx[3], y); P.text(lx[0] + 2, y + 8.5, name, 7.2);
-    P.text((lx[1] + lx[2])/2, y + 8.5, l.v, 9, {align: "c", max: lx[2] - lx[1] - 4}); P.text(lx[2] + 3, y + 8.5, l.note, 7.2, {max: lx[3] - lx[2] - 6}); });
-  const lb = ly2 + lh*6; P.rect(lx[0], ly2, lx[4] - lx[0], lb - ly2); [1, 2, 3].forEach(i => vline(lx[i], ly2, lb));
-  // remarks, wrapped
-  const words = String(f.remarks || "").split(/\s+/).filter(Boolean); let line = "", ry = ly2 + 20;
-  for(const w of words){ const t = line ? line + " " + w : w; if(tw(t, 7.5) > lx[4] - lx[3] - 8){ P.text(lx[3] + 4, ry, line, 7.5); ry += 9.5; line = w; if(ry > lb - 2) break; } else line = t; }
-  if(line && ry <= lb - 2) P.text(lx[3] + 4, ry, line, 7.5);
+/* the official ODH form (src/odh-form.pdf, Dec 2006 rev. Sept 2007): positions measured on its front page, landscape points from the top-left */
+const ODH_COLS = [18.2, 78.2, 138.2, 194.8, 254.8, 314.8, 374.8, 419.8, 464.8, 519.2, 566.5, 613.8, 670.8, 765.8];
+const ODH_ROWS = [293.2, 316.8, 339.8, 363.2, 386.5, 409.8, 433.2, 456.2];
+const ODH_LIM = [479.8, 491.2, 502.8, 514.8, 526.2, 537.8];
+function formPage(it, hz, part){
+  const P = pdfPage(792, 612), f = fieldOf(it), [lat, lon] = llOf(it.pts[0]); P.tmpl = 0;
+  const v = (x, line, s, max) => P.text(x, line - 2.2, s, 9, {max});
+  const left = [[83.8, meta.county], [95.5, meta.township], [107.2, meta.address], [118.8, meta.address2], [130.2, meta.client], [142.2, meta.appAddr], [153.8, meta.appAddr2],
+    [165.2, meta.appPhone], [177.0, meta.parcel], [188.8, String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, "") + (part ? ` (continued)` : "")], [200.2, `${lat.toFixed(6)}, ${lon.toFixed(6)}`]];
+  for(const [y, s] of left) v(127, y, s || "", 127);
+  const mx = {pit: 131, auger: 167, probe: 216}[f.method]; if(mx) P.text(mx, 208.8, "X", 9, {b: true, align: "c"});
+  const mid = [[83.8, f.landuse], [95.5, f.landform], [107.2, f.position], [118.8, f.slope ? String(f.slope).replace(/%$/, "") + "%" : ""], [130.2, f.shape],
+    [153.8, f.date], [165.2, profile.company || profile.name], [177.0, profile.company ? profile.name : ""], [188.8, profile.addr1], [200.2, profile.addr2]];
+  for(const [y, s] of mid) v(378, y, s || "", 130);
+  v(664, 153.8, profile.cert || "", 100); v(560, 200.2, profile.phone || "", 200);
+  const X = ODH_COLS, up = s => String(s || "").toUpperCase();
+  hz.forEach((z, r) => { const y = ODH_ROWS[r] + 15.2;
+    const vals = [z.hz, z.top !== "" || z.bot !== "" ? `${z.top}-${z.bot}` : "", z.matrix, z.conc, z.depl, up(z.tex), z.clay, z.frag, z.grade,
+      String(z.size || "").replace(/\bco\b/gi, "Co").replace(/^(\w)/, c => c.toUpperCase()), up(z.type), up(z.cons)];
+    vals.forEach((s, i) => P.text((X[i] + X[i+1])/2, y, s, 9, {align: "c", max: X[i+1] - X[i] - 4}));
+    P.text(X[12] + 3, y, z.other || "", 7.5, {max: X[13] - X[12] - 6}); });
+  if(!part){
+    LIMS.forEach(([k], i) => { const l = limOf(f, k), y = ODH_LIM[i] + 8.8;
+      P.text(180.7, y, l.v, 8.5, {align: "c", max: 80}); P.text(226, y, l.note, 7.5, {max: 145}); });
+    const words = String(f.remarks || "").split(/\s+/).filter(Boolean); let line = "", ry = ODH_LIM[0] + 8.8, n = 0;
+    for(const w of words){ const t = line ? line + " " + w : w; if(tw(t, 7.5) > 380){ P.text(378, ry, line, 7.5); ry += 11.5; line = w; if(++n >= 5) break; } else line = t; }
+    if(line && n < 5) P.text(378, ry, line, 7.5);
+  }
   return P;
 }
-function refPage(){
-  const P = pdfPage(612, 792);
-  const table = (x, y, cols, rows, o = {}) => {   // cols = widths; rows = arrays; first row is a grey header when o.head
-    const rh = o.rh || 11; let yy = y;
-    rows.forEach((r, ri) => { const head = o.head && ri === 0;
-      if(head) P.rect(x, yy, cols.reduce((a, b) => a + b, 0), rh, {fill: 0.8, stroke: false});
-      let xx = x; r.forEach((c, ci) => { if(c != null) P.text(xx + 2, yy + rh - 3, c, o.size || 7, {b: head || (o.boldCol === ci), max: cols[ci] - 4}); xx += cols[ci]; });
-      yy += rh; });
-    const W = cols.reduce((a, b) => a + b, 0); P.rect(x, y, W, yy - y); let xx = x; for(const w of cols.slice(0, -1)){ xx += w; P.line(xx, y, xx, yy, 0.4); }
-    for(let i = 1; i < rows.length; i++) P.line(x, y + i*rh, x + W, y + i*rh, 0.4); return yy; };
-  table(48, 48, [96], [["Landforms"], ["Upland*"], ["Terrace"], ["Flood Plain"], ["Lake Plain"], ["Beach Ridge"], ["*Includes glacial till"], ["plain and end moraine"]], {head: true});
-  table(150, 48, [84], [["Position on Landform"], ...POSITIONS.map(v => [v])], {head: true});
-  table(252, 48, [60], [["Shape of Slope"], ...SHAPES.map(v => [v])], {head: true});
-  let y = 150; P.rect(48, y, 516, 11, {fill: 0.8}); P.text(306, y + 8, "Horizon Nomenclature", 7.5, {b: true, align: "c"}); y += 11;
-  table(48, y, [14, 140], [[null, "Master Horizons"], ["O", "Predominantly organic matter (litter & humus)"], ["A", "Mineral, organic matter (humus) accumulation"], ["E", "Mineral, loss of Si, Fe, Al, clay, organic matter"],
-    ["B", "Subsurface accumulation of clay, Fe, Al, Si, humus"], ["C", "Little or no pedogenic alteration, soft bedrock"], ["R", "Hard bedrock"]], {head: true, rh: 13});
-  table(214, y, [12, 170], [[null, "Horizon Suffixes"], ["a", "Highly decomposed organic matter"], ["b", "Buried genetic horizon"], ["d", "Densic layer (physically root restrictive)"], ["e", "Moderately decomposed organic matter"],
-    ["g", "Strong gley"], ["i", "Slightly decomposed organic matter"], ["p", "Plow layer or artificial disturbance"], ["r", "Weathered or soft bedrock"], ["t", "Illuvial accumulation of silicate clay"], ["w", "Weak color or structure within B"], ["x", "Fragipan characteristics"]], {head: true});
-  table(404, y, [160], [["Horizon Modifiers"], ["Numerical prefixes: used to denote"], ["lithologic discontinuities."], [""], ["Numerical suffixes: used to denote"], ["subdivisions within a master horizon."]], {head: true});
-  y = 310; P.rect(48, y, 250, 11, {fill: 0.8}); P.text(173, y + 8, "Soil Texture", 7.5, {b: true, align: "c"});
-  const tex = [["Coarse Sand","cos"],["Sand","s"],["Fine Sand","fs"],["Very Fine Sand","vfs"],["Loamy Coarse Sand","lcos"],["Loamy Sand","ls"],["Loamy Fine Sand","lfs"],["Loamy Very Fine Sand","lvfs"],["Coarse Sandy Loam","cosl"],["Sandy Loam","sl"],["Fine Sandy Loam","fsl"],["Very Fine Sandy Loam","vfsl"],["Loam","l"],["Silt Loam","sil"],["Silt","si"],["Sandy Clay Loam","scl"],["Clay Loam","cl"],["Silty Clay Loam","sicl"],["Sandy Clay","sc"],["Silty Clay","sic"],["Clay","c"]];
-  const mods = [["Gravelly","GR"],["Fine Gravelly","FGR"],["Medium Gravelly","MGR"],["Coarse Gravelly","CGR"],["Very Gravelly","VGR"],["Extremely Gravelly","XGR"],["Cobbly","CB"],["Very Cobbly","VCB"],["Extremely Cobbly","XCB"],["Stony","ST"],["Very Stony","VST"],["Extremely Stony","XST"],["Bouldery","BY"],["Very Bouldery","VBY"],["Extremely Bouldery","XBY"],["Channery","CN"],["Very Channery","VCN"],["Extremely Channery","XCN"],["Flaggy","FL"],["Very Flaggy","VFL"],["Extremely Flaggy","XFL"]];
-  const ty = table(48, y + 11, [92, 30], [["Texture Class","Abbr."], ...tex], {head: true});
-  table(176, y + 11, [92, 30], [["Textural Class Modifiers",""], ...mods], {head: true});
-  P.text(48, ty + 9, "*Estimate approximate clay percentage within 5 percent", 7);
-  P.rect(316, y, 248, 11, {fill: 0.8}); P.text(440, y + 8, "Soil Structure", 7.5, {b: true, align: "c"});
-  table(316, y + 11, [58, 14], [["Grade",""], ["Structureless","0"], ["Weak","1"], ["Moderate","2"], ["Strong","3"]], {head: true});
-  table(392, y + 11, [56, 16], [["Size",""], ["Very Fine","vf"], ["Fine","f"], ["Medium","m"], ["Coarse","co"], ["Very Coarse","vc"], ["Extr. Coarse","ec"], ["Very Thin*","vn"], ["Thin*","tn"], ["Thick*","tk"], ["Very Thick*","vk"]], {head: true});
-  const sy = table(468, y + 11, [72, 24], [["Type (Shape)",""], ["Granular","gr"], ["Angular Blocky","abk"], ["Subangular Blocky","sbk"], ["Platy","pl"], ["Prismatic","pr"], ["Columnar","cpr"], ["Single Grain","sg"], ["Massive","m"], ["Cloddy","CDY"]], {head: true});
-  ["* Very thin, thin, thick and very thick are used for platy structure", "only: substitute thin for fine and thick for coarse."].forEach((t, i) => P.text(316, sy + 22 + i*9, t, 6.8));
-  table(316, sy + 46, [120, 30], [["Moist Consistence",""], ["Loose","l"], ["Very Friable","vfr"], ["Friable","fr"], ["Firm","fi"], ["Very Firm","vfi"], ["Extremely Firm","efi"]], {head: true});
-  ["For a more detailed explanation on describing and sampling soils, see the \"Field Book for Describing and Sampling Soils\"", "Schoeneberger, P.J., Wysocki, D.A., Benham, E.C., and Broderson, W.D. (editors) 2002. Field book for describing and", "sampling soils, version 2.0. Natural Resources Conservation Service, USDA, National Soil Survey Center, Lincoln, NE."]
-    .forEach((t, i) => P.text(306, 690 + i*10, t, 7.2, {align: "c"}));
-  return P;
-}
+const refPage = () => { const P = pdfPage(612, 792); P.tmpl = 1; return P; };
 function formPDF(onlyId){
   const list = (onlyId ? holes().filter(h => h.id === onlyId) : holes()).filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet — open a hole's soil log and add them first", 4000); return; }
   if(!profile.company && !profile.name && confirm("Your evaluator name, company and certification # go on the form. Fill in your profile now?")){ openProfile(); return; }
-  const bytes = pdfBytes([...list.map(formPage), refPage()]);
+  const pages = [];
+  for(const h of list){ const hz = h.field.hz; for(let i = 0; i < hz.length; i += 7) pages.push(formPage(h, hz.slice(i, i + 7), i > 0)); }
+  const bytes = pdfBytes([...pages, refPage()]);
   save(bytes, fileBase() + "_soil-evaluation.pdf", "application/pdf");
   note(`Soil evaluation form saved — ${list.length} test hole${list.length > 1 ? "s" : ""} + reference page`, 4000);
 }

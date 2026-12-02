@@ -5,7 +5,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "public", "
 import json
 FD = json.load(open(os.path.join(HERE, "field-defaults.json")))
 for k in ["_about", "qaChecks", "fieldPatterns", "countyNote"]: FD.pop(k, None)
-js = "const FD = " + json.dumps(FD, separators=(",", ":")) + ";\n" + "\n".join(open(os.path.join(HERE, p)).read() for p in parts)
+js = "const FD = " + json.dumps(FD, separators=(",", ":")) + ";\nconst ODH = " + open(os.path.join(HERE, "odh-form.json")).read() + ";\n" + "\n".join(open(os.path.join(HERE, p)).read() for p in parts)
 tail = '''
 /* ---------- install as an app ---------- */
 {
