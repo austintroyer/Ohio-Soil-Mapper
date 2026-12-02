@@ -295,6 +295,13 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .seg .oi{display:block;margin:0 auto;pointer-events:none}
 #toolMenu .mempty{margin:4px 12px 6px;font-size:13px;color:var(--muted)}
 #libDlg .lrow2{display:grid;gap:4px}
+.soilpop{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:16px;
+  background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);padding:16px 48px 16px 20px;max-width:min(680px,calc(100% - 32px))}
+.soilpop[hidden]{display:none}
+.soilpop #soilSym{font:800 28px/1 Figtree,system-ui,sans-serif;background:#ffe14d;color:#3a2a00;border-radius:10px;padding:10px 14px;flex:none}
+.soilpop #soilName{font:700 18px/1.25 Figtree,system-ui,sans-serif}
+.soilpop #soilMeta{font:600 15px/1.3 Figtree,system-ui,sans-serif;color:var(--muted);margin-top:4px}
+.soilpop .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:24px;line-height:1;color:var(--muted);cursor:pointer;padding:4px 6px}
 .lcv{display:block;width:100%;height:230px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .lprev[hidden]{display:none}
 #libAlpha.off{opacity:.35;pointer-events:none}
@@ -356,6 +363,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
     <button type="button" id="fitAll" aria-label="Zoom to everything drawn" title="Zoom to everything drawn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
   <div class="mapnote" id="mapnote"></div>
+  <div class="soilpop" id="soilPop" hidden role="status"><button type="button" class="x" id="soilX" aria-label="Close">×</button><b id="soilSym"></b><div><div id="soilName"></div><div id="soilMeta"></div></div></div>
   <div class="drawbar" id="drawbar" hidden>
     <div class="t"><b id="dbT">Polyline</b><span id="dbS"></span> <span class="len" id="dbL"></span></div>
     <button type="button" id="dbUndo">Undo point</button>
@@ -2158,7 +2166,8 @@ function clickMap(px, py, ev){
   if(tool === "select"){ if(selId !== null){ selId = null; selVtx = -1; renderPanel(); schedule(); }
     if($("L_soils").checked && view.z >= LMIN.soils){ const [x, y] = toMap(px, py);   // what soil is here?
       for(const s of store.soils.values()) if(x >= s.bb[0] && x <= s.bb[2] && y >= s.bb[1] && y <= s.bb[3] && pip(s.rings, x, y)){
-        note([`${s.sym} — ${s.name}`, s.drain, s.hydric && "hydric: " + String(s.hydric).toLowerCase()].filter(Boolean).join(" · "), 7000); return; } } }
+        showSoil(s); return; } }
+    $("soilPop").hidden = true; }
 }
 
 /* keyboard */
@@ -2490,6 +2499,14 @@ $("attr").textContent = ATTR[basemap()] || "";
 /* pressing or letting go of Shift updates the drawing guide without moving the mouse */
 for(const evn of ["keydown", "keyup"]) addEventListener(evn, ev => { if(ev.key !== "Shift" || !draft || !lastHover) return;
   hover = pointAt(lastHover.p[0], lastHover.p[1], {shiftKey: ev.type === "keydown", altKey: lastHover.alt, pointerType: "mouse"}); schedule(); });
+
+/* soil survey info card: bottom centre of the map, stays until you close it or click somewhere else */
+function showSoil(s){
+  $("soilSym").textContent = s.sym || "?"; $("soilName").textContent = s.name || "Unnamed map unit";
+  $("soilMeta").textContent = [s.drain, s.hydric && "Hydric: " + String(s.hydric).toLowerCase()].filter(Boolean).join("  ·  ");
+  $("soilPop").hidden = false; }
+$("soilX").addEventListener("click", () => $("soilPop").hidden = true);
+$("L_soils").addEventListener("change", () => { if(!$("L_soils").checked) $("soilPop").hidden = true; });
 
 /* ---------- my location ---------- */
 let watchId = null, me = null, follow = false, firstFix = null;
