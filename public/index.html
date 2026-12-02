@@ -2058,6 +2058,7 @@ function tipText(){
   if(tool === "well") return ["Click to place a well", "Esc to cancel"];
   if(!draft) return null;
   const t = draft.type, n = draft.pts.length;
+  if(n > 0) return null;   // only until the first click — it's there to show which tool is on
   if(t === "rect") return [["Click to start rectangle", "Click the end of the first side", "Click to set the width"][n] || "", n === 0 ? [sname, "Esc to cancel"].filter(Boolean).join(" · ") : "Esc to cancel"];
   if(t === "dim") return [n === 0 ? "Click to start dimension" : "Click to end dimension", "Esc to cancel"];
   if(n === 0) return ["Click to start polyline", [sname, "Esc to cancel"].filter(Boolean).join(" · ")];
