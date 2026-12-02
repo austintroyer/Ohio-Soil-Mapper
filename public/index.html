@@ -392,12 +392,15 @@ details.job .grid2{margin-top:6px}
  .hzt .pick{width:auto;min-width:0;position:static}
  .k-pick{width:11%}.k-hz{width:5.5%}.k-dep{width:8.5%}.k-mx,.k-cx,.k-dx{width:8.5%}.k-tx{width:5.5%}.k-cl,.k-fr{width:4.5%}.k-gd{width:4%}.k-sz{width:5%}.k-ty{width:6.5%}.k-cs{width:5.5%}.k-ot{width:auto}.k-del{width:3.5%}
  .tblwrap{overflow-x:visible}.hzt td{overflow:hidden}
+ .fz td .c,.fz td select,.fz td.dep span,.fz td.dep b{font-size:13px}.fz td.dep .c{width:30px}
 }
 @media (min-width:600px) and (max-width:900px){   /* small landscape screens: fixed widths that hold "10YR 5/4" */
  .hzt td .c,.hzt td select,.hzt td.dep span,.hzt td.dep b{font-size:12px}.hzt td.pick select{font-size:10.5px}
  .k-pick{width:66px}.k-hz{width:32px}.k-dep{width:52px}.k-mx,.k-cx,.k-dx{width:66px}.k-tx{width:34px}.k-cl,.k-fr{width:26px}.k-gd{width:22px}.k-sz{width:30px}.k-ty{width:46px}.k-cs{width:32px}.k-ot{width:auto}.k-del{width:20px}
  .hzt td [data-z=matrix],.hzt td [data-z=conc],.hzt td [data-z=depl]{letter-spacing:-.3px}.hzt td.pick select{font-size:10px}
  .hzt td.dep .c{width:24px}.hzt td.dep .top{width:18px}.hzt td.x button{width:22px}
+ .fz .k-hz{width:40px}.fz .k-dep{width:58px}.fz .k-mx,.fz .k-cx,.fz .k-dx{width:66px}.fz .k-tx{width:42px}.fz .k-cl,.fz .k-fr{width:34px}.fz .k-gd{width:28px}.fz .k-sz{width:40px}.fz .k-ty{width:52px}.fz .k-cs{width:44px}.fz .k-del{width:22px}.fz .k-ot{width:auto}
+ .fz td .c,.fz td select,.fz td.dep span,.fz td.dep b{font-size:12px}.fz td.dep .c{width:26px}
 }
 @media (min-width:600px) and (max-height:500px){   /* phone on its side: tighter header, more rows on screen */
  .loghead{padding:6px 12px}.loghead h3{font-size:15px}.loghead .btn{min-height:32px}
@@ -419,6 +422,11 @@ details.job .grid2{margin-top:6px}
 @media (min-width:600px){.lim2.on{grid-template-columns:1fr auto 1.2fr;align-items:center}}
 .copyrow{display:flex;gap:8px;align-items:center;background:#eef5ff;border:1px solid #c9dcf7;border-radius:12px;padding:8px 10px}
 .copyrow span{font-weight:700;white-space:nowrap}.copyrow select{flex:1;min-width:0;min-height:44px}.copyrow .btn{min-height:44px}
+/* the soil-profile form (fz) and its limiting-conditions table */
+.fz th b{font-weight:700}.fz td .c{font-size:15px}.fz tr.blank td{background:#fafafa}
+.fz .k-hz{width:6%}.fz .k-dep{width:9%}.fz .k-mx,.fz .k-cx,.fz .k-dx{width:9%}.fz .k-tx{width:6%}.fz .k-cl{width:6%}.fz .k-fr{width:6.5%}.fz .k-gd{width:5%}.fz .k-sz{width:6%}.fz .k-ty{width:8%}.fz .k-cs{width:7%}.fz .k-ot{width:auto}.fz .k-del{width:3%}
+.fz td.dep{white-space:nowrap}.fz td.dep span,.fz td.dep b{font:15px "Times New Roman",Times,serif}.fz td.dep .c{width:40px;display:inline-block}
+.flim{min-width:0!important;table-layout:fixed}.flim td.lname{text-align:left;padding-left:6px;font:13px "Times New Roman",serif}.flim th{text-align:center}.tblwrap.lt{margin-top:6px}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 </style>
@@ -3687,9 +3695,10 @@ function autoLim(f, k){
   if(k === "bedrock"){ const r = hs.find(z => /^R/.test(z.hz || "") || /bedrock/i.test(z.other || "")); if(r) return {v: String(numOr(r.top) ?? ""), note: ""}; }
   return {v: notFoundText(f), note: ""};
 }
-const limOf = (f, k) => { const l = f.lim[k];   // a limiting condition is either checked (found: depth + note) or not found (n/a or >depth of hole)
-  const present = l ? (l.present != null ? !!l.present : (!!l.set && numOr(l.v) != null && !/>/.test(String(l.v)))) : false;
-  return present ? {v: l.v || "", note: l.note || "", set: true, present: true} : {v: notFoundText(f), note: "", set: true, present: false}; };
+const limOf = (f, k) => { const l = f.lim[k] || {};   // exactly what the evaluator picked; "__deep" = > the depth of this hole
+  let v = l.v ?? ""; if(v === "__deep"){ const d = hzDeep(f); v = d != null ? ">" + d : ""; }
+  if(l.present === false && !l.v) v = notFoundText(f);
+  return {v, note: l.note || "", set: true, present: v !== "" && numOr(v) != null && !/^[>n]/i.test(v)}; };
 function checks(f){
   const out = [];
   f.hz.forEach((z, i) => { const c = FD.clayByTexture[z.tex], cl = numOr(z.clay);
@@ -4010,6 +4019,113 @@ function copySources(it){ return holes().filter(o => o.id !== it.id && o.field &
 function copyRowHTML(it){ const src = copySources(it); if(!src.length) return "";
   return `<div class="copyrow"><span>Copy from</span><select class="inp" id="copySrc" aria-label="Test hole to copy">${src.map((o, k) => { const z = o.field.hz, bot = z[z.length - 1].bot;
     return `<option value="${o.id}">${esc(o.label || "Test hole")}${k === 0 ? " (last)" : ""} — ${z.length} horizon${z.length > 1 ? "s" : ""} to ${esc(bot)}"</option>`; }).join("")}</select><button type="button" class="btn sm" data-a="copyprev">Copy</button></div>`; }
+function siteHTML(it, f){ let h = "";
+  const fS0 = k => (f.sug || []).includes(k);
+  h += `<details class="sec" data-sec="site"${logSecs.has("site") ? " open" : ""}><summary>Site details <span>${esc([meta.county ? meta.county + " Co." : "", f.slope ? f.slope + "% slope" : "", f.shape, f.position, f.autoBusy ? "filling in…" : "auto"].filter(Boolean).join(" · "))}</span></summary>`;
+  const mS = k => meta._auto && meta._auto[k] ? " sug" : "", fS = k => (f.sug || []).includes(k) ? " sug" : "";
+  const sugChips = (k, html) => fS(k) ? html.replace('class="chips"', 'class="chips sug"') : html;
+  const [lat, lon] = llOf(it.pts[0]);
+  h += `<div class="jobline"><div><b>${esc(meta.client || "No applicant yet")}</b><span>${esc([meta.address, meta.address2].filter(Boolean).join(", ") || "property address not entered")}</span></div><button type="button" class="btn alt sm" data-a="job">Edit job</button></div>`;
+  h += `<h4>Site <span>${f.autoBusy ? "· filling in from the map…" : ""}</span></h4>` +
+    `<p class="hint">Test hole # ${esc(String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, ""))} · ${lat.toFixed(6)}, ${lon.toFixed(6)}</p><div class="grid3">` +
+    fld("County", `<input class="inp${mS("county")}" data-m="county" value="${esc(meta.county || "")}">`) + fld("Township / Sec.", `<input class="inp${mS("township")}" data-m="township" value="${esc(meta.township || "")}">`) +
+    fld("Lot / parcel #", `<input class="inp${mS("parcel")}" data-m="parcel" value="${esc(meta.parcel || "")}">`) + `</div>` +
+    `<div class="grid2">` + fld("Date", `<input class="inp${fS("date")}" data-f="date" value="${esc(f.date || "")}" autocomplete="off">`) + fld("Land use / vegetation", inp("landuse", f.landuse, "e.g. hay field", 'list="luList"')) + `</div>` +
+    fld("Method", chipRow("method", [["pit","Pit"],["auger","Auger"],["probe","Probe"]], f.method)) +
+    fld("Landform", sugChips("landform", chipRow("landform", LANDFORMS.map(v => [v, v]), f.landform))) +
+    fld("Position on landform", sugChips("position", chipRow("position", POSITIONS.map(v => [v, v]), f.position))) +
+    `<div class="grid2">` + fld("Percent slope", `<input class="inp${fS("slope")}" data-f="slope" value="${esc(f.slope ?? "")}" placeholder="e.g. 3-8" inputmode="decimal" autocomplete="off">`) +
+    fld("Shape of slope", sugChips("shape", chipRow("shape", SHAPES.map(v => [v, v]), f.shape))) + `</div>` +
+    `<div class="row"><button type="button" class="btn alt sm" data-a="auto"${f.autoBusy ? " disabled" : ""}>Fill in again from the map</button></div>`;
+  h += `</details>`;
+  return h; }
+
+/* ============ soil log = the report's own form (user, latest): click a cell -> dropdown -> jumps to the next cell. No soil-property autofill. ============ */
+const AUTO_SOIL = false;   // soil autofill (row presets, predicted redox, auto limits) is switched off for now; site details still fill in from the map
+const MUN = (list) => list.sort((a, b) => { const p = c => { const m = /^([\d.]+)(YR|Y|R|GY|G|N)\s+([\d.]+)\/(\d+)/.exec(c) || []; const hue = {"5YR": 0, "7.5YR": 1, "10YR": 2, "2.5Y": 3, "5Y": 4}[(m[1] || "") + (m[2] || "")] ?? 5; return hue*1000 + (+m[3] || 0)*10 + (+m[4] || 0); }; return p(a) - p(b); });
+const FORM_COLS = [
+  {k: "hz", opts: ["A","Ap","A1","A2","Ap1","Ap2","AB","BA","BE","E","B","Bt","Bt1","Bt2","Bt3","Bt4","Btg","Btg1","Btg2","Bg","Bw","Bx","Btx","BC","BCt","BCx","BCg","C","Cd","Cg","R","O"], other: true},
+  {k: "bot", input: true},
+  {k: "matrix", opts: MUN(["10YR 2/1","10YR 3/1","10YR 3/2","10YR 3/3","10YR 3/4","10YR 4/1","10YR 4/2","10YR 4/3","10YR 4/4","10YR 4/6","10YR 5/1","10YR 5/2","10YR 5/3","10YR 5/4","10YR 5/5","10YR 5/6","10YR 6/1","10YR 6/2","10YR 6/3","10YR 6/4","10YR 7/1","2.5Y 4/1","2.5Y 4/2","2.5Y 4/3","2.5Y 4/4","2.5Y 5/2","2.5Y 5/3","2.5Y 5/4","2.5Y 5/5","2.5Y 6/1","7.5YR 4/4","7.5YR 5/4","7.5YR 5/6","7.5YR 5/8","7.5YR 6/6","5YR 5/4"]), other: true},
+  {k: "conc", none: true, opts: MUN(["10YR 4/6","10YR 5/6","10YR 5/7","10YR 5/8","10YR 6/6","2.5Y 4/3","2.5Y 4/4","2.5Y 5/4","2.5Y 5/5","7.5YR 4/6","7.5YR 5/6","7.5YR 5/7","7.5YR 5/8","7.5YR 6/6"]), other: true},
+  {k: "depl", none: true, opts: MUN(["10YR 5/1","10YR 5/2","10YR 6/1","10YR 6/2","10YR 6/3","10YR 7/1","10YR 7/2","2.5Y 4/2","2.5Y 5/1","2.5Y 5/2","2.5Y 6/1","2.5Y 7/1","5Y 4/6","5Y 5/1"]), other: true},
+  {k: "tex", opts: ["sil","sicl","l","cl","sic","scl","sl","c","si","fsl","ls","s","sc","cosl","vfsl","fs","cos","lfs","vfs","lcos","lvfs"], up: true},
+  {k: "clay", opts: ["5","10","12","15","16","18","20","21","22","23","24","25","27","28","30","31","32","34","35","36","38","40","42","45","50","55","60"], other: true},
+  {k: "frag", opts: ["0","1","2","3","5","7","10","15","20","25","30","35","40","45","50","60","70","80"], other: true},
+  {k: "grade", opts: ["0","1","2","3"]},
+  {k: "size", opts: ["vf","f","m","m/co","co","vc","tn","tk"], up: true},
+  {k: "type", opts: ["gr","gr/sbk","sbk","sbk/pl","abk","pl","pr","pr/pl","pr/sbk","m","sg"], up: true},
+  {k: "cons", opts: ["l","vfr","fr","fr-fi","fi","vfi","efi"], up: true},
+  {k: "other", input: true, wide: true}];
+const showV = (c, v) => c.up ? String(v).toUpperCase().replace("M/CO", "M/Co") : v;
+let formOther = null;   // {i, col} of a cell switched to typing ("other…")
+function cellHTML(z, i, col){ const c = FORM_COLS[col], v = z ? (z[c.k] ?? "") : "";
+  if(c.k === "bot") return `<input class="c bot" data-z="bot" data-col="${col}" value="${esc(v)}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Bottom depth (in.)">`;
+  if(c.input || (formOther && formOther.i === i && formOther.col === col)) return `<input class="c${c.wide ? " wide" : ""}" data-z="${c.k}" data-col="${col}" value="${esc(v)}" enterkeyhint="next" autocomplete="off" aria-label="${c.k}">`;
+  const has = c.opts.includes(String(v));
+  return `<select class="c${c.up ? " up" : ""}" data-z="${c.k}" data-col="${col}" aria-label="${c.k}"><option value=""></option>${c.none ? '<option value="__none">— none</option>' : ""}` +
+    (v !== "" && !has ? `<option value="${esc(v)}" selected>${esc(showV(c, v))}</option>` : "") +
+    c.opts.map(o => `<option value="${esc(o)}"${String(v) === o ? " selected" : ""}>${esc(showV(c, o))}</option>`).join("") + (c.other ? `<option value="__other">other…</option>` : "") + `</select>`; }
+function focusCell(i, col){ const el = $("logBody").querySelector(`.fz tr[data-i="${i}"] [data-col="${col}"]`); if(!el) return;
+  el.focus(); if(el.tagName === "SELECT"){ try { el.showPicker(); } catch(e){} } else if(el.select) el.select(); }
+const hzDeep = f => { const d = Math.max(-Infinity, ...f.hz.map(z => numOr(String(z.bot).replace("+", ""))).filter(v => v != null)); return isFinite(d) ? d : null; };
+function renderForm(it, f){
+  const body = $("logBody"), keep = body.scrollTop;
+  const rowHTML = (z, i, blank) => { const top = blank ? (f.hz.length ? f.hz[f.hz.length - 1].bot : "0") : (i ? f.hz[i - 1].bot : (z.top !== "" && z.top != null ? z.top : "0"));
+    let r = `<tr data-i="${i}"${blank ? ' class="blank"' : ""}>`;
+    FORM_COLS.forEach((c, col) => { r += c.k === "bot" ? `<td class="dep"><span>${esc(top ?? "")}</span><b>-</b>${cellHTML(z, i, col)}</td>` : `<td>${cellHTML(z, i, col)}</td>`; });
+    return r + `<td class="x">${blank ? "" : `<button type="button" data-a="delhz" aria-label="Delete row ${i + 1}">✕</button>`}</td></tr>`; };
+  let h = f.hz.length ? "" : copyRowHTML(it);
+  h += `<div class="tblwrap"><table class="hzt fz"><colgroup><col class="k-hz"><col class="k-dep"><col class="k-mx"><col class="k-cx"><col class="k-dx"><col class="k-tx"><col class="k-cl"><col class="k-fr"><col class="k-gd"><col class="k-sz"><col class="k-ty"><col class="k-cs"><col class="k-ot"><col class="k-del"></colgroup><thead>` +
+    `<tr><th colspan="2"><b>Soil Profile</b></th><th colspan="3"><b>Estimating Soil Saturation</b></th><th colspan="7"><b>Estimating Soil Permeability</b></th><th rowspan="3"><b>Other Soil Features</b></th><th rowspan="3"></th></tr>` +
+    `<tr><th rowspan="2">Horizon</th><th rowspan="2">Depth<br>(inches)</th><th rowspan="2">Matrix<br>Color</th><th colspan="2">Redoximorphic Features</th><th colspan="3">Texture</th><th colspan="3">Structure</th><th rowspan="2">Consis&shy;tence</th></tr>` +
+    `<tr><th>Concen&shy;trations</th><th>Deple&shy;tions</th><th>Class</th><th>Approx. % Clay</th><th>Approx. % Frag.</th><th>Grade</th><th>Size</th><th>Type (shape)</th></tr></thead><tbody>` +
+    f.hz.map((z, i) => rowHTML(z, i, false)).join("") + rowHTML(null, f.hz.length, true) + `</tbody></table></div>`;
+  // limiting conditions, as on the form: pick the depth (or not found) from a list
+  const deep = hzDeep(f), tops = [...new Set(f.hz.map(z => String(z.top ?? "")).concat(f.hz.map(z => String(z.bot ?? ""))).filter(v => v !== "" && v !== "0"))].sort((a, b) => +a - +b);
+  h += `<div class="tblwrap lt"><table class="hzt flim"><colgroup><col style="width:34%"><col style="width:22%"><col></colgroup><thead><tr><th><b>Limiting Conditions</b></th><th>Depth to (in.)</th><th>Descriptive Notes</th></tr></thead><tbody>`;
+  LIMS.forEach(([k, name], r) => { const l = f.lim[k] || {}, v = l.v ?? "", known = ["", "__deep", "n/a"].includes(v) || tops.includes(String(v));
+    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><select class="c" data-lv="${k}" aria-label="${name} depth"><option value=""></option>` +
+      `<option value="__deep"${v === "__deep" ? " selected" : ""}>${deep != null ? ">" + deep : ">depth of hole"}</option><option value="n/a"${v === "n/a" ? " selected" : ""}>n/a</option>` +
+      (known ? "" : `<option value="${esc(v)}" selected>${esc(v)}</option>`) + tops.map(t => `<option value="${t}"${String(v) === t ? " selected" : ""}>${t}</option>`).join("") +
+      `<option value="__other">other…</option></select></td><td><input class="c wide" data-ln="${k}" value="${esc(l.note || "")}" autocomplete="off" aria-label="${name} notes"></td></tr>`; });
+  h += `</tbody></table></div>` + fld("Remarks / risk factors", `<textarea class="inp" data-f="remarks" rows="2">${esc(f.remarks || "")}</textarea>`);
+  h += siteHTML(it, f);
+  const warn = checks(f); if(warn.length) h += `<div class="warn">${warn.map(w => `<p>⚠ ${esc(w)}</p>`).join("")}</div>`;
+  body.innerHTML = h; body.scrollTop = keep;
+}
+function formSet(i, col, value){   // store a cell's value; a value in the blank row starts a new horizon
+  const f = fieldOf(logHole()), c = FORM_COLS[col];
+  if(i >= f.hz.length){ if(value === "") return false; const last = f.hz[f.hz.length - 1];
+    const z = {top: last ? String(last.bot ?? "") : "0", sug: []}; for(const k of HZ_FIELDS) if(z[k] == null) z[k] = ""; f.hz.push(z); }
+  const z = f.hz[i]; z[c.k] = value;
+  if(c.k === "bot"){ const nx = f.hz[i + 1]; if(nx) nx.top = value; }
+  return true; }
+function formNext(i, col){ if(col + 1 < FORM_COLS.length) focusCell(i, col + 1); else focusCell(i + 1, 0); }
+$("logBody").addEventListener("change", ev => {
+  const el = ev.target, tr = el.closest && el.closest(".fz tr[data-i]");
+  if(tr && el.dataset.col != null && el.tagName === "SELECT"){ ev.stopImmediatePropagation(); const i = +tr.dataset.i, col = +el.dataset.col;
+    if(el.value === "__other"){ formOther = {i, col}; renderLog(); focusCell(i, col); return; }
+    if(el.value === "__none"){ if(i < fieldOf(logHole()).hz.length) formSet(i, col, ""); formOther = null; logChanged(true); formNext(i, col); return; }
+    formSet(i, col, el.value); formOther = null; logChanged(true); formNext(i, col); return; }
+  const lv = el.dataset && el.dataset.lv;
+  if(lv){ ev.stopImmediatePropagation(); const f = fieldOf(logHole()), r = +el.closest("tr").dataset.r;
+    if(el.value === "__other"){ const v = prompt("Depth to " + LIMS[r][1] + " (in.)", ""); if(v == null){ renderLog(); return; } f.lim[lv] = {...(f.lim[lv] || {}), v: v.trim(), set: true}; }
+    else f.lim[lv] = {...(f.lim[lv] || {}), v: el.value, set: true};
+    logChanged(true); const nx = $("logBody").querySelector(`.flim tr[data-r="${r + 1}"] [data-lv]`); if(nx){ nx.focus(); try { nx.showPicker(); } catch(e){} } return; }
+}, true);
+$("logBody").addEventListener("input", ev => { const el = ev.target;
+  if(el.dataset && el.dataset.ln){ const f = fieldOf(logHole()); f.lim[el.dataset.ln] = {...(f.lim[el.dataset.ln] || {}), note: el.value, set: true}; saveLogSoon(); ev.stopImmediatePropagation(); return; }
+  const tr = el.closest && el.closest(".fz tr[data-i]");
+  if(tr && el.tagName === "INPUT" && el.dataset.col != null){ ev.stopImmediatePropagation(); const i = +tr.dataset.i, col = +el.dataset.col, f = fieldOf(logHole());
+    const isNew = i >= f.hz.length; if(!formSet(i, col, el.value)) return;
+    if(isNew){ logChanged(true); focusCell(i, col); const n = $("logBody").querySelector(`.fz tr[data-i="${i}"] [data-col="${col}"]`); if(n && n.setSelectionRange) n.setSelectionRange(n.value.length, n.value.length); return; }
+    if(FORM_COLS[col].k === "bot"){ const sp = $("logBody").querySelector(`.fz tr[data-i="${i + 1}"] .dep span`); if(sp) sp.textContent = el.value; refreshDeep(f); }
+    saveLogSoon(); } }, true);
+$("logBody").addEventListener("keydown", ev => { const el = ev.target, tr = el.closest && el.closest(".fz tr[data-i]");
+  if(tr && ev.key === "Enter" && el.tagName === "INPUT"){ ev.preventDefault(); ev.stopImmediatePropagation(); const i = +tr.dataset.i, col = +el.dataset.col; formOther = null; if(FORM_COLS[col].k === "bot" || el.dataset.col) { logChanged(true); formNext(i, col); } } }, true);
+function refreshDeep(f){ const d = hzDeep(f); for(const o of $("logBody").querySelectorAll('.flim option[value="__deep"]')) o.textContent = d != null ? ">" + d : ">depth of hole"; }
+
 function renderQuick(it, f){
   const body = $("logBody"), keep = body.scrollTop, gl = innerWidth < 600 ? {"0": "0", "1": "1", "2": "2", "3": "3"} : {"0": "0 structureless", "1": "1 weak", "2": "2 moderate", "3": "3 strong"};
   const row = (z, i, blank) => { const top = blank ? (f.hz.length ? f.hz[f.hz.length - 1].bot : "0") : (i ? f.hz[i - 1].bot : (z.top || "0"));
@@ -4029,9 +4145,8 @@ function renderLog(){ logPending = false;
 
   const it = logHole(); if(!it){ closeLog(); return; }
   const f = fieldOf(it), body = $("logBody"), keepScroll = body.scrollTop, cp = countyProfile(it);
-  $("logT").textContent = (it.label || "Test hole") + (logMode === "quick" ? "" : " — full form");
-  $("logMode").textContent = logMode === "quick" ? "Full form" : "Quick view";
-  if(logMode === "quick"){ renderQuick(it, f); return; }
+  $("logT").textContent = (it.label || "Test hole") + " — soil profile"; $("logMode").hidden = true;
+  if(logMode === "quick"){ renderForm(it, f); return; }
   let h = quickBoxHTML(f);
   // horizons: the report's own table; the Soil dropdown on each row fills the row from past reports
   const tops = f.hz.map((z, i) => i ? f.hz[i-1].bot : (z.top !== "" && z.top != null ? z.top : "0"));
@@ -4109,7 +4224,7 @@ function syncRedoxCells(f){ f.hz.forEach((z, i) => { for(const key of ["conc", "
   if(el && document.activeElement !== el){ el.value = z[key] || ""; el.classList.toggle("sug", isSug(z, key)); } } }); }
 
 function refreshNF(f){ for(const el of $("logBody").querySelectorAll(".lim2:not(.on) .nf")){ el.textContent = limOf(f, el.closest(".lim2").dataset.k).v; } }   // ">48" follows the hole depth as it's typed
-function logChanged(rerender){ const lf = logHole() && fieldOf(logHole()); if(lf && !rerender) refreshNF(lf); if(lf && redoxSuggest(lf) && !rerender){ syncRedoxCells(lf); refreshLims(); } saveLogSoon(); if(rerender) renderLog(); else { const f = fieldOf(logHole()), w = checks(f), box = $("logBody").querySelector(".warn");
+function logChanged(rerender){ const lf = logHole() && fieldOf(logHole()); if(lf && !rerender) refreshNF(lf); if(lf && AUTO_SOIL && redoxSuggest(lf) && !rerender){ syncRedoxCells(lf); refreshLims(); } saveLogSoon(); if(rerender) renderLog(); else { const f = fieldOf(logHole()), w = checks(f), box = $("logBody").querySelector(".warn");
   if(box && !w.length) box.remove(); else if(w.length){ const html = w.map(x => `<p>⚠ ${esc(x)}</p>`).join(""); if(box) box.innerHTML = html; else $("logBody").insertAdjacentHTML("beforeend", `<div class="warn">${html}</div>`); } } }
 function refreshLims(){ const f = fieldOf(logHole());   // update auto values in place (keeps typing focus elsewhere)
   for(const el of $("logBody").querySelectorAll(".lim")){ const l = limOf(f, el.dataset.k); if(l.set) continue;
