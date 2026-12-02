@@ -293,6 +293,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .libbody label.f{display:grid;gap:3px;font-size:12.5px;font-weight:700;color:var(--muted)}
 .libbody .lab{font-size:12.5px;font-weight:700;color:var(--muted)}
 .seg .oi{display:block;margin:0 auto;pointer-events:none}
+#toolMenu .mempty{margin:4px 12px 6px;font-size:13px;color:var(--muted)}
 .lcv{display:block;width:100%;height:230px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .lprev[hidden]{display:none}
 #libAlpha.off{opacity:.35;pointer-events:none}
@@ -1961,10 +1962,11 @@ const tolFor = ev => ev.pointerType === "mouse" ? 9 : 20;
 function pointAt(px, py, ev, skip){
   orthoG = null;
   const nearFirst = () => { if(draft.pts.length < 3) return false; const f = S(draft.pts[0], ext(), resAt(view.z)); return Math.hypot(f[0] - px, f[1] - py) < 14; };
-  if(draft && draft.pts.length >= 3 && draft.type !== "rect" && draft.type !== "dim" && !(ev && ev.altKey)){   // the corner that makes a square/rectangle back to your start
+  if(draft && draft.pts.length >= 3 && draft.type !== "rect" && draft.type !== "dim" && !(ev && ev.altKey) && !nearFirst()){   // the corner that makes a square/rectangle back to your start
     const sc = squareCorner();
     if(sc){ const q = S(sc.p, ext(), resAt(view.z)), lim = (ev && ev.shiftKey ? 24 : 12)*(ev && ev.pointerType !== "mouse" && ev.pointerType ? 1.6 : 1);
-      if(Math.hypot(q[0] - px, q[1] - py) < lim){ snapPt = {p: sc.p}; orthoG = sc; return sc.p.slice(); } } }
+      const f = S(draft.pts[0], ext(), resAt(view.z));
+      if(Math.hypot(q[0] - px, q[1] - py) < lim && Math.hypot(q[0] - f[0], q[1] - f[1]) > 14){ snapPt = {p: sc.p}; orthoG = sc; return sc.p.slice(); } } }
   if(ev && ev.shiftKey && draft && draft.pts.length && draft.type !== "rect" && !nearFirst()){   // Shift: square up the new segment
     const o = orthoSnap(toMap(px, py)); if(o){ snapPt = null; orthoG = o; return o.p; } }
   snapPt = ev && ev.altKey ? null : findSnap(px, py, ev && ev.pointerType !== "mouse" ? 22 : 13, skip);
@@ -2692,7 +2694,7 @@ function openToolMenu(btn, t){
   const cur = activeStyle[t];
   const row = (id, name, st) => `<button type="button" role="menuitemradio" aria-checked="${String(cur === id)}" data-sid="${id || ""}">${swatchSVG(st, g)}<span>${esc(name)}</span>${cur === id ? '<b class="chkm">✓</b>' : ""}</button>`;
   m.innerHTML = `<div class="mh">${t === "pin" ? "Add pin" : t === "rect" ? "Rectangle" : "Polyline"} — choose a style</div>` +
-    row(null, "Default", def) + list.map(s => row(s.id, s.name, s)).join("") +
+    (list.length ? list.map(s => row(s.id, s.name, s)).join("") : `<p class="mempty">No saved styles yet.</p>`) +
     `<hr><button type="button" role="menuitem" data-manage="1">Manage styles…</button>`;
   m.hidden = false;
   const b = btn.getBoundingClientRect(), mw = m.offsetWidth;
