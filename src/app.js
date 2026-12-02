@@ -910,6 +910,7 @@ function renderProps(){
     const list = LIB.filter(s => s.group === "line");
     h += kv("Style", `<div class="ll"><select class="inp" id="pStyle" aria-label="Style"><option value="">${it.styleId && libGet(it.styleId) ? "—" : "Custom"}</option>${list.map(s => `<option value="${s.id}" ${it.styleId === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><button type="button" class="btn alt sm" id="pSaveStyle">Save as style</button></div>`); }
   h += `<p class="ro" data-live>${esc(liveText(it))}</p>`;
+  if(it.type === "pin" && (it.kind || "hole") === "hole") h += `<div class="kv"><span>Soil log</span><div class="ll"><span class="meta" style="flex:1">${esc(fieldSummary(it))}</span><button class="btn sm" type="button" data-act="log">Open</button></div></div>`;
   if(selVtx >= 0 && (it.type === "line" || it.type === "poly")) h += `<button class="btn alt sm" type="button" data-act="delvtx">Remove selected point</button>`;
   box.innerHTML = h;
   // fade whatever doesn't apply right now
@@ -952,8 +953,9 @@ function renderProps(){
     if(a === "zoom") zoomTo(it);
     else if(a === "del") deleteItem(it.id);
     else if(a === "delvtx") deleteVertex();
+    else if(a === "log") openLog(it.id);
     else if(a === "dup"){ const bf = snap(), r = resAt(view.z), c = JSON.parse(JSON.stringify(it)); c.id = nextId++; c.pts = c.pts.map(p => [p[0] + 24*r, p[1] - 24*r]); if(c.leader) c.leader = [c.leader[0] + 24*r, c.leader[1] - 24*r];
-      if(c.type === "pin") c.label = nextHoleLabel(); items.push(c); selId = c.id; commit(bf); } }));
+      if(c.type === "pin"){ c.label = nextHoleLabel(); delete c.field; delete c.gps; } items.push(c); selId = c.id; commit(bf); } }));
 }
 
 /* ============================ dialogs: coordinates, text, details ============================ */
@@ -1044,7 +1046,9 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
   if(a === "import") $("importFile").click();
-  if(a === "styles") openLibrary(); });
+  if(a === "styles") openLibrary();
+  if(a === "form") formPDF();
+  if(a === "profile") openProfile(); });
 function fileBase(){ const s = [meta.client, meta.address || meta.parcel].filter(Boolean).join(" ") || "soil-map"; return s.replace(/[^A-Za-z0-9 _.-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 60) || "soil-map"; }
 function saveFile(){ save(new TextEncoder().encode(JSON.stringify(projectJSON(), null, 1)), fileBase() + ".soilmap.json", "application/json"); note("Map file saved — open it later from ⋯ → Open saved map"); }
 $("openFile").addEventListener("change", async () => { const f = $("openFile").files[0]; $("openFile").value = ""; if(!f) return;

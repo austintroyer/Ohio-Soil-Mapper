@@ -12,8 +12,9 @@ Live: https://fragrant-king-2f22.saltcreekseptic.workers.dev (Cloudflare Worker,
   - `engine.js` map engine: tiles, roads/parcels/soils/contours loading, `render()` (with base-picture cache for smooth drag/pan)
   - `app.js` items, drawing tools, snapping (Shift ortho, square corner), side panel, Add pin / Well / Label
   - `lib.js` styles library; `export.js` PDF/PNG page composer; `pv.js` Create Map preview
-  - `field-defaults.json` learned auto-fill defaults for the field evaluation feature (data only, not yet loaded by the app — see below)
-- `tests/` — Playwright scripts (Chrome at `/usr/bin/google-chrome`, site served on `http://localhost:8765/` from `public/`). Core regression set: t12 t21b t24 t26 t28 t29 t35 t40.
+  - `field.js` field soil evaluation: GPS "test hole here", soil log dialog, evaluator profile, slope from 3DEP, vector ODH form PDF
+  - `field-defaults.json` learned auto-fill defaults; `assemble.py` inlines it as `const FD` (minus the prose keys)
+- `tests/` — Playwright scripts (Chrome at `/usr/bin/google-chrome`, site served on `http://localhost:8765/` from `public/`). Core regression set: t12 t21b t24 t26 t28 t29 t35 t40 + `field.py` (soil log end to end, mocked GPS). t12 needs report PDFs in /mnt/user-data/uploads.
 - `wrangler.jsonc` — Cloudflare Workers Builds deploys `./public` on every push to `main`.
 
 ## Making a change
@@ -39,7 +40,14 @@ Live: https://fragrant-king-2f22.saltcreekseptic.workers.dev (Cloudflare Worker,
 ## Ideas offered but not done
 Reverse button for directional lines; soil map-unit table in the PDF legend; "Prepared by" line; several saved maps (needed for accounts/subscriptions); drop pin at GPS location. Owner names on parcels: decided **not** to do (not in the free statewide layer).
 
-## Next big feature — field soil evaluations (agreed plan, not started)
+## Field soil evaluations — step 1 DONE (2026-12-02)
+- **Test hole here** (map button under Layers): watches GPS, shows ±ft live, places the hole automatically after 5 readings at ≤16 ft (5 m) or after 25 s with the best reading, or on "Place hole"; weighted average of the best readings; pin stays draggable; `it.gps = {acc ft, n}`.
+- **Soil log** (opens after placing; or select a test hole → Soil log → Open): job info (shared `meta`: applicant + address/phone, property address 2 lines, county, township, lot/parcel), site (date, land use, method, landform, position, slope + "From elevation" = plane fit to 3DEP over ~80 ft, shape), horizon cards with tap chips, limiting conditions, remarks, warnings. Data lives on the pin as `it.field = {date, method, landuse, landform, position, slope, shape, hz:[{hz,top,bot,matrix,conc,depl,tex,clay,frag,grade,size,type,cons,other,sug:[keys]}], lim:{k:{v,note,set}}, remarks}` → saved with the map (autosave + map file).
+- **Auto-fill**: "Start from <County> profile" (countyStartingProfiles) or "Copy <previous hole>"; picking a horizon name fills texture/clay/grade/size/type/consistence from horizonDefaults; picking a texture fills % clay. Suggested values show in **ochre** until the evaluator taps/types them. Colours/redox are only quick-pick buttons, never pre-filled (except Copy previous hole, still shown ochre). Limits are auto from the horizons (PSWT rule, restrictive rule, bedrock from R/“bedrock”) with an "auto" tag until typed; "Auto" button reverts.
+- **Evaluator profile** (⋯ menu or Profile in the log; this device): company, name, address, phone, cert #, and how "not found" is written (n/a / >bottom of hole / >60).
+- **Form PDF** (⋯ → Soil evaluation form, or Form PDF in the log): vector PDF, one landscape ODH "Site and Soil Evaluation" page per test hole that has horizons + the portrait reference/legend page. Signature line is blank (no image yet).
+
+## Field soil evaluations — remaining plan
 Goal: evaluator finishes the whole Ohio soil evaluation on site from a phone; must work on **both iPhone and Android** (marketed to hundreds of evaluators).
 - **Phone GPS only** (no external receivers). "Test hole here": average a few seconds of readings, show ±ft accuracy, "waiting for GPS…" until reasonable, pin draggable afterwards.
 - **Horizon table** per hole matching the ODH form columns: horizon, depth, matrix colour, concentrations, depletions, texture class, % clay, % fragments, grade, size, type, consistence, other. Big tap buttons for coded fields; **Copy previous hole**.
@@ -47,7 +55,8 @@ Goal: evaluator finishes the whole Ohio soil evaluation on site from a phone; mu
 - **Voice (option alongside tapping):** primary path = a "speak a horizon" text box using the phone keyboard's dictation mic (works on both platforms), parsed with a soil-vocabulary parser into the row, shown for confirmation; in-app mic button where the browser supports it (good on Android Chrome, patchy on iOS). AI interpretation of loose speech later with accounts/server.
 - **Offline:** most sites have signal, a few don't → holes save on the phone first (IndexedDB), sync when accounts exist; "pre-load this job's map" before leaving; push iPhone users to Add to Home Screen (Safari clears data of unused sites).
 - **Output:** the standard Ohio Department of Health "Site and Soil Evaluation for Sewage Treatment and Dispersal" form as the default — one page per test hole + the reference/legend page (sample in the user's Medina 7187 Ballash Rd report) — plus the soil map. Later options: evaluator logo/header/signature & stamp image on the standard form; then preset variations; then customer's own uploaded form layout.
-- Order: (1) test-hole records + standard form output, (2) voice, (3) smarter defaults from SSURGO typical profiles and the user's past reports (from Gmail, 2020+).
+- Order: (1) test-hole records + standard form output — **done**, (2) voice, (3) smarter defaults from SSURGO typical profiles and the evaluator's own past holes.
+- Still to do from step 1's wish list: "pre-load this job's map" for no-signal sites; signature/stamp image and logo on the form; pull horizons from an imported typed report into the soil log; IndexedDB + sync once accounts exist (today: localStorage autosave + map file).
 
 ### Learned defaults — `src/field-defaults.json` (done 2026-12-02, data only)
 Built from ODH soil evaluations in both Gmail accounts (all of saltcreekseptic, which starts Jan 2026; from austintroyer@gmail.com every text-based report the LWood "map + report" search finds (reports from 2018–2026), plus ABC Soil, Conservation Science and Hilly Acres text reports forwarded in the same emails). Scanned reports were skipped, including the ~50 Hilly Acres scans (not pulled). Totals: 600 test holes, 2,299 horizons, 263 reports, 15 counties, 6 evaluators (LWood is about two-thirds of the holes). No client details in the file. What it holds and how to use it:
@@ -56,5 +65,5 @@ Built from ODH soil evaluations in both Gmail accounts (all of saltcreekseptic, 
 - `countyStartingProfiles` — a starting horizon stack per county (most common sequence, each site counted once, median depths) with a confidence flag: high for Wayne, Holmes, Tuscarawas, Medina; medium for 7 more; low (guess) for Clark, Coshocton, Crawford, Mahoning, Wyandot. `statewideStartingProfile` as fallback.
 - `limitingRules` — PSWT rule (first horizon with depletions, or first B/C with matrix chroma ≤2: matched 562/600 past holes); restrictive rule (first x horizon that is platy/prismatic/firm, any platy B/C, very firm, massive, or weak coarse firm clayey B; else auger-refusal bottom: matched 224/246 holes that had one + 329/354 that had none). How evaluators write "not found" varies (n/a 976×, >bottom of hole 632×, >60 114×) → make it a profile setting. Bedrock shows up in 25/600 holes (10–56 in.); AWT never.
 - `fieldPatterns` / `qaChecks` — copy-previous-hole is a good starting point (64/337 holes repeat the previous hole exactly, 136/337 keep the same horizon names but change depths/texture/redox); evaluator style varies a lot on the same ground, so later learn from the signed-in evaluator's own holes first.
-- Not yet wired in: load it in the field form when that feature starts (step 1/3 above).
+- Wired in via `FD` in field.js (horizon defaults, clay by texture, county profiles, limit rules).
 - The analysis scripts and parsed soil data live outside the repo (the "soil-report-analysis" zip the user keeps), not in git, so no report data is committed. To add more reports later, use that zip's README.

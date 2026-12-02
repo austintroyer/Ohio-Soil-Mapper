@@ -1,8 +1,11 @@
-parts = ["core.js","report.js","engine.js","app.js","search.js","import.js","lib.js","export.js","pv.js"]
+parts = ["core.js","report.js","engine.js","app.js","search.js","import.js","lib.js","export.js","pv.js","field.js"]
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "public", "index.html")
-js = "\n".join(open(os.path.join(HERE, p)).read() for p in parts)
+import json
+FD = json.load(open(os.path.join(HERE, "field-defaults.json")))
+for k in ["_about", "qaChecks", "fieldPatterns", "countyNote"]: FD.pop(k, None)
+js = "const FD = " + json.dumps(FD, separators=(",", ":")) + ";\n" + "\n".join(open(os.path.join(HERE, p)).read() for p in parts)
 tail = '''
 /* ---------- install as an app ---------- */
 {
