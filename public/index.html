@@ -337,7 +337,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .dlg.log .dbox{max-height:100dvh;height:100dvh;border-radius:0;padding:0;gap:0;display:flex;flex-direction:column;width:min(1100px,100%)}
 @media (min-width:820px){.dlg.log{align-items:center}.dlg.log .dbox{height:94dvh;border-radius:16px}}
 .loghead{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
-.loghead .btn{white-space:nowrap}@media (max-width:430px){.loghead{gap:5px;padding:10px 8px}.loghead .btn{padding:0 8px;font-size:13px}}
+.loghead .btn{white-space:nowrap}@media (max-width:430px){.loghead h3 .sub{display:none}.loghead{gap:5px;padding:10px 8px}.loghead .btn{padding:0 8px;font-size:13px}}
 .loghead h3{flex:1;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:40px}
 .logbody{grid-auto-rows:max-content;overflow:auto;padding:10px 14px calc(24px + env(safe-area-inset-bottom));display:grid;gap:10px;align-content:start}
 .logbody h4{margin:8px 0 0;font-size:15px}.logbody h4 span{font-weight:500;color:var(--muted);font-size:13px}
@@ -530,7 +530,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <!-- field soil log -->
 <div class="dlg log" id="logDlg" hidden>
   <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="logT">
-    <div class="loghead"><h3 id="logT">Soil log</h3><button type="button" class="btn alt sm" id="logMode">Full form</button><button type="button" class="btn alt sm" id="logProfile">Profile</button><button type="button" class="btn alt sm" id="logPdf">Form PDF</button><button type="button" class="btn sm" id="logClose">Done</button></div>
+    <div class="loghead"><h3 id="logT">Soil log</h3><button type="button" class="btn sm" id="logCopy" hidden aria-haspopup="listbox" title="Copy an earlier test hole into this one">Copy ▾</button><button type="button" class="btn alt sm" id="logMode">Full form</button><button type="button" class="btn alt sm" id="logProfile">Profile</button><button type="button" class="btn alt sm" id="logPdf">Form PDF</button><button type="button" class="btn sm" id="logClose">Done</button></div>
     <div class="logbody" id="logBody"></div>
   </div>
 </div>
@@ -4024,6 +4024,12 @@ function classOptions(f, i, cur){ const seen = [], cls = classAt(f, i);
   for(const p of likelyBelow(f, i).map(v => ({tex: v.split("|")[0]})).concat(presetsFor(cls))) if(!seen.includes(p.tex)) seen.push(p.tex);
   for(const t of TEX_CODES) if(!seen.includes(t)) seen.push(t);
   return `<option value=""></option>` + seen.map(t => `<option value="${t}"${t === cur ? " selected" : ""}>${t.toUpperCase()}</option>`).join(""); }
+
+function copyHole(it, src){ const f = fieldOf(it);
+  f.hz = src.field.hz.map(z => ({...JSON.parse(JSON.stringify(z)), fixed: [], learned: false, sug: HZ_FIELDS.filter(k => z[k] !== "" && z[k] != null && k !== "top")}));
+  f.lim = JSON.parse(JSON.stringify(src.field.lim || {}));
+  for(const k of ["method","landuse","landform"]) if(src.field[k] && (!f[k] || (f.sug || []).includes(k) || f[k] === newField()[k])) f[k] = src.field[k];
+  logChanged(true); note(`Copied ${src.label} — change what's different in this hole`, 4000); }
 function copySources(it){ return holes().filter(o => o.id !== it.id && o.field && o.field.hz && o.field.hz.length).reverse(); }   // most recent first
 function copyRowHTML(it){ const src = copySources(it); if(!src.length) return "";
   return `<div class="copyrow"><span>Copy from</span><select class="inp" id="copySrc" aria-label="Test hole to copy">${src.map((o, k) => { const z = o.field.hz, bot = z[z.length - 1].bot;
@@ -4082,25 +4088,31 @@ function closePicker(){ if(pickSt && pickSt.btn) pickSt.btn.classList.remove("pi
 function limDepthItems(f){ const deep = hzDeep(f), set = new Set();
   for(const z of f.hz) for(const v of [z.top, z.bot]) if(v !== "" && v != null && String(v) !== "0") set.add(String(v));
   return [{v: "__deep", l: deep != null ? ">" + deep : ">depth of hole"}, {v: "NA", l: "NA"}, ...[...set].sort((a, b) => +a - +b).map(v => ({v, l: v})), {v: "__other", l: "other…"}]; }
-function openPicker(btn){
-  closePicker(); const f = fieldOf(logHole()); let items, cur, info;
-  if(btn.dataset.lv){ const k = btn.dataset.lv; info = {kind: "lim", k, r: +btn.closest("tr").dataset.r}; cur = (f.lim[k] || {}).v ?? ""; items = [{v: "", l: "—"}, ...limDepthItems(f)]; }
-  else { const col = +btn.dataset.col, i = +btn.closest("tr").dataset.i, c = FORM_COLS[col], z = f.hz[i]; info = {kind: "cell", i, col}; cur = z ? String(z[c.k] ?? "") : "";
-    items = [{v: "", l: "—"}, ...(c.none ? [{v: "__none", l: "none"}] : []), ...(cur && !c.opts.includes(cur) ? [{v: cur, l: showV(c, cur)}] : []), ...c.opts.map(o => ({v: o, l: showV(c, o)})), ...(c.other ? [{v: "__other", l: "other…"}] : [])]; }
+function placePicker(btn, items, cur, info){
   const pop = $("pickPop");
   pop.innerHTML = items.map(o => `<button type="button" role="option" data-v="${esc(o.v)}" aria-selected="${o.v === cur && o.v !== ""}">${esc(o.l)}</button>`).join("");
   pop.hidden = false; pickSt = {btn, ...info}; btn.classList.add("picking");
   btn.scrollIntoView({block: "nearest", inline: "nearest"});
-  const r = btn.getBoundingClientRect(), w = Math.max(r.width + 16, 92), below = innerHeight - r.bottom - 8, above = r.top - 8;
-  pop.style.width = w + "px"; pop.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width/2 - w/2)) + "px";
+  const r = btn.getBoundingClientRect(), w = Math.max(r.width + 16, info.kind === "copy" ? 200 : 92), below = innerHeight - r.bottom - 8, above = r.top - 8;
+  if(info.kind === "copy"){ pop.style.width = "auto"; pop.style.minWidth = "200px"; pop.style.maxWidth = (innerWidth - 12) + "px"; } else { pop.style.width = w + "px"; pop.style.minWidth = ""; pop.style.maxWidth = ""; }
+  const pw = pop.offsetWidth; pop.style.left = Math.max(6, Math.min(innerWidth - pw - 6, r.left + r.width/2 - pw/2)) + "px";
   const want = Math.min(pop.scrollHeight, 232);
   if(below >= want || below >= above){ pop.style.maxHeight = Math.min(232, below) + "px"; pop.style.top = (r.bottom + 2) + "px"; }
   else { const hgt = Math.min(232, above); pop.style.maxHeight = hgt + "px"; pop.style.top = (r.top - 2 - Math.min(want, hgt)) + "px"; }
-  const sel = pop.querySelector('[aria-selected="true"]') || pop.querySelector("button:nth-child(2)") || pop.firstElementChild;
-  if(sel){ sel.scrollIntoView({block: "center"}); if(matchMedia("(pointer: fine)").matches) sel.focus({preventScroll: true}); }
+  const sel = pop.querySelector('[aria-selected="true"]') || (info.kind === "copy" ? pop.firstElementChild : pop.querySelector("button:nth-child(2)")) || pop.firstElementChild;
+  if(sel){ sel.scrollIntoView({block: "center"}); if(matchMedia("(pointer: fine)").matches) sel.focus({preventScroll: true}); } }
+function openPicker(btn){
+  closePicker(); const f = fieldOf(logHole()); let items, cur, info;
+  if(btn.id === "logCopy"){ const it = logHole(); info = {kind: "copy"}; cur = "";
+    items = copySources(it).map((o, k) => { const z = o.field.hz; return {v: String(o.id), l: `${o.label || "Test hole"}${k === 0 ? " (last)" : ""} — ${z.length} horizon${z.length > 1 ? "s" : ""} to ${z[z.length - 1].bot}"`}; }); }
+  else if(btn.dataset.lv){ const k = btn.dataset.lv; info = {kind: "lim", k, r: +btn.closest("tr").dataset.r}; cur = (f.lim[k] || {}).v ?? ""; items = [{v: "", l: "—"}, ...limDepthItems(f)]; }
+  else { const col = +btn.dataset.col, i = +btn.closest("tr").dataset.i, c = FORM_COLS[col], z = f.hz[i]; info = {kind: "cell", i, col}; cur = z ? String(z[c.k] ?? "") : "";
+    items = [{v: "", l: "—"}, ...(c.none ? [{v: "__none", l: "none"}] : []), ...(cur && !c.opts.includes(cur) ? [{v: cur, l: showV(c, cur)}] : []), ...c.opts.map(o => ({v: o, l: showV(c, o)})), ...(c.other ? [{v: "__other", l: "other…"}] : [])]; }
+  placePicker(btn, items, cur, info);
 }
 function pickChoose(v){
   if(!pickSt) return; const P = pickSt, f = fieldOf(logHole()); closePicker();
+  if(P.kind === "copy"){ const it = logHole(), src = holes().find(o => String(o.id) === v); if(it && src) copyHole(it, src); return; }
   if(P.kind === "lim"){
     if(v === "__other"){ const t = prompt("Depth to " + LIMS[P.r][1] + " (in.)", ""); if(t == null) return; v = t.trim(); }
     f.lim[P.k] = {...(f.lim[P.k] || {}), v, set: true}; logChanged(true);
@@ -4127,8 +4139,8 @@ function renderForm(it, f){
     let r = `<tr data-i="${i}"${blank ? ' class="blank"' : ""}>`;
     FORM_COLS.forEach((c, col) => { r += c.k === "bot" ? `<td class="dep"><span>${esc(top ?? "")}</span><b>-</b>${cellHTML(z, i, col)}</td>` : `<td>${cellHTML(z, i, col)}</td>`; });
     return r + `<td class="x">${blank ? "" : `<button type="button" data-a="delhz" aria-label="Delete row ${i + 1}">✕</button>`}</td></tr>`; };
-  let h = f.hz.length ? "" : copyRowHTML(it);
-  h += `<div class="tblwrap"><table class="hzt fz"><colgroup><col class="k-hz"><col class="k-dep"><col class="k-mx"><col class="k-cx"><col class="k-dx"><col class="k-tx"><col class="k-cl"><col class="k-fr"><col class="k-gd"><col class="k-sz"><col class="k-ty"><col class="k-cs"><col class="k-ot"><col class="k-del"></colgroup><thead>` +
+  $("logCopy").hidden = !!f.hz.length || !copySources(it).length;
+  let h = `<div class="tblwrap"><table class="hzt fz"><colgroup><col class="k-hz"><col class="k-dep"><col class="k-mx"><col class="k-cx"><col class="k-dx"><col class="k-tx"><col class="k-cl"><col class="k-fr"><col class="k-gd"><col class="k-sz"><col class="k-ty"><col class="k-cs"><col class="k-ot"><col class="k-del"></colgroup><thead>` +
     `<tr><th colspan="2"><b>Soil Profile</b></th><th colspan="3"><b>Estimating Soil Saturation</b></th><th colspan="7"><b>Estimating Soil Permeability</b></th><th rowspan="3"><b>Other Soil Features</b></th><th rowspan="3"></th></tr>` +
     `<tr><th rowspan="2">Horizon</th><th rowspan="2">Depth<br>(inches)</th><th rowspan="2">Matrix<br>Color</th><th colspan="2">Redoximorphic Features</th><th colspan="3">Texture</th><th colspan="3">Structure</th><th rowspan="2">Consis&shy;tence</th></tr>` +
     `<tr><th>Concen&shy;trations</th><th>Deple&shy;tions</th><th>Class</th><th>Approx. % Clay</th><th>Approx. % Frag.</th><th>Grade</th><th>Size</th><th>Type (shape)</th></tr></thead><tbody>` +
@@ -4198,7 +4210,7 @@ function renderLog(){ logPending = false;
 
   const it = logHole(); if(!it){ closeLog(); return; }
   const f = fieldOf(it), body = $("logBody"), keepScroll = body.scrollTop, cp = countyProfile(it);
-  $("logT").textContent = (it.label || "Test hole") + " — soil profile"; $("logMode").hidden = true;
+  $("logT").innerHTML = esc(it.label || "Test hole") + '<span class="sub"> — soil profile</span>'; $("logMode").hidden = true;
   if(logMode === "quick"){ renderForm(it, f); return; }
   let h = quickBoxHTML(f);
   // horizons: the report's own table; the Soil dropdown on each row fills the row from past reports
@@ -4358,11 +4370,7 @@ $("logBody").addEventListener("click", async ev => {
   if(a === "county"){ const cp = countyProfile(it);
     f.hz = cp.rows.map(r => { const z = {hz: r.horizon, top: String(r.top), bot: String(r.bottom), matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: ["hz","top","bot"]};
       applyDefaults(z); z.tex = r.texture; z.clay = clayFor(r.texture) || z.clay; return z; }); logChanged(true); }
-  if(a === "copyprev"){ const sel = $("copySrc"), src = holes().find(o => sel && String(o.id) === sel.value) || copySources(it)[0]; if(!src) return;
-    f.hz = src.field.hz.map(z => ({...JSON.parse(JSON.stringify(z)), fixed: [], learned: false, sug: HZ_FIELDS.filter(k => z[k] !== "" && z[k] != null && k !== "top")}));
-    f.lim = JSON.parse(JSON.stringify(src.field.lim || {}));
-    for(const k of ["method","landuse","landform"]) if(src.field[k] && (!f[k] || (f.sug || []).includes(k) || f[k] === newField()[k])) f[k] = src.field[k];
-    logChanged(true); note(`Copied ${src.label}: depths, classes, grades and limiting conditions — change what's different in this hole`, 4500); }
+  if(a === "copyprev"){ const sel = $("copySrc"), src = holes().find(o => sel && String(o.id) === sel.value) || copySources(it)[0]; if(src) copyHole(it, src); }
   if(a === "limauto"){ delete f.lim[b.closest(".lim").dataset.k]; logChanged(true); }
   if(a === "job"){ openJob(false); return; }
   if(a === "auto"){ autoSite(it); return; }
@@ -4371,6 +4379,7 @@ $("logBody").addEventListener("click", async ev => {
     catch(e){ b.disabled = false; b.textContent = "From elevation"; note("Couldn't read the elevation here" + (navigator.onLine ? "" : " (no signal)")); } }
 });
 $("logClose").addEventListener("click", closeLog);
+$("logCopy").addEventListener("click", ev => { const b = ev.currentTarget; if(pickSt && pickSt.btn === b){ closePicker(); return; } openPicker(b); });
 $("logMode").addEventListener("click", () => { logMode = logMode === "quick" ? "full" : "quick"; $("logBody").scrollTop = 0; renderLog(); });
 let logWide = innerWidth >= 600; addEventListener("resize", () => { const w = innerWidth >= 600; if(logId && !$("logDlg").hidden && w !== logWide && !$("logBody").contains(document.activeElement)) renderLog(); logWide = w; });
 $("logBody").addEventListener("keydown", ev => { if(ev.target.id === "hzQuick" && ev.key === "Enter"){ ev.preventDefault(); quickAdd(); } });

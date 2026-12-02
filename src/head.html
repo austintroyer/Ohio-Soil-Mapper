@@ -337,7 +337,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .dlg.log .dbox{max-height:100dvh;height:100dvh;border-radius:0;padding:0;gap:0;display:flex;flex-direction:column;width:min(1100px,100%)}
 @media (min-width:820px){.dlg.log{align-items:center}.dlg.log .dbox{height:94dvh;border-radius:16px}}
 .loghead{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
-.loghead .btn{white-space:nowrap}@media (max-width:430px){.loghead{gap:5px;padding:10px 8px}.loghead .btn{padding:0 8px;font-size:13px}}
+.loghead .btn{white-space:nowrap}@media (max-width:430px){.loghead h3 .sub{display:none}.loghead{gap:5px;padding:10px 8px}.loghead .btn{padding:0 8px;font-size:13px}}
 .loghead h3{flex:1;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:40px}
 .logbody{grid-auto-rows:max-content;overflow:auto;padding:10px 14px calc(24px + env(safe-area-inset-bottom));display:grid;gap:10px;align-content:start}
 .logbody h4{margin:8px 0 0;font-size:15px}.logbody h4 span{font-weight:500;color:var(--muted);font-size:13px}
@@ -530,7 +530,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <!-- field soil log -->
 <div class="dlg log" id="logDlg" hidden>
   <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="logT">
-    <div class="loghead"><h3 id="logT">Soil log</h3><button type="button" class="btn alt sm" id="logMode">Full form</button><button type="button" class="btn alt sm" id="logProfile">Profile</button><button type="button" class="btn alt sm" id="logPdf">Form PDF</button><button type="button" class="btn sm" id="logClose">Done</button></div>
+    <div class="loghead"><h3 id="logT">Soil log</h3><button type="button" class="btn sm" id="logCopy" hidden aria-haspopup="listbox" title="Copy an earlier test hole into this one">Copy ▾</button><button type="button" class="btn alt sm" id="logMode">Full form</button><button type="button" class="btn alt sm" id="logProfile">Profile</button><button type="button" class="btn alt sm" id="logPdf">Form PDF</button><button type="button" class="btn sm" id="logClose">Done</button></div>
     <div class="logbody" id="logBody"></div>
   </div>
 </div>
