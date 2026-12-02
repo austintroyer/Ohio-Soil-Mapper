@@ -304,7 +304,7 @@ const logHole = () => items.find(i => i.id === logId);
 function openLog(id){ logId = id; logExp = -1; logMode = "quick"; const it = logHole(); if(!it) return; fieldOf(it);
   if(!meta.county){ const c = countyName(it); if(c) meta.county = c; }
   $("logDlg").hidden = false; renderLog(); if(!it.field.autoAt) autoSite(it); }
-function closeLog(){ $("logDlg").hidden = true; logId = null; touched(); }
+function closeLog(){ closePicker(); $("logDlg").hidden = true; logId = null; touched(); }
 let logSave = 0;
 const saveLogSoon = () => { clearTimeout(logSave); logSave = setTimeout(() => { touched(); }, 500); };
 const chipRow = (key, opts, val, multi) => `<div class="chips" data-chip="${key}"${multi ? ' data-multi="1"' : ""}>` +
@@ -437,13 +437,56 @@ let formOther = null;   // {i, col} of a cell switched to typing ("other…")
 function cellHTML(z, i, col){ const c = FORM_COLS[col], v = z ? (z[c.k] ?? "") : "";
   if(c.k === "bot") return `<input class="c bot" data-z="bot" data-col="${col}" value="${esc(v)}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Bottom depth (in.)">`;
   if(c.input || (formOther && formOther.i === i && formOther.col === col)) return `<input class="c${c.wide ? " wide" : ""}" data-z="${c.k}" data-col="${col}" value="${esc(v)}" enterkeyhint="next" autocomplete="off" aria-label="${c.k}">`;
-  const has = c.opts.includes(String(v));
-  return `<select class="c${c.up ? " up" : ""}" data-z="${c.k}" data-col="${col}" aria-label="${c.k}"><option value=""></option>${c.none ? '<option value="__none">— none</option>' : ""}` +
-    (v !== "" && !has ? `<option value="${esc(v)}" selected>${esc(showV(c, v))}</option>` : "") +
-    c.opts.map(o => `<option value="${esc(o)}"${String(v) === o ? " selected" : ""}>${esc(showV(c, o))}</option>`).join("") + (c.other ? `<option value="__other">other…</option>` : "") + `</select>`; }
+  return `<button type="button" class="c pk${c.up ? " up" : ""}" data-z="${c.k}" data-col="${col}" aria-label="${c.k}" aria-haspopup="listbox">${esc(v === "" ? "" : showV(c, v))}</button>`; }
 function focusCell(i, col){ const el = $("logBody").querySelector(`.fz tr[data-i="${i}"] [data-col="${col}"]`); if(!el) return;
-  el.focus(); if(el.tagName === "SELECT"){ try { el.showPicker(); } catch(e){} } else if(el.select) el.select(); }
+  if(el.classList.contains("pk")){ el.focus(); openPicker(el); } else { el.focus(); if(el.select) el.select(); } }
 const hzDeep = f => { const d = Math.max(-Infinity, ...f.hz.map(z => numOr(String(z.bot).replace("+", ""))).filter(v => v != null)); return isFinite(d) ? d : null; };
+
+/* ---- small picker that opens right below (or above) the cell, instead of the phone's full-screen list ---- */
+let pickSt = null;
+function closePicker(){ if(pickSt && pickSt.btn) pickSt.btn.classList.remove("picking"); pickSt = null; const p = $("pickPop"); p.hidden = true; p.innerHTML = ""; }
+function limDepthItems(f){ const deep = hzDeep(f), set = new Set();
+  for(const z of f.hz) for(const v of [z.top, z.bot]) if(v !== "" && v != null && String(v) !== "0") set.add(String(v));
+  return [{v: "__deep", l: deep != null ? ">" + deep : ">depth of hole"}, {v: "n/a", l: "n/a"}, ...[...set].sort((a, b) => +a - +b).map(v => ({v, l: v})), {v: "__other", l: "other…"}]; }
+function openPicker(btn){
+  closePicker(); const f = fieldOf(logHole()); let items, cur, info;
+  if(btn.dataset.lv){ const k = btn.dataset.lv; info = {kind: "lim", k, r: +btn.closest("tr").dataset.r}; cur = (f.lim[k] || {}).v ?? ""; items = [{v: "", l: "—"}, ...limDepthItems(f)]; }
+  else { const col = +btn.dataset.col, i = +btn.closest("tr").dataset.i, c = FORM_COLS[col], z = f.hz[i]; info = {kind: "cell", i, col}; cur = z ? String(z[c.k] ?? "") : "";
+    items = [{v: "", l: "—"}, ...(c.none ? [{v: "__none", l: "none"}] : []), ...(cur && !c.opts.includes(cur) ? [{v: cur, l: showV(c, cur)}] : []), ...c.opts.map(o => ({v: o, l: showV(c, o)})), ...(c.other ? [{v: "__other", l: "other…"}] : [])]; }
+  const pop = $("pickPop");
+  pop.innerHTML = items.map(o => `<button type="button" role="option" data-v="${esc(o.v)}" aria-selected="${o.v === cur && o.v !== ""}">${esc(o.l)}</button>`).join("");
+  pop.hidden = false; pickSt = {btn, ...info}; btn.classList.add("picking");
+  btn.scrollIntoView({block: "nearest", inline: "nearest"});
+  const r = btn.getBoundingClientRect(), w = Math.max(r.width + 16, 92), below = innerHeight - r.bottom - 8, above = r.top - 8;
+  pop.style.width = w + "px"; pop.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width/2 - w/2)) + "px";
+  const want = Math.min(pop.scrollHeight, 232);
+  if(below >= want || below >= above){ pop.style.maxHeight = Math.min(232, below) + "px"; pop.style.top = (r.bottom + 2) + "px"; }
+  else { const hgt = Math.min(232, above); pop.style.maxHeight = hgt + "px"; pop.style.top = (r.top - 2 - Math.min(want, hgt)) + "px"; }
+  const sel = pop.querySelector('[aria-selected="true"]') || pop.querySelector("button:nth-child(2)") || pop.firstElementChild;
+  if(sel){ sel.scrollIntoView({block: "center"}); if(matchMedia("(pointer: fine)").matches) sel.focus({preventScroll: true}); }
+}
+function pickChoose(v){
+  if(!pickSt) return; const P = pickSt, f = fieldOf(logHole()); closePicker();
+  if(P.kind === "lim"){
+    if(v === "__other"){ const t = prompt("Depth to " + LIMS[P.r][1] + " (in.)", ""); if(t == null) return; v = t.trim(); }
+    f.lim[P.k] = {...(f.lim[P.k] || {}), v, set: true}; logChanged(true);
+    const nx = $("logBody").querySelector(`.flim tr[data-r="${P.r + 1}"] [data-lv]`); if(nx && v !== "") openPicker(nx); return; }
+  const {i, col} = P;
+  if(v === "__other"){ formOther = {i, col}; renderLog(); const el = $("logBody").querySelector(`.fz tr[data-i="${i}"] [data-col="${col}"]`); if(el) el.focus(); return; }
+  if(v === "__none") v = "";
+  if(v === "" && i >= f.hz.length){ formNext(i, col); return; }
+  formSet(i, col, v); formOther = null; logChanged(true); formNext(i, col);
+}
+$("pickPop").addEventListener("click", ev => { const b = ev.target.closest("button[data-v]"); if(b) pickChoose(b.dataset.v); });
+$("pickPop").addEventListener("keydown", ev => { const bs = [...$("pickPop").querySelectorAll("button")], k = bs.indexOf(document.activeElement);
+  if(ev.key === "ArrowDown" || ev.key === "ArrowUp"){ ev.preventDefault(); const n = bs[Math.max(0, Math.min(bs.length - 1, k + (ev.key === "ArrowDown" ? 1 : -1)))]; if(n) n.focus(); }
+  else if(ev.key === "Escape"){ ev.preventDefault(); const b = pickSt && pickSt.btn; closePicker(); if(b) b.focus(); }
+  else if(ev.key === "Tab"){ ev.preventDefault(); if(pickSt && pickSt.kind === "cell"){ const {i, col} = pickSt; closePicker(); formNext(i, col); } else closePicker(); }
+  else if(ev.key.length === 1){ const t = ev.key.toLowerCase(), n = bs.find(b => b.textContent.toLowerCase().startsWith(t)); if(n) n.focus(); } });
+document.addEventListener("pointerdown", ev => { if(pickSt && !$("pickPop").contains(ev.target) && ev.target !== pickSt.btn) closePicker(); }, true);
+$("logBody").addEventListener("scroll", () => { if(pickSt) closePicker(); }, {passive: true});
+$("logBody").addEventListener("click", ev => { const b = ev.target.closest(".pk"); if(!b) return; if(pickSt && pickSt.btn === b){ closePicker(); return; } openPicker(b); });
+
 function renderForm(it, f){
   const body = $("logBody"), keep = body.scrollTop;
   const rowHTML = (z, i, blank) => { const top = blank ? (f.hz.length ? f.hz[f.hz.length - 1].bot : "0") : (i ? f.hz[i - 1].bot : (z.top !== "" && z.top != null ? z.top : "0"));
@@ -460,10 +503,8 @@ function renderForm(it, f){
   const deep = hzDeep(f), tops = [...new Set(f.hz.map(z => String(z.top ?? "")).concat(f.hz.map(z => String(z.bot ?? ""))).filter(v => v !== "" && v !== "0"))].sort((a, b) => +a - +b);
   h += `<div class="tblwrap lt"><table class="hzt flim"><colgroup><col style="width:34%"><col style="width:22%"><col></colgroup><thead><tr><th><b>Limiting Conditions</b></th><th>Depth to (in.)</th><th>Descriptive Notes</th></tr></thead><tbody>`;
   LIMS.forEach(([k, name], r) => { const l = f.lim[k] || {}, v = l.v ?? "", known = ["", "__deep", "n/a"].includes(v) || tops.includes(String(v));
-    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><select class="c" data-lv="${k}" aria-label="${name} depth"><option value=""></option>` +
-      `<option value="__deep"${v === "__deep" ? " selected" : ""}>${deep != null ? ">" + deep : ">depth of hole"}</option><option value="n/a"${v === "n/a" ? " selected" : ""}>n/a</option>` +
-      (known ? "" : `<option value="${esc(v)}" selected>${esc(v)}</option>`) + tops.map(t => `<option value="${t}"${String(v) === t ? " selected" : ""}>${t}</option>`).join("") +
-      `<option value="__other">other…</option></select></td><td><input class="c wide" data-ln="${k}" value="${esc(l.note || "")}" autocomplete="off" aria-label="${name} notes"></td></tr>`; });
+    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><button type="button" class="c pk" data-lv="${k}" aria-label="${name} depth" aria-haspopup="listbox">${esc(limOf(f, k).v)}</button></td>`+
+      `<td><input class="c wide" data-ln="${k}" value="${esc(l.note || "")}" autocomplete="off" aria-label="${name} notes"></td></tr>`; });
   h += `</tbody></table></div>` + fld("Remarks / risk factors", `<textarea class="inp" data-f="remarks" rows="2">${esc(f.remarks || "")}</textarea>`);
   h += siteHTML(it, f);
   const warn = checks(f); if(warn.length) h += `<div class="warn">${warn.map(w => `<p>⚠ ${esc(w)}</p>`).join("")}</div>`;
@@ -699,7 +740,7 @@ $("logBody").addEventListener("keydown", ev => { if(ev.target.id === "hzQuick" &
 $("logBody").addEventListener("toggle", ev => { const d = ev.target; if(d.dataset && d.dataset.sec){ if(d.open) logSecs.add(d.dataset.sec); else logSecs.delete(d.dataset.sec); } }, true);
 $("logPdf").addEventListener("click", () => { touched(); formPDF(); });
 $("logProfile").addEventListener("click", openProfile);
-$("logDlg").addEventListener("keydown", ev => { if(ev.key === "Escape") closeLog(); });
+$("logDlg").addEventListener("keydown", ev => { if(ev.key === "Escape"){ if(pickSt){ closePicker(); return; } closeLog(); } });
 
 /* ---- evaluator profile dialog ---- */
 const PF = [["company","Company"],["name","Evaluator name"],["addr1","Street address"],["addr2","City, state ZIP"],["phone","Phone"],["cert","Certification #"]];

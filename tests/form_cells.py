@@ -5,31 +5,32 @@ async def run(b, w, h, mobile, name):
     pg.on("pageerror", lambda e: errs.append(str(e)+" @ "+(e.stack or "")[:200]))
     await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(500)
     await pg.click("#fileBtn"); await pg.click("#simItem"); await pg.click("#gpsHole"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.wait_for_timeout(200)
-    focus = lambda: pg.evaluate("(()=>{const a=document.activeElement;const tr=a.closest('tr');return (tr?'row'+tr.dataset.i:'')+':'+(a.dataset.z||a.dataset.lv||a.tagName)})()")
+    async def choose(sel, v):
+      open_here = await pg.evaluate(f"(()=>{{const c=document.querySelector('{sel}');return !document.getElementById('pickPop').hidden && c.classList.contains('picking')}})()")
+      if not open_here: await pg.click(sel)
+      await pg.click(f'#pickPop button[data-v="{v}"]'); await pg.wait_for_timeout(40)
     rows = [["A","8","10YR 4/3","__none","__none","sil","20","3","2","m","gr","fr"],["A","20","10YR 4/3","__none","__none","sil","20","3","2","m","gr","fr"],["B","48","10YR 5/4","10YR 5/6","10YR 6/2","sicl","30","3","2","m","sbk","fr"]]
-    trail=[]
+    geo=None
     for i,r in enumerate(rows):
       for col,v in enumerate(r):
-        sel = f'.fz tr[data-i="{i}"] [data-col="{col}"]'
-        tag = await pg.evaluate(f"document.querySelector('{sel}').tagName")
-        if tag == "SELECT":
-          await pg.select_option(sel, v)
+        sel=f'.fz tr[data-i="{i}"] [data-col="{col}"]'
+        if await pg.evaluate(f"document.querySelector('{sel}').classList.contains('pk')"):
+          if i == 0 and col == 2:
+            await pg.click(sel) if await pg.evaluate("document.getElementById('pickPop').hidden") else None
+            geo = await pg.evaluate(f"(()=>{{const c=document.querySelector('{sel}').getBoundingClientRect(),p=document.getElementById('pickPop').getBoundingClientRect();return {{cellBottom:Math.round(c.bottom),cellTop:Math.round(c.top),popTop:Math.round(p.top),popBottom:Math.round(p.bottom),popH:Math.round(p.height),popW:Math.round(p.width),screen:[innerWidth,innerHeight]}}}})()")
+          await choose(sel, v)
         else:
-          await pg.fill(sel, v); await pg.press(sel, "Enter")
-        await pg.wait_for_timeout(40)
-        if i == 0 and col < 4: trail.append(await focus())
-      await pg.fill(f'.fz tr[data-i="{i}"] [data-col="12"]', ""); await pg.press(f'.fz tr[data-i="{i}"] [data-col="12"]', "Enter"); await pg.wait_for_timeout(40)
-      if i == 0: trail.append("after Other+Enter -> " + await focus())
-    print(name, "focus moves:", trail)
+          await pg.fill(sel, v); await pg.press(sel, "Enter"); await pg.wait_for_timeout(40)
+      o=f'.fz tr[data-i="{i}"] [data-col="12"]'; await pg.fill(o, ""); await pg.press(o, "Enter"); await pg.wait_for_timeout(40)
+    print(name, "picker vs cell:", geo)
     for k,v in [("pswt","20"),("awt","__deep"),("hpm","__deep"),("bedrock","__deep"),("restrictive","__deep")]:
-      await pg.select_option(f'.flim [data-lv="{k}"]', v); await pg.wait_for_timeout(40)
+      await choose(f'.flim [data-lv="{k}"]', v)
     print("   stored:", await pg.evaluate("__osm.items[0].field.hz.map(z=>[z.hz,z.top+'-'+z.bot,z.matrix,z.conc||'-',z.depl||'-',z.tex,z.clay,z.frag,z.grade,z.size,z.type,z.cons].join(' '))"))
-    print("   limits:", await pg.evaluate("['pswt','awt','restrictive'].map(k=>document.querySelector('.flim [data-lv='+k+']').selectedOptions[0].textContent)"))
-    r = await pg.evaluate("(()=>{const w=document.querySelector('.tblwrap'),t=document.querySelector('.fz');return [w.clientWidth,t.scrollWidth]})()"); print("   fits:", r[1] <= r[0] + 1, r)
-    await pg.evaluate("document.getElementById('logBody').scrollTop=0; document.activeElement.blur()"); await pg.wait_for_timeout(100)
-    await pg.screenshot(path=f"/home/claude/shots/fm_{name}.png")
-    async with pg.expect_download(timeout=20000) as d: await pg.click("#logPdf")
-    await (await d.value).save_as(f"/home/claude/shots/fm_{name}.pdf"); print("   errors", errs); await ctx.close()
+    print("   limits:", await pg.evaluate("[...document.querySelectorAll('.flim [data-lv]')].map(b=>b.textContent).join(' ')"), "| limits table height:", await pg.evaluate("Math.round(document.querySelector('.flim').getBoundingClientRect().height)"))
+    await pg.evaluate("document.getElementById('logBody').scrollTop=0"); await pg.wait_for_timeout(80)
+    await pg.click('.fz tr[data-i="1"] [data-col="6"]'); await pg.wait_for_timeout(100); await pg.screenshot(path=f"/home/claude/shots/pk_{name}.png")
+    async with pg.expect_download(timeout=20000) as d: await pg.keyboard.press("Escape"); await pg.click("#logPdf")
+    await (await d.value).save_as(f"/home/claude/shots/pk_{name}.pdf"); print("   errors", errs); await ctx.close()
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

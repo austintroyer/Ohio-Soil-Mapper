@@ -11,10 +11,12 @@ async def main():
       for i,r in enumerate(rows):
         for col,v in enumerate(r):
           sel=f'.fz tr[data-i="{i}"] [data-col="{col}"]'
-          if await pg.evaluate(f"document.querySelector('{sel}').tagName")=="SELECT": await pg.select_option(sel, v)
+          if await pg.evaluate(f"document.querySelector('{sel}').classList.contains('pk')"):
+            if not await pg.evaluate(f"!document.getElementById('pickPop').hidden && document.querySelector('{sel}').classList.contains('picking')"): await pg.click(sel)
+            await pg.click(f'#pickPop button[data-v="{v}"]')
           else: await pg.fill(sel, v); await pg.press(sel, "Enter")
           await pg.wait_for_timeout(30)
-    await shoot(); await cells([["A","8","10YR 4/3"],["B","30","10YR 5/4"]]); await pg.select_option('.flim [data-lv="pswt"]', "8"); await pg.click("#logClose")
+    await shoot(); await cells([["A","8","10YR 4/3"],["B","30","10YR 5/4"]]); await pg.click('.flim [data-lv="pswt"]'); await pg.click('#pickPop button[data-v="8"]'); await pg.click("#logClose")
     await shoot(); await cells([["Ap","10","10YR 3/2"]]); await pg.click("#logClose")
     await shoot(); print("menu:", await pg.evaluate("[...document.querySelectorAll('#copySrc option')].map(o=>o.textContent)"))
     th1 = await pg.evaluate("String(__osm.items[0].id)"); await pg.select_option("#copySrc", th1); await pg.click('[data-a="copyprev"]'); await pg.wait_for_timeout(100)
