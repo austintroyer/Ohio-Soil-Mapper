@@ -20,6 +20,6 @@ async def main():
     await shoot(); await cells([["Ap","10","10YR 3/2"]]); await pg.click("#logClose")
     await shoot(); print("menu:", await pg.evaluate("[...document.querySelectorAll('#copySrc option')].map(o=>o.textContent)"))
     th1 = await pg.evaluate("String(__osm.items[0].id)"); await pg.select_option("#copySrc", th1); await pg.click('[data-a="copyprev"]'); await pg.wait_for_timeout(100)
-    print("TH3 copied TH1:", await pg.evaluate("__osm.items.at(-1).field.hz.map(z=>z.hz+' '+z.top+'-'+z.bot+' '+z.matrix).join(' | ')"), "| PSWT", await pg.evaluate("document.querySelector('.flim [data-lv=pswt]').value"))
+    print("TH3 copied TH1:", await pg.evaluate("__osm.items.at(-1).field.hz.map(z=>z.hz+' '+z.top+'-'+z.bot+' '+z.matrix).join(' | ')"), "| PSWT", await pg.evaluate("document.querySelector('.flim [data-lv=pswt]').textContent"))
     print("errors", errs); await b.close()
 asyncio.run(main())
