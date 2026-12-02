@@ -460,6 +460,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
     <label class="opt"><input type="checkbox" id="L_parcels" checked> Parcel lines</label>
     <label class="opt"><input type="checkbox" id="L_roads" checked> Road centerlines</label>
     <label class="opt"><input type="checkbox" id="L_contours" checked> Contours <span class="num"><select class="f" id="cint" aria-label="Contour interval"><option value="1">1</option><option value="2" selected>2</option><option value="5">5</option><option value="10">10</option></select> ft</span></label>
+    <label class="opt"><input type="checkbox" id="L_soils"> Soil survey (NRCS)</label>
     <label class="opt"><input type="checkbox" id="L_townships"> Township lines</label>
     <label class="opt"><input type="checkbox" id="L_counties" checked> County lines</label>
     <p class="hint" style="margin-top:8px">Labels</p>
@@ -987,8 +988,8 @@ const BASEMAPS = {
   usgsimg: {key:"u", max:16, url:(z,y,x) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`},
 };
 const ATTR = {current:"Imagery © OGRIP OSIP", osip3:"Imagery © OGRIP OSIP III", street:"USGS The National Map", none:""};
-const LMIN = {townships:9.5, roads:14, parcels:16, row:16, contours:16, parcelLabels:17.6};
-const DZ = {townships:9, roads:14, parcels:15, row:15};
+const LMIN = {soils:15, townships:9.5, roads:14, parcels:16, row:16, contours:16, parcelLabels:17.6};
+const DZ = {soils:15, townships:9, roads:14, parcels:15, row:15};
 
 const cv = $("cv"); let ctx = cv.getContext("2d");
 let W = 300, H = 300, DPR = 1, view = {cx:(OHIO[0]+OHIO[2])/2, cy:(OHIO[1]+OHIO[3])/2, z:7}, raf = 0, homeDone = false;
@@ -1039,8 +1040,8 @@ function drawTiles(src, e, r, fb){
 }
 
 /* ---------- data stores & loading ---------- */
-const store = {counties:new Map(), townships:new Map(), roads:new Map(), parcels:new Map(), row:new Map()};
-const done = {townships:new Map(), roads:new Map(), parcels:new Map(), row:new Map()};
+const store = {counties:new Map(), townships:new Map(), roads:new Map(), parcels:new Map(), row:new Map(), soils:new Map()};
+const done = {townships:new Map(), roads:new Map(), parcels:new Map(), row:new Map(), soils:new Map()};
 /* right-of-way comes from county GIS where the county publishes it (OGRIP has no statewide right-of-way layer) */
 const ROW_SRC = [
   {county:"Holmes",    url:"https://services6.arcgis.com/JuJ3otBHQoYlrmJI/arcgis/rest/services/road_row/FeatureServer/0/query", note:"county, township, municipal and private roads (no state routes)"},
@@ -1082,8 +1083,49 @@ const LBRS_F = "objectid,str_pre,str_name,str_type,str_suffix,rd_num,jurisdic";
 const roadName = a => a.str_name !== undefined
   ? ([a.str_pre, a.str_name, a.str_type, a.str_suffix].map(s => String(s||"").trim()).filter(Boolean).join(" ") || String(a.rd_num||"").trim())
   : [a.STREET_NAME ?? a.STREET_NAM ?? "", a.STREET_SUFFIX_CD ?? a.STREET_SUF ?? ""].map(s => String(s||"").trim()).filter(Boolean).join(" ");
+/* ---- NRCS soil survey (SSURGO) map units: USDA Soil Data Access first, Esri's national copy as a backup ---- */
+const SDA = "https://sdmdataaccess.sc.egov.usda.gov/tabular/post.rest";
+const ESRI_SOILS = "https://landscape11.arcgis.com/arcgis/rest/services/USA_Soils_Map_Units/featureserver/0/query";
+function wktRings(wkt){   // POLYGON / MULTIPOLYGON lon-lat text → rings in web mercator
+  const out = [], re = /\(([^()]+)\)/g; let m;
+  while((m = re.exec(wkt))) out.push(m[1].split(",").map(s => { const [lon, lat] = s.trim().split(/\s+/).map(Number); return toMerc(lon, lat); }));
+  return out.filter(r => r.length > 2);
+}
+function interiorPoint(rings){   // a spot inside the polygon for its label: middle of the widest run across the shape
+  const bb = bbox(rings); let best = null;
+  for(const f of [0.5, 0.35, 0.65, 0.2, 0.8]){ const y = bb[1] + (bb[3]-bb[1])*f, xs = [];
+    for(const r of rings) for(let i = 0, j = r.length - 1; i < r.length; j = i++){ const [x1, y1] = r[i], [x2, y2] = r[j];
+      if((y1 > y) !== (y2 > y)) xs.push(x1 + (y - y1)*(x2 - x1)/(y2 - y1)); }
+    xs.sort((a, b) => a - b);
+    for(let i = 0; i + 1 < xs.length; i += 2){ const w = xs[i+1] - xs[i]; if(!best || w > best.w) best = {w, p: [(xs[i] + xs[i+1])/2, y]}; } }
+  return best ? best.p : centroid(rings[0]);
+}
+function addSoil(id, sym, name, drain, hydric, rings){
+  if(store.soils.has(id) || !rings.length) return;
+  store.soils.set(id, {id, sym: String(sym || "").trim(), name: String(name || "").trim(), drain: drain || "", hydric: hydric || "", rings, bb: bbox(rings), lab: interiorPoint(rings)});
+}
+async function fetchSoilsTile(te){
+  const [w, s] = toLL(te[0], te[1]), [ea, n] = toLL(te[2], te[3]);
+  const aoi = `POLYGON((${w} ${s}, ${ea} ${s}, ${ea} ${n}, ${w} ${n}, ${w} ${s}))`;
+  const query = "SELECT P.mupolygonkey, M.musym, M.muname, A.drclassdcd, A.hydclprs, P.mupolygongeo.STAsText() " +
+    "FROM mupolygon P INNER JOIN mapunit M ON P.mukey = M.mukey LEFT JOIN muaggatt A ON A.mukey = M.mukey " +
+    `WHERE P.mupolygongeo.STIntersects(geometry::STGeomFromText('${aoi}', 4326)) = 1`;
+  return cached("soils/" + Math.round(te[0]) + "/" + Math.round(te[1]), 60, async () => {
+    try {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 45000);
+      const r = await fetch(SDA, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({query, format: "JSON"}), signal: ac.signal}).finally(() => clearTimeout(t));
+      if(!r.ok) throw new Error("Soil Data Access answered " + r.status);
+      const j = await r.json(); return {data: (j.Table || []).map(row => ({id: "S" + row[0], sym: row[1], name: row[2], drain: row[3], hydric: row[4], wkt: row[5]}))};
+    } catch(err){   // backup: Esri's copy of the same survey
+      const fs = await queryPaged(ESRI_SOILS, {...env(te, 102100), where: "1=1", outFields: "*", returnGeometry: "true", outSR: 102100, geometryPrecision: 1}, 4);
+      return {data: fs.map(f => { const a = f.attributes, g = k => a[k] ?? a[k.toUpperCase()] ?? a[k.toLowerCase()];
+        return {id: "E" + (g("objectid") ?? g("OBJECTID") ?? g("fid")), sym: g("musym"), name: g("muname"), drain: g("drclassdcd"), hydric: g("hydclprs"), rings: f.geometry && f.geometry.rings}; })};
+    }
+  });
+}
 async function fetchLayerTile(name, te){
   const W102100 = 102100, tkey = name + "/" + Math.round(te[0]) + "/" + Math.round(te[1]);
+  if(name === "soils"){ for(const s of await fetchSoilsTile(te)) addSoil(s.id, s.sym, s.name, s.drain, s.hydric, s.rings || wktRings(s.wkt || "")); return; }
   if(name === "parcels"){
     const fs = await cached(tkey, 14, async () => ({data: slim(await queryPaged(PARCELS, {...env(te, W102100), where:"1=1", outFields: FIELDS.join(","), returnGeometry:"true", outSR: W102100, geometryPrecision: 2}, 10))}));
     for(const f of fs) if(f.geometry) addPoly(store.parcels, f.attributes.OBJECTID, f.attributes, f.geometry.rings);
@@ -1125,6 +1167,7 @@ function loadVisible(){
   if(on("L_townships") || on("T_twp")) want.push("townships");
   if(on("L_roads") || on("L_row")) want.push("roads");
   if(on("L_parcels")) want.push("parcels");
+  if(on("L_soils")) want.push("soils");
   if(on("L_row") && view.z >= LMIN.row){
     const ts = 2*O/2**DZ.row, x0 = Math.floor((e[0]+O)/ts), x1 = Math.floor((e[2]+O)/ts), y0 = Math.floor((O-e[3])/ts), y1 = Math.floor((O-e[1])/ts);
     if((x1-x0+1)*(y1-y0+1) <= 40) for(let ty = y0; ty <= y1; ty++) for(let tx = x0; tx <= x1; tx++){
@@ -1399,6 +1442,11 @@ function render(){
     for(const major of [false, true]){ ctx.beginPath(); trace(CL.filter(c => c.major === major && vis(c.bb, e)).map(c => c.pts), e, r, false);
       stroke(P.topo, major ? 1.6 : .7); }
   }
+  // NRCS soil survey boundaries
+  if(on("L_soils") && view.z >= LMIN.soils){
+    ctx.beginPath(); for(const s of store.soils.values()) if(vis(s.bb, e)) trace(s.rings, e, r, true);
+    stroke("rgba(0,0,0,.5)", 3); stroke(aer ? "#ffe14d" : "#b45309", 1.4);
+  }
   // parcels
   const owners = loadOwners();
   if(on("L_parcels") && view.z >= LMIN.parcels){
@@ -1445,6 +1493,9 @@ function render(){
       if(label(f.name, best.mx, best.my, {...L, size: 12, bold: true, angle: best.ang, color: aer ? "#fff7d6" : "#7c2d12"})) near.set(f.name, [...(prev || []), [best.mx, best.my]]);
     }
   }
+  if(on("L_soils") && view.z >= LMIN.soils) for(const s of store.soils.values()){
+    if(!s.sym || !vis(s.bb, e) || (s.bb[2]-s.bb[0])/r < 26) continue;
+    label(s.sym, (s.lab[0]-e[0])/r, (e[3]-s.lab[1])/r, {...L, size: 12.5, bold: true, color: aer ? "#ffe14d" : "#7c2d12"}); }
   if(on("T_contours") && CL.length) contourLadder(CL, e, r, {...L, size: 11, color: aer ? "#ffd9a8" : "#7a4a14"});
   if(anyParcelLabel && !$("T_selonly").checked && on("L_parcels") && view.z >= LMIN.parcelLabels){
     for(const f of store.parcels.values()){ if(selected.has(f.id) || !vis(f.bb, e)) continue;
@@ -2089,7 +2140,10 @@ function clickMap(px, py, ev){
     for(const f of store.parcels.values()) if(x >= f.bb[0] && x <= f.bb[2] && y >= f.bb[1] && y <= f.bb[3] && pip(f.rings, x, y)){
       const before = snap(); if(selected.has(f.id)) selected.delete(f.id); else { selected.set(f.id, f); subjectChanged(f); } commit(before); return; }
     note("No parcel there"); return; }
-  if(tool === "select"){ if(selId !== null){ selId = null; selVtx = -1; renderPanel(); schedule(); } }
+  if(tool === "select"){ if(selId !== null){ selId = null; selVtx = -1; renderPanel(); schedule(); }
+    if($("L_soils").checked && view.z >= LMIN.soils){ const [x, y] = toMap(px, py);   // what soil is here?
+      for(const s of store.soils.values()) if(x >= s.bb[0] && x <= s.bb[2] && y >= s.bb[1] && y <= s.bb[3] && pip(s.rings, x, y)){
+        note([`${s.sym} — ${s.name}`, s.drain, s.hydric && "hydric: " + String(s.hydric).toLowerCase()].filter(Boolean).join(" · "), 7000); return; } } }
 }
 
 /* keyboard */
@@ -2416,7 +2470,7 @@ function save(bytes, name, type){
 $("layersBtn").addEventListener("click", () => { $("layDlg").hidden = !$("layDlg").hidden; });
 $("layClose").addEventListener("click", () => $("layDlg").hidden = true);
 $("layDlg").addEventListener("click", ev => { if(ev.target === $("layDlg")) $("layDlg").hidden = true; });
-const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_townships","L_counties","T_ppn","T_roads","T_contours","cint"];
+const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","T_ppn","T_roads","T_contours","cint"];
 try { const s = JSON.parse(localStorage.getItem(KEY + "-layers") || "{}");
   for(const k of LAYER_IDS) if(s[k] != null){ if($(k).type === "checkbox") $(k).checked = s[k]; else $(k).value = s[k]; }
   if(s.basemap){ const el = document.querySelector(`input[name=basemap][value=${s.basemap}]`); if(el) el.checked = true; } } catch(e){}
@@ -2913,6 +2967,7 @@ function legendEntries(withContours, fr){
     const key = [name, cls, s.color, s.fill, s.dash, s.shape].join("|");
     if(!seen.has(key)){ const e = {name, cls, style: s}; seen.set(key, e); out.push(e); } }
   if(selected.size) out.push({name: "Parcel", cls: "parcel"});
+  if($("L_soils").checked && fb && [...store.soils.values()].some(s => vis(s.bb, fb))) out.push({name: "Soil survey (NRCS)", cls: "soil"});
   if(withContours) out.push({name: `${$("cint").value}' contour`, cls: "contour"});
   return out;
 }
@@ -2962,6 +3017,7 @@ function composeSheet(fr, dpi, mapC, contours){
           g.setLineDash((DASH[st.dash] || []).map(v => v*dpi/96*0.6)); g.lineWidth = pt(1.5); g.strokeStyle = st.color; g.stroke(); }
         else if(en.cls === "line"){ g.beginPath(); g.moveTo(sx, cy); g.lineTo(sx + sw, cy); g.setLineDash((DASH[st.dash] || []).map(v => v*dpi/96*0.6)); g.lineWidth = pt(Math.max(1.2, (st.width || 2)*0.75)); g.strokeStyle = st.color; g.stroke(); }
         else if(en.cls === "parcel"){ g.beginPath(); g.moveTo(sx, cy); g.lineTo(sx + sw, cy); g.lineWidth = pt(2); g.strokeStyle = SUBJECT; g.stroke(); }
+        else if(en.cls === "soil"){ g.beginPath(); g.moveTo(sx, cy + pt(3)); g.lineTo(sx + sw*0.45, cy - pt(3)); g.lineTo(sx + sw, cy + pt(1)); g.lineWidth = pt(2.4); g.strokeStyle = "rgba(0,0,0,.5)"; g.stroke(); g.lineWidth = pt(1.1); g.strokeStyle = "#ffd21f"; g.stroke(); }
         else if(en.cls === "contour"){ g.beginPath(); g.moveTo(sx, cy + pt(2)); g.bezierCurveTo(sx + sw*0.3, cy - pt(4), sx + sw*0.7, cy + pt(6), sx + sw, cy - pt(1)); g.lineWidth = pt(1); g.strokeStyle = "#c98a3c"; g.stroke(); }
         g.restore();
         g.fillStyle = "#222"; font(10.5, 600); g.textBaseline = "middle"; g.fillText(en.name, sx + sw + gap, cy); g.textBaseline = "top"; });
