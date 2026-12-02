@@ -1489,7 +1489,7 @@ $("county").insertAdjacentHTML("beforeend", COUNTIES.map(c => `<option>${c}</opt
 /* ============================ soil mapper: data ============================ */
 const KEY = "osm1", SUBJECT = "#ff2bd6", SEL = "#12b5e0";
 let EXP = null;                 // set while rendering an export
-let items = [], selId = null, selVtx = -1, tool = "select", draft = null, hover = null, snapOn = true, nextId = 1, snapPt = null;
+let items = [], selId = null, selVtx = -1, tool = "select", draft = null, hover = null, snapOn = true, nextId = 1, snapPt = null, orthoG = null, lastHover = null;
 const META_FIELDS = [["title","Map title"],["client","Client / applicant"],["address","Property address / location"],["parcel","Parcel #"],
   ["county","County"],["township","Township"],["evaluator","Soil evaluator / company"],["drawnBy","Drawn by"],["date","Date"],["notes","Note on the map"]];
 const meta = {title: "Soil Evaluation Map"};
@@ -1797,6 +1797,10 @@ function drawItems(e, r){
   if(s){ drawItem(s, e, r, true);
     for(const h of handlesOf(s)){ const [x, y] = S(h.p, e, r); handle(x, y, h.kind === "mid" ? "mid" : (h.kind === "vtx" && h.i === selVtx) ? "on" : "vtx"); } }
   if(draft) drawDraft(e, r);
+  if(orthoG && draft && hover){ const [ax, ay] = S(orthoG.a, e, r), ux = orthoG.u[0], uy = -orthoG.u[1], far = W + H;
+    ctx.save(); ctx.setLineDash([6, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,255,255,.85)";
+    ctx.beginPath(); ctx.moveTo(ax - ux*far, ay - uy*far); ctx.lineTo(ax + ux*far, ay + uy*far); ctx.stroke(); ctx.restore();
+    const [hx, hy] = S(hover, e, r); txt(orthoG.label, hx + 14, hy + 18, {size: 12, color: "#fff", align: "left", haloColor: "rgba(0,0,0,.85)"}); }
   if(snapPt && (draft || drag)){ const [x, y] = S(snapPt.p, e, r); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI*2); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI*2); ctx.lineWidth = 1; ctx.strokeStyle = "#000"; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
 }
@@ -1904,7 +1908,7 @@ function updateDrawbar(){
   const sname = draft.styleId && libGet(draft.styleId) ? libGet(draft.styleId).name : ""; $("dbT").textContent = toolTitle[t] + (sname ? " — " + sname : "");
   const how = touch ? (wide() ? "Press, slide and lift to place" : "Slide, lift to place") : "Click to place";
   const which = t === "rect" ? ["the first corner", "the end of the first side", "the width"][n] : n === 0 ? "the first point" : t === "line" || t === "dim" ? "the end point" : "point " + (n + 1);
-  $("dbS").textContent = `${how} ${which}${n >= 3 ? " — or tap the first point to close it into an area" : ""}.` + (touch && n === 0 && !wide() ? " Two fingers move the map." : "");
+  $("dbS").textContent = `${how} ${which}${n >= 3 ? " — or tap the first point to close it into an area" : ""}.` + (touch && n === 0 && !wide() ? " Two fingers move the map." : "") + (!touch && n >= 1 && t !== "rect" ? " Hold Shift to square it up." : "");
   let L = "";
   if(n >= 2 && (t === "polyline" || t === "area")) L = "· Total " + fmtFt(lenFt(draft.pts, false));
   $("dbL").textContent = L;
@@ -1955,8 +1959,27 @@ const rel = ev => { const b = mapEl.getBoundingClientRect(); return [ev.clientX 
 const toMap = (px, py) => { const r = resAt(view.z), e = ext(); return [e[0] + px*r, e[3] - py*r]; };
 const tolFor = ev => ev.pointerType === "mouse" ? 9 : 20;
 function pointAt(px, py, ev, skip){
+  orthoG = null;
+  const nearFirst = () => { if(draft.pts.length < 3) return false; const f = S(draft.pts[0], ext(), resAt(view.z)); return Math.hypot(f[0] - px, f[1] - py) < 14; };
+  if(ev && ev.shiftKey && draft && draft.pts.length && draft.type !== "rect" && !nearFirst()){   // Shift: square up the new segment
+    const o = orthoSnap(toMap(px, py)); if(o){ snapPt = null; orthoG = o; return o.p; } }
   snapPt = ev && ev.altKey ? null : findSnap(px, py, ev && ev.pointerType !== "mouse" ? 22 : 13, skip);
   return snapPt ? snapPt.p.slice() : toMap(px, py);
+}
+/* Shift while drawing: lock the next segment horizontal/vertical, or square / parallel to the last segment (or the first one),
+   whichever is closest to where you're pointing (within 20°) */
+function orthoSnap(p){
+  const pts = draft.pts, a = pts[pts.length - 1], dx = p[0] - a[0], dy = p[1] - a[1];
+  if(Math.hypot(dx, dy) < 1e-6) return null;
+  const ang = Math.atan2(dy, dx), cands = [[0, "Horizontal"], [Math.PI/2, "Vertical"]];
+  if(pts.length >= 2){ const b = pts[pts.length - 2], t = Math.atan2(a[1] - b[1], a[0] - b[0]); cands.push([t + Math.PI/2, "Square to last side"], [t, "In line with last side"]); }
+  if(pts.length >= 3){ const t = Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]); cands.push([t + Math.PI/2, "Square to first side"], [t, "Parallel to first side"]); }
+  let best = null;
+  for(const [c, label] of cands){ let d = Math.abs(((ang - c) % Math.PI + Math.PI) % Math.PI); d = Math.min(d, Math.PI - d);
+    if(!best || d < best.d - 1e-9) best = {d, c, label}; }
+  if(best.d > 20*Math.PI/180) return null;
+  const u = [Math.cos(best.c), Math.sin(best.c)], t = dx*u[0] + dy*u[1];
+  return {p: [a[0] + u[0]*t, a[1] + u[1]*t], a, u, label: best.label};
 }
 mapEl.addEventListener("pointerdown", ev => {
   if(ev.button > 0) return;
@@ -1983,6 +2006,7 @@ mapEl.addEventListener("pointermove", ev => {
   const p = rel(ev);
   if(!ptrs.has(ev.pointerId)){   // hover (mouse)
     const ll = toLL(...toMap(p[0], p[1])); $("coords").textContent = `${ll[1].toFixed(6)}, ${ll[0].toFixed(6)}`;
+    lastHover = {p, alt: ev.altKey};
     if(draft){ hover = pointAt(p[0], p[1], ev); schedule(); }
     else if(tool === "select"){ const h = hitTest(p[0], p[1], 9); mapEl.classList.toggle("over", !!h && h.kind === "body"); mapEl.classList.toggle("vtx", !!h && h.kind !== "body"); }
     else if(tool === "pin" || tool === "text"){ const sp = findSnap(p[0], p[1], 13); if(!!sp !== !!snapPt || (sp && snapPt && sp.p !== snapPt.p)){ snapPt = sp; schedule(); } }
@@ -2384,6 +2408,10 @@ function rememberLayers(){ try { const s = {basemap: basemap()}; for(const k of 
 for(const k of LAYER_IDS) $(k).addEventListener("change", () => { rememberLayers(); changed(); });
 for(const el of document.querySelectorAll("input[name=basemap]")) el.addEventListener("change", () => { rememberLayers(); $("attr").textContent = ATTR[basemap()] || ""; schedule(); });
 $("attr").textContent = ATTR[basemap()] || "";
+
+/* pressing or letting go of Shift updates the drawing guide without moving the mouse */
+for(const evn of ["keydown", "keyup"]) addEventListener(evn, ev => { if(ev.key !== "Shift" || !draft || !lastHover) return;
+  hover = pointAt(lastHover.p[0], lastHover.p[1], {shiftKey: ev.type === "keydown", altKey: lastHover.alt, pointerType: "mouse"}); schedule(); });
 
 /* ---------- my location ---------- */
 let watchId = null, me = null, follow = false, firstFix = null;
