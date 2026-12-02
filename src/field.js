@@ -29,7 +29,8 @@ function fieldOf(it){ if(!it.field) it.field = newField(); const f = it.field; f
 const isSug = (z, k) => (z.sug || []).includes(k);
 const unSug = (z, k) => { if(z.sug) z.sug = z.sug.filter(x => x !== k); };
 
-function defaultsFor(name){ const d = FD.horizonDefaults[hzClass(name)]; if(!d) return null;
+const classAt = (f, i) => { const z = f.hz[i]; return (z && z.hz && hzClass(z.hz)) || (i === 0 ? "A" : "Bt"); };
+function defaultsFor(name, cls){ const d = FD.horizonDefaults[cls || hzClass(name)]; if(!d) return null;
   return {tex: d.texture || "", clay: d.clay != null ? String(Math.round(d.clay)) : "", grade: d.grade != null ? String(d.grade) : "", size: d.size || "", type: d.type || "", cons: d.consistence || "", thick: d.typicalThickness || 10}; }
 function clayFor(tex){ const c = FD.clayByTexture[tex]; return c ? String(c.default) : ""; }
 function applyDefaults(z, keepTyped){   // fill blanks (and earlier suggestions) from the horizon type's defaults
@@ -263,11 +264,13 @@ function quickHorizon(f, text){
   const last = f.hz[f.hz.length - 1], i = f.hz.length, cp = countyProfile(logHole()), row = cp.rows[i];
   const z = {hz: "", top: "", bot: "", matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: []};
   Object.assign(z, p); z.fixed = ["conc","depl"].filter(k => p[k]);
-  if(!p.hz){ z.hz = nextName(f); z.sug.push("hz"); }
+  if(!p.hz) z.hz = "";
   if(p.top == null){ z.top = last ? String(last.bot) : "0"; z.sug.push("top"); }
-  const d = defaultsFor(z.hz);
+  const d = defaultsFor(z.hz, z.hz ? null : (i === 0 ? "A" : "Bt"));
   for(const k of ["tex","grade","size","type","cons"]) if(p[k] == null && d && d[k] !== ""){ z[k] = d[k]; z.sug.push(k); }
   if(p.clay == null){ z.clay = clayFor(z.tex) || (d ? d.clay : ""); if(z.clay) z.sug.push("clay"); }
+  { const pr = presetsFor(z.hz ? (hzClass(z.hz) || (i === 0 ? "A" : "Bt")) : (i === 0 ? "A" : "Bt")).find(q => q.tex === z.tex && q.grade === String(z.grade));   // same row patterns as the Soil dropdown
+    if(pr) for(const k of ["clay","frag","size","type","cons","matrix"]) if(p[k] == null && pr[k] != null && pr[k] !== ""){ z[k] = String(pr[k]); if(!z.sug.includes(k)) z.sug.push(k); } }
   if(z.grade === "0" || z.type === "m"){ z.grade = "0"; z.type = "m"; z.size = ""; z.sug = z.sug.filter(k => k !== "size"); }
   if(p.bot == null){ const t = numOr(z.top); z.bot = t != null ? String(Math.round(t + (d ? d.thick : 10))) : ""; z.sug.push("bot"); }
   return z;
@@ -335,24 +338,15 @@ function cardHTML(z, i){ let h = "";
   return h; }
 
 
-function nextName(f){   // the evaluator's naming style (profile): "A, B, B, C" (most common in past reports) or "Ap/A, Bt1, Bt2, C"
-  const detailed = profile.hzStyle === "detailed", i = f.hz.length, last = f.hz[i - 1];
-  if(!last){ if(!detailed) return "A"; return /corn|soy|bean|crop|stubble|plow|till|wheat|oats|fallow|tilled/i.test(f.landuse || "") ? "Ap" : "A"; }
-  const n = last.hz || "";
-  if(/\d$/.test(n)) return n.replace(/\d+$/, d => +d + 1);              // Bt1 -> Bt2, B1 -> B2
-  if(/^A/i.test(n) || /^(AB|BA|BE|E)$/i.test(n)) return detailed ? "Bt1" : "B";
-  if(/x/.test(n)) return n.replace(/x.*/, "x");                           // a fragipan usually continues; never guessed from nothing
-  return n || (detailed ? "Bt1" : "B");
-}
-function presetsFor(name){ const own = (FD.rowPresets.byHorizon[hzClass(name)] || []), seen = new Set(own.map(p => p.tex + "|" + p.grade));
+function presetsFor(cls){ const own = (FD.rowPresets.byHorizon[cls] || []), seen = new Set(own.map(p => p.tex + "|" + p.grade));
   return [...own, ...FD.rowPresets.any.filter(p => !seen.has(p.tex + "|" + p.grade))]; }
 function likelyBelow(f, i){   // most likely soils under the horizon above (FD.nextSoil), as "tex|grade"
   const a = f && f.hz[i - 1]; if(!a || !a.tex) return [];
   const N = FD.nextSoil || {byPosition: {}, any: {}}, k = `${a.tex}|${a.grade}`;
   return (N.byPosition[`${Math.min(i, 4)}|${k}`] || N.any[k] || []).slice(0, 3).map(([t, g]) => `${t}|${g}`); }
-function presetOptions(name, cur, blank, f, i){ const short = innerWidth >= 600 && innerWidth < 900, likely = likelyBelow(f, i), base = presetsFor(name);
+function presetOptions(cls, cur, blank, f, i){ const short = innerWidth >= 600 && innerWidth < 900, likely = likelyBelow(f, i), base = presetsFor(cls);
   const pick = v => base.find(p => p.tex + "|" + p.grade === v) || {tex: v.split("|")[0], grade: v.split("|")[1]};
-  const list = [...likely.map(pick), ...base.filter(p => !likely.includes(p.tex + "|" + p.grade))], own = likely.length || (FD.rowPresets.byHorizon[hzClass(name)] || []).length;
+  const list = [...likely.map(pick), ...base.filter(p => !likely.includes(p.tex + "|" + p.grade))], own = likely.length || (FD.rowPresets.byHorizon[cls] || []).length;
   let o = `<option value="">${blank ? "+ soil…" : "soil…"}</option>`;
   if(likely.length) o += `<option disabled>── most likely here ──</option>`;
   list.forEach((p, k) => { if(k === own && own) o += `<option disabled>── other soils ──</option>`;
@@ -363,10 +357,10 @@ function applyPreset(f, i, val){
   const [tex, grade] = val.split("|"), blank = i >= f.hz.length;
   let z = f.hz[i];
   if(blank){ const last = f.hz[f.hz.length - 1];
-    z = {hz: nextName(f), top: last ? String(last.bot ?? "") : "0", bot: "", matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: ["hz"]}; f.hz.push(z); }
-  const p = presetsFor(z.hz).find(q => q.tex === tex && q.grade === grade) || {tex, grade, clay: clayFor(tex)};
+    z = {hz: "", top: last ? String(last.bot ?? "") : "0", bot: "", matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: ["hz"]}; f.hz.push(z); }
+  const p = presetsFor(classAt(f, i)).find(q => q.tex === tex && q.grade === grade) || {tex, grade, clay: clayFor(tex)};
   z.tex = tex; z.grade = grade; unSug(z, "tex"); unSug(z, "grade");
-  z.sug = z.sug || [];
+  z.sug = (z.sug || []).filter(k => k !== "hz");
   for(const k of ["clay","frag","size","type","cons","matrix"]){ const v = p[k] == null ? "" : String(p[k]); if(z[k] && !isSug(z, k)) continue; z[k] = v; if(v && !z.sug.includes(k)) z.sug.push(k); if(!v) unSug(z, k); }
   if(!z.clay){ z.clay = clayFor(tex); if(z.clay && !z.sug.includes("clay")) z.sug.push("clay"); }
   return blank;
@@ -388,9 +382,9 @@ function renderLog(){ logPending = false;
   // horizons: the report's own table; the Soil dropdown on each row fills the row from past reports
   const tops = f.hz.map((z, i) => i ? f.hz[i-1].bot : (z.top !== "" && z.top != null ? z.top : "0"));
   const rowHTML = (z, i, blank) => { const c = k => z && isSug(z, k) ? " sug" : "", v = k => esc(z ? z[k] ?? "" : "");
-    const name = blank ? nextName(f) : z.hz, cur = z && z.tex ? `${z.tex}|${z.grade}` : "";
-    return `<tr data-i="${i}"${blank ? ' class="blank"' : ""}><td class="pick"><select data-r="preset" aria-label="Soil for ${esc(name)}">${presetOptions(name, cur, blank, f, i)}</select></td>` +
-      `<td><input class="c${c("hz")}" data-z="hz" value="${blank ? "" : v("hz")}" placeholder="${esc(name)}" aria-label="Horizon"></td>` +
+    const cls = classAt(f, i), cur = z && z.tex ? `${z.tex}|${z.grade}` : "";
+    return `<tr data-i="${i}"${blank ? ' class="blank"' : ""}><td class="pick"><select data-r="preset" aria-label="Soil for row ${i + 1}">${presetOptions(cls, cur, blank, f, i)}</select></td>` +
+      `<td><input class="c" data-z="hz" value="${blank ? "" : v("hz")}" list="hzNames" aria-label="Horizon (fill in yourself)"></td>` +
       `<td class="dep">${i === 0 && !blank ? `<input class="c top${c("top")}" data-z="top" value="${esc(tops[0])}" inputmode="decimal" aria-label="Top depth">` : `<span>${esc(blank ? (f.hz.length ? f.hz[f.hz.length-1].bot : "0") : tops[i])}</span>`}<b>–</b><input class="c bot${blank ? "" : c("bot")}" data-z="bot" value="${blank ? "" : v("bot")}" inputmode="decimal" placeholder="${blank ? "" : "?"}" aria-label="Bottom depth"></td>` +
       `<td><input class="c${c("matrix")}" data-z="matrix" value="${v("matrix")}" list="mxList" aria-label="Matrix color"></td>` +
       `<td><input class="c${c("conc")}" data-z="conc" value="${v("conc")}" list="cxList" aria-label="Concentrations"></td>` +
@@ -447,7 +441,7 @@ function renderLog(){ logPending = false;
 function redoxSuggest(f){
   const R = FD.redox || {byHorizon: {}, startDepth: 12}; let active = false, changed = false;
   f.hz.forEach((z, i) => {
-    const k = hzClass(z.hz), fixed = z.fixed || [], typedChroma = !isSug(z, "matrix") && z.matrix ? chromaOf(z.matrix) : null;
+    const k = classAt(f, i), fixed = z.fixed || [], typedChroma = !isSug(z, "matrix") && z.matrix ? chromaOf(z.matrix) : null;
     // the evaluator's PSWT decides: past reports had depletions in 95% of horizons at/below it and 1% above it
     const ps = f.lim.pswt && f.lim.pswt.set ? f.lim.pswt.v : null, psN = ps != null && !/[>na]/i.test(String(ps)) ? numOr(ps) : null;
     const want = ps != null ? (psN != null && ((numOr(z.top) ?? 0) >= psN || ((numOr(z.bot) ?? 0) > psN && (numOr(z.top) ?? 0) < psN)))
@@ -477,7 +471,7 @@ $("logBody").addEventListener("input", ev => {
   const tr = el.closest(".hzt tr[data-i]");
   if(tr && el.dataset.z && el.tagName === "INPUT"){ const i = +tr.dataset.i, k = el.dataset.z;
     if(i >= f.hz.length){ if(!el.value.trim()) return;   // typing in the blank row starts a new horizon
-      const last = f.hz[f.hz.length - 1]; f.hz.push({hz: nextName(f), top: last ? String(last.bot ?? "") : "0", bot: "", matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: ["hz"]});
+      const last = f.hz[f.hz.length - 1]; f.hz.push({hz: "", top: last ? String(last.bot ?? "") : "0", bot: "", matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: ["hz"]});
       f.hz[i][k] = el.value; unSug(f.hz[i], k); logChanged(true); const n = $("logBody").querySelector(`.hzt tr[data-i="${i}"] [data-z="${k}"]`); if(n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } return; }
     const z = f.hz[i]; z[k] = el.value; unSug(z, k); el.classList.remove("sug");
     if(k === "conc" || k === "depl"){ z.fixed = z.fixed || []; if(!z.fixed.includes(k)) z.fixed.push(k); }
@@ -524,12 +518,8 @@ $("logBody").addEventListener("click", async ev => {
   if(a === "collapse"){ logExp = -1; renderLog(); return; }
   if(a === "quick"){ quickAdd(); return; }
   if(a === "mic"){ micStart(b); return; }
-  if(a === "addhz"){ const last = f.hz[f.hz.length - 1], cp = countyProfile(it), row = cp.rows[f.hz.length];
-    let name = row ? row.horizon : last ? (/\d$/.test(last.hz) ? last.hz.replace(/\d+$/, n => +n + 1) : "C") : "A";
-    const z = {hz: last || row ? name : "", top: last ? last.bot : "0", bot: "", sug: ["hz","top","bot"]};
-    for(const k of HZ_FIELDS) if(z[k] == null) z[k] = "";
-    if(z.hz) applyDefaults(z); const d = defaultsFor(z.hz), t = numOr(z.top);
-    z.bot = row && last && numOr(row.top) === t ? String(row.bottom) : t != null ? String(Math.round(t + (d ? d.thick : 10))) : "";
+  if(a === "addhz"){ const last = f.hz[f.hz.length - 1];
+    const z = {hz: "", top: last ? String(last.bot ?? "") : "0", bot: "", sug: []}; for(const k of HZ_FIELDS) if(z[k] == null) z[k] = "";
     f.hz.push(z); logExp = f.hz.length - 1; logChanged(true);
     setTimeout(() => { const cards = $("logBody").querySelectorAll(".hcard"); const el = cards[cards.length - 1]; if(el) el.scrollIntoView({block: "nearest", behavior: "smooth"}); }, 30); }
   if(a === "delhz"){ const i = +(b.closest(".hzt tr[data-i]") || b.closest(".hcard")).dataset.i; if(f.hz[i] && (f.hz[i].matrix || f.hz[i].depl) && !confirm(`Delete horizon ${f.hz[i].hz || i + 1}?`)) return; f.hz.splice(i, 1); if(f.hz[i]) f.hz[i].top = i ? String(f.hz[i-1].bot ?? "") : "0"; logExp = -1; logChanged(true); }
@@ -559,13 +549,11 @@ $("logDlg").addEventListener("keydown", ev => { if(ev.key === "Escape") closeLog
 const PF = [["company","Company"],["name","Evaluator name"],["addr1","Street address"],["addr2","City, state ZIP"],["phone","Phone"],["cert","Certification #"]];
 function openProfile(){
   $("profBody").innerHTML = PF.map(([k, l]) => fld(l, `<input class="inp" data-p="${k}" value="${esc(profile[k] || "")}" autocomplete="off"${k === "phone" ? ' inputmode="tel"' : ""}>`)).join("") +
-    fld("Horizon names", `<div class="seg" role="radiogroup">${[["plain","A, B, B, C"],["detailed","Ap/A, Bt1, Bt2, C"]].map(([v, l]) => `<label><input type="radio" name="pfHZ" value="${v}" ${(profile.hzStyle || "plain") === v ? "checked" : ""}>${l}</label>`).join("")}</div>`) +
     fld('"Not found" written as', `<div class="seg" role="radiogroup">${[["na","n/a"],["bottom",">bottom of hole"],["60",">60"]].map(([v, l]) => `<label><input type="radio" name="pfNF" value="${v}" ${(profile.notFound || "na") === v ? "checked" : ""}>${l}</label>`).join("")}</div>`) +
     `<p class="hint">Saved on this device and printed on every soil evaluation form.</p>`;
   $("profDlg").hidden = false; }
 $("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); } });
-$("profBody").addEventListener("change", ev => { if(ev.target.name === "pfNF"){ profile.notFound = ev.target.value; saveProfile(); if(logId) renderLog(); }
-  if(ev.target.name === "pfHZ"){ profile.hzStyle = ev.target.value; saveProfile(); if(logId) renderLog(); } });
+$("profBody").addEventListener("change", ev => { if(ev.target.name === "pfNF"){ profile.notFound = ev.target.value; saveProfile(); if(logId) renderLog(); } });
 $("profClose").addEventListener("click", () => { $("profDlg").hidden = true; if(logId) renderLog(); });
 
 /* ============================ ODH form PDF (vector, Helvetica) ============================ */
