@@ -201,10 +201,99 @@ $("jobFind").addEventListener("click", () => { $("jobDlg").hidden = true; touche
   $("q").value = q; if($("county").value) $("f").requestSubmit(); else { note("Pick the county, then search", 3500); $("county").focus(); try { $("county").showPicker(); } catch(e){} } });
 $("jobBtn").addEventListener("click", () => openJob(false));
 
+
+/* ---- "say or type a horizon": soil-vocabulary parser. Whatever is said is kept; the rest comes from the learned defaults ---- */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const TEX_WORDS = [["very fine sandy loam","vfsl"],["loamy very fine sand","lvfs"],["silty clay loam","sicl"],["sandy clay loam","scl"],["fine sandy loam","fsl"],["coarse sandy loam","cosl"],
+  ["loamy coarse sand","lcos"],["loamy fine sand","lfs"],["very fine sand","vfs"],["silt loam","sil"],["clay loam","cl"],["silty clay","sic"],["sandy clay","sc"],["sandy loam","sl"],["loamy sand","ls"],
+  ["coarse sand","cos"],["fine sand","fs"],["loam","l"],["silt","si"],["clay","c"],["sand","s"]];
+const TYPE_WORDS = [["subangular blocky","sbk"],["sub angular blocky","sbk"],["angular blocky","abk"],["subangular","sbk"],["blocky","sbk"],["granular","gr"],["platy","pl"],["prismatic","pr"],["prisms","pr"],["single grain","sg"],["massive","m"]];
+const CONS_WORDS = [["extremely firm","efi"],["very firm","vfi"],["very friable","vfr"],["friable","fr"],["firm","fi"],["loose","l"]];
+const SIZE_WORDS = [["very coarse","vc"],["very fine","vf"],["medium","m"],["coarse","co"],["fine","f"],["thick","tk"],["thin","tn"]];
+const NUM_WORDS = {zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12};
+function parseHorizon(text){
+  const out = {}; let t = " " + String(text || "").toLowerCase().replace(/[“”″]/g, '"').replace(/[,;]+/g, " ") + " ";
+  t = t.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, w => NUM_WORDS[w]);
+  const take = (re, fn) => { t = t.replace(re, (...m) => { fn(m); return " "; }); };
+  // Munsell colours: "10yr 5/4", "10 y r 5 over 4", "2.5y 6 2"
+  const cols = [];
+  take(/(?:(matrix|depl\w*|gray|grey|gleyed|conc\w*|redox|mottl\w*|iron|orange|red)\s+(?:of\s+|is\s+)?)?(\d+(?:\.\d+)?)\s*(y\s*r|yr|y|r|gy|g|n)\s*(\d+(?:\.\d+)?)\s*(?:\/|over|on|slash|\s)\s*(\d)\b/g,
+    m => cols.push({kw: m[1] || "", c: `${m[2]}${m[3].replace(/\s/g, "").toUpperCase()} ${m[4]}/${m[5]}`}));
+  for(const {kw, c} of cols){ const k = /^(depl|gray|grey|gley)/.test(kw) ? "depl" : /^(conc|redox|mottl|iron|orange|red)/.test(kw) ? "conc" : /^matrix/.test(kw) ? "matrix" : "";
+    if(k && !out[k]) out[k] = c; else if(!out.matrix) out.matrix = c; else if(!out.depl && chromaOf(c) <= 2) out.depl = c; else if(!out.conc) out.conc = c; }
+  // depths: 0-9, 0 to 9", 9-14 inches, "to 22"
+  take(/(\d+(?:\.\d+)?)\s*(?:"|in(?:ches|ch)?\b)?\s*(?:-|–|to|through|thru)\s*(\d+(?:\.\d+)?\+?)\s*(?:"|in(?:ches|ch)?\b)?/, m => { out.top = m[1]; out.bot = m[2]; });
+  if(out.bot == null) take(/\b(?:down )?to (\d+(?:\.\d+)?)\s*(?:"|in(?:ches|ch)?\b)?/, m => { out.bot = m[1]; });
+  // clay % and fragments %
+  take(/(\d+)\s*(?:%|percent)\s*(?:clay)\b|\bclay\s*(?:is\s*)?(\d+)\s*(?:%|percent)?/, m => { out.clay = m[1] || m[2]; });
+  take(/(\d+)\s*(?:%|percent)\s*(?:frag\w*|rock\w*|gravel\w*|coarse frag\w*)|\bfrag\w*\s*(\d+)\s*(?:%|percent)?/, m => { out.frag = m[1] || m[2]; });
+  // horizon name (first word): Ap, Bt1, BE, "b t 2" spoken as letters
+  t = t.replace(/^\s*((?:[abceortgxpwd]\s){1,3}\d?)\s/, m => " " + m.replace(/\s/g, "") + " ");
+  take(/^\s*(o|a|ap|ab|ae|e|eb|be|ba|b|bw\d?|bt\d?|btg\d?|bg\d?|bx\d?|btx\d?|bc|bct|bcx|bcg|c|cd|cg|cr|r)\s/, m => { const n = m[1];
+    out.hz = /^(ab|ae|eb|be|ba|bc)/.test(n) ? n.slice(0, 2).toUpperCase() + n.slice(2) : n[0].toUpperCase() + n.slice(1); });
+  take(/\bhorizon\s+(\w{1,4})\b/, m => { if(!out.hz) out.hz = m[1][0].toUpperCase() + m[1].slice(1); });
+  // texture
+  for(const [w, code] of TEX_WORDS){ const re = new RegExp("\\b(?:gravelly |gr)?" + w.replace(/ /g, "\\s+") + "\\b"); if(!out.tex && re.test(t)){ t = t.replace(re, " "); out.tex = code; } }
+  if(!out.tex){ const m = t.match(new RegExp("\\b(" + TEX_CODES.join("|") + ")\\b")); if(m && !(m[1] === "c" && out.hz === "C")){ out.tex = m[1]; t = t.replace(m[0], " "); } }
+  // structure
+  take(/\b(?:structureless|structure less)\b/, () => { out.grade = "0"; });
+  take(/\bgrade\s*(\d)\b/, m => { out.grade = m[1]; });
+  take(/\b(weak|moderate|moderately|mod|strong|strongly)\b/, m => { out.grade = {weak: "1", moderate: "2", moderately: "2", mod: "2", strong: "3", strongly: "3"}[m[1]]; });
+  for(const [w, code] of CONS_WORDS){ const re = new RegExp("\\b" + w.replace(/ /g, "\\s+") + "\\b"); if(!out.cons && re.test(t)){ t = t.replace(re, " "); out.cons = code; } }
+  for(const [w, code] of TYPE_WORDS){ const re = new RegExp("\\b" + w.replace(/ /g, "\\s+") + "\\b"); if(re.test(t)){ t = t.replace(re, " "); out.type = out.type ? out.type + "/" + code : code; if(code === "m"){ out.grade = "0"; } } }
+  for(const [w, code] of SIZE_WORDS){ const re = new RegExp("\\b" + w.replace(/ /g, "\\s+") + "\\b"); if(!out.size && re.test(t)){ t = t.replace(re, " "); out.size = code; } }
+  take(/\b(sbk|abk|gr|pl|pr|sg)\b/g, m => { out.type = out.type ? out.type + "/" + m[1] : m[1]; });
+  take(/\b(efi|vfi|vfr|fi|fr)\b/, m => { if(!out.cons) out.cons = m[1]; });
+  take(/\b(vf|vc|co|tk|tn)\b/, m => { if(!out.size) out.size = m[1]; });
+  if(/\brefusal\b/.test(t)){ out.other = "auger refusal"; t = t.replace(/\b(auger\s+)?refusal\b/, " "); }
+  // leftover bare numbers, in the order evaluators write them: % clay, % fragments, grade, then "m" = medium (massive if grade 0)
+  const L = [...t.matchAll(/\b(\d+)\b/g)].map(m => +m[1]);
+  if(out.clay == null && L.length && L[0] >= 4 && L[0] <= 80) out.clay = String(L.shift());
+  if(out.grade == null){ if(L.length >= 2 && L[1] <= 3){ if(out.frag == null) out.frag = String(L[0]); out.grade = String(L[1]); L.splice(0, 2); }
+    else if(L.length && L[0] <= 3) out.grade = String(L.shift()); }
+  if(out.frag == null && L.length && L[0] <= 90) out.frag = String(L.shift());
+  if(/\bm\b/.test(t)){ if(out.grade === "0") out.type = "m"; else if(!out.size) out.size = "m"; }
+  return out;
+}
+function quickHorizon(f, text){
+  const p = parseHorizon(text), keys = Object.keys(p); if(!keys.length) return null;
+  const last = f.hz[f.hz.length - 1], i = f.hz.length, cp = countyProfile(logHole()), row = cp.rows[i];
+  const z = {hz: "", top: "", bot: "", matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: []};
+  Object.assign(z, p);
+  if(!p.hz){ z.hz = row ? row.horizon : last ? (/\d$/.test(last.hz) ? last.hz.replace(/\d+$/, n => +n + 1) : last.hz === "Ap" || last.hz === "A" ? "Bt1" : "C") : "Ap"; z.sug.push("hz"); }
+  if(p.top == null){ z.top = last ? String(last.bot) : "0"; z.sug.push("top"); }
+  const d = defaultsFor(z.hz);
+  for(const k of ["tex","grade","size","type","cons"]) if(p[k] == null && d && d[k] !== ""){ z[k] = d[k]; z.sug.push(k); }
+  if(p.clay == null){ z.clay = clayFor(z.tex) || (d ? d.clay : ""); if(z.clay) z.sug.push("clay"); }
+  if(z.grade === "0" || z.type === "m"){ z.grade = "0"; z.type = "m"; z.size = ""; z.sug = z.sug.filter(k => k !== "size"); }
+  if(p.bot == null){ const t = numOr(z.top); z.bot = t != null ? String(Math.round(t + (d ? d.thick : 10))) : ""; z.sug.push("bot"); }
+  return z;
+}
+function previewText(q, f){ const z = quickHorizon({...f, hz: f.hz.slice()}, q); if(!z) return "Didn't catch a horizon yet — try e.g. \"Bt1 9-18 sicl 30% grade 2 firm 10YR 5/4\"";
+  const heard = new Set(Object.keys(parseHorizon(q)));
+  return "→ " + [z.hz, `${z.top}–${z.bot}"`, z.tex.toUpperCase(), z.clay && z.clay + "% clay", z.grade !== "" && "grade " + z.grade, z.size, z.type, z.cons, z.matrix, z.depl && "depl " + z.depl, z.conc && "conc " + z.conc]
+    .filter(Boolean).join(" · ") + "   (heard: " + ([...heard].join(", ") || "nothing") + "; the rest from your past reports)"; }
+function quickAdd(){
+  const el = $("hzQuick"), it = logHole(); if(!el || !it) return; const f = fieldOf(it), z = quickHorizon(f, el.value);
+  if(!z){ $("qPrev").textContent = "Didn't catch a horizon — try e.g. \"Ap 0-9 sil grade 2\""; return; }
+  f.hz.push(z); el.value = ""; logExp = -1; logChanged(true);
+  const nq = $("hzQuick"); if(nq) nq.focus();
+}
+let rec = null;
+function micStart(btn){
+  if(!SpeechRec) return; if(rec){ rec.stop(); return; }
+  rec = new SpeechRec(); rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 1;
+  btn.classList.add("on"); $("qPrev").textContent = "Listening… say e.g. “B t 1, 9 to 18, silty clay loam, grade 2, firm”";
+  rec.onresult = ev => { let s = ""; for(const r of ev.results) s += r[0].transcript; const el = $("hzQuick"); el.value = s; $("qPrev").textContent = previewText(s, fieldOf(logHole())); };
+  rec.onend = () => { rec = null; const b = $("logBody").querySelector(".mic"); if(b) b.classList.remove("on"); };
+  rec.onerror = ev => { $("qPrev").textContent = ev.error === "not-allowed" ? "Microphone permission was denied — use the keyboard's mic instead" : "Didn't hear that — try again or type it"; };
+  try { rec.start(); } catch(e){ rec = null; btn.classList.remove("on"); }
+}
+
 /* ---- soil log dialog ---- */
 let logId = null;
 const logHole = () => items.find(i => i.id === logId);
-function openLog(id){ logId = id; const it = logHole(); if(!it) return; fieldOf(it);
+function openLog(id){ logId = id; logExp = -1; const it = logHole(); if(!it) return; fieldOf(it);
   if(!meta.county){ const c = countyName(it); if(c) meta.county = c; }
   $("logDlg").hidden = false; renderLog(); if(!it.field.autoAt) autoSite(it); }
 function closeLog(){ $("logDlg").hidden = true; logId = null; touched(); }
@@ -215,13 +304,65 @@ const chipRow = (key, opts, val, multi) => `<div class="chips" data-chip="${key}
     return `<button type="button" data-v="${esc(v)}" aria-pressed="${on}" title="${esc(l || v)}">${esc(v)}</button>`; }).join("") + `</div>`;
 const fld = (label, inner, cls) => `<label class="fl${cls ? " " + cls : ""}"><span>${label}</span>${inner}</label>`;
 const inp = (key, val, ph, extra) => `<input class="inp" data-f="${key}" value="${esc(val ?? "")}" placeholder="${esc(ph || "")}" autocomplete="off" ${extra || ""}>`;
+let logExp = -1;                  // which horizon is open for editing (-1 = none)
+const logSecs = new Set();        // which folded sections are open
+function hzSummary(z){
+  const struct = [z.grade, z.size, z.type].filter(v => v !== "" && v != null).join(" ");
+  return [`${z.top ?? ""}–${z.bot ?? ""}"`, z.tex ? z.tex.toUpperCase() + (z.clay !== "" && z.clay != null ? " " + z.clay + "%" : "") : "", struct, z.cons, z.matrix,
+    z.depl ? "depl " + z.depl : "", z.conc ? "conc " + z.conc : "", z.other].filter(Boolean).join(" · "); }
+function cardHTML(z, i){ let h = "";
+    const c = cls => isSug(z, cls) ? " sug" : "";
+    const dd = FD.horizonDefaults[hzClass(z.hz)], mpicks = (dd && dd.commonMatrixColours || ["10YR 4/3","10YR 5/4","10YR 5/6"]).slice(0, 4);
+    h += `<div class="hcard" data-i="${i}"><div class="hhead"><input class="inp hzname${c("hz")}" data-z="hz" value="${esc(z.hz)}" placeholder="Horizon" aria-label="Horizon name" autocomplete="off">` +
+      `<input class="inp num${c("top")}" data-z="top" value="${esc(z.top)}" inputmode="decimal" aria-label="Top depth (in.)"><span>–</span><input class="inp num${c("bot")}" data-z="bot" value="${esc(z.bot)}" inputmode="decimal" aria-label="Bottom depth (in.)"><span class="u">in.</span>` +
+      `<button type="button" class="x" data-a="delhz" aria-label="Delete horizon ${esc(z.hz)}">${ICON_TRASH}</button><button type="button" class="btn sm" data-a="collapse">Done</button></div>` +
+      chipRow("hz", HZ_NAMES.map(v => [v, v]), z.hz) +
+      `<div class="grid3">` + fld("Matrix", `<input class="inp${c("matrix")}" data-z="matrix" value="${esc(z.matrix)}" placeholder="10YR 5/4" autocomplete="off">` + chipRow("matrix", mpicks.map(v => [v, v]), z.matrix)) +
+      fld("Concentrations", `<input class="inp${c("conc")}" data-z="conc" value="${esc(z.conc)}" placeholder="none" autocomplete="off">` + chipRow("conc", CONC_PICKS.map(v => [v, v]), z.conc)) +
+      fld("Depletions", `<input class="inp${c("depl")}" data-z="depl" value="${esc(z.depl)}" placeholder="none" autocomplete="off">` + chipRow("depl", DEPL_PICKS.map(v => [v, v]), z.depl)) + `</div>` +
+      fld("Texture", chipRow("tex", TEX_CODES.slice(0, 12).map(v => [v, TEX_NAME[v]]), z.tex, false).replace('class="chips"', `class="chips${c("tex")}"`) +
+        (z.tex && !TEX_CODES.slice(0, 12).includes(z.tex) ? `<span class="hint">${esc(z.tex)}</span>` : "") +
+        `<select class="inp more" data-z="tex" aria-label="Other texture"><option value="">other…</option>${TEX_CODES.slice(12).map(v => `<option value="${v}"${z.tex === v ? " selected" : ""}>${v} — ${TEX_NAME[v]}</option>`).join("")}</select>`) +
+      `<div class="grid2">` + fld("% clay", `<input class="inp num${c("clay")}" data-z="clay" value="${esc(z.clay)}" inputmode="decimal">`) + fld("% fragments", `<input class="inp num${c("frag")}" data-z="frag" value="${esc(z.frag)}" inputmode="decimal">`) + `</div>` +
+      fld("Grade", chipRow("grade", GRADES, z.grade).replace('class="chips"', `class="chips${c("grade")}"`)) +
+      fld("Size", chipRow("size", SIZES, z.size, true).replace('class="chips"', `class="chips${c("size")}"`)) +
+      fld("Type (shape)", chipRow("type", TYPES, z.type, true).replace('class="chips"', `class="chips${c("type")}"`)) +
+      fld("Consistence", chipRow("cons", CONS, z.cons).replace('class="chips"', `class="chips${c("cons")}"`)) +
+      fld("Other features", `<input class="inp" data-z="other" value="${esc(z.other)}" placeholder="e.g. auger refusal, roots" autocomplete="off">`) + `</div>`;
+  return h; }
+
 function renderLog(){
   const it = logHole(); if(!it){ closeLog(); return; }
   const f = fieldOf(it), body = $("logBody"), keepScroll = body.scrollTop, cp = countyProfile(it);
   $("logT").textContent = (it.label || "Test hole") + " — soil log";
-  const gpsTxt = it.gps ? `GPS ±${it.gps.acc} ft` : "placed on the map";
-  let h = `<p class="hint">${esc(gpsTxt)}. Ochre values were filled in automatically — tap or type to confirm or change them.</p>`;
-  // job (entered before the visit) + site (filled in from the map / GPS / elevation)
+  const q = $("hzQuick") ? $("hzQuick").value : "";
+  let h = `<div class="quick"><div class="ll"><input class="inp" id="hzQuick" value="${esc(q)}" placeholder="Say or type a horizon — e.g. Ap 0-9 sil grade 2" autocomplete="off" autocapitalize="off" enterkeyhint="done" aria-label="Say or type a horizon">` +
+    (SpeechRec ? `<button type="button" class="btn alt sm mic" data-a="mic" aria-label="Speak a horizon" title="Speak a horizon">🎤</button>` : "") +
+    `<button type="button" class="btn sm" data-a="quick">Add</button></div><p class="hint" id="qPrev">${q ? esc(previewText(q, f)) : "Only what you say is kept as is — the rest fills in from your past reports (ochre) and can be changed."}</p></div>`;
+  // horizons
+  if(!f.hz.length){
+    const prev = holes().filter(o => o.id !== it.id && o.field && o.field.hz && o.field.hz.length).pop();
+    h += `<div class="row">` + (prev ? `<button type="button" class="btn alt sm" data-a="copyprev">Copy ${esc(prev.label || "previous hole")}</button>` : "") +
+      `<button type="button" class="btn alt sm" data-a="county">Start from ${esc(cp.name ? cp.name + " County" : "typical")} profile</button></div>`;
+  }
+  f.hz.forEach((z, i) => {
+    if(i === logExp) h += cardHTML(z, i);
+    else h += `<button type="button" class="hrow${(z.sug || []).length ? " has-sug" : ""}" data-a="exp" data-i="${i}"><b>${esc(z.hz || "?")}</b><span>${esc(hzSummary(z))}</span><i aria-hidden="true">›</i></button>`;
+  });
+  if(f.hz.length) h += `<div class="row"><button type="button" class="btn alt sm" data-a="addhz">+ Blank horizon</button></div>`;
+  // folded: limiting conditions + remarks
+  const p = limOf(f, "pswt"), r = limOf(f, "restrictive");
+  h += `<details class="sec" data-sec="lim"${logSecs.has("lim") ? " open" : ""}><summary>Limiting conditions <span>PSWT ${esc(p.v)} · Restrictive ${esc(r.v)}${p.set || r.set ? "" : " · auto"}</span></summary>`;
+  h += `<div class="lims">`;
+  for(const [k, name] of LIMS){ const l = limOf(f, k);
+    h += `<div class="lim" data-k="${k}"><b>${name}</b><input class="inp num${l.set ? "" : " sug"}" data-l="v" value="${esc(l.v)}" aria-label="${name} depth">` +
+      `<input class="inp${l.set ? "" : " sug"}" data-l="note" value="${esc(l.note)}" placeholder="note" aria-label="${name} note" autocomplete="off">` +
+      (l.set ? `<button type="button" class="btn alt sm" data-a="limauto" title="Go back to the suggested value">Auto</button>` : `<span class="tag">auto</span>`) + `</div>`; }
+  h += `</div>` + fld("Remarks / risk factors", `<textarea class="inp" data-f="remarks" rows="2">${esc(f.remarks || "")}</textarea>`);
+  h += `</details>`;
+  // folded: site + job (filled in automatically)
+  const fS0 = k => (f.sug || []).includes(k);
+  h += `<details class="sec" data-sec="site"${logSecs.has("site") ? " open" : ""}><summary>Site details <span>${esc([meta.county ? meta.county + " Co." : "", f.slope ? f.slope + "% slope" : "", f.shape, f.position, f.autoBusy ? "filling in…" : "auto"].filter(Boolean).join(" · "))}</span></summary>`;
   const mS = k => meta._auto && meta._auto[k] ? " sug" : "", fS = k => (f.sug || []).includes(k) ? " sug" : "";
   const sugChips = (k, html) => fS(k) ? html.replace('class="chips"', 'class="chips sug"') : html;
   const [lat, lon] = llOf(it.pts[0]);
@@ -237,42 +378,7 @@ function renderLog(){
     `<div class="grid2">` + fld("Percent slope", `<input class="inp${fS("slope")}" data-f="slope" value="${esc(f.slope ?? "")}" placeholder="e.g. 3-8" inputmode="decimal" autocomplete="off">`) +
     fld("Shape of slope", sugChips("shape", chipRow("shape", SHAPES.map(v => [v, v]), f.shape))) + `</div>` +
     `<div class="row"><button type="button" class="btn alt sm" data-a="auto"${f.autoBusy ? " disabled" : ""}>Fill in again from the map</button></div>`;
-  // horizons
-  h += `<h4>Horizons</h4>`;
-  if(!f.hz.length){
-    const prev = holes().filter(o => o.id !== it.id && o.field && o.field.hz && o.field.hz.length).pop();
-    h += `<div class="row">` + (prev ? `<button type="button" class="btn sm" data-a="copyprev">Copy ${esc(prev.label || "previous hole")}</button>` : "") +
-      `<button type="button" class="btn ${prev ? "alt " : ""}sm" data-a="county">Start from ${esc(cp.name ? cp.name + " County" : "typical")} profile</button><button type="button" class="btn alt sm" data-a="addhz">Blank horizon</button></div>` +
-      (cp.name ? `<p class="hint">${esc(cp.name)} County profile: ${cp.rows.map(r => `${r.horizon} ${r.top}–${r.bottom}" ${r.texture}`).join(", ")}${cp.conf === "low" ? " (few past holes — a rough guess)" : ""}.</p>` : "");
-  }
-  f.hz.forEach((z, i) => {
-    const c = cls => isSug(z, cls) ? " sug" : "";
-    const dd = FD.horizonDefaults[hzClass(z.hz)], mpicks = (dd && dd.commonMatrixColours || ["10YR 4/3","10YR 5/4","10YR 5/6"]).slice(0, 4);
-    h += `<div class="hcard" data-i="${i}"><div class="hhead"><input class="inp hzname${c("hz")}" data-z="hz" value="${esc(z.hz)}" placeholder="Horizon" aria-label="Horizon name" autocomplete="off">` +
-      `<input class="inp num${c("top")}" data-z="top" value="${esc(z.top)}" inputmode="decimal" aria-label="Top depth (in.)"><span>–</span><input class="inp num${c("bot")}" data-z="bot" value="${esc(z.bot)}" inputmode="decimal" aria-label="Bottom depth (in.)"><span class="u">in.</span>` +
-      `<button type="button" class="x" data-a="delhz" aria-label="Delete horizon ${esc(z.hz)}">${ICON_TRASH}</button></div>` +
-      chipRow("hz", HZ_NAMES.map(v => [v, v]), z.hz) +
-      `<div class="grid3">` + fld("Matrix", `<input class="inp${c("matrix")}" data-z="matrix" value="${esc(z.matrix)}" placeholder="10YR 5/4" autocomplete="off">` + chipRow("matrix", mpicks.map(v => [v, v]), z.matrix)) +
-      fld("Concentrations", `<input class="inp${c("conc")}" data-z="conc" value="${esc(z.conc)}" placeholder="none" autocomplete="off">` + chipRow("conc", CONC_PICKS.map(v => [v, v]), z.conc)) +
-      fld("Depletions", `<input class="inp${c("depl")}" data-z="depl" value="${esc(z.depl)}" placeholder="none" autocomplete="off">` + chipRow("depl", DEPL_PICKS.map(v => [v, v]), z.depl)) + `</div>` +
-      fld("Texture", chipRow("tex", TEX_CODES.slice(0, 12).map(v => [v, TEX_NAME[v]]), z.tex, false).replace('class="chips"', `class="chips${c("tex")}"`) +
-        (z.tex && !TEX_CODES.slice(0, 12).includes(z.tex) ? `<span class="hint">${esc(z.tex)}</span>` : "") +
-        `<select class="inp more" data-z="tex" aria-label="Other texture"><option value="">other…</option>${TEX_CODES.slice(12).map(v => `<option value="${v}"${z.tex === v ? " selected" : ""}>${v} — ${TEX_NAME[v]}</option>`).join("")}</select>`) +
-      `<div class="grid2">` + fld("% clay", `<input class="inp num${c("clay")}" data-z="clay" value="${esc(z.clay)}" inputmode="decimal">`) + fld("% fragments", `<input class="inp num${c("frag")}" data-z="frag" value="${esc(z.frag)}" inputmode="decimal">`) + `</div>` +
-      fld("Grade", chipRow("grade", GRADES, z.grade).replace('class="chips"', `class="chips${c("grade")}"`)) +
-      fld("Size", chipRow("size", SIZES, z.size, true).replace('class="chips"', `class="chips${c("size")}"`)) +
-      fld("Type (shape)", chipRow("type", TYPES, z.type, true).replace('class="chips"', `class="chips${c("type")}"`)) +
-      fld("Consistence", chipRow("cons", CONS, z.cons).replace('class="chips"', `class="chips${c("cons")}"`)) +
-      fld("Other features", `<input class="inp" data-z="other" value="${esc(z.other)}" placeholder="e.g. auger refusal, roots" autocomplete="off">`) + `</div>`;
-  });
-  if(f.hz.length) h += `<div class="row"><button type="button" class="btn sm" data-a="addhz">+ Add horizon</button></div>`;
-  // limiting conditions
-  h += `<h4>Limiting conditions <span>(depth in inches)</span></h4><div class="lims">`;
-  for(const [k, name] of LIMS){ const l = limOf(f, k);
-    h += `<div class="lim" data-k="${k}"><b>${name}</b><input class="inp num${l.set ? "" : " sug"}" data-l="v" value="${esc(l.v)}" aria-label="${name} depth">` +
-      `<input class="inp${l.set ? "" : " sug"}" data-l="note" value="${esc(l.note)}" placeholder="note" aria-label="${name} note" autocomplete="off">` +
-      (l.set ? `<button type="button" class="btn alt sm" data-a="limauto" title="Go back to the suggested value">Auto</button>` : `<span class="tag">auto</span>`) + `</div>`; }
-  h += `</div>` + fld("Remarks / risk factors", `<textarea class="inp" data-f="remarks" rows="2">${esc(f.remarks || "")}</textarea>`);
+  h += `</details>`;
   const warn = checks(f); if(warn.length) h += `<div class="warn">${warn.map(w => `<p>⚠ ${esc(w)}</p>`).join("")}</div>`;
   body.innerHTML = h; body.scrollTop = keepScroll;
 }
@@ -283,6 +389,7 @@ function refreshLims(){ const f = fieldOf(logHole());   // update auto values in
     el.querySelector('[data-l="v"]').value = l.v; el.querySelector('[data-l="note"]').value = l.note; } }
 $("logBody").addEventListener("input", ev => {
   const el = ev.target, it = logHole(); if(!it) return; const f = fieldOf(it);
+  if(el.id === "hzQuick"){ $("qPrev").textContent = el.value.trim() ? previewText(el.value, f) : ""; return; }
   if(el.dataset.m){ meta[el.dataset.m] = el.value; if(meta._auto) delete meta._auto[el.dataset.m]; el.classList.remove("sug"); saveLogSoon(); return; }
   if(el.dataset.f){ f[el.dataset.f] = el.value; if(f.sug) f.sug = f.sug.filter(k => k !== el.dataset.f); el.classList.remove("sug"); saveLogSoon(); return; }
   const card = el.closest(".hcard");
@@ -310,15 +417,19 @@ $("logBody").addEventListener("click", async ev => {
       if(key === "tex" && (isSug(target, "clay") || !target.clay)){ target.clay = clayFor(target.tex); target.sug = target.sug || []; if(!target.sug.includes("clay")) target.sug.push("clay"); } }
     logChanged(true); return; }
   const b = ev.target.closest("[data-a]"); if(!b) return; const a = b.dataset.a;
+  if(a === "exp"){ logExp = +b.dataset.i; renderLog(); const el = $("logBody").querySelector(".hcard"); if(el) el.scrollIntoView({block: "nearest"}); return; }
+  if(a === "collapse"){ logExp = -1; renderLog(); return; }
+  if(a === "quick"){ quickAdd(); return; }
+  if(a === "mic"){ micStart(b); return; }
   if(a === "addhz"){ const last = f.hz[f.hz.length - 1], cp = countyProfile(it), row = cp.rows[f.hz.length];
     let name = row ? row.horizon : last ? (/\d$/.test(last.hz) ? last.hz.replace(/\d+$/, n => +n + 1) : "C") : "A";
     const z = {hz: last || row ? name : "", top: last ? last.bot : "0", bot: "", sug: ["hz","top","bot"]};
     for(const k of HZ_FIELDS) if(z[k] == null) z[k] = "";
     if(z.hz) applyDefaults(z); const d = defaultsFor(z.hz), t = numOr(z.top);
     z.bot = row && last && numOr(row.top) === t ? String(row.bottom) : t != null ? String(Math.round(t + (d ? d.thick : 10))) : "";
-    f.hz.push(z); logChanged(true);
+    f.hz.push(z); logExp = f.hz.length - 1; logChanged(true);
     setTimeout(() => { const cards = $("logBody").querySelectorAll(".hcard"); const el = cards[cards.length - 1]; if(el) el.scrollIntoView({block: "nearest", behavior: "smooth"}); }, 30); }
-  if(a === "delhz"){ const i = +b.closest(".hcard").dataset.i; if(f.hz[i] && (f.hz[i].matrix || f.hz[i].depl) && !confirm(`Delete horizon ${f.hz[i].hz || i + 1}?`)) return; f.hz.splice(i, 1); logChanged(true); }
+  if(a === "delhz"){ const i = +b.closest(".hcard").dataset.i; if(f.hz[i] && (f.hz[i].matrix || f.hz[i].depl) && !confirm(`Delete horizon ${f.hz[i].hz || i + 1}?`)) return; f.hz.splice(i, 1); logExp = -1; logChanged(true); }
   if(a === "county"){ const cp = countyProfile(it);
     f.hz = cp.rows.map(r => { const z = {hz: r.horizon, top: String(r.top), bot: String(r.bottom), matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: ["hz","top","bot"]};
       applyDefaults(z); z.tex = r.texture; z.clay = clayFor(r.texture) || z.clay; return z; }); logChanged(true); }
@@ -334,6 +445,8 @@ $("logBody").addEventListener("click", async ev => {
     catch(e){ b.disabled = false; b.textContent = "From elevation"; note("Couldn't read the elevation here" + (navigator.onLine ? "" : " (no signal)")); } }
 });
 $("logClose").addEventListener("click", closeLog);
+$("logBody").addEventListener("keydown", ev => { if(ev.target.id === "hzQuick" && ev.key === "Enter"){ ev.preventDefault(); quickAdd(); } });
+$("logBody").addEventListener("toggle", ev => { const d = ev.target; if(d.dataset && d.dataset.sec){ if(d.open) logSecs.add(d.dataset.sec); else logSecs.delete(d.dataset.sec); } }, true);
 $("logPdf").addEventListener("click", () => { touched(); formPDF(); });
 $("logProfile").addEventListener("click", openProfile);
 $("logDlg").addEventListener("keydown", ev => { if(ev.key === "Escape") closeLog(); });
