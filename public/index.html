@@ -270,10 +270,13 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .brand b{font-size:16.5px;letter-spacing:.01em}
 .brand span{font-size:12.5px;opacity:.75;margin-left:auto}
 /* add pin box */
-.llrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.llrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.xybtns .pickbtn{justify-content:center;padding:0 8px}
+.xybtns .pickbtn svg{flex:none}
+@media(max-width:520px){ .xybtns .pickbtn svg{display:none} .xybtns .btn{padding:0 6px} }
 .llrow label.f{display:grid;gap:4px;font-weight:700;font-size:13px;color:var(--muted)}
 .pickbtn{display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:40px;padding:0 12px;font-size:14px}
-@media(max-width:520px){ .llrow{grid-template-columns:1fr 1fr} .pickbtn{grid-column:1/-1;justify-content:center} }
+
 #xyDlg label.f:not(.lab1):not(.lab2){display:grid;gap:4px;font-weight:700;font-size:13px;color:var(--muted)}
 /* styles */
 .toolmenu{min-width:240px;padding:6px}
@@ -430,18 +433,17 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 <div class="dlg" id="xyDlg" hidden>
   <form class="dbox" role="dialog" aria-modal="true" aria-labelledby="xyT" id="xyForm">
     <h3 id="xyT">Add pin</h3>
+    <div class="seg" role="radiogroup" aria-label="Type"><label><input type="radio" name="xyKind" value="hole" checked>Test hole</label><label><input type="radio" name="xyKind" value="other">Other point</label></div>
     <label class="f" style="display:grid;gap:4px;font-weight:700;font-size:13px;color:var(--muted)">Label<input class="inp" id="xyLabel" autocomplete="off"></label>
+    <div style="display:grid;gap:4px"><span style="font-weight:700;font-size:13px;color:var(--muted)">Symbol</span><div class="seg" role="radiogroup" aria-label="Symbol" id="xyShape"></div></div>
+    <div style="display:grid;gap:4px"><span style="font-weight:700;font-size:13px;color:var(--muted)">Color</span><div class="swatches" id="xySw"></div></div>
     <div class="llrow">
       <label class="f lab1">Latitude<input class="inp" id="xyLat" autocomplete="off" inputmode="decimal" placeholder="40.547323"></label>
       <label class="f lab2">Longitude<input class="inp" id="xyLon" autocomplete="off" inputmode="decimal" placeholder="-81.075887"></label>
-      <button class="btn alt pickbtn" id="xyPick" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Choose on map</button>
     </div>
     <p class="hint">Longitude without a minus sign is taken as west. You can paste a whole pair from a report (40.825767 081.785498) into either box.</p>
-    <div style="display:grid;gap:4px"><span style="font-weight:700;font-size:13px;color:var(--muted)">Color</span><div class="swatches" id="xySw"></div></div>
-    <div class="seg" role="radiogroup" aria-label="Pin shape" id="xyShape"></div>
-    <div class="seg" role="radiogroup" aria-label="Type"><label><input type="radio" name="xyKind" value="hole" checked>Test hole</label><label><input type="radio" name="xyKind" value="other">Other point</label></div>
     <p class="hint bad" id="xyErr"></p>
-    <div class="row"><button class="btn alt" id="xyCancel" type="button">Cancel</button><button class="btn" type="submit" id="xyAdd">Add pin</button></div>
+    <div class="row xybtns"><button class="btn alt" id="xyCancel" type="button">Cancel</button><button class="btn alt pickbtn" id="xyPick" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Choose on map</button><button class="btn" type="submit" id="xyAdd">Add pin</button></div>
   </form>
 </div>
 
