@@ -282,7 +282,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .toolmenu button span{flex:1}
 .toolmenu .chkm{color:var(--soil)}
 .toolmenu button[aria-checked=true]{background:var(--soft);font-weight:700}
-.sws{width:30px;height:18px;flex:none;border-radius:4px;background:#5b6470}
+.sws{width:30px;height:18px;flex:none;border-radius:4px;background:none}
 .libbody{display:grid;gap:8px}
 .libbody h4{margin:8px 0 0;font-size:12.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 .lrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
@@ -1630,13 +1630,14 @@ const ico = (name, body) => `<svg class="oi" viewBox="0 0 44 16" width="44" heig
 const LINE_ICONS = {
   solid: ico("Solid", '<line x1="3" y1="8" x2="41" y2="8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'),
   dash:  ico("Dashed", '<line x1="3" y1="8" x2="41" y2="8" stroke="currentColor" stroke-width="2.6" stroke-dasharray="7 5"/>'),
-  dot:   ico("Dotted", '<line x1="4" y1="8" x2="41" y2="8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="0.1 6"/>')};
+  dot:   ico("Dotted", '<line x1="4" y1="8" x2="41" y2="8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="0.1 6"/>'),
+  flow:  ico("Directional", '<line x1="2" y1="8" x2="36" y2="8" stroke="currentColor" stroke-width="1.8"/><path d="M10 4.5L14 8L10 11.5M22 4.5L26 8L22 11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M34 3.5L42 8L34 12.5Z" fill="currentColor"/>')};
 const FILL_ICONS = {
   none:  ico("No fill", '<rect x="12" y="2" width="20" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'),
   tint:  ico("Tint", '<rect x="12" y="2" width="20" height="12" rx="1.5" fill="currentColor" fill-opacity=".38" stroke="currentColor" stroke-width="1.8"/>'),
   hatch: ico("Hatch", '<defs><clipPath id="hc"><rect x="12" y="2" width="20" height="12" rx="1.5"/></clipPath></defs><g clip-path="url(#hc)" stroke="currentColor" stroke-width="1.3">' +
     [0,5,10,15,20,25,30].map(d => `<line x1="${8+d}" y1="16" x2="${20+d}" y2="0"/>`).join("") + '</g><rect x="12" y="2" width="20" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/>')};
-const LINE_OPTS = [["solid", LINE_ICONS.solid], ["dash", LINE_ICONS.dash], ["dot", LINE_ICONS.dot]];
+const LINE_OPTS = [["solid", LINE_ICONS.solid], ["dash", LINE_ICONS.dash], ["dot", LINE_ICONS.dot], ["flow", LINE_ICONS.flow]];
 const FILL_OPTS = [["none", FILL_ICONS.none], ["tint", FILL_ICONS.tint], ["hatch", FILL_ICONS.hatch]];
 /* ONE slider look for the whole app: slider + number box (+ % for fill) */
 function sliderHTML(attr, min, max, step, val, name){ const isPct = /alpha/.test(attr), shown = isPct ? Math.round(val*100) : val;
@@ -1652,7 +1653,27 @@ function wireSliders(box){
 }
 /* ONE set of names for the same settings everywhere (side panel, styles library, …) */
 const LBL = {lineType: "Line type", lineSize: "Line size", fillType: "Fill type", fillPct: "Fill %", symbolSize: "Symbol size", textSize: "Text size"};
-const DASH = {solid: [], dash: [9, 6], dot: [2, 5]};
+const DASH = {solid: [], dash: [9, 6], dot: [2, 5], flow: []};
+/* "Directional" line type: open chevrons along the line in the direction it was drawn, solid arrowhead at the end */
+function flowMarks(sp, closed, st){
+  const lw = st.width || 2, pts = closed ? [...sp, sp[0]] : sp, spacing = 42 + lw*5, ch = 4.5 + lw*1.7, ah = 7 + lw*2.6;
+  const segs = []; let total = 0;
+  for(let i = 0; i < pts.length - 1; i++){ const l = Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]); if(l > 0.01){ segs.push({a: pts[i], b: pts[i+1], l, s: total}); total += l; } }
+  if(!segs.length) return;
+  const at = d => { let k = segs.find(q => d <= q.s + q.l) || segs[segs.length-1]; const t = (d - k.s)/k.l, ux = (k.b[0]-k.a[0])/k.l, uy = (k.b[1]-k.a[1])/k.l;
+    return [k.a[0] + (k.b[0]-k.a[0])*t, k.a[1] + (k.b[1]-k.a[1])*t, ux, uy]; };
+  const stop = closed ? total - spacing*0.3 : total - ah*2.2;
+  ctx.save(); ctx.setLineDash([]); ctx.lineJoin = "miter"; ctx.lineCap = "butt";
+  ctx.beginPath();
+  for(let d = spacing*0.5; d < stop; d += spacing){ const [x, y, ux, uy] = at(d), nx = -uy, ny = ux, tx = x + ux*ch*0.5, ty = y + uy*ch*0.5;
+    ctx.moveTo(tx - ux*ch + nx*ch*0.75, ty - uy*ch + ny*ch*0.75); ctx.lineTo(tx, ty); ctx.lineTo(tx - ux*ch - nx*ch*0.75, ty - uy*ch - ny*ch*0.75); }
+  ctx.lineWidth = lw + 2.2; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke(); ctx.lineWidth = lw; ctx.strokeStyle = st.color; ctx.stroke();
+  ctx.restore();
+  if(!closed && total > ah*1.5){ const last = segs[segs.length-1], ux = (last.b[0]-last.a[0])/last.l, uy = (last.b[1]-last.a[1])/last.l, [ex, ey] = last.b;
+    const L = ah*1.35, hw = ah*0.5, bx = ex - ux*L, by = ey - uy*L;   // solid triangle, like a flow arrow
+    ctx.save(); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(ex + ux*lw*0.6, ey + uy*lw*0.6); ctx.lineTo(bx - uy*hw, by + ux*hw); ctx.lineTo(bx + uy*hw, by - ux*hw); ctx.closePath();
+    ctx.lineJoin = "miter"; ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke(); ctx.fillStyle = st.color; ctx.fill(); ctx.restore(); }
+}
 const hatchCache = new Map();
 function hatch(color){ const k = color + DPR; if(hatchCache.has(k)) return hatchCache.get(k);
   const c = document.createElement("canvas"), n = Math.round(10*DPR); c.width = c.height = n; const g = c.getContext("2d");
@@ -1748,6 +1769,7 @@ function drawItem0(it, e, r, isSel){
     if(closed && st.fill && st.fill !== "none"){ ctx.fillStyle = st.fill === "hatch" ? hatch(hexA(st.color, Math.min(1, (st.alpha || .2)*3))) : hexA(st.color, st.alpha ?? .2); ctx.fill(); }
     ctx.setLineDash([]); ctx.lineWidth = (st.width || 2) + 2.2; ctx.strokeStyle = isSel ? hexA(SEL, .9) : "rgba(0,0,0,.35)"; ctx.stroke();
     ctx.setLineDash((DASH[st.dash] || []).map(v => v*Math.max(1, (st.width||2)/2.5))); ctx.lineWidth = st.width || 2; ctx.strokeStyle = st.color; ctx.stroke(); ctx.setLineDash([]);
+    if(st.dash === "flow") flowMarks(sp, closed, st);
     if(isSel && !EXP && sp.length > 1) editLens(sp, closed);
     let lab = it.label || "";
     if(!closed && it.showTotal) lab = (lab ? lab + "\n" : "") + fmtFt(lenFt(it.pts));
@@ -1873,10 +1895,12 @@ function drawItems(e, r){
   if(s){ drawItem(s, e, r, true);
     for(const h of handlesOf(s)){ const [x, y] = S(h.p, e, r); handle(x, y, h.kind === "mid" ? "mid" : (h.kind === "vtx" && h.i === selVtx) ? "on" : "vtx"); } }
   if(draft) drawDraft(e, r);
-  if(orthoG && draft && hover){ const [ax, ay] = S(orthoG.a, e, r), ux = orthoG.u[0], uy = -orthoG.u[1], far = W + H;
-    ctx.save(); ctx.setLineDash([6, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,255,255,.85)";
-    ctx.beginPath(); ctx.moveTo(ax - ux*far, ay - uy*far); ctx.lineTo(ax + ux*far, ay + uy*far); ctx.stroke(); ctx.restore();
-    const [hx, hy] = S(hover, e, r); txt(orthoG.label, hx + 14, hy + 18, {size: 12, color: "#fff", align: "left", haloColor: "rgba(0,0,0,.85)"}); }
+  const og = orthoG && ((draft && hover) || (drag && drag.kind === "vtx")) ? orthoG : null;
+  if(og){ const far = W + H; ctx.save(); ctx.setLineDash([6, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.beginPath();
+    for(const [pa, pu] of [[og.a, og.u], [og.a2, og.u2]]){ if(!pa) continue; const [ax, ay] = S(pa, e, r), ux = pu[0], uy = -pu[1];
+      ctx.moveTo(ax - ux*far, ay - uy*far); ctx.lineTo(ax + ux*far, ay + uy*far); }
+    ctx.stroke(); ctx.restore();
+    const [hx, hy] = S(draft ? hover : og.p, e, r); txt(orthoG.label, hx + 14, hy + 18, {size: 12, color: "#fff", align: "left", haloColor: "rgba(0,0,0,.85)"}); }
   if(snapPt && (draft || drag)){ const [x, y] = S(snapPt.p, e, r); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI*2); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI*2); ctx.lineWidth = 1; ctx.strokeStyle = "#000"; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); }
 }
@@ -2036,6 +2060,8 @@ const toMap = (px, py) => { const r = resAt(view.z), e = ext(); return [e[0] + p
 const tolFor = ev => ev.pointerType === "mouse" ? 9 : 20;
 function pointAt(px, py, ev, skip){
   orthoG = null;
+  if(ev && ev.shiftKey && !draft && skip && skip.item && ["line", "poly", "dim"].includes(skip.item.type)){   // Shift while moving a corner
+    const o = editSnap(skip.item, skip.i, toMap(px, py), px, py); if(o){ snapPt = null; orthoG = o; return o.p; } }
   const nearFirst = () => { if(draft.pts.length < 3) return false; const f = S(draft.pts[0], ext(), resAt(view.z)); return Math.hypot(f[0] - px, f[1] - py) < 14; };
   if(draft && draft.pts.length >= 3 && draft.type !== "rect" && draft.type !== "dim" && !(ev && ev.altKey) && !nearFirst()){   // the corner that makes a square/rectangle back to your start
     const sc = squareCorner();
@@ -2056,6 +2082,29 @@ function squareCorner(){   // point where the next side is square to the last si
   const s = ((f0[0] - a[0])*d2[1] - (f0[1] - a[1])*d2[0])/den, p = [a[0] + d1[0]*s, a[1] + d1[1]*s];
   const L = Math.hypot(...d1); if(Math.hypot(p[0] - a[0], p[1] - a[1]) < 0.05 || Math.hypot(p[0] - f0[0], p[1] - f0[1]) < 0.05) return null;
   return {p, a, u: [d1[0]/L, d1[1]/L], label: "Square corner"};
+}
+/* Shift while dragging a corner: line it up with the corners on either side — horizontal / vertical / square / in line,
+   and where both sides can line up at once, the exact spot where they cross (a true square corner) */
+function editSnap(it, i, p, px, py){
+  const P = it.pts, n = P.length, closed = it.type === "poly", HV = 4, REL = 6;
+  const nb = k => closed ? P[(k + n) % n] : (k >= 0 && k < n ? P[k] : null);
+  const linesFrom = (a, far) => { if(!a) return []; const L = [[0, "Horizontal", HV], [Math.PI/2, "Vertical", HV]];
+    if(far){ const t = Math.atan2(a[1] - far[1], a[0] - far[0]); L.push([t + Math.PI/2, "Square", REL], [t, "In line", REL]); }
+    return L.map(([c, label, tol]) => ({a, c, label, tol})); };
+  const prev = nb(i - 1), next = nb(i + 1);
+  const cands = [...linesFrom(prev, nb(i - 2) !== p ? nb(i - 2) : null), ...linesFrom(next, nb(i + 2))].filter(l => l.a !== P[i]);
+  const off = l => { const ang = Math.atan2(p[1] - l.a[1], p[0] - l.a[0]); let d = Math.abs(((ang - l.c) % Math.PI + Math.PI) % Math.PI); return Math.min(d, Math.PI - d); };
+  const ok = cands.filter(l => off(l) <= l.tol*Math.PI/180);
+  // both sides at once: intersection of a line through the previous corner and one through the next
+  const e = ext(), r = resAt(view.z); let best = null;
+  for(const A of cands) for(const B of cands){ if(A.a === B.a || A.a !== prev || B.a !== next) continue;
+    const ua = [Math.cos(A.c), Math.sin(A.c)], ub = [Math.cos(B.c), Math.sin(B.c)], den = ua[0]*ub[1] - ua[1]*ub[0]; if(Math.abs(den) < 1e-6) continue;
+    const t = ((B.a[0] - A.a[0])*ub[1] - (B.a[1] - A.a[1])*ub[0])/den, q = [A.a[0] + ua[0]*t, A.a[1] + ua[1]*t], s = S(q, e, r), d = Math.hypot(s[0] - px, s[1] - py);
+    if(d < 16 && (!best || d < best.d)) best = {d, p: q, a: A.a, u: ua, a2: B.a, u2: ub, label: A.label === B.label ? A.label : A.label + " + " + B.label.toLowerCase()}; }
+  if(best) return best;
+  if(!ok.length) return null;
+  const l = ok.sort((x, y) => off(x) - off(y))[0], u = [Math.cos(l.c), Math.sin(l.c)], t = (p[0] - l.a[0])*u[0] + (p[1] - l.a[1])*u[1];
+  return {p: [l.a[0] + u[0]*t, l.a[1] + u[1]*t], a: l.a, u, label: l.label};
 }
 function orthoSnap(p){
   const pts = draft.pts, a = pts[pts.length - 1], dx = p[0] - a[0], dy = p[1] - a[1];
@@ -2139,7 +2188,7 @@ const up = ev => {
   if(ev.type !== "pointerup"){ drag = null; if(draft) hover = null; schedule(); if(!ptrs.size) multi = false; return; }
   if(!single){ if(!ptrs.size) multi = false; return; }
   if(draft && draft.touch && ev.pointerType !== "mouse"){ if(hover) addDraftPoint(hover); hover = null; snapPt = null; schedule(); return; }
-  if(drag){ const d = drag; drag = null; snapPt = null; snapSkip = null;
+  if(drag){ const d = drag; drag = null; snapPt = null; snapSkip = null; orthoG = null;
     if(d.started){ commit(d.before); }
     else if(d.kind === "vtx"){ selVtx = d.i; renderPanel(); }
     else if(d.kind === "body"){ selId = d.item.id; renderPanel(); if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
@@ -2762,7 +2811,8 @@ function swatchSVG(st, group){
   const dash = st.dash === "dash" ? `stroke-dasharray="5 3"` : st.dash === "dot" ? `stroke-dasharray="1.5 3" stroke-linecap="round"` : "";
   const fill = st.fill === "tint" ? `fill="${c}" fill-opacity="${Math.min(.8, (st.alpha ?? .2)*1.6)}"` : st.fill === "hatch" ? `fill="url(#h${c.slice(1)})"` : `fill="none"`;
   const pat = st.fill === "hatch" ? `<defs><pattern id="h${c.slice(1)}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="${c}" stroke-width="1.4"/></pattern></defs>` : "";
-  return `<svg class="sws" viewBox="0 0 26 16" aria-hidden="true">${pat}<rect x="2" y="2.5" width="22" height="11" rx="1" ${fill} stroke="${c}" stroke-width="${Math.min(3.2, Math.max(1.2, (st.width || 2)*0.8))}" ${dash}/></svg>`;
+  const flow = st.dash === "flow" ? `<path d="M10 0.3L13.5 2.5L10 4.7" fill="none" stroke="${c}" stroke-width="1.3"/>` : "";
+  return `<svg class="sws" viewBox="0 0 26 16" aria-hidden="true">${pat}<rect x="2" y="2.5" width="22" height="11" rx="1" ${fill} stroke="${c}" stroke-width="${Math.min(3.2, Math.max(1.2, (st.width || 2)*0.8))}" ${dash}/>${flow}</svg>`;
 }
 
 /* ---- the little drop-down under Polyline / Rectangle / Add Pin ---- */
@@ -2823,7 +2873,7 @@ function renderLibrary(){
 }
 const libDesc = s => s.group === "pin"
   ? [{circle: "Circle", square: "Square", triangle: "Triangle", pin: "Teardrop", cross: "Cross"}[s.shape] || "Circle", s.prefix ? `labels ${s.prefix} 1, ${s.prefix} 2…` : "", s.kind === "other" ? "other point" : "", "legend: " + legendOf(s)].filter(Boolean).join(" · ")
-  : [`${s.width} px`, {solid: "solid", dash: "dashed", dot: "dotted"}[s.dash] || "solid", s.fill === "none" ? "no fill" : s.fill === "hatch" ? "hatch fill" : "tint fill", "legend: " + legendOf(s)].join(" · ");
+  : [`${s.width} px`, {solid: "solid", dash: "dashed", dot: "dotted", flow: "directional"}[s.dash] || "solid", s.fill === "none" ? "no fill" : s.fill === "hatch" ? "hatch fill" : "tint fill", "legend: " + legendOf(s)].join(" · ");
 /* live preview in the style editor: a closed area drawn by the same code (and at the same size) as on the map */
 const styleBg = new Image(); styleBg.src = "style-bg.jpg";
 styleBg.onload = () => { if(libEditing && libEditing.group !== "pin") drawStylePreview($("libCv"), libEditing); };
@@ -3043,6 +3093,10 @@ function composeSheet(fr, dpi, mapC, contours){
           if(st.fill && st.fill !== "none"){ g.fillStyle = hexA(st.color, Math.min(.85, (st.alpha ?? .2)*(st.fill === "hatch" ? 2.5 : 1.6))); g.fill(); }
           g.setLineDash((DASH[st.dash] || []).map(v => v*dpi/96*0.6)); g.lineWidth = pt(1.5); g.strokeStyle = st.color; g.stroke(); }
         else if(en.cls === "line"){ g.beginPath(); g.moveTo(sx, cy); g.lineTo(sx + sw, cy); g.setLineDash((DASH[st.dash] || []).map(v => v*dpi/96*0.6)); g.lineWidth = pt(Math.max(1.2, (st.width || 2)*0.75)); g.strokeStyle = st.color; g.stroke(); }
+        if(st && st.dash === "flow" && (en.cls === "line" || en.cls === "area")){   // directional: a chevron (and arrowhead on lines)
+          const yy = en.cls === "line" ? cy : cy - pt(5*s), k = pt(2.6), mx2 = sx + sw*(en.cls === "line" ? 0.38 : 0.5);
+          g.setLineDash([]); g.beginPath(); g.moveTo(mx2 - k, yy - k); g.lineTo(mx2 + k*0.4, yy); g.lineTo(mx2 - k, yy + k); g.lineWidth = pt(1.1); g.strokeStyle = st.color; g.stroke();
+          if(en.cls === "line"){ g.beginPath(); g.moveTo(sx + sw + pt(1), cy); g.lineTo(sx + sw - pt(5), cy - pt(3)); g.lineTo(sx + sw - pt(5), cy + pt(3)); g.closePath(); g.fillStyle = st.color; g.fill(); } }
         else if(en.cls === "parcel"){ g.beginPath(); g.moveTo(sx, cy); g.lineTo(sx + sw, cy); g.lineWidth = pt(2); g.strokeStyle = SUBJECT; g.stroke(); }
         else if(en.cls === "soil"){ g.beginPath(); g.moveTo(sx, cy + pt(3)); g.lineTo(sx + sw*0.45, cy - pt(3)); g.lineTo(sx + sw, cy + pt(1)); g.lineWidth = pt(2.4); g.strokeStyle = "rgba(0,0,0,.5)"; g.stroke(); g.lineWidth = pt(1.1); g.strokeStyle = "#ffd21f"; g.stroke(); }
         else if(en.cls === "contour"){ g.beginPath(); g.moveTo(sx, cy + pt(2)); g.bezierCurveTo(sx + sw*0.3, cy - pt(4), sx + sw*0.7, cy + pt(6), sx + sw, cy - pt(1)); g.lineWidth = pt(1); g.strokeStyle = "#c98a3c"; g.stroke(); }
