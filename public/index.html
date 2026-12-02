@@ -2891,8 +2891,9 @@ function composeSheet(fr, dpi, mapC, contours){
   const c = document.createElement("canvas"); c.width = Math.round(L.pw*dpi); c.height = Math.round(L.ph*dpi);
   const g = c.getContext("2d");
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-  const [mx, my, mw, mh] = L.map.map(I);
-  g.drawImage(mapC, mx, my, mw, mh);
+  const [mx, my, mw, mh] = L.map.map(I).map(Math.round);
+  // put the map on whole pixels at its own size: any sub-pixel offset or tiny rescale blurs the whole picture
+  if(Math.abs(mapC.width - mw) <= 1 && Math.abs(mapC.height - mh) <= 1) g.drawImage(mapC, mx, my); else g.drawImage(mapC, mx, my, mw, mh);
   g.lineWidth = pt(1); g.strokeStyle = "#222"; g.strokeRect(mx, my, mw, mh);
   const font = (sz, wt = 600) => g.font = `${wt} ${pt(sz*s)}px Figtree, Arial, system-ui, sans-serif`;
   const box = (x, y, w, h) => { g.fillStyle = "rgba(255,255,255,.86)"; g.fillRect(x, y, w, h); g.lineWidth = pt(.6); g.strokeStyle = "rgba(0,0,0,.25)"; g.strokeRect(x, y, w, h); };
@@ -3032,8 +3033,10 @@ function pvLoad(){   // fetch parcels/roads/contours for the preview's area
     finally { ({W, H, view} = saved); } }, 180);
 }
 function pvDraw(){
-  const cv2 = $("pvc"), g0 = pvGeom(), sd = Math.min(2, devicePixelRatio || 1);
+  const cv2 = $("pvc"), g0 = pvGeom(), sd = Math.min(3, devicePixelRatio || 1);
   cv2.width = Math.round(g0.box.width*sd); cv2.height = Math.round(g0.box.height*sd);
+  // CSS size = exactly the pixel buffer ÷ screen density, so the browser doesn't stretch the canvas by a fraction of a pixel (that blurs everything)
+  cv2.style.width = cv2.width/sd + "px"; cv2.style.height = cv2.height/sd + "px";
   const g = cv2.getContext("2d"); g.setTransform(sd, 0, 0, sd, 0, 0);
   g.fillStyle = "#4a5058"; g.fillRect(0, 0, g0.box.width, g0.box.height);
   const fr = pvFrame(); PV.frame = g0;
@@ -3041,7 +3044,8 @@ function pvDraw(){
   const contoursOn = $("L_contours").checked && $("pvCont").checked;
   const page = composeSheet(fr, dpi, mapC, contoursOn);
   g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 18; g.shadowOffsetY = 4; g.fillStyle = "#fff"; g.fillRect(g0.ox, g0.oy, g0.pw, g0.ph); g.restore();
-  g.drawImage(page, g0.ox, g0.oy, g0.pw, g0.ph);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;   // 1:1 onto screen pixels, no resampling
+  g.drawImage(page, Math.round(g0.ox*sd), Math.round(g0.oy*sd)); g.restore();
   $("pvScaleNow").textContent = `1 inch = ${scaleText(PV.scale)} feet`;
   syncScaleSelect();
 }
