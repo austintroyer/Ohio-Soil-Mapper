@@ -1387,6 +1387,7 @@ function render(){
   const bm = basemap(), aer = aerialBase(), P = aer ? PAL.aerial : PAL.light, e = ext(), r = resAt(view.z), on = id => $(id).checked;
   ctx.fillStyle = aer ? "#2a3036" : "#eef0f2"; ctx.fillRect(0, 0, W, H);
   if(EXP && !EXP.live){ if(EXP.bg) ctx.drawImage(EXP.bg, 0, 0, W, H); }
+  else if(EXP && EXP.bg) ctx.drawImage(EXP.bg, 0, 0, W, H);   // preview: full-resolution photo for this exact page, once it has arrived
   else if(bm !== "none"){
     if(aer && view.z < 11) drawTiles(BASEMAPS.usgsimg, e, r, null);
     drawTiles(BASEMAPS[bm], e, r, aer ? BASEMAPS.usgsimg : null);
@@ -2998,13 +2999,29 @@ function pvGeom(){
   return {box, L, P, ox, oy, pw, ph, map: [ox + L.map[0]*P, oy + L.map[1]*P, L.map[2]*P, L.map[3]*P]};
 }
 /* draw the live map (cached tiles, live contours) into a canvas sized for the preview */
+/* the preview first shows the quick screen tiles, then swaps in the same full-resolution aerial the PDF uses,
+   fetched at exactly the preview's pixel size so it's sharp */
+let pvBgT = 0, pvBgWant = "";
+function pvBgKey(fr, pxW, pxH){ return [basemap(), fr.c[0].toFixed(2), fr.c[1].toFixed(2), fr.scale, fr.L.map[2], fr.L.map[3], pxW, pxH].join("|"); }
+function pvWantBg(fr, pxW, pxH){
+  const key = pvBgKey(fr, pxW, pxH);
+  if((PV.bg && PV.bg.key === key) || pvBgWant === key) return;
+  pvBgWant = key; clearTimeout(pvBgT);
+  pvBgT = setTimeout(async () => {
+    const box = [fr.c[0] - fr.wM/2, fr.c[1] - fr.hM/2, fr.c[0] + fr.wM/2, fr.c[1] + fr.hM/2];
+    try { const img = await fetchBg(box, pxW, pxH); if(pvBgWant === key && img){ PV.bg = {key, img}; PV.dirty = true; } }
+    catch(e){ /* keep the tiles */ }
+    finally { if(pvBgWant === key) pvBgWant = ""; } }, 350);
+}
 function pvRenderMap(fr, pxPerIn){
   const pxW = Math.max(10, Math.round(fr.L.map[2]*pxPerIn)), pxH = Math.max(10, Math.round(fr.L.map[3]*pxPerIn));
+  const key = pvBgKey(fr, pxW, pxH), bg = PV.bg && PV.bg.key === key ? PV.bg.img : null;
+  if(!bg && basemap() !== "none") pvWantBg(fr, pxW, pxH);
   const c = document.createElement("canvas"); c.width = pxW; c.height = pxH;
   const saved = {ctx, W, H, DPR, view, placed}, selSave = selId;
   try { ctx = c.getContext("2d"); W = fr.L.map[2]*96; H = fr.L.map[3]*96; DPR = pxW/W; selId = null;
     view = {cx: fr.c[0], cy: fr.c[1], z: Math.log2(2*O/(256*(fr.wM/W)))};
-    EXP = {live: true}; hatchCache.clear(); render(); }
+    EXP = {live: true, bg}; hatchCache.clear(); render(); }
   finally { EXP = null; ({ctx, W, H, DPR, view, placed} = saved); selId = selSave; hatchCache.clear(); }
   return c;
 }
