@@ -148,7 +148,8 @@ input[type=range]{accent-color:var(--soil)}
 .props textarea.inp{min-height:46px}
 .props .kv{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:8px}
 .props .kv>span{font-size:14px;font-weight:700;color:#3a332c;line-height:1.15}
-.props .kv.off>:not(span):not(#rLegend .lg){opacity:.35;pointer-events:none}
+.props .kv.off>:not(span):not(#rLegend .lg):not(#rRadius .lg){opacity:.35;pointer-events:none}
+.props #rRadius.off .rv{opacity:.35;pointer-events:none}
 .props .kv.off>span{opacity:.5}
 .props #rLegend.off .inp{opacity:.4}
 .props .lg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
@@ -946,6 +947,10 @@ function readReport(pages){
         // a well mentioned with the coordinates (same line, or the line just above) → imports as a well, not a pin
         const WELL = /\bwells?\b/i, NOT_WELL = /well[\s-]*(?:drained|sorted|graded|defined|known|suited)|\bas\s+well\b/i, prev = i > 0 ? L[i-1] : "";
         const isWell = (WELL.test(before) && !NOT_WELL.test(before)) || (!before.trim() && WELL.test(prev) && !NOT_WELL.test(prev) && prev.trim().length < 60);
+        // PSWT (perched seasonal water table) bores: placed like test holes (pink pins), labelled "PSWT 1", "PSWT 2"…
+        const PSWT = /\bP\.?\s?S\.?\s?W\.?\s?T\b\.?[\s-]*(?:bore(?:\s*hole)?|boring|hole|test)?\s*(?:#|no\.?|number)?\s*[:.\-#]*\s*(\d{1,3}[A-Za-z]?)?/i;
+        const pm = before.match(PSWT) || (!before.trim() && prev.trim().length < 60 ? prev.match(PSWT) : null);
+        if(pm){ found.push({kind: "pswt", num: pm[1] ? pm[1].toUpperCase() : null, label: "", lat: c.lat, lon: c.lon, page: pg.page, ocr: !!pg.ocr, line: line.trim().replace(/\s{2,}/g, "  ").slice(0, 140)}); continue; }
         if(isWell){ found.push({kind: "well", num: null, label: "WELL", lat: c.lat, lon: c.lon, page: pg.page, ocr: !!pg.ocr, line: line.trim().replace(/\s{2,}/g, "  ").slice(0, 140)}); continue; }
         found.push({kind: isHole ? "hole" : "other", num, label, lat: c.lat, lon: c.lon, page: pg.page, ocr: !!pg.ocr, line: line.trim().replace(/\s{2,}/g, "  ").slice(0, 140)});
       }
@@ -955,6 +960,8 @@ function readReport(pages){
   let next = Math.max(0, ...found.filter(f => f.num && /^\d+$/.test(f.num)).map(f => +f.num)) + 1;
   for(const f of found) if(f.kind === "hole" && !f.num) f.num = String(next++);
   for(const f of found) if(f.kind === "hole") f.label = "TH " + f.num;
+  let nextP = Math.max(0, ...found.filter(f => f.kind === "pswt" && f.num && /^\d+$/.test(f.num)).map(f => +f.num)) + 1;
+  for(const f of found) if(f.kind === "pswt"){ if(!f.num) f.num = String(nextP++); f.label = "PSWT " + f.num; }
   found.forEach((f, i) => { if(!f.label) f.label = "Point " + (i + 1); });
   // flag points far from the rest (likely typo or OCR misread)
   if(found.length > 2){ const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length/2)]; };
@@ -1810,7 +1817,7 @@ function drawItem0(it, e, r, isSel){
     }
   } else if(it.type === "well"){   // X, label, and a circle of the chosen radius measured on the ground
     const [x, y] = sp[0], s = st.size || 8, rad = (st.radius || 50)/kft(it.pts[0][1])/r/SZ, lw = st.width || 1.6;
-    if(rad > 2){ ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI*2);
+    if(st.circle !== false && rad > 2){ ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI*2);
       if(isSel || !(st.dash === "dash" || st.dash === "dot")){ ctx.setLineDash([]); ctx.lineWidth = lw + 2; ctx.strokeStyle = isSel ? hexA(SEL, .8) : "rgba(0,0,0,.28)"; ctx.stroke(); }
       ctx.setLineDash((DASH[st.dash] || []).map(v => v*Math.max(1, lw/2.5))); ctx.lineWidth = lw; ctx.strokeStyle = st.color; ctx.stroke(); ctx.setLineDash([]); }
     const k = s*0.75; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - k, y - k); ctx.lineTo(x + k, y + k); ctx.moveTo(x + k, y - k); ctx.lineTo(x - k, y + k);
@@ -2414,9 +2421,10 @@ function renderProps(){
   if(it.type === "well"){
     const [lat, lon] = llOf(it.pts[0]);
     h += kv("Lat / Lon", `<div class="ll"><input class="inp" id="pLat" inputmode="decimal" value="${lat.toFixed(6)}" aria-label="Latitude"><input class="inp" id="pLon" inputmode="decimal" value="${lon.toFixed(6)}" aria-label="Longitude"></div>`);
-    h += kv(LBL.circleRadius, rng('data-k="radius"', 5, 300, 5, st.radius || 50, LBL.circleRadius) .replace('</div>', '<span class="u">ft</span></div>'));
-    h += kv(LBL.lineType, radios("pDash", LINE_OPTS.slice(0, 3), st.dash || "dash"));
-    h += kv(LBL.lineSize, rng('data-k="width"', 0.8, 8, 0.2, st.width || 1.6, LBL.lineSize));
+    h += kv(LBL.circleRadius, `<div class="lg"><label class="chk"><input type="checkbox" id="pCircleOn" ${st.circle === false ? "" : "checked"} aria-label="Show the circle"></label>` +
+      rng('data-k="radius"', 5, 300, 5, st.radius || 50, LBL.circleRadius).replace('</div>', '<span class="u">ft</span></div>') + `</div>`, "rRadius");
+    h += kv(LBL.lineType, radios("pDash", LINE_OPTS.slice(0, 3), st.dash || "dash"), "rCircType");
+    h += kv(LBL.lineSize, rng('data-k="width"', 0.8, 8, 0.2, st.width || 1.6, LBL.lineSize), "rCircSize");
     h += kv(LBL.symbolSize, rng('data-k="size"', 4, 16, 1, st.size || 8, LBL.symbolSize));
   }
   if(lineish){ if(it.type !== "dim") h += kv(LBL.lineType, radios("pDash", LINE_OPTS, st.dash || "solid"));
@@ -2449,6 +2457,8 @@ function renderProps(){
   const fades = () => {
     const f = $("rFillPct"); if(f) f.classList.toggle("off", (st.fill || "none") === "none");
     const t = $("rTextSize"); if(t) t.classList.toggle("off", it.type !== "dim" && !(it.label || "").trim() && !it.showTotal);
+    if(it.type === "well"){ const off = st.circle === false; for(const id of ["rCircType", "rCircSize"]) $(id).classList.toggle("off", off);
+      $("rRadius").classList.toggle("off", off); }
     const l = $("rLegend"); if(l){ l.classList.toggle("off", !!it.noLegend); l.querySelector("[data-k=legend]").disabled = !!it.noLegend; } };
   fades();
   // slider ⇄ number box
@@ -2475,6 +2485,7 @@ function renderProps(){
     if(isFinite(a) && isFinite(b) && Math.abs(a) <= 85 && Math.abs(b) <= 180){ before = snap(); it.pts[0] = toMerc(b < 0 || b > 60 ? -Math.abs(b) : b, a); end(); } };
   if($("pLat")){ $("pLat").addEventListener("change", ll); $("pLon").addEventListener("change", ll); }
   if($("pStyle")) $("pStyle").addEventListener("change", () => { const s = libGet($("pStyle").value); if(!s) return; before = snap(); applyStyleToItem(it, s); activeStyle.polyline = activeStyle.rect = s.id; saveActive(); end(); });
+  if($("pCircleOn")) $("pCircleOn").addEventListener("change", () => { before = snap(); st.circle = $("pCircleOn").checked; rememberStyle(it); end(); fades(); });
   if($("pLegOn")) $("pLegOn").addEventListener("change", () => { before = snap(); it.noLegend = !$("pLegOn").checked; end(); fades(); });
   if($("pSaveStyle")) $("pSaveStyle").addEventListener("click", () => saveItemAsStyle(it));
   box.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
@@ -2817,7 +2828,7 @@ $("impGo").addEventListener("click", () => {
     const dup = items.find(i => (i.type === "pin" || i.type === "well") && Math.hypot(i.pts[0][0]-p[0], i.pts[0][1]-p[1]) < 0.05);
     if(dup) continue;
     if(f.kind === "well"){ const w = {id: nextId++, type: "well", pts: [p], style: styleFor("well"), label: f.label || "WELL", legend: ""}; items.push(w); placed.push(w); continue; }
-    placed.push(addPin(p, f.label, f.kind, f.kind === "other" ? {color: "#0a84ff"} : null)); }
+    placed.push(addPin(p, f.label, f.kind === "pswt" ? "hole" : f.kind, f.kind === "other" ? {color: "#0a84ff"} : null)); }   // PSWT bores: same pink as test holes
   for(const [k, v] of Object.entries(impMeta)) if(v && !meta[k]) meta[k] = v;
   commit(before);
   if(placed.length){ const b = bbox([placed.map(i => i.pts[0])]), pad = Math.max(60, Math.max(b[2]-b[0], b[3]-b[1])*0.6);
@@ -3111,7 +3122,7 @@ function legendEntries(withContours, fr){
   for(const it of items){ if(it.type === "dim" || it.type === "text" || it.noLegend || !onPage(it)) continue;
     const cls = closedType(it.type) || isFilledLine(it) ? "area" : it.type, s = it.style;
     const name = (it.legend || "").trim() || LEGEND_DEF(it);
-    const key = [name, cls, s.color, s.fill, s.dash, s.shape].join("|");
+    const key = [name, cls, s.color, s.fill, s.dash, s.shape, s.circle].join("|");
     if(!seen.has(key)){ const e = {name, cls, style: s}; seen.set(key, e); out.push(e); } }
   if(selected.size) out.push({name: "Parcel", cls: "parcel"});
   if($("L_soils").checked && fb && [...store.soils.values()].some(s => vis(s.bb, fb))) out.push({name: "Soil survey (NRCS)", cls: "soil"});
@@ -3156,7 +3167,7 @@ function composeSheet(fr, dpi, mapC, contours){
     const saveCtx = ctx; ctx = g;
     try { ents.forEach((en, i) => { const sx = x + pad, cy = y + pad + headH + i*rowH + rowH/2 - pt(2*s), st = en.style || {};
         g.save(); g.setLineDash([]); g.lineCap = "round"; g.lineJoin = "round";
-        if(en.cls === "well"){ const rr = pt(6.5*s), mx2 = sx + sw/2; g.beginPath(); g.arc(mx2, cy, rr, 0, Math.PI*2); g.setLineDash([pt(1.6), pt(1.4)]); g.lineWidth = pt(0.9); g.strokeStyle = st.color; g.stroke(); g.setLineDash([]);
+        if(en.cls === "well"){ const rr = pt(6.5*s), mx2 = sx + sw/2; g.strokeStyle = st.color; if(st.circle !== false){ g.beginPath(); g.arc(mx2, cy, rr, 0, Math.PI*2); g.setLineDash([pt(1.6), pt(1.4)]); g.lineWidth = pt(0.9); g.stroke(); g.setLineDash([]); }
           const kx = pt(2.6); g.beginPath(); g.moveTo(mx2 - kx, cy - kx); g.lineTo(mx2 + kx, cy + kx); g.moveTo(mx2 + kx, cy - kx); g.lineTo(mx2 - kx, cy + kx); g.lineWidth = pt(1.4); g.lineCap = "round"; g.stroke(); }
         else         if(en.cls === "pin"){ const sz = 8, units = {pin: 3.6, triangle: 2.5, ccross: 2.9}[st.shape] || 2.5, k = (pt(12.5*s))/(units*sz);
           const center = st.shape === "pin" ? -1.8*sz : st.shape === "triangle" ? -0.22*sz : 0;
