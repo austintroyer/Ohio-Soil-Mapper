@@ -96,10 +96,30 @@ function gpsPlace(fix){
   const before = snap(), p = toMerc(fix.lon, fix.lat), it = addPin(p, nextHoleLabel(), "hole");
   it.gps = {acc: Math.round(fix.acc*3.28)}; fieldOf(it);
   selId = it.id; selVtx = -1; if(tool !== "select") setTool("select");
-  view.cx = p[0]; view.cy = p[1]; view.z = Math.max(view.z, 19); changed(); commit(before);
+  { const [sx, sy] = S(p, ext(), resAt(view.z)); if(view.z < 17 || sx < 40 || sy < 40 || sx > W - 40 || sy > H - 40){ view.cx = p[0]; view.cy = p[1]; view.z = Math.max(view.z, 19); } } changed(); commit(before);
   note(`${it.label} placed — GPS ±${it.gps.acc} ft. Drag the pin if it's off.`, 4000); openLog(it.id); }
 $("gpsHole").addEventListener("click", gpsStart);
 $("gpsX").addEventListener("click", gpsStop);
+
+
+/* ---- simulated GPS for testing on a computer: a draggable blue dot that "Test hole here" and "My location" use ---- */
+let simGps = (() => { try { return localStorage.getItem(KEY + "-simgps") === "1"; } catch(e){ return false; } })(), simDrag = null;
+function simPlace(p){ p = p || [view.cx, view.cy]; const [lat, lon] = llOf(p); me = {x: p[0], y: p[1], acc: 3, lat, lon, fake: true}; schedule(); }
+function simSet(on){ simGps = on; try { localStorage.setItem(KEY + "-simgps", on ? "1" : "0"); } catch(e){}
+  if(on){ if(watchId !== null){ navigator.geolocation.clearWatch(watchId); watchId = null; } simPlace(); note("Simulated GPS on — drag the blue TEST GPS dot, then tap Test hole here", 5000); }
+  else { me = null; follow = false; setLocBtn(); schedule(); note("Simulated GPS off — using the real GPS again"); }
+  $("simItem").textContent = (on ? "✓ " : "") + "Simulate GPS (testing)"; }
+$("simItem").textContent = (simGps ? "✓ " : "") + "Simulate GPS (testing)";
+if(simGps) setTimeout(() => simPlace(), 0);
+const simHit = ev => { if(!simGps || !me || !me.fake) return false; const b = mapEl.getBoundingClientRect(), r = resAt(view.z), e = ext();
+  const sx = (me.x - e[0])/r + b.left, sy = (e[3] - me.y)/r + b.top; return Math.hypot(ev.clientX - sx, ev.clientY - sy) < (ev.pointerType === "mouse" ? 16 : 26); };
+document.addEventListener("pointerdown", ev => { if(!mapEl.contains(ev.target) || ev.button > 0 || !simHit(ev)) return;
+  ev.stopImmediatePropagation(); ev.preventDefault(); simDrag = ev.pointerId; try { mapEl.setPointerCapture(ev.pointerId); } catch(e){} mapEl.style.cursor = "grabbing"; }, true);
+document.addEventListener("pointermove", ev => {
+  if(simDrag === ev.pointerId){ ev.stopImmediatePropagation(); const b = mapEl.getBoundingClientRect(); simPlace(toMap(ev.clientX - b.left, ev.clientY - b.top)); return; }
+  if(ev.pointerType === "mouse" && mapEl.contains(ev.target) && !ptrs.size) mapEl.style.cursor = simHit(ev) ? "grab" : ""; }, true);
+const simUp = ev => { if(simDrag !== ev.pointerId) return; ev.stopImmediatePropagation(); simDrag = null; mapEl.style.cursor = ""; try { mapEl.releasePointerCapture(ev.pointerId); } catch(e){} };
+document.addEventListener("pointerup", simUp, true); document.addEventListener("pointercancel", simUp, true);
 
 /* ---- slope from the USGS 3DEP elevation (plane fit over ~80 ft around the hole) ---- */
 async function slopeAt(p){

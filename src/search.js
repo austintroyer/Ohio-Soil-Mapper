@@ -5,11 +5,13 @@ function drawMe(e, r){
   const sx = (me.x - e[0])/r, sy = (e[3] - me.y)/r, rad = me.acc/Math.cos(me.lat*Math.PI/180)/r;
   ctx.setLineDash([]);
   if(rad > 8){ ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI*2); ctx.fillStyle = "rgba(29,111,232,.16)"; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = "rgba(29,111,232,.6)"; ctx.stroke(); }
-  ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI*2); ctx.fillStyle = "#1d6fe8"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(sx, sy, me.fake ? 11 : 8, 0, Math.PI*2); ctx.fillStyle = "#1d6fe8"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+  if(me.fake){ ctx.font = "800 12px Figtree, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText("TEST GPS — drag me", sx, sy - 18); ctx.fillStyle = "#fff"; ctx.fillText("TEST GPS — drag me", sx, sy - 18); ctx.textAlign = "start"; }
 }
 function setLocBtn(){ const b = $("locate"); b.classList.toggle("on", watchId !== null && !follow); b.classList.toggle("follow", watchId !== null && follow);
   b.setAttribute("aria-label", watchId === null ? "Show my location" : follow ? "Stop following my location" : "Turn off my location"); }
 function startLocate(){
+  if(simGps){ if(!me) simPlace(); view = {cx: me.x, cy: me.y, z: Math.max(view.z, 18)}; changed(); note("Simulated GPS is on — drag the blue dot to move it (⋯ menu to turn it off)"); return Promise.resolve(me); }
   if(!navigator.geolocation){ note("Location isn't available in this browser"); return Promise.reject(new Error("no geolocation")); }
   if(watchId !== null) return me ? Promise.resolve(me) : firstFix.promise;
   let res, rej; firstFix = {promise: new Promise((a, b) => { res = a; rej = b; })};
@@ -26,7 +28,7 @@ function startLocate(){
   follow = true; setLocBtn();
   return firstFix.promise;
 }
-function stopLocate(){ if(watchId !== null) navigator.geolocation.clearWatch(watchId); watchId = null; me = null; follow = false; setLocBtn(); schedule(); }
+function stopLocate(){ if(watchId !== null) navigator.geolocation.clearWatch(watchId); watchId = null; me = simGps ? me : null; follow = false; setLocBtn(); schedule(); }
 $("locate").addEventListener("click", () => {
   if(watchId === null) startLocate().catch(() => {});
   else if(!follow){ follow = true; if(me){ view.cx = me.x; view.cy = me.y; changed(); } setLocBtn(); }
