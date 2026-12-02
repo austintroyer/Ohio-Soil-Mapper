@@ -1795,7 +1795,8 @@ function drawItem0(it, e, r, isSel){
         ctx.fillStyle = st.fill === "hatch" ? hatch(hexA(st.color, Math.min(1, (st.alpha || .2)*3))) : hexA(st.color, st.alpha ?? .2); ctx.fill(); } }
     ctx.beginPath(); sp.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); if(closed) ctx.closePath();
     if(closed && st.fill && st.fill !== "none"){ ctx.fillStyle = st.fill === "hatch" ? hatch(hexA(st.color, Math.min(1, (st.alpha || .2)*3))) : hexA(st.color, st.alpha ?? .2); ctx.fill(); }
-    ctx.setLineDash([]); ctx.lineWidth = (st.width || 2) + 2.2; ctx.strokeStyle = isSel ? hexA(SEL, .9) : "rgba(0,0,0,.35)"; ctx.stroke();
+    const broken = st.dash === "dash" || st.dash === "dot";   // dashed / dotted lines get no dark shadow underneath (selection glow still shows)
+    if(isSel || !broken){ ctx.setLineDash([]); ctx.lineWidth = (st.width || 2) + 2.2; ctx.strokeStyle = isSel ? hexA(SEL, .9) : "rgba(0,0,0,.35)"; ctx.stroke(); }
     ctx.setLineDash((DASH[st.dash] || []).map(v => v*Math.max(1, (st.width||2)/2.5))); ctx.lineWidth = st.width || 2; ctx.strokeStyle = st.color; ctx.stroke(); ctx.setLineDash([]);
     if(st.dash === "flow") flowMarks(sp, closed, st);
     if(isSel && !EXP && sp.length > 1) editLens(sp, closed);
@@ -1810,7 +1811,7 @@ function drawItem0(it, e, r, isSel){
   } else if(it.type === "well"){   // X, label, and a circle of the chosen radius measured on the ground
     const [x, y] = sp[0], s = st.size || 8, rad = (st.radius || 50)/kft(it.pts[0][1])/r/SZ, lw = st.width || 1.6;
     if(rad > 2){ ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI*2);
-      ctx.setLineDash([]); ctx.lineWidth = lw + 2; ctx.strokeStyle = isSel ? hexA(SEL, .8) : "rgba(0,0,0,.28)"; ctx.stroke();
+      if(isSel || !(st.dash === "dash" || st.dash === "dot")){ ctx.setLineDash([]); ctx.lineWidth = lw + 2; ctx.strokeStyle = isSel ? hexA(SEL, .8) : "rgba(0,0,0,.28)"; ctx.stroke(); }
       ctx.setLineDash((DASH[st.dash] || []).map(v => v*Math.max(1, lw/2.5))); ctx.lineWidth = lw; ctx.strokeStyle = st.color; ctx.stroke(); ctx.setLineDash([]); }
     const k = s*0.75; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - k, y - k); ctx.lineTo(x + k, y + k); ctx.moveTo(x + k, y - k); ctx.lineTo(x - k, y + k);
     ctx.lineWidth = s*0.42 + 2.4; ctx.strokeStyle = isSel ? SEL : "rgba(0,0,0,.55)"; ctx.stroke(); ctx.lineWidth = s*0.42; ctx.strokeStyle = st.color; ctx.stroke();
