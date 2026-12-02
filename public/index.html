@@ -1521,17 +1521,20 @@ function render(){
   if(on("T_townships") && on("L_townships") && view.z >= 10 && view.z < 16) for(const t of store.townships.values()){ if(!vis(t.bb, e)) continue;
     label(titleCase(t.a.twp_name || "") + " Twp", (t.c[0]-e[0])/r, (e[3]-t.c[1])/r, {...L, size: 13, bold: true, color: aer ? "#f5d0fe" : "#86198f"}); }
   if(on("T_roads") && on("L_roads") && view.z >= 15){
-    const near = new Map();
+    // one name per road, placed on the part of that road closest to the middle of the map / page
+    const RS = 15, cx = W/2, cy = H/2, byName = new Map();
+    ctx.font = `700 ${RS}px Figtree, system-ui, sans-serif`;
     for(const f of store.roads.values()){ if(!f.name || !vis(f.bb, e)) continue;
-      ctx.font = "700 12px Figtree, system-ui, sans-serif"; const tw = ctx.measureText(f.name).width + 16;
-      let best = null;
-      for(const p of f.paths) for(let i = 0; i < p.length - 1; i++){ const ax = (p[i][0]-e[0])/r, ay = (e[3]-p[i][1])/r, bx = (p[i+1][0]-e[0])/r, by = (e[3]-p[i+1][1])/r, l = Math.hypot(bx-ax, by-ay);
-        const mx = (ax+bx)/2, my = (ay+by)/2; if(mx < 0 || mx > W || my < 0 || my > H) continue;
-        if(l >= tw && (!best || l > best.l)) best = {l, mx, my, ang: readable(Math.atan2(by-ay, bx-ax))}; }
-      if(!best) continue;
-      const prev = near.get(f.name); if(prev && prev.some(q => Math.hypot(q[0]-best.mx, q[1]-best.my) < 320)) continue;
-      if(label(f.name, best.mx, best.my, {...L, size: 12, bold: true, angle: best.ang, color: aer ? "#fff7d6" : "#7c2d12"})) near.set(f.name, [...(prev || []), [best.mx, best.my]]);
-    }
+      let c = byName.get(f.name); if(!c){ c = {tw: ctx.measureText(f.name).width + 18, list: []}; byName.set(f.name, c); }
+      for(const p of f.paths) for(let i = 0; i < p.length - 1; i++){
+        const ax = (p[i][0]-e[0])/r, ay = (e[3]-p[i][1])/r, bx = (p[i+1][0]-e[0])/r, by = (e[3]-p[i+1][1])/r, l = Math.hypot(bx-ax, by-ay);
+        if(l < c.tw) continue;   // the name has to fit along a straight piece
+        const h = c.tw/2/l, t0 = Math.max(h, Math.min(1 - h, ((cx-ax)*(bx-ax) + (cy-ay)*(by-ay))/(l*l)));
+        const mx = ax + (bx-ax)*t0, my = ay + (by-ay)*t0;
+        if(mx < c.tw/2 || mx > W - c.tw/2 || my < 10 || my > H - 10) continue;
+        c.list.push({d: Math.hypot(mx-cx, my-cy), mx, my, ang: readable(Math.atan2(by-ay, bx-ax))}); } }
+    for(const [name, c] of byName){ c.list.sort((a, b) => a.d - b.d);
+      for(const k of c.list.slice(0, 40)) if(label(name, k.mx, k.my, {...L, size: RS, bold: true, angle: k.ang, color: aer ? "#fff7d6" : "#7c2d12"})) break; }
   }
   if(on("L_soils") && view.z >= LMIN.soils) for(const s of store.soils.values()){
     if(!s.sym || !vis(s.bb, e) || (s.bb[2]-s.bb[0])/r < 26) continue;
