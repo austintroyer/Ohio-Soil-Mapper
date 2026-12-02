@@ -1245,6 +1245,12 @@ function clipLine(pts, b){   // cut a contour to a rectangle; returns the pieces
   }
   return out.filter(p => p.length > 1);
 }
+function contourLinesReady(e){   // every tile at the current detail level already built? then those exact lines (what the preview shows)
+  const dz = contourDz(), key = ctKey(), R = ctRange(dz, e), out = [];
+  for(let ty = R.y0; ty <= R.y1; ty++) for(let tx = R.x0; tx <= R.x1; tx++){ const t = CT.get(`${dz}/${tx}/${ty}|${key}`);
+    if(!t || t.state !== "done") return null; out.push(...t.lines); }
+  return out;
+}
 const ctFill = new Map();   // hole tile -> clipped stand-in lines from another detail level
 function contourLinesTiled(e){   // lines to draw now: current detail level; where a tile isn't loaded yet, borrow ONE other cached level, cut to that tile so nothing doubles up
   const dz = contourDz(), key = ctKey(), R = ctRange(dz, e), out = [];
@@ -2796,10 +2802,16 @@ async function renderMap(fr, dpi, msg){
   msg("Getting the aerial…");
   let bg = null; try { bg = await fetchBg(box, pxW, pxH); } catch(e){ notes.push("no aerial (" + e.message + ")"); }
   let contours = [];
-  if($("pvCont").checked && $("L_contours").checked){ msg("Building contours from lidar…");
+  if($("pvCont").checked && $("L_contours").checked){
+    // reuse the contours the preview already built for this page; only fetch elevation if some are missing
+    let ready = null; const sv = {W, H, view};
+    try { W = fr.L.map[2]*96; H = fr.L.map[3]*96; view = {cx: fr.c[0], cy: fr.c[1], z: Math.log2(2*O/(256*(fr.wM/W)))}; ready = contourLinesReady(grow(ext(), 0)); }
+    finally { ({W, H, view} = sv); }
+    if(ready) contours = ready;
+    else { msg("Building contours from lidar…");
     try { const cint = parseFloat($("cint").value), g = await fetchDEMgrid(grow(box, fr.wM*0.02), 102100, 1000, 1.0);
       contours = contourGrid(smoothGrid(g, 2), cint).map(c => ({...c, major: majorOf(c.elev, cint), bb: bbox([c.pts])})); }
-    catch(e){ notes.push("contours failed (" + e.message + ")"); } }
+    catch(e){ notes.push("contours failed (" + e.message + ")"); } } }
   msg("Drawing…");
   const c = document.createElement("canvas"); c.width = pxW; c.height = pxH;
   const saved = {ctx, W, H, DPR, view, placed}, selSave = selId;
@@ -3022,15 +3034,30 @@ new ResizeObserver(() => { PV.dirty = true; }).observe($("pvMain"));
     acc += ev.deltaMode === 1 ? ev.deltaY*40 : ev.deltaY;
     if(Math.abs(acc) >= 50){ setScale(PV.scale + Math.sign(acc)*STEP, rp(ev)); acc = 0; } }, {passive: false});
 }
+/* ask where to save first (Chrome/Edge show a Save As window); other browsers fall back to a normal download */
+async function pickSaveTarget(name, kind){
+  if(!window.showSaveFilePicker) return null;
+  const types = kind === "png" ? [{description: "PNG image", accept: {"image/png": [".png"]}}] : [{description: "PDF document", accept: {"application/pdf": [".pdf"]}}];
+  try { return await showSaveFilePicker({suggestedName: name, types}); }
+  catch(e){ if(e.name === "AbortError") throw e; return null; }   // cancelled → stop; anything else → plain download
+}
+async function writeOut(handle, data, name, type){
+  if(handle){ const w = await handle.createWritable(); await w.write(data instanceof Blob ? data : new Blob([data], {type})); await w.close(); return handle.name; }
+  save(data, name, type); return name;
+}
 async function pvSave(kind){
-  if(exporting) return; exporting = true; const btns = [$("pvPdf"), $("pvPng")]; btns.forEach(b => b.disabled = true);
+  if(exporting) return;
+  const base = fileBase() + "_soil_map", name = base + "." + kind;
+  let handle = null;
+  try { handle = await pickSaveTarget(name, kind); } catch(e){ return; }   // you cancelled the Save As window
+  exporting = true; const btns = [$("pvPdf"), $("pvPng")]; btns.forEach(b => b.disabled = true);
   const msg = m => $("pvMsg").textContent = m;
   try {
-    const {canvas, notes, L} = await makeSheet(pvFrame(), msg), base = fileBase() + "_soil_map";
-    if(kind === "png"){ const blob = await new Promise(r => canvas.toBlob(r, "image/png")); save(blob, base + ".png", "image/png"); }
+    const {canvas, notes, L} = await makeSheet(pvFrame(), msg); let saved;
+    if(kind === "png"){ const blob = await new Promise(r => canvas.toBlob(r, "image/png")); saved = await writeOut(handle, blob, name, "image/png"); }
     else { const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)); const jpg = new Uint8Array(await blob.arrayBuffer());
-      save(jpegPDF(jpg, canvas.width, canvas.height, L.pw*72, L.ph*72), base + ".pdf", "application/pdf"); }
-    $("pvMsg").innerHTML = `<span class="ok">Saved ${kind.toUpperCase()}.</span>` + (notes.length ? ` <span class="bad">Note: ${esc(notes.join("; "))}.</span>` : "");
+      saved = await writeOut(handle, jpegPDF(jpg, canvas.width, canvas.height, L.pw*72, L.ph*72), name, "application/pdf"); }
+    $("pvMsg").innerHTML = `<span class="ok">Saved ${esc(saved)}.</span>` + (notes.length ? ` <span class="bad">Note: ${esc(notes.join("; "))}.</span>` : "");
   } catch(e){ console.error(e); $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; }
   finally { exporting = false; btns.forEach(b => b.disabled = false); }
 }
