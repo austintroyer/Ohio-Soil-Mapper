@@ -1961,6 +1961,10 @@ const tolFor = ev => ev.pointerType === "mouse" ? 9 : 20;
 function pointAt(px, py, ev, skip){
   orthoG = null;
   const nearFirst = () => { if(draft.pts.length < 3) return false; const f = S(draft.pts[0], ext(), resAt(view.z)); return Math.hypot(f[0] - px, f[1] - py) < 14; };
+  if(draft && draft.pts.length >= 3 && draft.type !== "rect" && draft.type !== "dim" && !(ev && ev.altKey)){   // the corner that makes a square/rectangle back to your start
+    const sc = squareCorner();
+    if(sc){ const q = S(sc.p, ext(), resAt(view.z)), lim = (ev && ev.shiftKey ? 24 : 12)*(ev && ev.pointerType !== "mouse" && ev.pointerType ? 1.6 : 1);
+      if(Math.hypot(q[0] - px, q[1] - py) < lim){ snapPt = {p: sc.p}; orthoG = sc; return sc.p.slice(); } } }
   if(ev && ev.shiftKey && draft && draft.pts.length && draft.type !== "rect" && !nearFirst()){   // Shift: square up the new segment
     const o = orthoSnap(toMap(px, py)); if(o){ snapPt = null; orthoG = o; return o.p; } }
   snapPt = ev && ev.altKey ? null : findSnap(px, py, ev && ev.pointerType !== "mouse" ? 22 : 13, skip);
@@ -1968,6 +1972,14 @@ function pointAt(px, py, ev, skip){
 }
 /* Shift while drawing: lock the next segment horizontal/vertical, or square / parallel to the last segment (or the first one),
    only when you're within a few degrees of one */
+function squareCorner(){   // point where the next side is square to the last side AND the closing side is square to the first side
+  const P = draft.pts, a = P[P.length - 1], b = P[P.length - 2], f0 = P[0], f1 = P[1];
+  const d1 = [-(a[1] - b[1]), a[0] - b[0]], d2 = [-(f1[1] - f0[1]), f1[0] - f0[0]];
+  const den = d1[0]*d2[1] - d1[1]*d2[0]; if(Math.abs(den) < 1e-9) return null;
+  const s = ((f0[0] - a[0])*d2[1] - (f0[1] - a[1])*d2[0])/den, p = [a[0] + d1[0]*s, a[1] + d1[1]*s];
+  const L = Math.hypot(...d1); if(Math.hypot(p[0] - a[0], p[1] - a[1]) < 0.05 || Math.hypot(p[0] - f0[0], p[1] - f0[1]) < 0.05) return null;
+  return {p, a, u: [d1[0]/L, d1[1]/L], label: "Square corner"};
+}
 function orthoSnap(p){
   const pts = draft.pts, a = pts[pts.length - 1], dx = p[0] - a[0], dy = p[1] - a[1];
   if(Math.hypot(dx, dy) < 1e-6) return null;
