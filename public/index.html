@@ -3616,6 +3616,7 @@ const HZ_FIELDS = ["hz","top","bot","matrix","conc","depl","tex","clay","frag","
 /* ---- evaluator profile (on this device) ---- */
 const PROFILE_KEY = KEY + "-evaluator";
 const profile = (() => { try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}"); } catch(e){ return {}; } })();
+if(profile.notFound === "60" || profile.notFound === "bottom") profile.notFound = "depth";
 function saveProfile(){ try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch(e){} }
 
 /* ---- helpers ---- */
@@ -3650,8 +3651,10 @@ function countyProfile(it){ const c = countyName(it), cp = FD.countyStartingProf
   return cp ? {name: c, rows: cp.startingProfile, conf: cp.confidence} : {name: "", rows: FD.statewideStartingProfile, conf: "statewide"}; }
 
 /* ---- limiting conditions: suggestions from the horizons ---- */
-function notFoundText(f){ const hs = f.hz, last = hs.length ? numOr(hs[hs.length - 1].bot) : null, s = profile.notFound || "na";
-  if(s === "60") return ">60"; if(s === "bottom" && last != null) return ">" + last; return "n/a"; }
+function notFoundText(f){   // "not found" = n/a, or > the deepest depth reached in this hole (dig to 48" -> ">48")
+  const deep = Math.max(-Infinity, ...f.hz.map(z => numOr(String(z.bot).replace("+", ""))).filter(v => v != null));
+  if((profile.notFound || "depth") === "na") return "n/a";
+  return isFinite(deep) ? ">" + deep : ""; }
 function autoLim(f, k){
   const hs = f.hz;
   if(k === "pswt"){ for(const z of hs){ const c = chromaOf(z.matrix);
@@ -3909,7 +3912,8 @@ const saveLogSoon = () => { clearTimeout(logSave); logSave = setTimeout(() => { 
 const chipRow = (key, opts, val, multi) => `<div class="chips" data-chip="${key}"${multi ? ' data-multi="1"' : ""}>` +
   opts.map(([v, l]) => { const on = multi ? String(val || "").toLowerCase().split("/").includes(v.toLowerCase()) : String(val || "").toLowerCase() === v.toLowerCase();
     return `<button type="button" data-v="${esc(v)}" aria-pressed="${on}" title="${esc(l || v)}">${esc(v)}</button>`; }).join("") + `</div>`;
-const fld = (label, inner, cls) => `<label class="fl${cls ? " " + cls : ""}"><span>${label}</span>${inner}</label>`;
+const fld = (label, inner, cls) => /<(button|select|textarea)|type="radio"|<input[\s\S]*<input/.test(inner)   // groups of buttons/radios must not sit inside a <label> (a tap there hits the first one)
+  ? `<div class="fl${cls ? " " + cls : ""}"><span>${label}</span>${inner}</div>` : `<label class="fl${cls ? " " + cls : ""}"><span>${label}</span>${inner}</label>`;
 const inp = (key, val, ph, extra) => `<input class="inp" data-f="${key}" value="${esc(val ?? "")}" placeholder="${esc(ph || "")}" autocomplete="off" ${extra || ""}>`;
 let logExp = -1;                  // which horizon is open for editing (-1 = none)
 const logSecs = new Set();        // which folded sections are open
@@ -4150,8 +4154,8 @@ $("logDlg").addEventListener("keydown", ev => { if(ev.key === "Escape") closeLog
 const PF = [["company","Company"],["name","Evaluator name"],["addr1","Street address"],["addr2","City, state ZIP"],["phone","Phone"],["cert","Certification #"]];
 function openProfile(){
   $("profBody").innerHTML = PF.map(([k, l]) => fld(l, `<input class="inp" data-p="${k}" value="${esc(profile[k] || "")}" autocomplete="off"${k === "phone" ? ' inputmode="tel"' : ""}>`)).join("") +
-    fld('"Not found" written as', `<div class="seg" role="radiogroup">${[["na","n/a"],["bottom",">bottom of hole"],["60",">60"]].map(([v, l]) => `<label><input type="radio" name="pfNF" value="${v}" ${(profile.notFound || "na") === v ? "checked" : ""}>${l}</label>`).join("")}</div>`) +
-    `<p class="hint">Saved on this device and printed on every soil evaluation form.</p>`;
+    fld('"Not found" written as', `<div class="seg" role="radiogroup">${[["depth",">depth of hole"],["na","n/a"]].map(([v, l]) => `<label><input type="radio" name="pfNF" value="${v}" ${(profile.notFound || "depth") === v ? "checked" : ""}>${l}</label>`).join("")}</div>`) +
+    `<p class="hint">">depth of hole" uses how deep that hole went: dig to 48" and it shows >48. Saved on this device and printed on every soil evaluation form.</p>`;
   $("profDlg").hidden = false; }
 $("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); } });
 $("profBody").addEventListener("change", ev => { if(ev.target.name === "pfNF"){ profile.notFound = ev.target.value; saveProfile(); if(logId) renderLog(); } });
