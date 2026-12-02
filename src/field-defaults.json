@@ -1,5 +1,5 @@
 {
- "_about": "Learned defaults for the field soil evaluation feature (see HANDOFF.md). Built 2026-12-02 from Ohio ODH 'Site and Soil Evaluation' reports in the user's email: 103 test holes, 441 horizons, 26 sites, 10 counties, 6 soil evaluators. No client names, addresses, parcels or coordinates. Everything here is an editable suggestion; never auto-fill observed colours or redox without the evaluator confirming.",
+ "_about": "Learned defaults for the field soil evaluation feature (see HANDOFF.md). Built 2026-12-02 from Ohio ODH 'Site and Soil Evaluation' reports in the user's two email accounts (text-based reports only from the second): 190 test holes, 767 horizons, 69 reports, 12 counties, 6 soil evaluators. No client names, addresses, parcels or coordinates. Everything here is an editable suggestion; never auto-fill observed colours or redox without the evaluator confirming.",
  "clayByTexture": {
   "sil": {
    "default": 20,
@@ -7,9 +7,9 @@
     0,
     27
    ],
-   "seen": 187,
+   "seen": 381,
    "typicalRange": [
-    15.0,
+    10.0,
     30.0
    ]
   },
@@ -19,7 +19,7 @@
     27,
     40
    ],
-   "seen": 89,
+   "seen": 172,
    "typicalRange": [
     28.0,
     36.0
@@ -31,9 +31,9 @@
     7,
     27
    ],
-   "seen": 45,
+   "seen": 70,
    "typicalRange": [
-    15.0,
+    10.0,
     30.0
    ]
   },
@@ -55,7 +55,7 @@
     27,
     40
    ],
-   "seen": 32,
+   "seen": 36,
    "typicalRange": [
     28.0,
     38.0
@@ -67,9 +67,9 @@
     0,
     20
    ],
-   "seen": 29,
+   "seen": 34,
    "typicalRange": [
-    15.0,
+    5.0,
     30.0
    ]
   },
@@ -79,10 +79,10 @@
     40,
     60
    ],
-   "seen": 13,
+   "seen": 25,
    "typicalRange": [
     40.0,
-    55.0
+    60.0
    ]
   },
   "c": {
@@ -91,7 +91,7 @@
     40,
     100
    ],
-   "seen": 2
+   "seen": 3
   },
   "fsl": {
    "default": 15,
@@ -127,7 +127,7 @@
     0,
     10
    ],
-   "seen": 1
+   "seen": 3
   },
   "fs": {
    "default": 5,
@@ -156,19 +156,19 @@
     "Bt3"
    ],
    "texture": "sicl",
-   "clay": 30.0,
+   "clay": 28.0,
    "grade": 2,
    "size": "m",
    "type": "sbk",
-   "consistence": "fi",
-   "typicalThickness": 8.0,
+   "consistence": "fr",
+   "typicalThickness": 9.0,
    "commonMatrixColours": [
-    "10YR 4/4",
     "10YR 5/4",
+    "10YR 4/4",
     "7.5YR 4/4"
    ],
-   "seen": 238,
-   "pctWithDepletions": 61
+   "seen": 412,
+   "pctWithDepletions": 55
   },
   "A": {
    "appliesTo": [
@@ -177,7 +177,7 @@
     "Ab"
    ],
    "texture": "sil",
-   "clay": 18.0,
+   "clay": 20.0,
    "grade": 2,
    "size": "m",
    "type": "gr",
@@ -186,10 +186,50 @@
    "commonMatrixColours": [
     "10YR 4/3",
     "10YR 4/2",
-    "2.5Y 4/4"
+    "10YR 3/3"
    ],
-   "seen": 101,
-   "pctWithDepletions": 8
+   "seen": 193,
+   "pctWithDepletions": 5
+  },
+  "C": {
+   "appliesTo": [
+    "C"
+   ],
+   "texture": "sil",
+   "clay": 24.0,
+   "grade": 1,
+   "size": "m",
+   "type": "m",
+   "consistence": "fi",
+   "typicalThickness": 13.5,
+   "commonMatrixColours": [
+    "10YR 5/4",
+    "2.5Y 5/4",
+    "10YR 4/4"
+   ],
+   "seen": 48,
+   "pctWithDepletions": 33
+  },
+  "Bx": {
+   "appliesTo": [
+    "Bx",
+    "Btx",
+    "BCx"
+   ],
+   "texture": "sil",
+   "clay": 25.0,
+   "grade": 2,
+   "size": "m/co",
+   "type": "pr/pl",
+   "consistence": "fr",
+   "typicalThickness": 14.0,
+   "commonMatrixColours": [
+    "10YR 4/4",
+    "2.5Y 5/4",
+    "10YR 5/4"
+   ],
+   "seen": 40,
+   "pctWithDepletions": 100
   },
   "BE": {
    "appliesTo": [
@@ -210,48 +250,8 @@
     "2.5Y 4/4",
     "2.5Y 5/5"
    ],
-   "seen": 31,
-   "pctWithDepletions": 26
-  },
-  "C": {
-   "appliesTo": [
-    "C"
-   ],
-   "texture": "sil",
-   "clay": 23.5,
-   "grade": 1,
-   "size": "m",
-   "type": "pl",
-   "consistence": "fi",
-   "typicalThickness": 11.5,
-   "commonMatrixColours": [
-    "10YR 5/4",
-    "2.5Y 5/4",
-    "10YR 4/4"
-   ],
-   "seen": 24,
-   "pctWithDepletions": 38
-  },
-  "Bx": {
-   "appliesTo": [
-    "Bx",
-    "Btx",
-    "BCx"
-   ],
-   "texture": "sil",
-   "clay": 25.0,
-   "grade": 1,
-   "size": "co",
-   "type": "pr",
-   "consistence": "fi",
-   "typicalThickness": 13.5,
-   "commonMatrixColours": [
-    "10YR 4/4",
-    "2.5Y 5/4",
-    "10YR 5/4"
-   ],
-   "seen": 20,
-   "pctWithDepletions": 100
+   "seen": 36,
+   "pctWithDepletions": 22
   },
   "BC": {
    "appliesTo": [
@@ -259,19 +259,19 @@
     "BCt"
    ],
    "texture": "sil",
-   "clay": 23.5,
+   "clay": 24.0,
    "grade": 1,
    "size": "co",
    "type": "sbk/pl",
-   "consistence": "fr-fi",
+   "consistence": "fi",
    "typicalThickness": 9.0,
    "commonMatrixColours": [
+    "10YR 5/4",
     "2.5Y 5/4",
-    "10YR 4/4",
-    "10YR 5/4"
+    "10YR 4/4"
    ],
-   "seen": 15,
-   "pctWithDepletions": 93
+   "seen": 24,
+   "pctWithDepletions": 58
   },
   "Btg": {
    "appliesTo": [
@@ -295,6 +295,59 @@
   }
  },
  "countyStartingProfiles": {
+  "Carroll": {
+   "confidence": "low",
+   "testHoles": 13,
+   "sites": 3,
+   "evaluators": 1,
+   "startingProfile": [
+    {
+     "horizon": "Ap",
+     "top": 0,
+     "bottom": 6,
+     "texture": "sil",
+     "clay": 20
+    },
+    {
+     "horizon": "BE",
+     "top": 6,
+     "bottom": 12,
+     "texture": "sil",
+     "clay": 20
+    },
+    {
+     "horizon": "Bt1",
+     "top": 12,
+     "bottom": 22,
+     "texture": "sil",
+     "clay": 20
+    },
+    {
+     "horizon": "Bt2",
+     "top": 22,
+     "bottom": 32,
+     "texture": "sil",
+     "clay": 20
+    },
+    {
+     "horizon": "BC",
+     "top": 32,
+     "bottom": 42,
+     "texture": "sil",
+     "clay": 20
+    },
+    {
+     "horizon": "C",
+     "top": 42,
+     "bottom": 60,
+     "texture": "sil",
+     "clay": 20
+    }
+   ],
+   "typicalPSWT": 12.0,
+   "typicalRestrictive": 28.0,
+   "pctHolesWithRestrictive": 77
+  },
   "Clark": {
    "confidence": "low",
    "testHoles": 3,
@@ -333,6 +386,45 @@
    "typicalPSWT": 25.0,
    "typicalRestrictive": null,
    "pctHolesWithRestrictive": 0
+  },
+  "Coshocton": {
+   "confidence": "low",
+   "testHoles": 3,
+   "sites": 2,
+   "evaluators": 1,
+   "startingProfile": [
+    {
+     "horizon": "Ap",
+     "top": 0,
+     "bottom": 7,
+     "texture": "sil",
+     "clay": 20
+    },
+    {
+     "horizon": "Bt1",
+     "top": 7,
+     "bottom": 13,
+     "texture": "sil",
+     "clay": 20
+    },
+    {
+     "horizon": "Bt2",
+     "top": 13,
+     "bottom": 29,
+     "texture": "sicl",
+     "clay": 30
+    },
+    {
+     "horizon": "Bt3",
+     "top": 29,
+     "bottom": 45,
+     "texture": "sicl",
+     "clay": 30
+    }
+   ],
+   "typicalPSWT": 13.0,
+   "typicalRestrictive": 30.0,
+   "pctHolesWithRestrictive": 67
   },
   "Crawford": {
    "confidence": "low",
@@ -420,41 +512,41 @@
    "pctHolesWithRestrictive": 69
   },
   "Holmes": {
-   "confidence": "low",
-   "testHoles": 3,
-   "sites": 2,
+   "confidence": "medium",
+   "testHoles": 20,
+   "sites": 12,
    "evaluators": 2,
    "startingProfile": [
     {
      "horizon": "Ap",
      "top": 0,
-     "bottom": 10,
+     "bottom": 8,
      "texture": "sil",
      "clay": 20
     },
     {
      "horizon": "Bt1",
-     "top": 10,
-     "bottom": 20,
-     "texture": "sicl",
-     "clay": 30
+     "top": 8,
+     "bottom": 22,
+     "texture": "sil",
+     "clay": 20
     },
     {
      "horizon": "Bt2",
-     "top": 20,
-     "bottom": 33,
-     "texture": "cl",
+     "top": 22,
+     "bottom": 45,
+     "texture": "sicl",
      "clay": 30
     }
    ],
    "typicalPSWT": 19.0,
    "typicalRestrictive": 23.0,
-   "pctHolesWithRestrictive": 33
+   "pctHolesWithRestrictive": 10
   },
   "Medina": {
    "confidence": "medium",
-   "testHoles": 55,
-   "sites": 12,
+   "testHoles": 56,
+   "sites": 14,
    "evaluators": 4,
    "startingProfile": [
     {
@@ -494,8 +586,8 @@
     }
    ],
    "typicalPSWT": 14.0,
-   "typicalRestrictive": 22.0,
-   "pctHolesWithRestrictive": 36
+   "typicalRestrictive": 21.5,
+   "pctHolesWithRestrictive": 39
   },
   "Portage": {
    "confidence": "low",
@@ -537,41 +629,34 @@
    "pctHolesWithRestrictive": 20
   },
   "Richland": {
-   "confidence": "low",
-   "testHoles": 2,
-   "sites": 1,
-   "evaluators": 1,
+   "confidence": "medium",
+   "testHoles": 5,
+   "sites": 2,
+   "evaluators": 2,
    "startingProfile": [
     {
      "horizon": "Ap",
      "top": 0,
-     "bottom": 9,
+     "bottom": 8,
      "texture": "sil",
      "clay": 20
     },
     {
      "horizon": "Bt1",
-     "top": 9,
-     "bottom": 14,
-     "texture": "sil",
-     "clay": 20
+     "top": 8,
+     "bottom": 13,
+     "texture": "sicl",
+     "clay": 30
     },
     {
      "horizon": "Bt2",
-     "top": 14,
-     "bottom": 22,
-     "texture": "l",
-     "clay": 15
-    },
-    {
-     "horizon": "Bt3",
-     "top": 22,
-     "bottom": 34,
-     "texture": "cl",
+     "top": 13,
+     "bottom": 46,
+     "texture": "sicl",
      "clay": 30
     }
    ],
-   "typicalPSWT": 21.5,
+   "typicalPSWT": 20.0,
    "typicalRestrictive": null,
    "pctHolesWithRestrictive": 0
   },
@@ -622,9 +707,41 @@
    "pctHolesWithRestrictive": 82
   },
   "Tuscarawas": {
-   "confidence": "low",
-   "testHoles": 3,
-   "sites": 2,
+   "confidence": "medium",
+   "testHoles": 13,
+   "sites": 8,
+   "evaluators": 2,
+   "startingProfile": [
+    {
+     "horizon": "Ap",
+     "top": 0,
+     "bottom": 9,
+     "texture": "sil",
+     "clay": 20
+    },
+    {
+     "horizon": "Bt1",
+     "top": 9,
+     "bottom": 17,
+     "texture": "sil",
+     "clay": 20
+    },
+    {
+     "horizon": "Bt2",
+     "top": 17,
+     "bottom": 43,
+     "texture": "sil",
+     "clay": 20
+    }
+   ],
+   "typicalPSWT": 11.0,
+   "typicalRestrictive": 32.0,
+   "pctHolesWithRestrictive": 38
+  },
+  "Wayne": {
+   "confidence": "medium",
+   "testHoles": 42,
+   "sites": 20,
    "evaluators": 2,
    "startingProfile": [
     {
@@ -637,81 +754,28 @@
     {
      "horizon": "Bt1",
      "top": 8,
-     "bottom": 16,
-     "texture": "sil",
-     "clay": 20
+     "bottom": 19,
+     "texture": "sicl",
+     "clay": 30
     },
     {
      "horizon": "Bt2",
-     "top": 16,
-     "bottom": 23,
+     "top": 19,
+     "bottom": 27,
      "texture": "sicl",
      "clay": 30
-    },
-    {
-     "horizon": "Bt3",
-     "top": 23,
-     "bottom": 36,
-     "texture": "sicl",
-     "clay": 30
-    },
-    {
-     "horizon": "Bt4",
-     "top": 36,
-     "bottom": 47,
-     "texture": "sicl",
-     "clay": 30
-    }
-   ],
-   "typicalPSWT": 8.0,
-   "typicalRestrictive": 32.0,
-   "pctHolesWithRestrictive": 100
-  },
-  "Wayne": {
-   "confidence": "low",
-   "testHoles": 2,
-   "sites": 1,
-   "evaluators": 1,
-   "startingProfile": [
-    {
-     "horizon": "Ap",
-     "top": 0,
-     "bottom": 8,
-     "texture": "sil",
-     "clay": 20
-    },
-    {
-     "horizon": "Bt1",
-     "top": 8,
-     "bottom": 12,
-     "texture": "sil",
-     "clay": 20
-    },
-    {
-     "horizon": "Bt2",
-     "top": 12,
-     "bottom": 21,
-     "texture": "sil",
-     "clay": 20
     },
     {
      "horizon": "Bx",
-     "top": 21,
-     "bottom": 29,
-     "texture": "l",
-     "clay": 15
-    },
-    {
-     "horizon": "C",
-     "top": 29,
-     "bottom": 39,
-     "texture": "l",
-     "clay": 15
+     "top": 27,
+     "bottom": 45,
+     "texture": "sil",
+     "clay": 20
     }
    ],
-   "typicalPSWT": 10.5,
-   "typicalRestrictive": 22.0,
-   "pctHolesWithRestrictive": 100
+   "typicalPSWT": 14.5,
+   "typicalRestrictive": 26.5,
+   "pctHolesWithRestrictive": 62
   }
  },
  "countyNote": "Starting profile = the most common horizon sequence across sites in the county (each site counted once), with median depths. 'low' confidence = under 5 holes or one evaluator only: offer it, but label it a guess. Counties not listed fall back to the statewide profile.",
@@ -748,43 +812,44 @@
  "limitingRules": {
   "pswt": {
    "rule": "Top of the first horizon that has depletions (any amount the evaluator records), or the first B/C horizon whose matrix chroma is 2 or less (gleyed, e.g. Btg 10YR 5/1). Concentrations alone (e.g. in an AB) do not set it.",
-   "matchedPastReports": "101/103",
+   "matchedPastReports": "184/190",
    "exceptions": "Some evaluators ignore redox under ~5% (fill/disturbed surface) and some put PSWT at 0 when the A horizon itself is gleyed with concentrations."
   },
   "restrictive": {
-   "rule": "Top of the first horizon that is: an x horizon (Bx/Btx/BCx) with prismatic or platy structure or firm/friable-firm consistence; any platy B or C (dense till); very firm or extremely firm; or structureless massive (C, grade 0). If none and the last horizon notes auger refusal, use the bottom of the hole.",
-   "matchedPastReports": "44/47 holes that had one, 55/56 that had none",
+   "rule": "Top of the first horizon that is: an x horizon (Bx/Btx/BCx) with prismatic or platy structure or firm/friable-firm consistence; any platy B or C (dense till); very firm or extremely firm; structureless massive (grade 0); or weak (grade 1) coarse, firm structure in a clayey texture (sicl/sic/c/cl). If none and the last horizon notes auger refusal, use the bottom of the hole.",
+   "matchedPastReports": "85/88 holes that had one, 98/102 that had none",
    "noteText": {
     "Bx": "fragipan",
     "Btx": "fragipan",
     "BCx": "fragic properties",
     "platy": "dense till",
     "vfi": "very firm",
-    "massive": "massive, SILR = 0"
+    "massive": "massive, SILR = 0",
+    "dense clay": "weak coarse sbk, firm"
    }
   },
   "notFound": {
    "options": [
     "n/a",
-    ">N (bottom of hole)",
+    ">%d (bottom of hole)",
     ">60"
    ],
    "pastUsage": {
-    "n/a or none": 239,
-    ">60": 40,
-    ">bottom of hole": 22,
-    "a depth": 4,
-    "other >N": 4
+    "n/a or none": 356,
+    ">60": 39,
+    ">bottom of hole": 160,
+    "a depth": 5,
+    "other >N": 10
    },
    "defaultSetting": "Evaluator profile setting: most write 'n/a'/'None observed'; two write '>bottom of hole'; HANDOFF plan uses '>N'. Remember the evaluator's last choice."
   },
-  "awt_hpm_bedrock": "Almost always not found in these reports (AWT and HPM recorded in 0 holes; bedrock in 4 holes, all Portage County, 22-40 in., found by auger/probe refusal)."
+  "awt_hpm_bedrock": "Almost always not found in these reports (AWT and HPM almost never given as a depth; bedrock given in a handful of holes (Portage County 22-40 in., by auger/probe refusal))."
  },
  "fieldPatterns": {
-  "pswtDepthMedian": 10.5,
-  "restrictiveDepthMedian": 23.0,
-  "holeDepthMedian": 40.0,
-  "copyPreviousHole": "17 of 77 holes repeat the previous hole's horizons and textures exactly; nearly all of the rest differ only in depths and redox. 'Copy previous hole' then edit depths should be the main entry path.",
+  "pswtDepthMedian": 13.0,
+  "restrictiveDepthMedian": 24.0,
+  "holeDepthMedian": 41.0,
+  "copyPreviousHole": "19 of 121 holes repeat the previous hole's horizons and textures exactly; nearly all of the rest differ only in depths and redox. 'Copy previous hole' then edit depths should be the main entry path.",
   "evaluatorStyleVaries": "Same property, two evaluators: one wrote SiCL 30% with PSWT 8 in.; the other wrote SiC 40-55% with PSWT 0-9 in. Defaults should learn from the signed-in evaluator's own past holes first, statewide second.",
   "clayAsRanges": "One evaluator writes clay as USDA bins (12-20, 20-27, 27-35). Allow a range entry; store the midpoint."
  },
