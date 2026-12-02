@@ -310,7 +310,7 @@
    "evaluators": 2,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 6,
      "texture": "sil",
@@ -363,7 +363,7 @@
    "evaluators": 1,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 6,
      "texture": "sil",
@@ -402,7 +402,7 @@
    "evaluators": 1,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 7,
      "texture": "sil",
@@ -441,7 +441,7 @@
    "evaluators": 1,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 8,
      "texture": "sil",
@@ -480,7 +480,7 @@
    "evaluators": 2,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 9,
      "texture": "sil",
@@ -526,7 +526,7 @@
    "evaluators": 4,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 8,
      "texture": "sil",
@@ -558,7 +558,7 @@
    "evaluators": 1,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 10,
      "texture": "sil",
@@ -611,7 +611,7 @@
    "evaluators": 4,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 7,
      "texture": "sil",
@@ -657,7 +657,7 @@
    "evaluators": 2,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 6,
      "texture": "sil",
@@ -696,7 +696,7 @@
    "evaluators": 2,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 8,
      "texture": "sil",
@@ -728,7 +728,7 @@
    "evaluators": 4,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 8,
      "texture": "sil",
@@ -767,7 +767,7 @@
    "evaluators": 3,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 8,
      "texture": "sil",
@@ -813,7 +813,7 @@
    "evaluators": 3,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 8,
      "texture": "sil",
@@ -852,7 +852,7 @@
    "evaluators": 4,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 10,
      "texture": "sil",
@@ -891,7 +891,7 @@
    "evaluators": 1,
    "startingProfile": [
     {
-     "horizon": "Ap",
+     "horizon": "A",
      "top": 0,
      "bottom": 8,
      "texture": "sil",
@@ -934,7 +934,7 @@
  "countyNote": "Starting profile = the most common horizon sequence across sites in the county (each site counted once), with median depths. 'low' confidence = under 5 holes or one evaluator only: offer it, but label it a guess. 'high' = 50+ holes from 20+ sites. Counties not listed fall back to the statewide profile.",
  "statewideStartingProfile": [
   {
-   "horizon": "Ap",
+   "horizon": "A",
    "top": 0,
    "bottom": 8,
    "texture": "sil",

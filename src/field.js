@@ -263,7 +263,7 @@ function quickHorizon(f, text){
   const last = f.hz[f.hz.length - 1], i = f.hz.length, cp = countyProfile(logHole()), row = cp.rows[i];
   const z = {hz: "", top: "", bot: "", matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: []};
   Object.assign(z, p); z.fixed = ["conc","depl"].filter(k => p[k]);
-  if(!p.hz){ z.hz = row ? row.horizon : last ? (/\d$/.test(last.hz) ? last.hz.replace(/\d+$/, n => +n + 1) : last.hz === "Ap" || last.hz === "A" ? "Bt1" : "C") : "Ap"; z.sug.push("hz"); }
+  if(!p.hz){ z.hz = nextName(f); z.sug.push("hz"); }
   if(p.top == null){ z.top = last ? String(last.bot) : "0"; z.sug.push("top"); }
   const d = defaultsFor(z.hz);
   for(const k of ["tex","grade","size","type","cons"]) if(p[k] == null && d && d[k] !== ""){ z[k] = d[k]; z.sug.push(k); }
@@ -335,12 +335,15 @@ function cardHTML(z, i){ let h = "";
   return h; }
 
 
-function nextName(f){ const n = nextName0(f); if(!/x/.test(n)) return n;   // a fragipan is an observation: never guess Bx
-  const bt = f.hz.map(z => /^Bt(\d+)$/.exec(z.hz || "")).filter(Boolean).map(m => +m[1]); return f.hz.some(z => /^B$/.test(z.hz)) ? "B" : "Bt" + ((bt.length ? Math.max(...bt) : 0) + 1); }
-function nextName0(f){ const i = f.hz.length, last = f.hz[i - 1], cp = countyProfile(logHole()), row = cp.rows[i];
-  if(!last) return row ? row.horizon : "A";
-  if(row && f.hz.every((z, k) => !cp.rows[k] || hzClass(z.hz) === hzClass(cp.rows[k].horizon))) return row.horizon;
-  return /\d$/.test(last.hz) ? last.hz.replace(/\d+$/, n => +n + 1) : /^A/.test(last.hz) ? (/^Bt/.test((cp.rows[1] || {}).horizon || "") ? "Bt1" : "B") : last.hz; }
+function nextName(f){   // the evaluator's naming style (profile): "A, B, B, C" (most common in past reports) or "Ap/A, Bt1, Bt2, C"
+  const detailed = profile.hzStyle === "detailed", i = f.hz.length, last = f.hz[i - 1];
+  if(!last){ if(!detailed) return "A"; return /corn|soy|bean|crop|stubble|plow|till|wheat|oats|fallow|tilled/i.test(f.landuse || "") ? "Ap" : "A"; }
+  const n = last.hz || "";
+  if(/\d$/.test(n)) return n.replace(/\d+$/, d => +d + 1);              // Bt1 -> Bt2, B1 -> B2
+  if(/^A/i.test(n) || /^(AB|BA|BE|E)$/i.test(n)) return detailed ? "Bt1" : "B";
+  if(/x/.test(n)) return n.replace(/x.*/, "x");                           // a fragipan usually continues; never guessed from nothing
+  return n || (detailed ? "Bt1" : "B");
+}
 function presetsFor(name){ const own = (FD.rowPresets.byHorizon[hzClass(name)] || []), seen = new Set(own.map(p => p.tex + "|" + p.grade));
   return [...own, ...FD.rowPresets.any.filter(p => !seen.has(p.tex + "|" + p.grade))]; }
 function presetOptions(name, cur, blank){ const short = innerWidth >= 600 && innerWidth < 900, list = presetsFor(name), own = (FD.rowPresets.byHorizon[hzClass(name)] || []).length;
@@ -549,11 +552,13 @@ $("logDlg").addEventListener("keydown", ev => { if(ev.key === "Escape") closeLog
 const PF = [["company","Company"],["name","Evaluator name"],["addr1","Street address"],["addr2","City, state ZIP"],["phone","Phone"],["cert","Certification #"]];
 function openProfile(){
   $("profBody").innerHTML = PF.map(([k, l]) => fld(l, `<input class="inp" data-p="${k}" value="${esc(profile[k] || "")}" autocomplete="off"${k === "phone" ? ' inputmode="tel"' : ""}>`)).join("") +
+    fld("Horizon names", `<div class="seg" role="radiogroup">${[["plain","A, B, B, C"],["detailed","Ap/A, Bt1, Bt2, C"]].map(([v, l]) => `<label><input type="radio" name="pfHZ" value="${v}" ${(profile.hzStyle || "plain") === v ? "checked" : ""}>${l}</label>`).join("")}</div>`) +
     fld('"Not found" written as', `<div class="seg" role="radiogroup">${[["na","n/a"],["bottom",">bottom of hole"],["60",">60"]].map(([v, l]) => `<label><input type="radio" name="pfNF" value="${v}" ${(profile.notFound || "na") === v ? "checked" : ""}>${l}</label>`).join("")}</div>`) +
     `<p class="hint">Saved on this device and printed on every soil evaluation form.</p>`;
   $("profDlg").hidden = false; }
 $("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); } });
-$("profBody").addEventListener("change", ev => { if(ev.target.name === "pfNF"){ profile.notFound = ev.target.value; saveProfile(); if(logId) renderLog(); } });
+$("profBody").addEventListener("change", ev => { if(ev.target.name === "pfNF"){ profile.notFound = ev.target.value; saveProfile(); if(logId) renderLog(); }
+  if(ev.target.name === "pfHZ"){ profile.hzStyle = ev.target.value; saveProfile(); if(logId) renderLog(); } });
 $("profClose").addEventListener("click", () => { $("profDlg").hidden = true; if(logId) renderLog(); });
 
 /* ============================ ODH form PDF (vector, Helvetica) ============================ */
