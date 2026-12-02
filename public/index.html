@@ -1676,12 +1676,11 @@ function drawItem0(it, e, r, isSel){
   } else if(it.type === "dim"){
     const [a, b] = sp, L = Math.hypot(b[0]-a[0], b[1]-a[1]); if(L < 1) return;
     const ux = (b[0]-a[0])/L, uy = (b[1]-a[1])/L, nx = -uy, ny = ux, col = st.color;
-    // arrowheads, end ticks and the label gap all grow with the line size
-    const lw = st.width || 1.6, ah = 7 + lw*2.6, tick = Math.max(7, ah*0.6), arrows = L > ah*2.6, inset = arrows ? ah*0.7 : 2;
+    // arrowheads and the label gap grow with the line size (no end ticks)
+    const lw = st.width || 1.6, ah = 7 + lw*2.6, arrows = L > ah*2.6, inset = arrows ? ah*0.7 : 2;
     ctx.setLineDash([]); ctx.lineCap = "butt";
     for(const [w, c] of [[lw + 2.4, "rgba(0,0,0,.55)"], [lw, col]]){
       ctx.beginPath(); ctx.moveTo(a[0] + ux*inset, a[1] + uy*inset); ctx.lineTo(b[0] - ux*inset, b[1] - uy*inset);
-      for(const p of [a, b]){ ctx.moveTo(p[0] - nx*tick, p[1] - ny*tick); ctx.lineTo(p[0] + nx*tick, p[1] + ny*tick); }
       ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke(); }
     if(arrows){ arrow(a[0] + ux*ah*1.2, a[1] + uy*ah*1.2, a[0], a[1], ah, col); arrow(b[0] - ux*ah*1.2, b[1] - uy*ah*1.2, b[0], b[1], ah, col); }
     const an = readableA(Math.atan2(uy, ux)), s = it.label || fmtFtDim(distFt(it.pts[0], it.pts[1])), ts = it.labelSize || 13;
