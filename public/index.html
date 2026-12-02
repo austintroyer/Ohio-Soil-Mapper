@@ -2215,7 +2215,8 @@ addEventListener("resize", layoutToolbar);
 /* toolbar buttons */
 for(const b of document.querySelectorAll(".tb[data-tool]")) b.addEventListener("click", () => { const t = b.dataset.tool;
   if(t === tool && t !== "select"){ setTool("select"); closeToolMenu(); return; }
-  if(t === "polyline" || t === "rect"){ activeStyle[t] = null; setTool(t); openToolMenu(b, t); return; }   // start drawing in Default right away; menu is optional
+  if(t === "polyline" || t === "rect"){   // start drawing right away in the TOP style of the library; the menu is optional
+    const top = LIB.find(s => s.group === "line"); activeStyle[t] = top ? top.id : null; setTool(t); openToolMenu(b, t); return; }
   if(t === "pin"){ closeToolMenu(); if(draft) setTool("select"); openXY(); return; }
   closeToolMenu(); setTool(t); });
 snapOn = true;   // snapping is always on (hold Alt while clicking to place a point freely)
