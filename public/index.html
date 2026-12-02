@@ -2826,6 +2826,43 @@ function pageLayout(key){
   return {pw, ph, land: pw > ph, big: pw*ph > 120, map: [m, m, pw - 2*m, ph - 2*m]};
 }
 const NICE = [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1500, 2000];
+/* ---- photo colour: the full-resolution imagery service comes back duller than the map tiles,
+   so the photo is colour-matched to the tiles (measured per page when tiles are on hand, else a fixed curve) ---- */
+const PHOTO_KNOTS = [   // [photo value, tile value] per channel, measured from the same scene
+  [[0,0],[64,61],[67,66],[82,85],[126,138],[178,194],[255,255]],
+  [[0,0],[59,62],[64,70],[77,85],[114,127],[168,180],[255,255]],
+  [[0,0],[50,53],[53,56],[66,72],[99,115],[152,175],[255,255]]];
+let photoLUT = null;   // last per-page match, reused for the PDF
+function lutFromKnots(knots){ return knots.map(k => { const t = new Uint8ClampedArray(256);
+  for(let v = 0; v < 256; v++){ let i = 1; while(i < k.length - 1 && k[i][0] < v) i++; const [x0, y0] = k[i-1], [x1, y1] = k[i];
+    t[v] = Math.round(y0 + (y1 - y0)*(x1 === x0 ? 0 : (v - x0)/(x1 - x0))); } return t; }); }
+const FIXED_LUT = lutFromKnots(PHOTO_KNOTS);
+function quantiles(data, ch, skip, qs){ const h = new Uint32Array(256); let n = 0;
+  for(let i = 0; i < data.length; i += 4){ if(skip && skip(data, i)) continue; h[data[i+ch]]++; n++; }
+  if(n < 500) return null; const out = []; let acc = 0, v = 0;
+  for(const q of qs){ const target = q*n; while(v < 255 && acc + h[v] < target){ acc += h[v]; v++; } out.push(v); } return out; }
+/* compare the photo with the tiles for the same page and build a curve per channel */
+function matchPhotoToTiles(photo, tilesC){
+  const w = tilesC.width, h = tilesC.height, pc = document.createElement("canvas"); pc.width = w; pc.height = h;
+  const pg = pc.getContext("2d", {willReadFrequently: true}); pg.drawImage(photo, 0, 0, w, h);
+  const P = pg.getImageData(0, 0, w, h).data, T = tilesC.getContext("2d", {willReadFrequently: true}).getImageData(0, 0, w, h).data;
+  const hole = (d, i) => d[i] === 255 && d[i+1] === 0 && d[i+2] === 255;   // tile not loaded (magenta)
+  let holes = 0; for(let i = 0; i < T.length; i += 4) if(hole(T, i)) holes++;
+  if(holes > 0.15*w*h) return null;
+  const qs = [0.01, 0.05, 0.25, 0.5, 0.75, 0.95, 0.99], knots = [];
+  for(let ch = 0; ch < 3; ch++){
+    const skip = (d, i) => hole(T, i);
+    const qp = quantiles(P, ch, skip, qs), qt = quantiles(T, ch, skip, qs); if(!qp || !qt) return null;
+    const k = [[0, 0]]; qp.forEach((v, j) => { if(v > k[k.length-1][0]) k.push([v, Math.max(k[k.length-1][1], qt[j])]); }); k.push([255, 255]); knots.push(k); }
+  return lutFromKnots(knots);
+}
+function recolorPhoto(img, lut){
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const g = c.getContext("2d", {willReadFrequently: true}); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, c.width, c.height), d = id.data, [R, G, B] = lut;
+  for(let i = 0; i < d.length; i += 4){ d[i] = R[d[i]]; d[i+1] = G[d[i+1]]; d[i+2] = B[d[i+2]]; }
+  g.putImageData(id, 0, 0); return c;
+}
 /* fetch one background image for the frame (CORS-safe, unlike the screen tiles) */
 async function fetchBg(box, w, h){
   const bm = basemap(); if(bm === "none") return null;
@@ -2844,7 +2881,7 @@ async function renderMap(fr, dpi, msg){
   const pxW = Math.round(fr.L.map[2]*dpi), pxH = Math.round(fr.L.map[3]*dpi), k = dpi/96;
   const box = [fr.c[0] - fr.wM/2, fr.c[1] - fr.hM/2, fr.c[0] + fr.wM/2, fr.c[1] + fr.hM/2], notes = [];
   msg("Getting the aerial…");
-  let bg = null; try { bg = await fetchBg(box, pxW, pxH); } catch(e){ notes.push("no aerial (" + e.message + ")"); }
+  let bg = null; try { bg = await fetchBg(box, pxW, pxH); if(bg && aerialBase()) bg = recolorPhoto(bg, photoLUT || FIXED_LUT); } catch(e){ notes.push("no aerial (" + e.message + ")"); }
   let contours = [];
   if($("pvCont").checked && $("L_contours").checked){
     // reuse the contours the preview already built for this page; only fetch elevation if some are missing
@@ -3010,9 +3047,31 @@ function pvWantBg(fr, pxW, pxH){
   pvBgWant = key; clearTimeout(pvBgT);
   pvBgT = setTimeout(async () => {
     const box = [fr.c[0] - fr.wM/2, fr.c[1] - fr.hM/2, fr.c[0] + fr.wM/2, fr.c[1] + fr.hM/2];
-    try { const img = await fetchBg(box, pxW, pxH); if(pvBgWant === key && img){ PV.bg = {key, img}; PV.dirty = true; } }
+    try { let img = await fetchBg(box, pxW, pxH);
+      if(img && aerialBase()){ let lut = null;
+        try { const ts = await tileSample(fr, 360); if(ts) lut = matchPhotoToTiles(img, ts); } catch(e){ /* tiles not readable: use the fixed curve */ }
+        if(lut) photoLUT = lut; img = recolorPhoto(img, lut || photoLUT || FIXED_LUT); }
+      if(pvBgWant === key && img){ PV.bg = {key, img}; PV.dirty = true; } }
     catch(e){ /* keep the tiles */ }
     finally { if(pvBgWant === key) pvBgWant = ""; } }, 350);
+}
+/* the page drawn from a few map tiles, fetched readably (CORS) so their colours can be measured;
+   magenta where a tile is missing. The tiles on screen can't be read back, so these are separate requests. */
+async function tileSample(fr, w){
+  const src = BASEMAPS[basemap()], h = Math.max(10, Math.round(w*fr.hM/fr.wM));
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d", {willReadFrequently: true}); g.fillStyle = "#ff00ff"; g.fillRect(0, 0, w, h);
+  const e = [fr.c[0] - fr.wM/2, fr.c[1] - fr.hM/2, fr.c[0] + fr.wM/2, fr.c[1] + fr.hM/2];
+  const tz = Math.min(src.max, Math.floor(Math.log2(2*O/fr.wM)) + 1), n = 2**tz, ts = 2*O/n;   // about 2 tiles across the page
+  const x0 = Math.floor((e[0]+O)/ts), x1 = Math.floor((e[2]+O)/ts), y0 = Math.floor((O-e[3])/ts), y1 = Math.floor((O-e[1])/ts);
+  if((x1-x0+1)*(y1-y0+1) > 12) return null;
+  const jobs = [];
+  for(let ty = y0; ty <= y1; ty++) for(let tx = x0; tx <= x1; tx++) jobs.push((async () => {
+    const r = await fetch(src.url(tz, ty, tx), {mode: "cors"}); if(!r.ok) throw new Error("tile " + r.status);
+    const bmp = await createImageBitmap(await r.blob()), k = w/fr.wM;
+    g.drawImage(bmp, (-O + tx*ts - e[0])*k, (e[3] - (O - ty*ts))*k, ts*k + 0.5, ts*k + 0.5); })());
+  await Promise.all(jobs);
+  return c;
 }
 function pvRenderMap(fr, pxPerIn){
   const pxW = Math.max(10, Math.round(fr.L.map[2]*pxPerIn)), pxH = Math.max(10, Math.round(fr.L.map[3]*pxPerIn));
