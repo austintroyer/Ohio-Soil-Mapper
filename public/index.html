@@ -2937,11 +2937,13 @@ function composeSheet(fr, dpi, mapC, contours){
   const inset = I(0.1), pad = pt(9*s);
   g.textAlign = "left"; g.textBaseline = "top";
   // upper left: address
-  const title = (meta.address || meta.title || "").trim();
-  if(title){ font(17, 800); const lines = wrap(g, title, mw*0.5 - 2*pad), lh = pt(21*s);
-    const w = Math.max(...lines.map(l => g.measureText(l).width)) + 2*pad, h = lines.length*lh + 2*pad - pt(3*s);
+  const title = (meta.address || meta.title || "").trim(), loc = locationLine(fr);   // address, then "Wayne County  -  Salt Creek Twp." in small type
+  if(title || loc){ font(17, 800); const lines = title ? wrap(g, title, mw*0.5 - 2*pad) : [], lh = pt(21*s), sub = pt(14*s);
+    let w = lines.length ? Math.max(...lines.map(l => g.measureText(l).width)) : 0; font(10, 600); if(loc) w = Math.max(w, g.measureText(loc).width);
+    w += 2*pad; const h = lines.length*lh + (loc ? sub + (lines.length ? pt(1*s) : 0) : 0) + 2*pad - pt(3*s);
     box(mx + inset, my + inset, w, h); g.fillStyle = "#222"; font(17, 800);
-    lines.forEach((l, i) => g.fillText(l, mx + inset + pad, my + inset + pad + i*lh)); }
+    lines.forEach((l, i) => g.fillText(l, mx + inset + pad, my + inset + pad + i*lh));
+    if(loc){ font(10, 600); g.fillStyle = "#444"; g.fillText(loc, mx + inset + pad, my + inset + pad + lines.length*lh + (lines.length ? pt(1*s) : 0)); } }
   // upper right: legend
   const ents = $("pvLegend").checked ? legendEntries(contours, fr) : [];
   if(ents.length){ const rowH = pt(18*s), headH = pt(19*s), sw = pt(18*s), gap = pt(9*s);
@@ -3021,6 +3023,25 @@ try { const s = JSON.parse(localStorage.getItem(KEY + "-sheet") || "{}"); if(PAG
 const STEP = 10, snap10 = s => Math.max(STEP, Math.round(s/STEP)*STEP);
 $("pvScale").innerHTML = Array.from({length: 100}, (_, i) => (i + 1)*STEP).map(n => `<option value="${n}">1 inch = ${n} feet</option>`).join("");
 function pvTouch(){ if(PV.open) PV.dirty = true; }
+/* county + township for the address box, looked up at the middle of the page */
+const fmtTwp = s => { s = titleCase(String(s || "").trim()).replace(/\s+(township|twp\.?)$/i, ""); return s ? s + " Twp." : ""; };
+let twpLook = {key: "", name: null};
+function autoLocation(fr){
+  const [x, y] = fr.c; let county = "";
+  for(const c of store.counties.values()) if(x >= c.bb[0] && x <= c.bb[2] && y >= c.bb[1] && y <= c.bb[3] && pip(c.rings, x, y)){ county = titleCase(c.a.name || "") + " County"; break; }
+  let twp = null;
+  for(const t of store.townships.values()) if(x >= t.bb[0] && x <= t.bb[2] && y >= t.bb[1] && y <= t.bb[3] && pip(t.rings, x, y)){ twp = fmtTwp(t.a.twp_name); break; }
+  if(twp === null){
+    const key = Math.round(x/100) + "," + Math.round(y/100);
+    if(twpLook.key !== key){ twpLook = {key, name: null};
+      post(TWP, {geometry: JSON.stringify({x, y, spatialReference: {wkid: 102100}}), geometryType: "esriGeometryPoint", inSR: 102100,
+        spatialRel: "esriSpatialRelIntersects", where: "1=1", outFields: "twp_name", returnGeometry: "false"})
+        .then(j => { if(twpLook.key !== key) return; const a = j.features && j.features[0] && j.features[0].attributes; twpLook.name = a ? fmtTwp(a.twp_name) : ""; PV.dirty = true; })
+        .catch(() => { if(twpLook.key === key) twpLook.name = ""; }); }
+    twp = twpLook.name || ""; }
+  return [county, twp].filter(Boolean).join("  -  ");
+}
+function locationLine(fr){ const m = (meta.loc || "").trim(); return m === "-" ? "" : m || autoLocation(fr); }
 function pvFrame(){ const L = pageLayout(PV.page), k = kft(PV.c[1]); return {L, c: PV.c, scale: PV.scale, wM: L.map[2]*PV.scale/k, hM: L.map[3]*PV.scale/k}; }
 function pvFit(){
   const L = pageLayout(PV.page), pts = allPts();
@@ -3106,6 +3127,7 @@ function pvDraw(){
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;   // 1:1 onto screen pixels, no resampling
   g.drawImage(page, Math.round(g0.ox*sd), Math.round(g0.oy*sd)); g.restore();
   $("pvScaleNow").textContent = `1 inch = ${scaleText(PV.scale)} feet`;
+  const pl = $("pvLoc"); if(pl){ const a = autoLocation(fr); if(pl.placeholder !== a) pl.placeholder = a; }
   syncScaleSelect();
 }
 function pvLoop(){ if(!PV.open){ PV.raf = 0; return; } if(PV.dirty){ PV.dirty = false; try { pvDraw(); } catch(e){ console.error(e); } } PV.raf = requestAnimationFrame(pvLoop); }
@@ -3125,7 +3147,8 @@ function openPreview(){
   if(!PV.c || !$("pv").dataset.used) pvFit();
   $("pv").dataset.used = "1";
   $("pvPage").value = PV.page;
-  $("pvFields").innerHTML = `<label class="f full">Address box (upper left)<input class="inp" data-m="address" value="${esc(meta.address || "")}" placeholder="e.g. Walnut Creek Bottom Rd. NW" autocomplete="off"></label>`;
+  $("pvFields").innerHTML = `<label class="f full">Address box (upper left)<input class="inp" data-m="address" value="${esc(meta.address || "")}" placeholder="e.g. Walnut Creek Bottom Rd. NW" autocomplete="off"></label>` +
+    `<label class="f full"><span>County / township line <span style="font-weight:500">(blank = automatic, - = none)</span></span><input class="inp" id="pvLoc" data-m="loc" value="${esc(meta.loc || "")}" autocomplete="off"></label>`;
   for(const el of $("pvFields").querySelectorAll("[data-m]"))
     el.addEventListener("input", () => { meta[el.dataset.m] = el.value; PV.dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 500); });
   $("pvMsg").textContent = ""; $("pv").hidden = false; PV.open = true; PV.dirty = true; pvLoad();
