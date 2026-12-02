@@ -25,6 +25,11 @@ tail = '''
   $("instgo").addEventListener("click", async () => { if(!deferred) return; deferred.prompt(); const r = await deferred.userChoice.catch(() => null);
     deferred = null; $("install").hidden = true; if(!r || r.outcome !== "accepted") snooze(7); });
   $("instx").addEventListener("click", () => { $("install").hidden = true; snooze(7); });
+  window.__installApp = async () => {   // ⋯ → Install app: always available, ignores the "not now" snooze
+    if(standalone){ note("Soil Mapper is already installed — you're using the app", 3500); return; }
+    if(deferred){ deferred.prompt(); const r = await deferred.userChoice.catch(() => null); deferred = null; $("install").hidden = true; if(r && r.outcome === "accepted") snooze(3650); return; }
+    if(!ios){ $("instxt").textContent = "Open your browser's menu (⋮) and tap Install app or Add to Home screen."; $("instgo").hidden = true; }
+    $("install").hidden = false; };
 }
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });

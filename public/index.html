@@ -489,6 +489,8 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <button type="button" role="menuitem" data-act="profile">Evaluator profile…</button>
   <button type="button" role="menuitem" data-act="simgps" id="simItem">Simulate GPS (testing)</button>
   <hr>
+  <button type="button" role="menuitem" data-act="install">Install app on this phone…</button>
+  <hr>
   <button type="button" role="menuitem" data-act="styles">Styles library…</button>
 </div>
 
@@ -2740,7 +2742,8 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "styles") openLibrary();
   if(a === "form") formPDF();
   if(a === "profile") openProfile();
-  if(a === "simgps") simSet(!simGps); });
+  if(a === "simgps") simSet(!simGps);
+  if(a === "install" && window.__installApp) window.__installApp(); });
 function fileBase(){ const s = [meta.client, meta.address || meta.parcel].filter(Boolean).join(" ") || "soil-map"; return s.replace(/[^A-Za-z0-9 _.-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 60) || "soil-map"; }
 function saveFile(){ save(new TextEncoder().encode(JSON.stringify(projectJSON(), null, 1)), fileBase() + ".soilmap.json", "application/json"); note("Map file saved — open it later from ⋯ → Open saved map"); }
 $("openFile").addEventListener("change", async () => { const f = $("openFile").files[0]; $("openFile").value = ""; if(!f) return;
@@ -3671,9 +3674,10 @@ function checks(f){
     if(i > 0){ const pb = numOr(f.hz[i-1].bot), t = numOr(z.top); if(pb != null && t != null && pb !== t) out.push(`${z.hz || "Row " + (i+1)} starts at ${t}" but the horizon above ends at ${pb}".`); }
     const t = numOr(z.top), b = numOr(z.bot); if(t != null && b != null && b <= t) out.push(`${z.hz || "Row " + (i+1)}: bottom depth must be below the top.`); });
   const guessed = f.hz.filter(z => isSug(z, "depl") || isSug(z, "conc")).map(z => z.hz);
-  if(guessed.length) out.push(`Redox in ${guessed.join(", ")} is predicted from past reports (ochre) and sets the PSWT — confirm it or clear it at the hole.`);
+  if(guessed.length && !(f.lim.pswt && f.lim.pswt.set)) out.push(`Redox in ${guessed.join(", ")} is a guess from past reports (ochre). Enter the PSWT depth you see in Limiting conditions and the concentrations/depletions fill in from there down.`);
   for(const k of ["pswt","restrictive"]){ const l = f.lim[k]; if(!l || !l.set) continue; const a = autoLim(f, k);
-    if(String(l.v).trim() !== String(a.v).trim()) out.push(k === "pswt" ? `PSWT ${l.v} differs from the first horizon with depletions or a low-chroma matrix (${a.v}) — check it.` : `Restrictive layer ${l.v}: no horizon looks restrictive at that depth — add a note saying why.`); }
+    const nf = x => numOr(x) == null || /[>]/.test(String(x));   // "n/a", ">45", "none" all mean not found
+    if(String(l.v).trim() !== String(a.v).trim() && !(nf(l.v) && nf(a.v))) out.push(k === "pswt" ? `PSWT ${l.v} differs from the first horizon with depletions or a low-chroma matrix (${a.v}) — check it.` : `Restrictive layer ${l.v}: no horizon looks restrictive at that depth — add a note saying why.`); }
   return out;
 }
 
@@ -3995,7 +3999,7 @@ function renderLog(){ logPending = false;
     f.hz.map((z, i) => rowHTML(z, i, false)).join("") + rowHTML(null, f.hz.length, true) + `</tbody></table></div>`;
   if(!f.hz.length){ const prev = holes().filter(o => o.id !== it.id && o.field && o.field.hz && o.field.hz.length).pop();
     if(prev) h += `<div class="row"><button type="button" class="btn alt sm" data-a="copyprev">Copy ${esc(prev.label || "previous hole")}</button></div>`; }
-  h += `<p class="hint">Pick the soil on the left of a row — the rest of the row fills in from your past reports (ochre). Type each horizon's bottom depth; the next one starts there. Concentrations and depletions are predicted the same way — confirm them, since they set the PSWT.</p>`;
+  h += `<p class="hint">Pick the soil on the left of a row — the rest of the row fills in from your past reports (ochre). Type each horizon's bottom depth; the next one starts there. Enter the PSWT where you see it in Limiting conditions — concentrations and depletions fill in from that depth down.</p>`;
   // folded: limiting conditions + remarks
   const p = limOf(f, "pswt"), r = limOf(f, "restrictive");
   h += `<h4>Limiting conditions <span>depth to (in.) · filled in from the horizons</span></h4>`;
@@ -4034,7 +4038,10 @@ function redoxSuggest(f){
   const R = FD.redox || {byHorizon: {}, startDepth: 12}; let active = false, changed = false;
   f.hz.forEach((z, i) => {
     const k = hzClass(z.hz), fixed = z.fixed || [], typedChroma = !isSug(z, "matrix") && z.matrix ? chromaOf(z.matrix) : null;
-    const want = k !== "A" && (active || k === "Bx" || k === "BC" || (typedChroma != null && typedChroma <= 2) || (numOr(z.top) ?? 0) >= R.startDepth);
+    // the evaluator's PSWT decides: past reports had depletions in 95% of horizons at/below it and 1% above it
+    const ps = f.lim.pswt && f.lim.pswt.set ? f.lim.pswt.v : null, psN = ps != null && !/[>na]/i.test(String(ps)) ? numOr(ps) : null;
+    const want = ps != null ? (psN != null && ((numOr(z.top) ?? 0) >= psN || ((numOr(z.bot) ?? 0) > psN && (numOr(z.top) ?? 0) < psN)))
+      : k !== "A" && (active || k === "Bx" || k === "BC" || (typedChroma != null && typedChroma <= 2) || (numOr(z.top) ?? 0) >= R.startDepth);
     const d = R.byHorizon[k] || R.byHorizon.Bt || {};
     for(const key of ["conc", "depl"]){
       if(fixed.includes(key) || (z[key] && !isSug(z, key))) continue;   // the evaluator's own entry (or a deliberate blank) is kept
@@ -4250,6 +4257,11 @@ function fieldSummary(it){ const f = it.field; if(!f || !f.hz || !f.hz.length) r
   $("instgo").addEventListener("click", async () => { if(!deferred) return; deferred.prompt(); const r = await deferred.userChoice.catch(() => null);
     deferred = null; $("install").hidden = true; if(!r || r.outcome !== "accepted") snooze(7); });
   $("instx").addEventListener("click", () => { $("install").hidden = true; snooze(7); });
+  window.__installApp = async () => {   // ⋯ → Install app: always available, ignores the "not now" snooze
+    if(standalone){ note("Soil Mapper is already installed — you're using the app", 3500); return; }
+    if(deferred){ deferred.prompt(); const r = await deferred.userChoice.catch(() => null); deferred = null; $("install").hidden = true; if(r && r.outcome === "accepted") snooze(3650); return; }
+    if(!ios){ $("instxt").textContent = "Open your browser's menu (⋮) and tap Install app or Add to Home screen."; $("instgo").hidden = true; }
+    $("install").hidden = false; };
 }
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });

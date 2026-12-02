@@ -18,5 +18,11 @@ async def main():
     # evaluator enters depletions in row 2 -> rows below follow its colour
     await pg.fill('.hzt tr[data-i="1"] [data-z=depl]', "10YR 6/1"); await pg.wait_for_timeout(100)
     print("after typing depl in row 2:", await show())
+    # evaluator enters PSWT 23 -> redox only from 23 down; n/a -> none
+    await pg.fill('.lim[data-k=pswt] [data-l=v]', "23"); await pg.wait_for_timeout(150)
+    print("PSWT typed 23:", await show())
+    await pg.fill('.lim[data-k=pswt] [data-l=v]', "n/a"); await pg.wait_for_timeout(150)
+    print("PSWT typed n/a:", await show())
+    print("warn:", await pg.inner_text(".warn") if await pg.query_selector(".warn") else None)
     print("errors", errs); await b.close()
 asyncio.run(main())
