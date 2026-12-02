@@ -1004,7 +1004,11 @@ const cv = $("cv"); let ctx = cv.getContext("2d");
 let W = 300, H = 300, DPR = 1, view = {cx:(OHIO[0]+OHIO[2])/2, cy:(OHIO[1]+OHIO[3])/2, z:7}, raf = 0, homeDone = false;
 const resAt = z => 2*O/(256*2**z);
 const ext = () => { const r = resAt(view.z); return [view.cx - W/2*r, view.cy - H/2*r, view.cx + W/2*r, view.cy + H/2*r]; };
-const schedule = () => { if(!raf) raf = requestAnimationFrame(render); pvTouch(); };
+/* the map underneath (photo, contours, parcels, labels…) is kept as a picture; while you draw or drag, only your
+   own items are redrawn on top of it, which keeps moving things smooth */
+let baseOK = false, baseKey = "", baseC = null, basePlaced = [];
+const schedule = () => { baseOK = false; if(!raf) raf = requestAnimationFrame(render); pvTouch(); };
+const scheduleItems = () => { if(!raf) raf = requestAnimationFrame(render); };
 function resize(){ const b = $("map").getBoundingClientRect(); W = Math.max(50, b.width); H = Math.max(50, b.height); DPR = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
   if(!homeDone){ homeDone = true; startView(); } else changed(); }
@@ -1437,6 +1441,10 @@ function render(){
   raf = 0; placed = [];
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const bm = basemap(), aer = aerialBase(), P = aer ? PAL.aerial : PAL.light, e = ext(), r = resAt(view.z), on = id => $(id).checked;
+  const key = [view.cx, view.cy, view.z, W, H, DPR].join("|");
+  if(!EXP && baseOK && baseKey === key && baseC){   // fast path: reuse the map picture, redraw only items
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(baseC, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    placed = basePlaced.slice(); drawItems(e, r); drawScale(r, aer); return; }
   ctx.fillStyle = aer ? "#2a3036" : "#eef0f2"; ctx.fillRect(0, 0, W, H);
   if(EXP && !EXP.live){ if(EXP.bg) ctx.drawImage(EXP.bg, 0, 0, W, H); }
   else if(EXP && EXP.bg) ctx.drawImage(EXP.bg, 0, 0, W, H);   // preview: full-resolution photo for this exact page, once it has arrived
@@ -1512,6 +1520,11 @@ function render(){
       f.a._owner = owners[ownerKey(f.a)] || "";
       label(parcelLines(f.a, twpOf(f)), (f.c[0]-e[0])/r, (e[3]-f.c[1])/r, {...L, size: 11.5}); }
   }
+  if(!EXP){   // keep the finished map picture for the fast path
+    if(!baseC) baseC = document.createElement("canvas");
+    if(baseC.width !== cv.width || baseC.height !== cv.height){ baseC.width = cv.width; baseC.height = cv.height; }
+    const bg = baseC.getContext("2d"); bg.setTransform(1, 0, 0, 1, 0, 0); bg.clearRect(0, 0, baseC.width, baseC.height); bg.drawImage(cv, 0, 0);
+    baseOK = true; baseKey = key; basePlaced = placed.slice(); }
   drawItems(e, r);
   if(!EXP) drawScale(r, aer);
 }
@@ -1631,7 +1644,7 @@ const LINE_ICONS = {
   solid: ico("Solid", '<line x1="3" y1="8" x2="41" y2="8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'),
   dash:  ico("Dashed", '<line x1="3" y1="8" x2="41" y2="8" stroke="currentColor" stroke-width="2.6" stroke-dasharray="7 5"/>'),
   dot:   ico("Dotted", '<line x1="4" y1="8" x2="41" y2="8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="0.1 6"/>'),
-  flow:  ico("Directional", '<line x1="2" y1="8" x2="36" y2="8" stroke="currentColor" stroke-width="1.8"/><path d="M10 4.5L14 8L10 11.5M22 4.5L26 8L22 11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M34 3.5L42 8L34 12.5Z" fill="currentColor"/>')};
+  flow:  ico("Directional", '<line x1="2" y1="8" x2="37" y2="8" stroke="currentColor" stroke-width="1.8"/><path d="M10 4.5L14 8L10 11.5M22 4.5L26 8L22 11.5M33 4.5L37 8L33 11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>')};
 const FILL_ICONS = {
   none:  ico("No fill", '<rect x="12" y="2" width="20" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'),
   tint:  ico("Tint", '<rect x="12" y="2" width="20" height="12" rx="1.5" fill="currentColor" fill-opacity=".38" stroke="currentColor" stroke-width="1.8"/>'),
@@ -1654,25 +1667,21 @@ function wireSliders(box){
 /* ONE set of names for the same settings everywhere (side panel, styles library, …) */
 const LBL = {lineType: "Line type", lineSize: "Line size", fillType: "Fill type", fillPct: "Fill %", symbolSize: "Symbol size", textSize: "Text size"};
 const DASH = {solid: [], dash: [9, 6], dot: [2, 5], flow: []};
-/* "Directional" line type: open chevrons along the line in the direction it was drawn, solid arrowhead at the end */
+/* "Directional" line type: identical open arrows spaced evenly along the line in the direction it was drawn,
+   the last one sitting exactly on the end of the line (spacing is stretched slightly so it always comes out even) */
 function flowMarks(sp, closed, st){
-  const lw = st.width || 2, pts = closed ? [...sp, sp[0]] : sp, spacing = 42 + lw*5, ch = 4.5 + lw*1.7, ah = 7 + lw*2.6;
+  const lw = st.width || 2, pts = closed ? [...sp, sp[0]] : sp, want = 42 + lw*5, ch = 4.5 + lw*1.7;
   const segs = []; let total = 0;
   for(let i = 0; i < pts.length - 1; i++){ const l = Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]); if(l > 0.01){ segs.push({a: pts[i], b: pts[i+1], l, s: total}); total += l; } }
-  if(!segs.length) return;
-  const at = d => { let k = segs.find(q => d <= q.s + q.l) || segs[segs.length-1]; const t = (d - k.s)/k.l, ux = (k.b[0]-k.a[0])/k.l, uy = (k.b[1]-k.a[1])/k.l;
+  if(!segs.length || total < ch*2) return;
+  const at = d => { const k = segs.find(q => d <= q.s + q.l + 1e-6) || segs[segs.length-1]; const t = Math.min(1, (d - k.s)/k.l), ux = (k.b[0]-k.a[0])/k.l, uy = (k.b[1]-k.a[1])/k.l;
     return [k.a[0] + (k.b[0]-k.a[0])*t, k.a[1] + (k.b[1]-k.a[1])*t, ux, uy]; };
-  const stop = closed ? total - spacing*0.3 : total - ah*2.2;
-  ctx.save(); ctx.setLineDash([]); ctx.lineJoin = "miter"; ctx.lineCap = "butt";
-  ctx.beginPath();
-  for(let d = spacing*0.5; d < stop; d += spacing){ const [x, y, ux, uy] = at(d), nx = -uy, ny = ux, tx = x + ux*ch*0.5, ty = y + uy*ch*0.5;
-    ctx.moveTo(tx - ux*ch + nx*ch*0.75, ty - uy*ch + ny*ch*0.75); ctx.lineTo(tx, ty); ctx.lineTo(tx - ux*ch - nx*ch*0.75, ty - uy*ch - ny*ch*0.75); }
+  const count = Math.max(1, Math.round(total/want)), step = total/count;
+  ctx.save(); ctx.setLineDash([]); ctx.lineJoin = "miter"; ctx.lineCap = "butt"; ctx.beginPath();
+  for(let j = 1; j <= count; j++){ const [x, y, ux, uy] = at(j*step), nx = -uy, ny = ux;   // tip of each arrow sits on the mark
+    ctx.moveTo(x - ux*ch + nx*ch*0.75, y - uy*ch + ny*ch*0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux*ch - nx*ch*0.75, y - uy*ch - ny*ch*0.75); }
   ctx.lineWidth = lw + 2.2; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.stroke(); ctx.lineWidth = lw; ctx.strokeStyle = st.color; ctx.stroke();
   ctx.restore();
-  if(!closed && total > ah*1.5){ const last = segs[segs.length-1], ux = (last.b[0]-last.a[0])/last.l, uy = (last.b[1]-last.a[1])/last.l, [ex, ey] = last.b;
-    const L = ah*1.35, hw = ah*0.5, bx = ex - ux*L, by = ey - uy*L;   // solid triangle, like a flow arrow
-    ctx.save(); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(ex + ux*lw*0.6, ey + uy*lw*0.6); ctx.lineTo(bx - uy*hw, by + ux*hw); ctx.lineTo(bx + uy*hw, by - ux*hw); ctx.closePath();
-    ctx.lineJoin = "miter"; ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke(); ctx.fillStyle = st.color; ctx.fill(); ctx.restore(); }
 }
 const hatchCache = new Map();
 function hatch(color){ const k = color + DPR; if(hatchCache.has(k)) return hatchCache.get(k);
@@ -1967,8 +1976,8 @@ function findSnap(px, py, tol, skip){
   const tryPt = (p, kind) => { const q = S(p, e, r), d = Math.hypot(q[0]-px, q[1]-py); if(d <= tol && (!best || d < best.d)) best = {p, d, kind}; };
   for(const it of items){ if(snapSkip && snapSkip.has(it)) continue; it.pts.forEach((p, i) => { if(!(skip && skip.item === it && skip.i === i)) tryPt(p, "pt"); }); if(it.leader) tryPt(it.leader, "pt"); }
   if(draft) draft.pts.forEach(p => tryPt(p, "pt"));
-  const near = grow(e, 0), parcels = [...selected.values()];
-  if($("L_parcels").checked && view.z >= LMIN.parcels) for(const f of store.parcels.values()) if(vis(f.bb, near)) parcels.push(f);
+  const cm = toMap(px, py), tr = tol*r*1.5, near = [cm[0] - tr, cm[1] - tr, cm[0] + tr, cm[1] + tr], parcels = [...selected.values()].filter(f => vis(f.bb, near));   // only shapes near the cursor
+  if($("L_parcels").checked && view.z >= LMIN.parcels) for(const f of store.parcels.values()) if(vis(f.bb, near) && !selected.has(f.id)) parcels.push(f);
   for(const f of parcels) for(const ring of f.rings) for(const p of ring) tryPt(p, "pt");
   if(best) return best;
   const edges = [];
@@ -2146,9 +2155,9 @@ mapEl.addEventListener("pointermove", ev => {
   if(!ptrs.has(ev.pointerId)){   // hover (mouse)
     const ll = toLL(...toMap(p[0], p[1])); $("coords").textContent = `${ll[1].toFixed(6)}, ${ll[0].toFixed(6)}`;
     lastHover = {p, alt: ev.altKey};
-    if(draft){ hover = pointAt(p[0], p[1], ev); schedule(); }
+    if(draft){ hover = pointAt(p[0], p[1], ev); scheduleItems(); }
     else if(tool === "select"){ const h = hitTest(p[0], p[1], 9); mapEl.classList.toggle("over", !!h && h.kind === "body"); mapEl.classList.toggle("vtx", !!h && h.kind !== "body"); }
-    else if(tool === "pin" || tool === "text"){ const sp = findSnap(p[0], p[1], 13); if(!!sp !== !!snapPt || (sp && snapPt && sp.p !== snapPt.p)){ snapPt = sp; schedule(); } }
+    else if(tool === "pin" || tool === "text"){ const sp = findSnap(p[0], p[1], 13); if(!!sp !== !!snapPt || (sp && snapPt && sp.p !== snapPt.p)){ snapPt = sp; scheduleItems(); } }
     return; }
   const prev = ptrs.get(ev.pointerId); ptrs.set(ev.pointerId, p);
   if(ptrs.size === 2){ const [a, b] = [...ptrs.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]), m = [(a[0]+b[0])/2, (a[1]+b[1])/2];
@@ -2169,7 +2178,7 @@ mapEl.addEventListener("pointermove", ev => {
       if(it.type === "pin" && snapOn && !ev.altKey){ const s0 = S([drag.orig[0][0] + dx, drag.orig[0][1] + dy], ext(), resAt(view.z)); const sn = findSnap(s0[0], s0[1], ev.pointerType === "mouse" ? 10 : 16, {item: it, i: 0}); snapPt = sn; if(sn){ ox = sn.p[0] - drag.orig[0][0]; oy = sn.p[1] - drag.orig[0][1]; } }
       it.pts = drag.orig.map(o => [o[0] + ox, o[1] + oy]); if(drag.lead && it.type !== "text") it.leader = [drag.lead[0] + ox, drag.lead[1] + oy]; }
     if(drag && drag.glue && drag.glue.length) applyGlue(it, drag.glue);
-    schedule(); if(it.id === selId) renderPropsLive(); return; }
+    scheduleItems(); if(it.id === selId) renderPropsLive(); return; }
   const r = resAt(view.z); view.cx -= (p[0]-prev[0])*r; view.cy += (p[1]-prev[1])*r; changedSoon();
 });
 function rectDrag(it, i, q){   // keep it a rectangle: opposite corner stays, sides keep their directions
@@ -2548,7 +2557,7 @@ $("attr").textContent = ATTR[basemap()] || "";
 
 /* pressing or letting go of Shift updates the drawing guide without moving the mouse */
 for(const evn of ["keydown", "keyup"]) addEventListener(evn, ev => { if(ev.key !== "Shift" || !draft || !lastHover) return;
-  hover = pointAt(lastHover.p[0], lastHover.p[1], {shiftKey: ev.type === "keydown", altKey: lastHover.alt, pointerType: "mouse"}); schedule(); });
+  hover = pointAt(lastHover.p[0], lastHover.p[1], {shiftKey: ev.type === "keydown", altKey: lastHover.alt, pointerType: "mouse"}); scheduleItems(); });
 
 /* soil survey info card: bottom centre of the map, stays until you close it or click somewhere else */
 function showSoil(s){
@@ -3096,7 +3105,7 @@ function composeSheet(fr, dpi, mapC, contours){
         if(st && st.dash === "flow" && (en.cls === "line" || en.cls === "area")){   // directional: a chevron (and arrowhead on lines)
           const yy = en.cls === "line" ? cy : cy - pt(5*s), k = pt(2.6), mx2 = sx + sw*(en.cls === "line" ? 0.38 : 0.5);
           g.setLineDash([]); g.beginPath(); g.moveTo(mx2 - k, yy - k); g.lineTo(mx2 + k*0.4, yy); g.lineTo(mx2 - k, yy + k); g.lineWidth = pt(1.1); g.strokeStyle = st.color; g.stroke();
-          if(en.cls === "line"){ g.beginPath(); g.moveTo(sx + sw + pt(1), cy); g.lineTo(sx + sw - pt(5), cy - pt(3)); g.lineTo(sx + sw - pt(5), cy + pt(3)); g.closePath(); g.fillStyle = st.color; g.fill(); } }
+          if(en.cls === "line"){ g.beginPath(); g.moveTo(sx + sw - k*1.4, cy - k); g.lineTo(sx + sw, cy); g.lineTo(sx + sw - k*1.4, cy + k); g.stroke(); } }
         else if(en.cls === "parcel"){ g.beginPath(); g.moveTo(sx, cy); g.lineTo(sx + sw, cy); g.lineWidth = pt(2); g.strokeStyle = SUBJECT; g.stroke(); }
         else if(en.cls === "soil"){ g.beginPath(); g.moveTo(sx, cy + pt(3)); g.lineTo(sx + sw*0.45, cy - pt(3)); g.lineTo(sx + sw, cy + pt(1)); g.lineWidth = pt(2.4); g.strokeStyle = "rgba(0,0,0,.5)"; g.stroke(); g.lineWidth = pt(1.1); g.strokeStyle = "#ffd21f"; g.stroke(); }
         else if(en.cls === "contour"){ g.beginPath(); g.moveTo(sx, cy + pt(2)); g.bezierCurveTo(sx + sw*0.3, cy - pt(4), sx + sw*0.7, cy + pt(6), sx + sw, cy - pt(1)); g.lineWidth = pt(1); g.strokeStyle = "#c98a3c"; g.stroke(); }
