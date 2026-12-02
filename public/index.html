@@ -1595,7 +1595,7 @@ const DEF = {
 const styleMem = (() => { try { return JSON.parse(localStorage.getItem(KEY + "-style2") || "{}"); } catch(e){ return {}; } })();
 if(styleMem.pin && styleMem.pin.color === "#ff2d55") delete styleMem.pin.color;   // old default red → new pink default
 const styleFor = type => { const t = type === "rect" ? "poly" : type, s = {...DEF[t], ...(styleMem[t] || {})};
-  if(t === "pin") s.shape = "pin";   // new pins always start as the map-pin symbol
+  if(t === "pin"){ s.shape = "pin"; s.color = DEF.pin.color; }   // new pins always start as the pink map-pin (test holes); "Other point" switches to blue
   return s; };
 function rememberStyle(it){ const t = it.type === "rect" ? "poly" : it.type; styleMem[t] = {...it.style}; try { localStorage.setItem(KEY + "-style2", JSON.stringify(styleMem)); } catch(e){} }
 const TYPE_NAME = {pin:"Pin", well:"Well", line:"Line", poly:"Area", rect:"Rectangle", dim:"Dimension", text:"Label"};
