@@ -1967,17 +1967,18 @@ function pointAt(px, py, ev, skip){
   return snapPt ? snapPt.p.slice() : toMap(px, py);
 }
 /* Shift while drawing: lock the next segment horizontal/vertical, or square / parallel to the last segment (or the first one),
-   whichever is closest to where you're pointing (within 20°) */
+   only when you're within a few degrees of one */
 function orthoSnap(p){
   const pts = draft.pts, a = pts[pts.length - 1], dx = p[0] - a[0], dy = p[1] - a[1];
   if(Math.hypot(dx, dy) < 1e-6) return null;
-  const ang = Math.atan2(dy, dx), cands = [[0, "Horizontal"], [Math.PI/2, "Vertical"]];
-  if(pts.length >= 2){ const b = pts[pts.length - 2], t = Math.atan2(a[1] - b[1], a[0] - b[0]); cands.push([t + Math.PI/2, "Square to last side"], [t, "In line with last side"]); }
-  if(pts.length >= 3){ const t = Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]); cands.push([t + Math.PI/2, "Square to first side"], [t, "Parallel to first side"]); }
+  const ang = Math.atan2(dy, dx), HV = 4, REL = 6;   // degrees: how close you must be before it locks
+  const cands = [[0, "Horizontal", HV], [Math.PI/2, "Vertical", HV]];
+  if(pts.length >= 2){ const b = pts[pts.length - 2], t = Math.atan2(a[1] - b[1], a[0] - b[0]); cands.push([t + Math.PI/2, "Square to last side", REL], [t, "In line with last side", REL]); }
+  if(pts.length >= 3){ const t = Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]); cands.push([t + Math.PI/2, "Square to first side", REL], [t, "Parallel to first side", REL]); }
   let best = null;
-  for(const [c, label] of cands){ let d = Math.abs(((ang - c) % Math.PI + Math.PI) % Math.PI); d = Math.min(d, Math.PI - d);
-    if(!best || d < best.d - 1e-9) best = {d, c, label}; }
-  if(best.d > 20*Math.PI/180) return null;
+  for(const [c, label, tol] of cands){ let d = Math.abs(((ang - c) % Math.PI + Math.PI) % Math.PI); d = Math.min(d, Math.PI - d);
+    if(d <= tol*Math.PI/180 && (!best || d < best.d - 1e-9)) best = {d, c, label}; }
+  if(!best) return null;
   const u = [Math.cos(best.c), Math.sin(best.c)], t = dx*u[0] + dy*u[1];
   return {p: [a[0] + u[0]*t, a[1] + u[1]*t], a, u, label: best.label};
 }
