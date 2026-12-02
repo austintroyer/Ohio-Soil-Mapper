@@ -337,7 +337,8 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .dlg.log .dbox{max-height:100dvh;height:100dvh;border-radius:0;padding:0;gap:0;display:flex;flex-direction:column;width:min(1100px,100%)}
 @media (min-width:820px){.dlg.log{align-items:center}.dlg.log .dbox{height:94dvh;border-radius:16px}}
 .loghead{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
-.loghead h3{flex:1;font-size:17px}
+.loghead .btn{white-space:nowrap}@media (max-width:430px){.loghead{gap:5px;padding:10px 8px}.loghead .btn{padding:0 8px;font-size:13px}}
+.loghead h3{flex:1;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:40px}
 .logbody{grid-auto-rows:max-content;overflow:auto;padding:10px 14px calc(24px + env(safe-area-inset-bottom));display:grid;gap:10px;align-content:start}
 .logbody h4{margin:8px 0 0;font-size:15px}.logbody h4 span{font-weight:500;color:var(--muted);font-size:13px}
 .logbody .hint{font-size:13px;color:var(--muted);margin:0}
@@ -416,6 +417,8 @@ details.job .grid2{margin-top:6px}
 .lim2:not(.on){grid-template-columns:1fr auto;align-items:center}.lim2.on{background:#f5f2ee}
 .lim2 .ll .num{width:80px;text-align:center}.lim2 .u{color:var(--muted)}
 @media (min-width:600px){.lim2.on{grid-template-columns:1fr auto 1.2fr;align-items:center}}
+.copyrow{display:flex;gap:8px;align-items:center;background:#eef5ff;border:1px solid #c9dcf7;border-radius:12px;padding:8px 10px}
+.copyrow span{font-weight:700;white-space:nowrap}.copyrow select{flex:1;min-width:0;min-height:44px}.copyrow .btn{min-height:44px}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 </style>

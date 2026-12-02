@@ -389,6 +389,10 @@ function classOptions(f, i, cur){ const seen = [], cls = classAt(f, i);
   for(const p of likelyBelow(f, i).map(v => ({tex: v.split("|")[0]})).concat(presetsFor(cls))) if(!seen.includes(p.tex)) seen.push(p.tex);
   for(const t of TEX_CODES) if(!seen.includes(t)) seen.push(t);
   return `<option value=""></option>` + seen.map(t => `<option value="${t}"${t === cur ? " selected" : ""}>${t.toUpperCase()}</option>`).join(""); }
+function copySources(it){ return holes().filter(o => o.id !== it.id && o.field && o.field.hz && o.field.hz.length).reverse(); }   // most recent first
+function copyRowHTML(it){ const src = copySources(it); if(!src.length) return "";
+  return `<div class="copyrow"><span>Copy from</span><select class="inp" id="copySrc" aria-label="Test hole to copy">${src.map((o, k) => { const z = o.field.hz, bot = z[z.length - 1].bot;
+    return `<option value="${o.id}">${esc(o.label || "Test hole")}${k === 0 ? " (last)" : ""} — ${z.length} horizon${z.length > 1 ? "s" : ""} to ${esc(bot)}"</option>`; }).join("")}</select><button type="button" class="btn sm" data-a="copyprev">Copy</button></div>`; }
 function renderQuick(it, f){
   const body = $("logBody"), keep = body.scrollTop, gl = innerWidth < 600 ? {"0": "0", "1": "1", "2": "2", "3": "3"} : {"0": "0 structureless", "1": "1 weak", "2": "2 moderate", "3": "3 strong"};
   const row = (z, i, blank) => { const top = blank ? (f.hz.length ? f.hz[f.hz.length - 1].bot : "0") : (i ? f.hz[i - 1].bot : (z.top || "0"));
@@ -397,10 +401,8 @@ function renderQuick(it, f){
       `<td><select class="c${z && isSug(z, "grade") ? " sug" : ""}" data-q="grade" aria-label="Grade"><option value=""></option>${["0","1","2","3"].map(g => `<option value="${g}"${z && String(z.grade) === g ? " selected" : ""}>${gl[g]}</option>`).join("")}</select></td>` +
       `<td><input class="c" data-z="hz" value="${blank ? "" : esc(z.hz || "")}" list="hzNames" placeholder="—" aria-label="Horizon (optional)"></td>` +
       `<td class="x">${blank ? "" : `<button type="button" data-a="delhz" aria-label="Delete row ${i + 1}">✕</button>`}</td></tr>`; };
-  let h = quickBoxHTML(f) + `<table class="qt"><thead><tr><th>Depth (in.)</th><th>Class</th><th>Grade</th><th>Horizon <span>optional</span></th><th></th></tr></thead><tbody>` +
+  let h = quickBoxHTML(f) + (f.hz.length ? "" : copyRowHTML(it)) + `<table class="qt"><thead><tr><th>Depth (in.)</th><th>Class</th><th>Grade</th><th>Horizon <span>optional</span></th><th></th></tr></thead><tbody>` +
     f.hz.map((z, i) => row(z, i, false)).join("") + row(null, f.hz.length, true) + `</tbody></table>`;
-  if(!f.hz.length){ const prev = holes().filter(o => o.id !== it.id && o.field && o.field.hz && o.field.hz.length).pop();
-    if(prev) h += `<div class="row"><button type="button" class="btn alt sm" data-a="copyprev">Copy ${esc(prev.label || "previous hole")}</button></div>`; }
   h += `<p class="hint">Pick the class and grade; the rest of the row (clay %, structure, consistence, colors) fills in from past reports — see Full form.</p>` + limitsHTML(f);
   const warn = checks(f); if(warn.length) h += `<div class="warn">${warn.map(w => `<p>⚠ ${esc(w)}</p>`).join("")}</div>`;
   body.innerHTML = h; body.scrollTop = keep;
@@ -436,8 +438,7 @@ function renderLog(){ logPending = false;
   h += `<div class="tblwrap"><table class="hzt"><colgroup><col class="k-pick"><col class="k-hz"><col class="k-dep"><col class="k-mx"><col class="k-cx"><col class="k-dx"><col class="k-tx"><col class="k-cl"><col class="k-fr"><col class="k-gd"><col class="k-sz"><col class="k-ty"><col class="k-cs"><col class="k-ot"><col class="k-del"></colgroup><thead><tr><th rowspan="2" class="pick">Soil</th><th rowspan="2">Horizon</th><th rowspan="2">Depth<br>(inches)</th><th colspan="3">Munsell color · redox</th><th colspan="3">Texture</th><th colspan="3">Structure</th><th rowspan="2">Consis&shy;tence</th><th rowspan="2">Other soil features</th><th rowspan="2"></th></tr>` +
     `<tr><th>Matrix</th><th>Concen&shy;trations</th><th>Deple&shy;tions</th><th>Class</th><th>% Clay</th><th>% Frag.</th><th>Grade</th><th>Size</th><th>Type</th></tr></thead><tbody>` +
     f.hz.map((z, i) => rowHTML(z, i, false)).join("") + rowHTML(null, f.hz.length, true) + `</tbody></table></div>`;
-  if(!f.hz.length){ const prev = holes().filter(o => o.id !== it.id && o.field && o.field.hz && o.field.hz.length).pop();
-    if(prev) h += `<div class="row"><button type="button" class="btn alt sm" data-a="copyprev">Copy ${esc(prev.label || "previous hole")}</button></div>`; }
+  if(!f.hz.length) h += copyRowHTML(it);
   h += `<p class="hint">Pick the soil on the left of a row — the rest of the row fills in from your past reports (ochre). Type each horizon's bottom depth; the next one starts there. Enter the PSWT where you see it in Limiting conditions — concentrations and depletions fill in from that depth down.</p>`;
   // folded: limiting conditions + remarks
   const p = limOf(f, "pswt"), r = limOf(f, "restrictive");
@@ -572,10 +573,11 @@ $("logBody").addEventListener("click", async ev => {
   if(a === "county"){ const cp = countyProfile(it);
     f.hz = cp.rows.map(r => { const z = {hz: r.horizon, top: String(r.top), bot: String(r.bottom), matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: ["hz","top","bot"]};
       applyDefaults(z); z.tex = r.texture; z.clay = clayFor(r.texture) || z.clay; return z; }); logChanged(true); }
-  if(a === "copyprev"){ const prev = holes().filter(o => o.id !== it.id && o.field && o.field.hz && o.field.hz.length).pop(); if(!prev) return;
-    f.hz = prev.field.hz.map(z => ({...z, sug: HZ_FIELDS.filter(k => z[k] !== "" && k !== "other")}));
-    for(const k of ["method","landuse","landform","position","shape"]) if(!f[k] || f[k] === newField()[k]) f[k] = prev.field[k];
-    logChanged(true); note(`Copied ${prev.label} — check depths, colours and redox for this hole`, 4000); }
+  if(a === "copyprev"){ const sel = $("copySrc"), src = holes().find(o => sel && String(o.id) === sel.value) || copySources(it)[0]; if(!src) return;
+    f.hz = src.field.hz.map(z => ({...JSON.parse(JSON.stringify(z)), fixed: [], learned: false, sug: HZ_FIELDS.filter(k => z[k] !== "" && z[k] != null && k !== "top")}));
+    f.lim = JSON.parse(JSON.stringify(src.field.lim || {}));
+    for(const k of ["method","landuse","landform"]) if(src.field[k] && (!f[k] || (f.sug || []).includes(k) || f[k] === newField()[k])) f[k] = src.field[k];
+    logChanged(true); note(`Copied ${src.label}: depths, classes, grades and limiting conditions — change what's different in this hole`, 4500); }
   if(a === "limauto"){ delete f.lim[b.closest(".lim").dataset.k]; logChanged(true); }
   if(a === "job"){ openJob(false); return; }
   if(a === "auto"){ autoSite(it); return; }
