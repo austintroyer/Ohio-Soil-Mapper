@@ -1042,7 +1042,8 @@ $("fileBtn").addEventListener("click", ev => { ev.stopPropagation(); const m = $
 document.addEventListener("click", ev => { if(!$("fileMenu").contains(ev.target)) closeMenu(); });
 $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && ev.target.dataset.act; if(!a) return; closeMenu();
   if(a === "new"){ if(items.length && !confirm("Start a new map? Save this one first if you need it — this clears the drawing.")) return;
-    const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k]; meta.title = "Soil Evaluation Map"; selId = null; commit(before); }
+    const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k]; meta.title = "Soil Evaluation Map"; selId = null; commit(before); openJob(true); }
+  if(a === "job") openJob(false);
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
   if(a === "import") $("importFile").click();

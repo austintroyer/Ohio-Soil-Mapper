@@ -362,6 +362,8 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 details.job summary{font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center;gap:8px}details.job summary span{font-weight:500;color:var(--muted);font-size:13px}
 details.job .grid2{margin-top:6px}
 .ll{display:flex;gap:6px;align-items:center}
+.jobline{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 10px}.jobline div{flex:1;display:grid}.jobline span{font-size:13px;color:var(--muted)}
+#jobBody h4{margin:6px 0 0;font-size:15px}
 </style>
 </head>
 <body>
@@ -423,6 +425,7 @@ details.job .grid2{margin-top:6px}
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span></div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
+    <button class="btn alt sm" id="jobBtn" type="button">Job</button>
     <button class="btn sm" id="importBtn" type="button">Import<span class="long"> report</span></button>
     <button class="btn alt sm" id="fileBtn" type="button" aria-label="File menu" aria-haspopup="menu">⋯</button>
   </div>
@@ -436,7 +439,8 @@ details.job .grid2{margin-top:6px}
 <input type="file" id="openFile" accept=".json,application/json" hidden>
 
 <div class="menu" id="fileMenu" role="menu" hidden>
-  <button type="button" role="menuitem" data-act="new">New map</button>
+  <button type="button" role="menuitem" data-act="new">New job</button>
+  <button type="button" role="menuitem" data-act="job">Job info…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
@@ -455,6 +459,13 @@ details.job .grid2{margin-top:6px}
   </div>
 </div>
 <datalist id="luList"><option value="hay field"><option value="corn field"><option value="soybean stubble"><option value="pasture"><option value="mowed grass"><option value="lawn"><option value="woods"><option value="brush"><option value="crop field"></datalist>
+<div class="dlg" id="jobDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
+    <h3 id="jobT">Job</h3>
+    <div id="jobBody" style="display:grid;gap:8px"></div>
+    <div class="row"><button type="button" class="btn alt" id="jobFind">Find on map</button><button type="button" class="btn" id="jobDone">Done</button></div>
+  </div>
+</div>
 <div class="dlg" id="profDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="profT">
     <h3 id="profT">Evaluator profile</h3>
@@ -2671,7 +2682,8 @@ $("fileBtn").addEventListener("click", ev => { ev.stopPropagation(); const m = $
 document.addEventListener("click", ev => { if(!$("fileMenu").contains(ev.target)) closeMenu(); });
 $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && ev.target.dataset.act; if(!a) return; closeMenu();
   if(a === "new"){ if(items.length && !confirm("Start a new map? Save this one first if you need it — this clears the drawing.")) return;
-    const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k]; meta.title = "Soil Evaluation Map"; selId = null; commit(before); }
+    const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k]; meta.title = "Soil Evaluation Map"; selId = null; commit(before); openJob(true); }
+  if(a === "job") openJob(false);
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
   if(a === "import") $("importFile").click();
@@ -3556,7 +3568,7 @@ const hzClass = name => { const h = String(name || "").replace(/\d/g, "").replac
 const chromaOf = c => { const m = /\/(\d+)\s*$/.exec(c || ""); return m ? +m[1] : null; };
 const numOr = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
 const holes = () => items.filter(i => i.type === "pin" && (i.kind || "hole") === "hole");
-function newField(){ return {date: new Date().toLocaleDateString("en-US", {month: "numeric", day: "numeric", year: "2-digit"}), method: "auger", landuse: "", landform: "Upland", position: "", slope: "", shape: "Linear", hz: [], lim: {}, remarks: ""}; }
+function newField(){ return {date: new Date().toLocaleDateString("en-US", {month: "numeric", day: "numeric", year: "2-digit"}), method: "auger", landuse: "", landform: "Upland", position: "", slope: "", shape: "", hz: [], lim: {}, remarks: "", sug: ["date", "landform"]}; }
 function fieldOf(it){ if(!it.field) it.field = newField(); const f = it.field; f.hz = f.hz || []; f.lim = f.lim || {}; return f; }
 const isSug = (z, k) => (z.sug || []).includes(k);
 const unSug = (z, k) => { if(z.sug) z.sug = z.sug.filter(x => x !== k); };
@@ -3647,12 +3659,78 @@ async function slopeAt(p){
   return Math.hypot(a, b)*100;
 }
 
+
+/* ---- site details filled in from the map at the hole: parcel/county/township from the statewide layers, slope/shape/position from lidar ---- */
+async function terrainAt(p){
+  const [lat, lon] = llOf(p), z = zoneAt(p), [x0, y0] = lccFwd(lon, lat, z), R = 50;
+  const g = await fetchDEM([x0 - R, y0 - R, x0 + R, y0 + R], z);
+  const A = Array.from({length: 6}, () => new Float64Array(7)); let n = 0;   // least squares z = a x² + b y² + c xy + d x + e y + f
+  for(let j = 0; j < g.h; j++) for(let i = 0; i < g.w; i++){ const v = g.z[j*g.w + i]; if(!isFinite(v)) continue;
+    const X = i*g.cell - R, Y = R - j*g.cell; if(X*X + Y*Y > R*R) continue; n++;
+    const row = [X*X, Y*Y, X*Y, X, Y, 1]; for(let r = 0; r < 6; r++){ for(let c = 0; c < 6; c++) A[r][c] += row[r]*row[c]; A[r][6] += row[r]*v; } }
+  if(n < 30) throw new Error("No elevation data here");
+  for(let c = 0; c < 6; c++){ let piv = c; for(let r = c + 1; r < 6; r++) if(Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r; [A[c], A[piv]] = [A[piv], A[c]];
+    for(let r = 0; r < 6; r++) if(r !== c){ const m = A[r][c]/A[c][c]; for(let k = c; k < 7; k++) A[r][k] -= m*A[c][k]; } }
+  const [a, b, c, d, e] = [0, 1, 2, 3, 4].map(k => A[k][6]/A[k][k]);
+  const slope = Math.hypot(d, e)*100, g0 = Math.hypot(d, e) || 1, ux = -d/g0, uy = -e/g0, wx = -uy, wy = ux;
+  const kp = 2*(a*ux*ux + b*uy*uy + c*ux*uy), kc = 2*(a*wx*wx + b*wy*wy + c*wx*wy), T = 0.0004;   // 1/ft; 0.0004 ≈ 4% change in slope over 100 ft
+  const cls = k => k > T ? "Concave" : k < -T ? "Convex" : "Linear", sp = cls(kp), sc = cls(kc);
+  const shape = sp === "Linear" && sc === "Linear" ? "Linear" : sp !== "Linear" && sc !== "Linear" && sp !== sc ? "Complex" : sp !== "Linear" ? sp : sc;
+  let position = "Hillslope";
+  if(slope < 2) position = kp + kc < -2*T ? (kp < -T && kc < -T ? "Knoll" : "Crest") : kp + kc > 2*T ? "Depression" : "Flat";
+  else if(slope < 5 && kp < -T && kc < -T) position = "Knoll";
+  else if(kp > T && slope < 8) position = "Footslope";
+  return {slope, shape, position};
+}
+const atPoint = (lat, lon, fields) => ({geometry: `${lon},${lat}`, geometryType: "esriGeometryPoint", inSR: 4326, spatialRel: "esriSpatialRelIntersects", outFields: fields, returnGeometry: "false"});
+async function autoSite(it){
+  const f = fieldOf(it); f.sug = f.sug || []; meta._auto = meta._auto || {};
+  const free = k => !f[k] || f.sug.includes(k), setF = (k, v) => { if(v == null || v === "" || !free(k)) return; f[k] = v; if(!f.sug.includes(k)) f.sug.push(k); };
+  const freeM = k => !meta[k] || meta._auto[k], setM = (k, v) => { if(!v || !freeM(k)) return; meta[k] = v; meta._auto[k] = true; };
+  const [lat, lon] = llOf(it.pts[0]);
+  f.autoBusy = true; if(logId === it.id) renderLog();
+  const jobs = [
+    (async () => { const r = await terrainAt(it.pts[0]); setF("slope", r.slope < 1 ? "0-1" : String(Math.round(r.slope))); setF("shape", r.shape); setF("position", r.position); })(),
+    (async () => { const {rows, near} = await searchPoint(lat, lon); const a = rows[0]; if(!a || near) return;
+      setM("parcel", a.LocalParcelID); setM("county", a.County ? titleCase(a.County) : "");
+      if(!selected.size){ const before = {...meta}; await pick(a, false); for(const k of ["parcel","county","township","address"]) if(meta[k] && meta[k] !== before[k]) meta._auto[k] = true; } })(),
+    (async () => { const j = await post(COUNTY, atPoint(lat, lon, "name")); const a = ((j.features || [])[0] || {}).attributes; if(a && a.name) setM("county", titleCase(a.name)); })(),
+    (async () => { const j = await post(TWP, atPoint(lat, lon, "twp_name")); const a = ((j.features || [])[0] || {}).attributes; if(a && a.twp_name) setM("township", titleCase(a.twp_name)); })()];
+  const res = await Promise.allSettled(jobs);
+  f.autoBusy = false; f.autoAt = Date.now();
+  if(res.every(r => r.status === "rejected")) note(navigator.onLine === false ? "No signal — county, parcel and slope will fill in when you're back online (Fill in again from the map)" : "Couldn't reach the map services to fill in the site details", 5000);
+  else if(res[0].status === "rejected") note("Couldn't read the elevation here — enter slope and shape by hand", 4000);
+  touched(); if(logId === it.id) renderLog();
+}
+
+/* ---- job: what can't be filled in from the map, entered before the site visit ---- */
+const JOB_F = [["address","Property address"],["address2","City, state ZIP"],["client","Applicant name"],["appAddr","Applicant address"],["appAddr2","City, state ZIP"],["appPhone","Applicant phone"]];
+function openJob(isNew){
+  $("jobT").textContent = isNew ? "New job" : "Job";
+  $("jobBody").innerHTML = `<p class="hint">Fill this in before the site visit. County, township, parcel #, test holes, coordinates, slope and date fill in at the site.</p>` +
+    fld("Property address", `<input class="inp" data-j="address" value="${esc(meta.address || "")}" autocomplete="off">`) +
+    fld("City, state ZIP", `<input class="inp" data-j="address2" value="${esc(meta.address2 || "")}" autocomplete="off">`) +
+    `<h4>Applicant</h4>` + fld("Name", `<input class="inp" data-j="client" value="${esc(meta.client || "")}" autocomplete="off">`) +
+    fld("Address", `<input class="inp" data-j="appAddr" value="${esc(meta.appAddr || "")}" autocomplete="off">`) +
+    fld("City, state ZIP", `<input class="inp" data-j="appAddr2" value="${esc(meta.appAddr2 || "")}" autocomplete="off">`) +
+    fld("Phone", `<input class="inp" data-j="appPhone" value="${esc(meta.appPhone || "")}" inputmode="tel" autocomplete="off">`) +
+    `<label class="chk"><input type="checkbox" id="jobSame"${meta.client && meta.appAddr && meta.appAddr === meta.address ? " checked" : ""}> Applicant lives at the property</label>`;
+  $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector("input"); if(el && isNew) el.focus(); }, 30); }
+function jobSync(){ if($("jobSame") && $("jobSame").checked){ meta.appAddr = meta.address || ""; meta.appAddr2 = meta.address2 || "";
+  for(const k of ["appAddr","appAddr2"]){ const el = $("jobBody").querySelector(`[data-j="${k}"]`); if(el) el.value = meta[k]; } } }
+$("jobBody").addEventListener("input", ev => { const k = ev.target.dataset.j; if(k){ meta[k] = ev.target.value; if(meta._auto) delete meta._auto[k]; jobSync(); saveLogSoon(); } });
+$("jobBody").addEventListener("change", ev => { if(ev.target.id === "jobSame") jobSync(); });
+$("jobDone").addEventListener("click", () => { $("jobDlg").hidden = true; touched(); if(logId) renderLog(); });
+$("jobFind").addEventListener("click", () => { $("jobDlg").hidden = true; touched(); const q = meta.address || meta.parcel || ""; if(!q){ note("Enter the property address first"); return; }
+  $("q").value = q; if($("county").value) $("f").requestSubmit(); else { note("Pick the county, then search", 3500); $("county").focus(); try { $("county").showPicker(); } catch(e){} } });
+$("jobBtn").addEventListener("click", () => openJob(false));
+
 /* ---- soil log dialog ---- */
 let logId = null;
 const logHole = () => items.find(i => i.id === logId);
 function openLog(id){ logId = id; const it = logHole(); if(!it) return; fieldOf(it);
   if(!meta.county){ const c = countyName(it); if(c) meta.county = c; }
-  $("logDlg").hidden = false; renderLog(); }
+  $("logDlg").hidden = false; renderLog(); if(!it.field.autoAt) autoSite(it); }
 function closeLog(){ $("logDlg").hidden = true; logId = null; touched(); }
 let logSave = 0;
 const saveLogSoon = () => { clearTimeout(logSave); logSave = setTimeout(() => { touched(); }, 500); };
@@ -3666,21 +3744,23 @@ function renderLog(){
   const f = fieldOf(it), body = $("logBody"), keepScroll = body.scrollTop, cp = countyProfile(it);
   $("logT").textContent = (it.label || "Test hole") + " — soil log";
   const gpsTxt = it.gps ? `GPS ±${it.gps.acc} ft` : "placed on the map";
-  let h = `<p class="hint">${esc(gpsTxt)} · ${esc(countyName(it) || "county unknown")}. Ochre values are suggestions — tap or type to confirm.</p>`;
-  // job info (shared by all holes)
-  h += `<details class="job"${meta.client || meta.address ? "" : " open"}><summary>Job info <span>${esc([meta.client, meta.address].filter(Boolean).join(" · ") || "applicant, address, parcel")}</span></summary><div class="grid2">` +
-    fld("Applicant", `<input class="inp" data-m="client" value="${esc(meta.client || "")}">`) + fld("Applicant phone", `<input class="inp" data-m="appPhone" inputmode="tel" value="${esc(meta.appPhone || "")}">`) +
-    fld("Applicant address", `<input class="inp" data-m="appAddr" value="${esc(meta.appAddr || "")}">`) + fld("City, state ZIP", `<input class="inp" data-m="appAddr2" value="${esc(meta.appAddr2 || "")}">`) +
-    fld("Property address", `<input class="inp" data-m="address" value="${esc(meta.address || "")}">`) + fld("City, state ZIP", `<input class="inp" data-m="address2" value="${esc(meta.address2 || "")}">`) +
-    fld("County", `<input class="inp" data-m="county" value="${esc(meta.county || "")}">`) + fld("Township / Sec.", `<input class="inp" data-m="township" value="${esc(meta.township || "")}">`) +
-    fld("Lot / parcel #", `<input class="inp" data-m="parcel" value="${esc(meta.parcel || "")}">`) + `</div></details>`;
-  // site
-  h += `<h4>Site</h4><div class="grid2">` + fld("Date", inp("date", f.date)) + fld("Land use / vegetation", inp("landuse", f.landuse, "e.g. hay field", 'list="luList"')) + `</div>` +
+  let h = `<p class="hint">${esc(gpsTxt)}. Ochre values were filled in automatically — tap or type to confirm or change them.</p>`;
+  // job (entered before the visit) + site (filled in from the map / GPS / elevation)
+  const mS = k => meta._auto && meta._auto[k] ? " sug" : "", fS = k => (f.sug || []).includes(k) ? " sug" : "";
+  const sugChips = (k, html) => fS(k) ? html.replace('class="chips"', 'class="chips sug"') : html;
+  const [lat, lon] = llOf(it.pts[0]);
+  h += `<div class="jobline"><div><b>${esc(meta.client || "No applicant yet")}</b><span>${esc([meta.address, meta.address2].filter(Boolean).join(", ") || "property address not entered")}</span></div><button type="button" class="btn alt sm" data-a="job">Edit job</button></div>`;
+  h += `<h4>Site <span>${f.autoBusy ? "· filling in from the map…" : ""}</span></h4>` +
+    `<p class="hint">Test hole # ${esc(String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, ""))} · ${lat.toFixed(6)}, ${lon.toFixed(6)}</p><div class="grid3">` +
+    fld("County", `<input class="inp${mS("county")}" data-m="county" value="${esc(meta.county || "")}">`) + fld("Township / Sec.", `<input class="inp${mS("township")}" data-m="township" value="${esc(meta.township || "")}">`) +
+    fld("Lot / parcel #", `<input class="inp${mS("parcel")}" data-m="parcel" value="${esc(meta.parcel || "")}">`) + `</div>` +
+    `<div class="grid2">` + fld("Date", `<input class="inp${fS("date")}" data-f="date" value="${esc(f.date || "")}" autocomplete="off">`) + fld("Land use / vegetation", inp("landuse", f.landuse, "e.g. hay field", 'list="luList"')) + `</div>` +
     fld("Method", chipRow("method", [["pit","Pit"],["auger","Auger"],["probe","Probe"]], f.method)) +
-    fld("Landform", chipRow("landform", LANDFORMS.map(v => [v, v]), f.landform)) +
-    fld("Position on landform", chipRow("position", POSITIONS.map(v => [v, v]), f.position)) +
-    `<div class="grid2">` + fld("Percent slope", `<div class="ll">${inp("slope", f.slope, "e.g. 3-8", 'inputmode="decimal"')}<button type="button" class="btn alt sm" data-a="slope">From elevation</button></div>`) +
-    fld("Shape of slope", chipRow("shape", SHAPES.map(v => [v, v]), f.shape)) + `</div>`;
+    fld("Landform", sugChips("landform", chipRow("landform", LANDFORMS.map(v => [v, v]), f.landform))) +
+    fld("Position on landform", sugChips("position", chipRow("position", POSITIONS.map(v => [v, v]), f.position))) +
+    `<div class="grid2">` + fld("Percent slope", `<input class="inp${fS("slope")}" data-f="slope" value="${esc(f.slope ?? "")}" placeholder="e.g. 3-8" inputmode="decimal" autocomplete="off">`) +
+    fld("Shape of slope", sugChips("shape", chipRow("shape", SHAPES.map(v => [v, v]), f.shape))) + `</div>` +
+    `<div class="row"><button type="button" class="btn alt sm" data-a="auto"${f.autoBusy ? " disabled" : ""}>Fill in again from the map</button></div>`;
   // horizons
   h += `<h4>Horizons</h4>`;
   if(!f.hz.length){
@@ -3727,8 +3807,8 @@ function refreshLims(){ const f = fieldOf(logHole());   // update auto values in
     el.querySelector('[data-l="v"]').value = l.v; el.querySelector('[data-l="note"]').value = l.note; } }
 $("logBody").addEventListener("input", ev => {
   const el = ev.target, it = logHole(); if(!it) return; const f = fieldOf(it);
-  if(el.dataset.m){ meta[el.dataset.m] = el.value; saveLogSoon(); return; }
-  if(el.dataset.f){ f[el.dataset.f] = el.value; saveLogSoon(); return; }
+  if(el.dataset.m){ meta[el.dataset.m] = el.value; if(meta._auto) delete meta._auto[el.dataset.m]; el.classList.remove("sug"); saveLogSoon(); return; }
+  if(el.dataset.f){ f[el.dataset.f] = el.value; if(f.sug) f.sug = f.sug.filter(k => k !== el.dataset.f); el.classList.remove("sug"); saveLogSoon(); return; }
   const card = el.closest(".hcard");
   if(card && el.dataset.z){ const z = f.hz[+card.dataset.i], k = el.dataset.z; z[k] = el.value; unSug(z, k); el.classList.remove("sug");
     if(k === "tex"){ if(isSug(z, "clay") || !z.clay){ z.clay = clayFor(z.tex); if(!z.sug.includes("clay")) z.sug.push("clay"); } logChanged(true); return; }
@@ -3748,6 +3828,7 @@ $("logBody").addEventListener("click", async ev => {
     if(row.dataset.multi){ const cur = String(target[key] || "").split("/").filter(Boolean), has = cur.some(x => x.toLowerCase() === v.toLowerCase());
       target[key] = (has ? cur.filter(x => x.toLowerCase() !== v.toLowerCase()) : (card && isSug(target, key) ? [v] : [...cur, v])).join("/"); }
     else target[key] = String(target[key] || "").toLowerCase() === v.toLowerCase() && !(card && isSug(target, key)) ? "" : v;
+    if(!card && f.sug) f.sug = f.sug.filter(k => k !== key);
     if(card){ unSug(target, key);
       if(key === "hz") applyDefaults(target, true);
       if(key === "tex" && (isSug(target, "clay") || !target.clay)){ target.clay = clayFor(target.tex); target.sug = target.sug || []; if(!target.sug.includes("clay")) target.sug.push("clay"); } }
@@ -3770,6 +3851,8 @@ $("logBody").addEventListener("click", async ev => {
     for(const k of ["method","landuse","landform","position","shape"]) if(!f[k] || f[k] === newField()[k]) f[k] = prev.field[k];
     logChanged(true); note(`Copied ${prev.label} — check depths, colours and redox for this hole`, 4000); }
   if(a === "limauto"){ delete f.lim[b.closest(".lim").dataset.k]; logChanged(true); }
+  if(a === "job"){ openJob(false); return; }
+  if(a === "auto"){ autoSite(it); return; }
   if(a === "slope"){ b.disabled = true; b.textContent = "Reading elevation…";
     try { const s = await slopeAt(it.pts[0]); f.slope = s < 1 ? "0-1" : String(Math.round(s)); logChanged(true); note(`Slope from lidar elevation: about ${s.toFixed(1)}% across ~80 ft at the hole`, 4000); }
     catch(e){ b.disabled = false; b.textContent = "From elevation"; note("Couldn't read the elevation here" + (navigator.onLine ? "" : " (no signal)")); } }

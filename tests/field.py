@@ -4,10 +4,26 @@ async def run(b, w, h, mobile):
   ctx = await b.new_context(viewport={"width":w,"height":h}, is_mobile=mobile, has_touch=mobile, accept_downloads=True,
         geolocation={"latitude":40.7954,"longitude":-81.9351,"accuracy":3}, permissions=["geolocation"])
   pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type=="error" and "Failed to load" not in m.text and "net::" not in m.text else None)
+  import json as J
+  async def svc(route):
+    u = route.request.url; body = route.request.post_data or ""
+    if "Township" in u: d = {"features":[{"attributes":{"twp_name":"WOOSTER"}}]}
+    elif "County" in u: d = {"features":[{"attributes":{"name":"WAYNE"}}]}
+    elif "objectIds" in body: d = {"features":[{"attributes":{"OBJECTID":7,"LocalParcelID":"64-00123.000","County":"WAYNE","SitusAddressAll":"9999 PARCEL RD"},"geometry":{"rings":[[[-9121003.6088263, 4982179.889542507], [-9120943.6088263, 4982179.889542507], [-9120943.6088263, 4982239.889542507], [-9121003.6088263, 4982239.889542507], [-9121003.6088263, 4982179.889542507]]]}}]}
+    elif "esriGeometryPoint" in body: d = {"features":[{"attributes":{"OBJECTID":7,"LocalParcelID":"64-00123.000","County":"WAYNE","SitusAddressAll":"9999 PARCEL RD"}}]}
+    else: return await route.abort()
+    await route.fulfill(status=200, content_type="application/json", body=J.dumps(d))
+  await pg.route("**/query*", svc); await pg.route("**/query", svc)
   await pg.goto("http://localhost:8765/"); await pg.evaluate("window.showSaveFilePicker = undefined"); await pg.wait_for_timeout(800)
+  await pg.click("#jobBtn"); await pg.wait_for_selector("#jobDlg:not([hidden])")
+  await pg.fill('[data-j="address"]', "123 Test Rd"); await pg.fill('[data-j="address2"]', "Wooster OH 44691"); await pg.fill('[data-j="client"]', "Test Applicant")
+  await pg.check("#jobSame"); await pg.fill('[data-j="appPhone"]', "330-555-0199"); await pg.click("#jobDone")
+  print("job", await pg.evaluate("JSON.stringify({a:__osm.meta.address,c:__osm.meta.client,aa:__osm.meta.appAddr,p:__osm.meta.appPhone})"))
   await pg.click("#gpsHole"); await pg.wait_for_selector("#logDlg:not([hidden])", timeout=8000)
   print("log title", await pg.inner_text("#logT"), "| gps", await pg.evaluate("JSON.stringify(__osm.items[0].gps)"))
-  await pg.fill('[data-m="client"]', "Test Applicant"); await pg.fill('[data-m="county"]', "Wayne"); await pg.fill('[data-m="address"]', "123 Test Rd")
+  await pg.wait_for_timeout(1500)
+  print("auto", await pg.evaluate("JSON.stringify({county:__osm.meta.county,twp:__osm.meta.township,parcel:__osm.meta.parcel,addr:__osm.meta.address,auto:__osm.meta._auto,date:__osm.items[0].field.date,slope:__osm.items[0].field.slope})"))
+  print("sug inputs", await pg.evaluate("[...document.querySelectorAll('#logBody [data-m].sug')].map(e=>e.dataset.m+'='+e.value)"))
   await pg.fill('[data-f="landuse"]', "hay field")
   await pg.click('button[data-a="county"]'); await pg.wait_for_timeout(200)
   n = await pg.evaluate("__osm.items[0].field.hz.length"); print("horizons from county profile", n, await pg.evaluate("__osm.items[0].field.hz.map(z=>z.hz+' '+z.top+'-'+z.bot+' '+z.tex+' '+z.clay).join(' | ')"))

@@ -362,6 +362,8 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 details.job summary{font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center;gap:8px}details.job summary span{font-weight:500;color:var(--muted);font-size:13px}
 details.job .grid2{margin-top:6px}
 .ll{display:flex;gap:6px;align-items:center}
+.jobline{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 10px}.jobline div{flex:1;display:grid}.jobline span{font-size:13px;color:var(--muted)}
+#jobBody h4{margin:6px 0 0;font-size:15px}
 </style>
 </head>
 <body>
@@ -423,6 +425,7 @@ details.job .grid2{margin-top:6px}
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span></div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
+    <button class="btn alt sm" id="jobBtn" type="button">Job</button>
     <button class="btn sm" id="importBtn" type="button">Import<span class="long"> report</span></button>
     <button class="btn alt sm" id="fileBtn" type="button" aria-label="File menu" aria-haspopup="menu">⋯</button>
   </div>
@@ -436,7 +439,8 @@ details.job .grid2{margin-top:6px}
 <input type="file" id="openFile" accept=".json,application/json" hidden>
 
 <div class="menu" id="fileMenu" role="menu" hidden>
-  <button type="button" role="menuitem" data-act="new">New map</button>
+  <button type="button" role="menuitem" data-act="new">New job</button>
+  <button type="button" role="menuitem" data-act="job">Job info…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
@@ -455,6 +459,13 @@ details.job .grid2{margin-top:6px}
   </div>
 </div>
 <datalist id="luList"><option value="hay field"><option value="corn field"><option value="soybean stubble"><option value="pasture"><option value="mowed grass"><option value="lawn"><option value="woods"><option value="brush"><option value="crop field"></datalist>
+<div class="dlg" id="jobDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
+    <h3 id="jobT">Job</h3>
+    <div id="jobBody" style="display:grid;gap:8px"></div>
+    <div class="row"><button type="button" class="btn alt" id="jobFind">Find on map</button><button type="button" class="btn" id="jobDone">Done</button></div>
+  </div>
+</div>
 <div class="dlg" id="profDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="profT">
     <h3 id="profT">Evaluator profile</h3>
