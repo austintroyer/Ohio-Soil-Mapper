@@ -37,3 +37,13 @@ Live: https://fragrant-king-2f22.saltcreekseptic.workers.dev (Cloudflare Worker,
 
 ## Ideas offered but not done
 Reverse button for directional lines; soil map-unit table in the PDF legend; "Prepared by" line; several saved maps (needed for accounts/subscriptions); drop pin at GPS location. Owner names on parcels: decided **not** to do (not in the free statewide layer).
+
+## Next big feature — field soil evaluations (agreed plan, not started)
+Goal: evaluator finishes the whole Ohio soil evaluation on site from a phone; must work on **both iPhone and Android** (marketed to hundreds of evaluators).
+- **Phone GPS only** (no external receivers). "Test hole here": average a few seconds of readings, show ±ft accuracy, "waiting for GPS…" until reasonable, pin draggable afterwards.
+- **Horizon table** per hole matching the ODH form columns: horizon, depth, matrix colour, concentrations, depletions, texture class, % clay, % fragments, grade, size, type, consistence, other. Big tap buttons for coded fields; **Copy previous hole**.
+- **Auto-fill (as editable suggestions):** county/township/address/parcel(Lot #)/coords from the map; % slope from the elevation data; date + evaluator/cert/company from profile; % clay default from texture (sil 20, sicl 30 … evaluator can override); limiting conditions — PSWT = top of first horizon with depletions, restrictive = top of Bx/fragipan, ">N" = bottom of hole. Never auto-fill observed colours/redox without the evaluator confirming.
+- **Voice (option alongside tapping):** primary path = a "speak a horizon" text box using the phone keyboard's dictation mic (works on both platforms), parsed with a soil-vocabulary parser into the row, shown for confirmation; in-app mic button where the browser supports it (good on Android Chrome, patchy on iOS). AI interpretation of loose speech later with accounts/server.
+- **Offline:** most sites have signal, a few don't → holes save on the phone first (IndexedDB), sync when accounts exist; "pre-load this job's map" before leaving; push iPhone users to Add to Home Screen (Safari clears data of unused sites).
+- **Output:** the standard Ohio Department of Health "Site and Soil Evaluation for Sewage Treatment and Dispersal" form as the default — one page per test hole + the reference/legend page (sample in the user's Medina 7187 Ballash Rd report) — plus the soil map. Later options: evaluator logo/header/signature & stamp image on the standard form; then preset variations; then customer's own uploaded form layout.
+- Order: (1) test-hole records + standard form output, (2) voice, (3) smarter defaults from SSURGO typical profiles and the user's past reports (from Gmail, 2020+).
