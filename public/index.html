@@ -2508,11 +2508,11 @@ let xyPicking = false;
 function xyPicked(p){
   const [lon, lat] = toLL(p[0], p[1]); xyPicking = false; setTool("select");
   $("xyLat").value = lat.toFixed(6); $("xyLon").value = lon.toFixed(6); $("xyErr").textContent = "";
-  marker = p; schedule(); $("xyDlg").hidden = false; setTimeout(() => $("xyAdd").focus(), 30); }
+  $("xyForm").requestSubmit(); }   // place the pin right where you clicked; the box doesn't come back
 function xyPickCancel(){ xyPicking = false; setTool("select"); $("xyDlg").hidden = false; }
 $("xyForm").addEventListener("submit", ev => { ev.preventDefault();
   let c; try { c = xyRead(); } catch(e){ $("xyErr").textContent = e.message; return; }
-  if(!c){ $("xyErr").textContent = "Enter the latitude and longitude, or use Choose on map."; return; }
+  if(!c){ $("xyErr").textContent = "Enter the latitude and longitude, or use “Or choose location”."; return; }
   keepPinStyle();
   const before = snap(), it = addPin(toMerc(c.lon, c.lat), $("xyLabel").value.trim() || (xyKind() === "hole" ? nextHoleLabel() : "Point"), xyKind(), {color: xyStyle.color, shape: xyStyle.shape, size: xyStyle.size || 8}); rememberStyle(it);
   selId = it.id; commit(before); marker = null;
