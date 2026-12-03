@@ -37,8 +37,9 @@ async function syncNow(){
       if(!r.dirty || (r.owner && r.owner !== uid)) continue; sent.add(r.id);
       const res = await apiCall("PUT", "/api/jobs/" + encodeURIComponent(r.id), {base_rev: r.rev || 0, updated: r.updated, deleted: !!r.deleted, name: r.name, sub: r.sub, data: r.data});
       const now = await JOBS.get(r.id);
-      if(res.conflict){ const s = res.job, rec = {...now, id: s.id, name: s.name, sub: s.sub, updated: s.updated, rev: s.rev, deleted: !!s.deleted, data: s.data, dirty: false, owner: uid};
+      if(res.conflict){ jobRevSeen[r.id] = res.job.rev; const s = res.job, rec = {...now, id: s.id, name: s.name, sub: s.sub, updated: s.updated, rev: s.rev, deleted: !!s.deleted, data: s.data, dirty: false, owner: uid};
         if(rec.deleted) await JOBS.del(r.id); else await JOBS.put(rec); adoptOpen(rec, "A newer version from your other device was kept"); continue; }
+      jobRevSeen[r.id] = res.rev;   // a save that started before this answer came back must not put the older number back (jobsSaveCurrent)
       if(!now) continue;
       if(now.updated === r.updated){ if(now.deleted) await JOBS.del(r.id); else await JOBS.put({...now, dirty: false, rev: res.rev, owner: uid}); }
       else await JOBS.put({...now, rev: res.rev, owner: uid});   // edited again while uploading: stays "not backed up", goes up next time
@@ -78,7 +79,7 @@ async function syncNow(){
       if(s.deleted){ if(l){ await JOBS.del(s.id); adoptOpen({...l, deleted: true}); } continue; }
       const full = await apiCall("GET", "/api/jobs/" + encodeURIComponent(s.id));
       if(full.deleted || !full.data){ if(l){ await JOBS.del(s.id); adoptOpen({...l, deleted: true}); } continue; }   // deleted on the account meanwhile: never bring it back empty
-      const rec = {...(l || {}), id: s.id, name: full.name, sub: full.sub, updated: full.updated, rev: full.rev, deleted: false, data: full.data, dirty: false, owner: uid};
+      jobRevSeen[s.id] = full.rev; const rec = {...(l || {}), id: s.id, name: full.name, sub: full.sub, updated: full.updated, rev: full.rev, deleted: false, data: full.data, dirty: false, owner: uid};
       await JOBS.put(rec); adoptOpen(rec);
     }
     // 2b) map pictures saved on another device

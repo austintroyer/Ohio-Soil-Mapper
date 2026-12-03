@@ -39,9 +39,16 @@ const scheduleItems = () => { if(!raf) raf = requestAnimationFrame(render); };
 function resize(){ const b = $("map").getBoundingClientRect(); W = Math.max(50, b.width); H = Math.max(50, b.height); DPR = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
   if(!homeDone){ homeDone = true; startView(); } else changed(); }
+/* how much of the map's left side is covered by a panel (Job info, or the side panel on tablets and computers): fit centres things in the rest */
+function mapCoverLeft(){ let l = 0; const m = document.getElementById("map"); if(!m) return 0; const mr = m.getBoundingClientRect();
+  for(const e of [document.querySelector("#jobDlg:not([hidden]) .dbox"), document.querySelector("#sheet")]){ if(!e || !e.offsetParent) continue;
+    const r = e.getBoundingClientRect(); if(r.width && r.left - mr.left < 40 && r.right - mr.left < W*0.7 && r.bottom - r.top > H*0.5) l = Math.max(l, r.right - mr.left); }
+  return l; }
 function fit(b, maxZ = 19, pad = 40){
-  const zx = Math.log2(2*O/256*Math.max(50, W - 2*pad)/Math.max(1, b[2]-b[0])), zy = Math.log2(2*O/256*Math.max(50, H - 2*pad)/Math.max(1, b[3]-b[1]));
-  view = {cx:(b[0]+b[2])/2, cy:(b[1]+b[3])/2, z: Math.max(5, Math.min(maxZ, zx, zy))}; changed(); }
+  const cov = mapCoverLeft(), w = W - cov;
+  const zx = Math.log2(2*O/256*Math.max(50, w - 2*pad)/Math.max(1, b[2]-b[0])), zy = Math.log2(2*O/256*Math.max(50, H - 2*pad)/Math.max(1, b[3]-b[1]));
+  const z = Math.max(5, Math.min(maxZ, zx, zy));
+  view = {cx:(b[0]+b[2])/2 - cov/2*resAt(z), cy:(b[1]+b[3])/2, z}; changed(); }
 function zoomAbout(px, py, dz){
   const r = resAt(view.z), e = ext(), wx = e[0] + px*r, wy = e[3] - py*r;
   const z = Math.max(5, Math.min(22, view.z + dz)), r2 = resAt(z);

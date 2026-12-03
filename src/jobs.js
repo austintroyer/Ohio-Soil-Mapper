@@ -23,14 +23,19 @@ const jobSub = (m, its) => { const n = (its || []).filter(i => i.type === "pin" 
   return [m.address && (m.client || m.name) ? m.address : "", n ? `${n} test hole${n > 1 ? "s" : ""}` : "no test holes yet"].filter(Boolean).join(" · "); };
 let jobLastSaved = "";   // what was last written for the open job, so selecting things doesn't count as an edit
 function hasContent(){ return items.length || ["name", "client", "address", "appPhone", "parcel"].some(k => meta[k]); }
-async function jobsSaveCurrent(){
+/* Saves run one at a time, and never record an older account version number than the backup last saw: a save that read the job
+   while a backup was on its way could otherwise put back the old number, and the next backup would then take the account's older
+   copy as "newer from another device" and undo what was just done — e.g. a parcel click (user, 2026-12-03) */
+var jobRevSeen = {}, jobSaveQ = Promise.resolve();
+function jobsSaveCurrent(){ const run = () => jobsSaveNow(); return jobSaveQ = jobSaveQ.then(run, run); }
+async function jobsSaveNow(){
   if(!hasContent()) return;
   if(!meta.jobId) meta.jobId = Date.now().toString(36);
   const p = projectJSON(), sig = JSON.stringify({meta: p.meta, items: p.items, subject: p.subject});
   if(sig === jobLastSaved) return;
   jobLastSaved = sig;
   const old = await JOBS.get(meta.jobId);
-  await JOBS.put({...(old || {}), id: meta.jobId, name: jobName(meta), sub: jobSub(meta, items), updated: Date.now(), data: p, dirty: true, rev: old ? old.rev || 0 : 0, deleted: false});
+  await JOBS.put({...(old || {}), id: meta.jobId, name: jobName(meta), sub: jobSub(meta, items), updated: Date.now(), data: p, dirty: true, rev: Math.max(old ? old.rev || 0 : 0, jobRevSeen[meta.jobId] || 0), deleted: false});
   if(typeof syncSoon === "function") syncSoon();
   if(typeof thumbSoon === "function") thumbSoon();
 }
@@ -172,17 +177,21 @@ async function jnStart(){ if(jnRename){ const v = $("jnIn").value.trim(); $("jnD
    its Done goes on to Evaluate. Also reached from Job info → Find parcel. Values filled this way are ochre until typed over (meta._auto) and
    remembered as parcel-filled (meta._pf) so a test hole's own parcel never replaces them and Find parcel again can refresh them. */
 var ppOn = false, jobFlowNew = false;
+/* computers and tablets: Job info stays up beside the map while you pick parcels; phones need the whole screen for the map */
+function wideJob(){ return document.body.classList.contains("office") || innerWidth >= 820; }
+/* Job info's "Edit parcels" button (user, 2026-12-03): on = click/tap parcels to pick or unpick them; again = locked in */
+function syncEditBtn(){ const b = $("jobEdit"); if(!b) return; b.setAttribute("aria-pressed", String(ppOn)); b.classList.toggle("on", ppOn); b.textContent = ppOn ? "Lock parcels" : "Edit parcels"; b.disabled = reportLocked(); }
 function startParcelPick(){
-  if(document.body.classList.contains("office") && $("jobDlg").hidden) openJob(false);   // computers: the job's fields stay beside the panel
-  ppOn = true; document.body.classList.add("ppick"); if(!document.body.classList.contains("office")) $("jobDlg").hidden = true;   // computers: Job info stays beside the panel
+  if(wideJob() && $("jobDlg").hidden) openJob(false);   // the job's fields stay beside the panel
+  ppOn = true; document.body.classList.add("ppick"); if(!wideJob()) $("jobDlg").hidden = true;
   if(document.body.classList.contains("office")) $("ppSlot").append(document.querySelector(".search"));   // computers: the search sits in the panel
   if(!$("L_parcels").checked){ $("L_parcels").checked = true; $("L_parcels").dispatchEvent(new Event("change")); }
   { let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}   // the county last searched ("" = all of Ohio); first time: all of Ohio
     if(c !== null && (c === "" || COUNTIES.includes(c))){ $("county").value = c; markCounty(); } }
   if(meta.address && !$("q").value) $("q").value = meta.address;
   ppKey = [...selected.keys()].sort().join(","); ppSeq++;   // parcels already on the job: nothing to refill until the picks change
-  setTool("parcel"); $("ppJob").textContent = meta.name || ""; renderPP(); $("ppCard").hidden = false; openSearch(); }
-function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); $("ppCard").hidden = true; if(tool === "parcel") setTool("select"); closeSearch();
+  setTool("parcel"); $("ppJob").textContent = meta.name || ""; renderPP(); $("ppCard").hidden = false; openSearch();  syncEditBtn(); }
+function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); $("ppCard").hidden = true; if(tool === "parcel") setTool("select"); closeSearch(); syncEditBtn();
   const sr = document.querySelector(".search"); if(sr && sr.parentNode === $("ppSlot")) document.body.append(sr); }
 function renderPP(){ if(!ppOn) return; const fs = [...selected.values()], ul = $("ppList"); ul.textContent = "";
   for(const f of fs){ const li = document.createElement("li"), d = document.createElement("div"), b = document.createElement("b"), sp = document.createElement("span"), x = document.createElement("button");
@@ -249,6 +258,7 @@ async function fillFromParcels(fs, meta){   // meta: where to write (a scratch c
   return got; }
 function ppFinish(){ endParcelPick(); openJob(false); }
 $("ppBack").addEventListener("click", ppFinish);
+$("jobEdit").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } if(ppOn) endParcelPick(); else { touched(); startParcelPick(); } });
 $("ppSearch").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
 $("county").addEventListener("change", () => { try { localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
 $("jnGo").addEventListener("click", jnStart);

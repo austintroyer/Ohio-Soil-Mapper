@@ -192,6 +192,15 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - **Not in Job info any more** (not in the user's drawing): job name, site visit date/time (with Add to calendar / Directions) and notes. The data on existing jobs is kept (Jobs page still shows visit tags / Upcoming visits / Today). **Rename job** is in the ⋯ menu, and on computers clicking the job name in the top bar (`openRename`, reuses the New job box).
 - Test hook: `__osm.scr(x, y)` gives the screen position of a map point (tests click parcels with it).
 
+## Job info everywhere + Edit parcels (user, 2026-12-03 evening, v121; tests/tablet_job.py, ppcard.py, parcel_sync.py)
+**Replaces the notes above where they disagree** (always-on panel on computers, Find parcel button, Done).
+- **The Job info tab always shows Job info** on every device — never the old side panel (`jobColumn` in desk.js now runs for all layouts; phones only hide Job info while you pick parcels on the map). Its bottom button moves on: "Start evaluating" (new job) / "Go to Evaluate" on phones and tablets (computers: no bottom buttons; use the tabs).
+- **Header always visible:** Job info starts just under the phone top bar (`#topBar`) or the tablet's title + steps (`#modeBar`) — `jobTop()` sets `--jtop`. The Job info "All jobs" button is gone (the header has it).
+- **Edit parcels / Lock parcels** button beside "Job info for soil report" (`#jobEdit`, `syncEditBtn`): on = click/tap parcels to pick or unpick (fills Job info straight away); again = locked in. Parcels are locked by default; a **new job** starts with editing on. Computers and tablets (≥ 820 px, `wideJob()`) keep Job info beside the map while editing; phones switch to the map with the find-parcel box, whose **Lock parcels** button (`#ppBack`) returns to Job info. Leaving the Job info tab locks them. The Find parcel button at the bottom is gone.
+- **Map fits in the uncovered part:** `fit()` (engine.js) centres on the map area not covered by Job info / the side panel (`mapCoverLeft`), so a searched parcel isn't hidden under Job info on an upright tablet.
+- **Backup race guard:** job saves run one at a time (`jobsSaveCurrent` queue) and never record an older account version number than the last backup answer (`jobRevSeen`). Without it a save made while a backup was on its way could make the next backup treat the account's older copy as "newer from another device" and undo the latest change. Could not reproduce in tests (tests/parcel_sync.py clicks parcels during slowed backups); kept as a guard.
+- The user's tablet uses the field layout (touch screen) — test tablets with `is_mobile`/`has_touch` at 1180×820 and 820×1180.
+
 ## Next up — decided with the user 2026-12-03 (plan doc: "Ohio Soil Mapper — product deep dive", https://claude.ai/artifact/VLBRK9B13vUouQyWPhiHnm, holds the user's answers)
 - **Who it's for:** soil evaluators — a complete program for them. **Built for one individual evaluator** (each sees only their own jobs; no team accounts/roles for now). Pricing later: per month / per year subscription.
 - **No billing** in the app for now.

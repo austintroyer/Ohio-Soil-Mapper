@@ -469,6 +469,11 @@ body.office #jobBody .clsave{margin-top:0}body.office #jobDlg .dbox>.row:last-ch
 body.office #jobBody .fl.jr{grid-template-columns:128px minmax(0,1fr);column-gap:10px}body.office #jobBody .fl.jr>span{font-size:14px}
 #jobBody h4.jsec{text-align:center;font-size:18px!important;font-weight:700;margin:4px 0 4px!important}
 #jobBody .jdiv{border:0;border-top:1.5px solid #cfc8bf;margin:12px 8% 6px;width:auto}
+/* Job info sits under the app's own header (phone top bar / tablet title + steps) so the header always shows (user, 2026-12-03) */
+#jobAll{display:none!important}
+.jedit{flex:none}.jedit.on{background:var(--soil);color:#fff;border-color:var(--soil)}
+@media (max-width:819px){body:not(.office) #jobDlg{top:var(--jtop,0px)}body:not(.office) #jobDlg .dbox{max-height:calc(100dvh - var(--jtop,0px))!important;height:calc(100dvh - var(--jtop,0px))!important}}
+@media (min-width:820px){body:not(.office) #jobDlg .dbox{margin-top:var(--jtop,12px)!important;height:calc(100dvh - var(--jtop,12px) - 12px)!important}}
 #jobBody .clsave{display:flex;justify-content:flex-end;margin-top:-2px}body.office #jobBody .clsave .btn{min-height:30px;padding:0 10px;font-size:13px}
 .rglab{font-size:12.5px;font-weight:600;color:var(--muted);flex:none}.jnote{min-height:40px;resize:vertical}
 /* computers: Job info fits without scrolling (user) — a wider column with fields in pairs */
@@ -866,7 +871,7 @@ h4.bad{color:var(--red)}
     <p class="hint" id="ppHow"></p>
     <ul class="pplist" id="ppList"></ul>
     <div class="ppinfo" id="ppInfo"></div>
-    <div class="row"><button type="button" class="btn alt" id="ppSearch">Search</button><button type="button" class="btn" id="ppBack">Done</button></div>
+    <div class="row"><button type="button" class="btn alt" id="ppSearch">Search</button><button type="button" class="btn" id="ppBack">Lock parcels</button></div>
   </div>
   <div class="evalbar" id="evalBar" hidden>
     <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add test hole</button>
@@ -1129,9 +1134,9 @@ h4.bad{color:var(--red)}
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
-    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
+    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm jedit" id="jobEdit" aria-pressed="false">Edit parcels</button><button type="button" class="btn alt sm" id="jobAll" hidden>All jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
-    <div class="row"><button type="button" class="btn alt" id="jobFind">Find parcel</button><button type="button" class="btn" id="jobDone">Done</button></div>
+    <div class="row"><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>
 </div>
 <div class="dlg" id="profDlg" hidden>
