@@ -14,6 +14,7 @@ async def main():
       opened = await vis("#q"); focused = await pg.evaluate("document.activeElement.id")
       await pg.screenshot(path=f"/home/claude/shots/sb_{n}_open.png")
       await pg.keyboard.press("Escape"); await pg.wait_for_timeout(100)
+      await pg.click("#searchBtn"); await pg.wait_for_timeout(150); await pg.mouse.click(w//2, h//2); await pg.wait_for_timeout(150); print(n, "tap the map -> search hidden:", not await vis("#q"))
       print(n, "search shown when closed:", closed, "| after tapping icon:", opened, "(focus:", focused + ") | after Escape:", await vis("#q"), errs)
     await b.close()
 asyncio.run(main())

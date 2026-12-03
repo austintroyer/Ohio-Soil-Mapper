@@ -104,7 +104,6 @@ function gpsPlace(fix){
   selId = it.id; selVtx = -1; if(tool !== "select") setTool("select");
   { const [sx, sy] = S(p, ext(), resAt(view.z)); if(view.z < 17 || sx < 40 || sy < 40 || sx > W - 40 || sy > H - 40){ view.cx = p[0]; view.cy = p[1]; view.z = Math.max(view.z, 19); } } changed(); commit(before);
   note(`${it.label} placed — GPS ±${it.gps.acc} ft. Drag the pin if it's off.`, 4000); openLog(it.id); }
-$("gpsHole").addEventListener("click", () => gpsStart());
 $("gpsX").addEventListener("click", gpsStop);
 
 
@@ -113,7 +112,7 @@ let simGps = (() => { try { return localStorage.getItem(KEY + "-simgps") === "1"
 function simPlace(p){ p = p || [view.cx, view.cy]; const [lat, lon] = llOf(p); me = {x: p[0], y: p[1], acc: 3, lat, lon, fake: true}; schedule(); }
 function simSet(on){ simGps = on; try { localStorage.setItem(KEY + "-simgps", on ? "1" : "0"); } catch(e){}
   if(on){ if(watchId !== null){ navigator.geolocation.clearWatch(watchId); watchId = null; } simPlace(); note("Simulated GPS on — drag the blue TEST GPS dot, then tap Test hole here", 5000); }
-  else { me = null; follow = false; setLocBtn(); schedule(); note("Simulated GPS off — using the real GPS again"); }
+  else { me = null; follow = false; setLocBtn(); schedule(); note("Simulated GPS off — using the real GPS again"); autoLocate(); }
   $("simItem").textContent = (on ? "✓ " : "") + "Simulate GPS (testing)"; }
 $("simItem").textContent = (simGps ? "✓ " : "") + "Simulate GPS (testing)";
 if(simGps) setTimeout(() => simPlace(), 0);

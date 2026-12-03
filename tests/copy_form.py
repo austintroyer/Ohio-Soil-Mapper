@@ -6,7 +6,7 @@ async def main():
     pg = await (await b.new_context(viewport={"width":1400,"height":900})).new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
     await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(500)
     await pg.click("#fileBtn"); await pg.click("#simItem")
-    async def shoot(): await pg.click("#gpsHole"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.wait_for_timeout(100)
+    async def shoot(): await pg.evaluate("__osm.gpsStart()"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.wait_for_timeout(100)
     async def cells(rows):
       for i,r in enumerate(rows):
         for col,v in enumerate(r):

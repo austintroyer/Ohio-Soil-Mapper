@@ -15,7 +15,7 @@ async def main():
     print("map stayed put while dragging:", v0 == v1, "start center", [round(x,1) for x in v0])
     print("hit test at center", await pg.evaluate("(()=>{const el=document.elementFromPoint(%f,%f);return el.id||el.tagName})()" % tuple(box)))
     await pg.screenshot(path="/home/claude/shots/sim.png")
-    await pg.click("#gpsHole"); await pg.wait_for_selector("#logDlg:not([hidden])", timeout=5000)
+    await pg.evaluate("__osm.gpsStart()"); await pg.wait_for_selector("#logDlg:not([hidden])", timeout=5000)
     print(await pg.inner_text("#logT"), "|", (await pg.inner_text("#logBody")).split("\n")[0])
     await pg.click("#logClose")
     # second hole after moving the dot again
@@ -24,7 +24,7 @@ async def main():
     box2 = await pg.evaluate("(()=>{const b=document.getElementById('map').getBoundingClientRect(), m=__osm.me, r=2*Math.PI*6378137/256/Math.pow(2,__osm.view.z); return [b.left+b.width/2+(m.x-__osm.view.cx)/r, b.top+b.height/2-(m.y-__osm.view.cy)/r]})()")
     print("under cursor 2:", await pg.evaluate("(()=>{const el=document.elementFromPoint(%f,%f);return el.id||el.className||el.tagName})()" % tuple(box2)))
     await pg.mouse.move(*box2); await pg.mouse.down(); await pg.mouse.move(box2[0]-120, box2[1]+40, steps=6); await pg.mouse.up()
-    await pg.click("#gpsHole"); await pg.wait_for_selector("#logDlg:not([hidden])", timeout=5000); await pg.click("#logClose")
+    await pg.evaluate("__osm.gpsStart()"); await pg.wait_for_selector("#logDlg:not([hidden])", timeout=5000); await pg.click("#logClose")
     print("holes:", await pg.evaluate("__osm.items.map(i=>i.label+' '+i.pts[0].map(v=>v.toFixed(1)).join(','))"))
     await pg.reload(); await pg.wait_for_timeout(800); print("after reload still on:", await pg.inner_text("#simItem"))
     await pg.click("#fileBtn"); await pg.click("#simItem"); print("turned off:", await pg.inner_text("#simItem"))

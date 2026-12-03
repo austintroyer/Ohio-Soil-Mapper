@@ -10,25 +10,30 @@ function drawMe(e, r){
 }
 function setLocBtn(){ const b = $("locate"); b.classList.toggle("on", watchId !== null && !follow); b.classList.toggle("follow", watchId !== null && follow);
   b.setAttribute("aria-label", watchId === null ? "Show my location" : follow ? "Stop following my location" : "Turn off my location"); }
-function startLocate(){
+function startLocate(quiet){   // quiet = the always-on location on phones: no messages, and the map only jumps to you if nothing is drawn yet
+  if(simGps && quiet) return Promise.resolve(me);
   if(simGps){ if(!me) simPlace(); view = {cx: me.x, cy: me.y, z: Math.max(view.z, 18)}; changed(); note("Simulated GPS is on — drag the blue dot to move it (⋯ menu to turn it off)"); return Promise.resolve(me); }
   if(!navigator.geolocation){ note("Location isn't available in this browser"); return Promise.reject(new Error("no geolocation")); }
   if(watchId !== null) return me ? Promise.resolve(me) : firstFix.promise;
   let res, rej; firstFix = {promise: new Promise((a, b) => { res = a; rej = b; })};
-  note("Finding your location…");
+  if(!quiet) note("Finding your location…");
   watchId = navigator.geolocation.watchPosition(p => {
     const [x, y] = toMerc(p.coords.longitude, p.coords.latitude), first = !me;
     me = {x, y, acc: p.coords.accuracy || 0, lat: p.coords.latitude, lon: p.coords.longitude};
-    if(first){ view = {cx: x, cy: y, z: Math.max(view.z, 18)}; changed(); note(`Located — accurate to about ${Math.round(me.acc*3.28)} ft`); res(me); }
+    if(first){ if(!quiet || !items.length){ view = {cx: x, cy: y, z: Math.max(view.z, 18)}; changed(); } if(!quiet) note(`Located — accurate to about ${Math.round(me.acc*3.28)} ft`); res(me); }
     else if(follow){ view.cx = x; view.cy = y; changedSoon(); }
     schedule();
   }, err => { note(err.code === 1 ? "Location permission was denied — allow it in your browser settings" : "Couldn't get your location");
     stopLocate(); rej(new Error(err.message || "location error")); },
   {enableHighAccuracy: true, maximumAge: 3000, timeout: 30000});
-  follow = true; setLocBtn();
+  follow = !quiet; setLocBtn();
   return firstFix.promise;
 }
 function stopLocate(){ if(watchId !== null) navigator.geolocation.clearWatch(watchId); watchId = null; me = simGps ? me : null; follow = false; setLocBtn(); schedule(); }
+/* phones and tablets: location is always on (user) — start at load, and again when the app comes back to the front */
+const alwaysLocate = () => matchMedia("(pointer: coarse)").matches;
+function autoLocate(){ if(alwaysLocate() && watchId === null && !simGps) startLocate(true).catch(() => {}); }
+document.addEventListener("visibilitychange", () => { if(!document.hidden) autoLocate(); });
 $("locate").addEventListener("click", () => {
   if(watchId === null) startLocate().catch(() => {});
   else if(!follow){ follow = true; if(me){ view.cx = me.x; view.cy = me.y; changed(); } setLocBtn(); }
@@ -86,6 +91,7 @@ $("county").addEventListener("change", () => { markCounty(); $("f").classList.re
 $("q").addEventListener("input", () => { if(!$("q").value){ $("sres").hidden = true; } });
 function openSearch(){ document.body.classList.add("searching"); layoutToolbar(); $("searchBtn").setAttribute("aria-expanded", "true"); setTimeout(() => { $("q").focus(); $("q").select(); }, 30); }
 function closeSearch(){ document.body.classList.remove("searching"); layoutToolbar(); $("searchBtn").setAttribute("aria-expanded", "false"); $("sres").hidden = true; $("q").blur(); }
+$("map").addEventListener("pointerdown", () => { if(document.body.classList.contains("searching")) closeSearch(); });   // tap the map = put the search away (user)
 $("searchBtn").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
 $("q").addEventListener("keydown", ev => { if(ev.key === "Escape") closeSearch(); });
 $("q").addEventListener("focus", () => { if(rows.length) $("sres").hidden = false; });
