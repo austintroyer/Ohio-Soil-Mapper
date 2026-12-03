@@ -457,14 +457,20 @@ function limDepthItems(f){ const deep = hzDeep(f), set = new Set();
 function placePicker(btn, items, cur, info){
   const pop = $("pickPop");
   pop.innerHTML = items.map(o => `<button type="button" role="option" data-v="${esc(o.v)}" aria-selected="${o.v === cur && o.v !== ""}">${esc(o.l)}</button>`).join("");
-  pop.hidden = false; pickSt = {btn, ...info}; btn.classList.add("picking");
+  pop.hidden = false; pickSt = {btn, ...info, at: Date.now()}; btn.classList.add("picking");
   btn.scrollIntoView({block: "nearest", inline: "nearest"});
-  const r = btn.getBoundingClientRect(), w = Math.max(r.width + 16, info.kind === "copy" ? 200 : 92), below = innerHeight - r.bottom - 8, above = r.top - 8;
-  if(info.kind === "copy"){ pop.style.width = "auto"; pop.style.minWidth = "200px"; pop.style.maxWidth = (innerWidth - 12) + "px"; } else { pop.style.width = w + "px"; pop.style.minWidth = ""; pop.style.maxWidth = ""; }
-  const pw = pop.offsetWidth; pop.style.left = Math.max(6, Math.min(innerWidth - pw - 6, r.left + r.width/2 - pw/2)) + "px";
-  const want = Math.min(pop.scrollHeight, 232);
-  if(below >= want || below >= above){ pop.style.maxHeight = Math.min(232, below) + "px"; pop.style.top = (r.bottom + 2) + "px"; }
-  else { const hgt = Math.min(232, above); pop.style.maxHeight = hgt + "px"; pop.style.top = (r.top - 2 - Math.min(want, hgt)) + "px"; }
+  const MAXH = Math.min(180, Math.round(innerHeight*0.42));
+  if(info.kind === "copy"){ pop.style.width = "auto"; pop.style.minWidth = "200px"; pop.style.maxWidth = (innerWidth - 12) + "px"; }
+  else { const cw = btn.getBoundingClientRect().width; pop.style.width = Math.max(cw, 58) + "px"; pop.style.minWidth = ""; pop.style.maxWidth = ""; }
+  const want = Math.min(pop.scrollHeight, MAXH);
+  // keep the row being filled in visible: open below the row; if there's no room, scroll the log up first
+  const body = $("logBody"); let r = btn.getBoundingClientRect(), below = innerHeight - r.bottom - 8;
+  if(info.kind !== "copy" && below < want){ const room = body.scrollHeight - body.clientHeight - body.scrollTop, need = want - below;
+    if(room > 0){ body.scrollTop += Math.min(room, need); r = btn.getBoundingClientRect(); below = innerHeight - r.bottom - 8; } }
+  const above = r.top - 8, pw = pop.offsetWidth;
+  pop.style.left = Math.max(6, Math.min(innerWidth - pw - 6, r.left + r.width/2 - pw/2)) + "px";
+  if(below >= want || below >= above){ pop.style.maxHeight = Math.max(60, Math.min(MAXH, below)) + "px"; pop.style.top = (r.bottom + 1) + "px"; }
+  else { const hgt = Math.min(MAXH, above); pop.style.maxHeight = hgt + "px"; pop.style.top = (r.top - 1 - Math.min(want, hgt)) + "px"; }
   const sel = pop.querySelector('[aria-selected="true"]') || (info.kind === "copy" ? pop.firstElementChild : pop.querySelector("button:nth-child(2)")) || pop.firstElementChild;
   if(sel){ sel.scrollIntoView({block: "center"}); if(matchMedia("(pointer: fine)").matches) sel.focus({preventScroll: true}); } }
 function openPicker(btn){
@@ -496,7 +502,7 @@ $("pickPop").addEventListener("keydown", ev => { const bs = [...$("pickPop").que
   else if(ev.key === "Tab"){ ev.preventDefault(); if(pickSt && pickSt.kind === "cell"){ const {i, col} = pickSt; closePicker(); formNext(i, col); } else closePicker(); }
   else if(ev.key.length === 1){ const t = ev.key.toLowerCase(), n = bs.find(b => b.textContent.toLowerCase().startsWith(t)); if(n) n.focus(); } });
 document.addEventListener("pointerdown", ev => { if(pickSt && !$("pickPop").contains(ev.target) && ev.target !== pickSt.btn) closePicker(); }, true);
-$("logBody").addEventListener("scroll", () => { if(pickSt) closePicker(); }, {passive: true});
+$("logBody").addEventListener("scroll", () => { if(pickSt && !pickSt.placing && Date.now() - (pickSt.at || 0) > 300) closePicker(); }, {passive: true});
 $("logBody").addEventListener("click", ev => { const b = ev.target.closest(".pk"); if(!b) return; if(pickSt && pickSt.btn === b){ closePicker(); return; } openPicker(b); });
 
 function renderForm(it, f){

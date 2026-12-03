@@ -8,9 +8,12 @@ async def run(b, w, h, mobile, name):
     async def choose(sel, v):
       open_here = await pg.evaluate(f"(()=>{{const c=document.querySelector('{sel}');return !document.getElementById('pickPop').hidden && c.classList.contains('picking')}})()")
       if not open_here: await pg.click(sel)
+      ov = await pg.evaluate("""(()=>{const c=document.querySelector('.pk.picking');if(!c)return null;const row=c.closest('tr').getBoundingClientRect(),p=document.getElementById('pickPop').getBoundingClientRect();
+        return {overlap: !(p.bottom<=row.top+1 || p.top>=row.bottom-1), rowVisible: row.top>=0 && row.bottom<=innerHeight, w: Math.round(p.width), h: Math.round(p.height)}})()""")
+      if ov: checks.append(ov)
       await pg.click(f'#pickPop button[data-v="{v}"]'); await pg.wait_for_timeout(40)
     rows = [["A","8","10YR 4/3","__none","__none","sil","20","3","2","m","gr","fr"],["A","20","10YR 4/3","__none","__none","sil","20","3","2","m","gr","fr"],["B","48","10YR 5/4","10YR 5/6","10YR 6/2","sicl","30","3","2","m","sbk","fr"]]
-    geo=None
+    geo=None; checks=[]
     for i,r in enumerate(rows):
       for col,v in enumerate(r):
         sel=f'.fz tr[data-i="{i}"] [data-col="{col}"]'
@@ -22,7 +25,7 @@ async def run(b, w, h, mobile, name):
         else:
           await pg.fill(sel, v); await pg.press(sel, "Enter"); await pg.wait_for_timeout(40)
       o=f'.fz tr[data-i="{i}"] [data-col="12"]'; await pg.fill(o, ""); await pg.press(o, "Enter"); await pg.wait_for_timeout(40)
-    print(name, "picker vs cell:", geo)
+    print(name, "lists opened:", len(checks), "| covering the active row:", sum(c["overlap"] for c in checks), "| row off screen:", sum(not c["rowVisible"] for c in checks), "| widths", sorted({c["w"] for c in checks}), "| max height", max(c["h"] for c in checks))
     await pg.keyboard.press("Escape")
     for k,v in [("pswt","20"),("awt",">48"),("hpm",""),("bedrock",""),("restrictive",">48")]:
       await pg.fill(f'.flim [data-lv="{k}"]', v); await pg.press(f'.flim [data-lv="{k}"]', "Enter"); await pg.wait_for_timeout(30)
