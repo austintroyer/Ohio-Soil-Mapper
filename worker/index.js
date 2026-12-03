@@ -15,6 +15,8 @@ function ensureSchema(db){
     db.prepare(`CREATE TABLE IF NOT EXISTS job_versions (owner TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL,
       saved_at INTEGER NOT NULL, why TEXT, data TEXT)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS job_versions_job ON job_versions (owner, id, saved_at)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS job_maps (owner TEXT NOT NULL, id TEXT NOT NULL, part INTEGER NOT NULL, updated INTEGER NOT NULL,
+      meta TEXT, b64 TEXT NOT NULL, PRIMARY KEY (owner, id, part))`),
   ]).catch(e => { schemaReady = null; throw e; }));
 }
 
@@ -60,9 +62,13 @@ async function api(req, env, path){
   const db = env.DB;
 
   if(path === "/api/jobs" && req.method === "GET"){   // everything this user has: small rows, no job data
-    const {results} = await db.prepare("SELECT id, rev, updated, deleted, name, sub FROM jobs WHERE owner = ? ORDER BY updated DESC").bind(user).all();
+    const {results} = await db.prepare(`SELECT j.id, j.rev, j.updated, j.deleted, j.name, j.sub,
+      (SELECT m.updated FROM job_maps m WHERE m.owner = j.owner AND m.id = j.id AND m.part = 0) AS map_at
+      FROM jobs j WHERE j.owner = ? ORDER BY j.updated DESC`).bind(user).all();
     return json({jobs: results});
   }
+  const mm = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})\/map$/.exec(path);
+  if(mm) return mapRoute(req, db, user, mm[1]);
   const m = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})$/.exec(path);
   if(!m) return json({error: "Not found"}, 404);
   const id = m[1];
@@ -85,6 +91,7 @@ async function api(req, env, path){
     }
     const rev = (cur ? cur.rev : 0) + 1, steps = [];
     if(cur && cur.data) steps.push(keep(cur, deleted ? "deleted" : "replaced"));
+    if(deleted) steps.push(db.prepare("DELETE FROM job_maps WHERE owner = ? AND id = ?").bind(user, id));
     steps.push(db.prepare(`INSERT INTO jobs (owner, id, rev, updated, deleted, name, sub, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (owner, id) DO UPDATE SET rev = excluded.rev, updated = excluded.updated, deleted = excluded.deleted, name = excluded.name, sub = excluded.sub, data = excluded.data`)
       .bind(user, id, rev, updated, deleted, String(b.name || "").slice(0, 200), String(b.sub || "").slice(0, 300), data));
@@ -93,6 +100,31 @@ async function api(req, env, path){
       (SELECT rowid FROM job_versions WHERE owner = ? AND id = ? ORDER BY saved_at DESC LIMIT 20)`).bind(user, id, user, id));
     await db.batch(steps);
     return json({rev});
+  }
+  return json({error: "Method not allowed"}, 405);
+}
+
+/* ---- the saved soil map picture (JPEG) of a job: stored as base64 pieces so each row stays under D1's 2 MB limit ---- */
+const PIECE = 1_400_000, MAX_MAP = 12_000_000;
+async function mapRoute(req, db, user, id){
+  if(req.method === "GET"){
+    const {results} = await db.prepare("SELECT part, updated, meta, b64 FROM job_maps WHERE owner = ? AND id = ? ORDER BY part").bind(user, id).all();
+    if(!results.length) return json({error: "No map saved"}, 404);
+    const bin = atob(results.map(r => r.b64).join("")), out = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return new Response(out, {headers: {"content-type": "image/jpeg", "cache-control": "no-store", "x-map-meta": results[0].meta || "{}", "x-map-updated": String(results[0].updated)}});
+  }
+  if(req.method === "PUT"){
+    const buf = new Uint8Array(await req.arrayBuffer()); if(!buf.length) return json({error: "Empty map"}, 400);
+    if(buf.length > MAX_MAP) return json({error: "This map picture is too big to back up."}, 413);
+    const job = await db.prepare("SELECT deleted FROM jobs WHERE owner = ? AND id = ?").bind(user, id).first();
+    if(!job || job.deleted) return json({error: "Back up the job first"}, 409);
+    let bin = ""; for(let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    const b64 = btoa(bin), updated = +(req.headers.get("x-map-updated") || Date.now()), meta = req.headers.get("x-map-meta") || "{}";
+    const steps = [db.prepare("DELETE FROM job_maps WHERE owner = ? AND id = ?").bind(user, id)];
+    for(let p = 0, k = 0; p < b64.length; p += PIECE, k++)
+      steps.push(db.prepare("INSERT INTO job_maps (owner, id, part, updated, meta, b64) VALUES (?, ?, ?, ?, ?, ?)").bind(user, id, k, updated, k ? null : meta, b64.slice(p, p + PIECE)));
+    await db.batch(steps);
+    return json({ok: true, updated});
   }
   return json({error: "Method not allowed"}, 405);
 }

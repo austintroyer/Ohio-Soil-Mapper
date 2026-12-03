@@ -30,9 +30,12 @@ async function jobsSaveCurrent(){
   if(sig === jobLastSaved) return;
   jobLastSaved = sig;
   const old = await JOBS.get(meta.jobId);
-  await JOBS.put({id: meta.jobId, name: jobName(meta), sub: jobSub(meta, items), updated: Date.now(), data: p, dirty: true, rev: old ? old.rev || 0 : 0, deleted: false});
+  await JOBS.put({...(old || {}), id: meta.jobId, name: jobName(meta), sub: jobSub(meta, items), updated: Date.now(), data: p, dirty: true, rev: old ? old.rev || 0 : 0, deleted: false});
   if(typeof syncSoon === "function") syncSoon();
 }
+// the soil map picture ("Add map to report") was saved for the open job: back it up too
+async function jobsMarkMap(t){ jobLastSaved = ""; await jobsSaveCurrent(); const r = await JOBS.get(meta.jobId); if(!r) return;
+  await JOBS.put({...r, mapAt: t, mapDirty: true}); if(typeof syncSoon === "function") syncSoon(1500); }
 function startBlankJob(){
   const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k];
   meta.title = "Soil Evaluation Map"; selId = null; meta.mode = "job"; meta.jobId = Date.now().toString(36); jobLastSaved = "";

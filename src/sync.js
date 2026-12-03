@@ -35,11 +35,20 @@ async function syncNow(){
       if(!r.dirty || (r.owner && r.owner !== uid)) continue;
       const res = await apiCall("PUT", "/api/jobs/" + encodeURIComponent(r.id), {base_rev: r.rev || 0, updated: r.updated, deleted: !!r.deleted, name: r.name, sub: r.sub, data: r.data});
       const now = await JOBS.get(r.id);
-      if(res.conflict){ const s = res.job, rec = {id: s.id, name: s.name, sub: s.sub, updated: s.updated, rev: s.rev, deleted: !!s.deleted, data: s.data, dirty: false, owner: uid};
+      if(res.conflict){ const s = res.job, rec = {...now, id: s.id, name: s.name, sub: s.sub, updated: s.updated, rev: s.rev, deleted: !!s.deleted, data: s.data, dirty: false, owner: uid};
         if(rec.deleted) await JOBS.del(r.id); else await JOBS.put(rec); adoptOpen(rec, "A newer version from your other device was kept"); continue; }
       if(!now) continue;
       if(now.updated === r.updated){ if(now.deleted) await JOBS.del(r.id); else await JOBS.put({...now, dirty: false, rev: res.rev, owner: uid}); }
       else await JOBS.put({...now, rev: res.rev, owner: uid});   // edited again while uploading: stays "not backed up", goes up next time
+    }
+    // 1b) saved soil map pictures (only once the job itself is on the account)
+    for(const r of await JOBS.all()){
+      if(!r.mapDirty || r.deleted || !r.rev || (r.owner && r.owner !== uid)) continue;
+      const m = await IDB.get("rmap:" + r.id, Infinity);
+      if(m && m.jpg){ const t = await accToken(); const res = await fetch("/api/jobs/" + encodeURIComponent(r.id) + "/map", {method: "PUT", body: m.jpg,
+          headers: {authorization: "Bearer " + t, "content-type": "image/jpeg", "x-map-updated": String(r.mapAt || Date.now()), "x-map-meta": JSON.stringify({w: m.w, h: m.h, pw: m.pw, ph: m.ph})}});
+        if(!res.ok) continue; }
+      const now = await JOBS.get(r.id); if(now && now.mapAt === r.mapAt) await JOBS.put({...now, mapDirty: false});
     }
     // 2) bring down what changed elsewhere
     for(const s of remote){
@@ -47,8 +56,18 @@ async function syncNow(){
       if(l && (l.rev || 0) >= s.rev) continue;
       if(s.deleted){ if(l){ await JOBS.del(s.id); adoptOpen({...l, deleted: true}); } continue; }
       const full = await apiCall("GET", "/api/jobs/" + encodeURIComponent(s.id));
-      const rec = {id: s.id, name: full.name, sub: full.sub, updated: full.updated, rev: full.rev, deleted: false, data: full.data, dirty: false, owner: uid};
+      const rec = {...(l || {}), id: s.id, name: full.name, sub: full.sub, updated: full.updated, rev: full.rev, deleted: false, data: full.data, dirty: false, owner: uid};
       await JOBS.put(rec); adoptOpen(rec);
+    }
+    // 2b) map pictures saved on another device
+    for(const s of remote){
+      if(s.deleted || !s.map_at) continue; const l = await JOBS.get(s.id);
+      if(!l || l.mapDirty || (l.owner && l.owner !== uid) || (l.mapAt || 0) >= s.map_at) continue;
+      const t = await accToken(), res = await fetch("/api/jobs/" + encodeURIComponent(s.id) + "/map", {headers: {authorization: "Bearer " + t}});
+      if(!res.ok) continue;
+      let mm = {}; try { mm = JSON.parse(res.headers.get("x-map-meta") || "{}"); } catch(e){}
+      await IDB.put("rmap:" + s.id, {jpg: new Uint8Array(await res.arrayBuffer()), w: mm.w, h: mm.h, pw: mm.pw, ph: mm.ph});
+      const now = await JOBS.get(s.id); if(now) await JOBS.put({...now, mapAt: s.map_at});
     }
     syncLast = Date.now(); syncSet("All jobs backed up");
     try { localStorage.setItem(KEY + "-syncuser", uid); } catch(e){}

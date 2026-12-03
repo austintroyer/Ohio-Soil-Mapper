@@ -30,7 +30,7 @@ async def run(b, w, h, mobile, name):
       await pg.click("#tbMap"); await pg.wait_for_timeout(800); await pg.click("#pvRep")
       for _ in range(60):
         await pg.wait_for_timeout(500); m = await pg.inner_text("#pvMsg")
-        if "saved into" in m or "Couldn" in m: break
+        if "added to" in m or "Couldn" in m: break
       print("   Add map to report:", m[:90]); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
     async with pg.expect_download(timeout=20000) as d:
       pg.once("dialog", lambda dl: asyncio.ensure_future(dl.accept()))
