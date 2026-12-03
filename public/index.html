@@ -443,6 +443,19 @@ details.job .grid2{margin-top:6px}
 .modebar button i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:11px}
 .modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
 body:not([data-mode=map]) #toolbar{display:none!important}
+#jobBody h4{margin:6px 0 -2px}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
+/* New job step 2: find the parcel(s) */
+.ppcard{position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(460px,calc(100% - 20px));background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 3px 16px rgba(0,0,0,.35);display:grid;gap:8px}
+.ppcard .ppt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ppcard .ppt b{font-size:16.5px}.ppcard .ppt span{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.pplist{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:120px;overflow:auto}.pplist:empty{display:none}
+.pplist li{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:10px;padding:5px 6px 5px 10px;font-size:13.5px}
+.pplist li div{flex:1;overflow:hidden}.pplist li b{display:block}.pplist li span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.pplist li button{border:0;background:none;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;min-width:36px;min-height:36px}
+.ppcard .row{display:flex;gap:8px}.ppcard .row .btn{flex:1;min-height:44px;padding:0 10px}.ppcard .row #ppSearch{flex:none}
+.ppcard .btn:disabled{opacity:.45;cursor:default}
+body.ppick .evalbar,body.ppick .toolbar{display:none!important}
+@media (min-width:820px){.ppcard{left:calc(424px + (100% - 424px)/2)}}
+@media (max-height:500px){.ppcard{padding:8px 10px;gap:5px}.ppcard .pplist{max-height:64px}.ppcard #ppHow{display:none}.ppcard .row .btn{min-height:38px}}
 .evalbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:flex;gap:8px;background:#fff;border-radius:16px;padding:6px;box-shadow:0 3px 14px rgba(0,0,0,.3)}
 .evalbar .btn{display:flex;align-items:center;gap:6px;min-height:50px;font-size:16px;white-space:nowrap}.evalbar svg{width:22px;height:22px}
 @media (min-width:820px){.evalbar{left:calc(424px + (100% - 424px)/2);top:12px}}
@@ -609,6 +622,12 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
+  <div class="ppcard" id="ppCard" hidden role="dialog" aria-labelledby="ppT">
+    <div class="ppt"><b id="ppT">Find the parcel</b><span id="ppJob"></span></div>
+    <p class="hint" id="ppHow">Search the address or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it.</p>
+    <ul class="pplist" id="ppList"></ul>
+    <div class="row"><button type="button" class="btn alt" id="ppSkip">Skip</button><button type="button" class="btn alt" id="ppSearch">Search</button><button type="button" class="btn" id="ppDone" disabled>Use parcel</button></div>
+  </div>
   <div class="evalbar" id="evalBar" hidden>
     <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add test hole</button>
     <button type="button" class="btn alt" id="evObs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Add observation</button>
@@ -749,7 +768,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
     <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
-    <div class="row"><button type="button" class="btn alt" id="jobFind">Find on map</button><button type="button" class="btn" id="jobDone">Done</button></div>
+    <div class="row"><button type="button" class="btn alt" id="jobFind">Find parcel</button><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>
 </div>
 <div class="dlg" id="profDlg" hidden>
@@ -1994,7 +2013,7 @@ function commit(before){ undo.push(before); if(undo.length > 120) undo.shift(); 
 function doUndo(){ if(draft && draft.pts.length){ draftBack(); return; } if(!undo.length) return; redo.push(snap()); restore(undo.pop()); touched(); }
 function doRedo(){ if(!redo.length) return; undo.push(snap()); restore(redo.pop()); touched(); }
 let saveTimer = 0;
-function touched(){ renderPanel(); schedule(); clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 400);
+function touched(){ renderPanel(); schedule(); if(ppOn) renderPP(); clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 400);
   $("undoBtn").disabled = !undo.length && !draft; $("redoBtn").disabled = !redo.length; }
 function projectJSON(){
   const ll = p => { const [lon, lat] = toLL(p[0], p[1]); return [+lon.toFixed(8), +lat.toFixed(8)]; };
@@ -2695,6 +2714,7 @@ function deleteVertex(){ const it = items.find(i => i.id === selId); if(!it || s
 function layoutToolbar(){
   const tb = $("toolbar");
   if(!wide()){ tb.classList.remove("compact"); tb.style.left = ""; requestAnimationFrame(fitTools); return; }
+  if(!tb.getClientRects().length){ tb.style.left = ""; return; }   // hidden (not Soil map mode): placed when it shows again (applyMode)
   const minL = Math.max($("sheet").getBoundingClientRect().right, $("f").getBoundingClientRect().right, 400) + 12, room = innerWidth - minL - 12;   // right of the side panel (search is hidden behind its button)
   tb.classList.remove("compact"); tb.style.left = minL + "px";
   if(tb.scrollWidth > room) tb.classList.add("compact");
@@ -2973,8 +2993,9 @@ $("txtForm").addEventListener("submit", ev => { ev.preventDefault(); const s = $
   items.push(it); selId = it.id; commit(before); $("txtDlg").hidden = true; setTool("select"); });
 $("txtIn").addEventListener("keydown", ev => { if(ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) $("txtForm").requestSubmit(); });
 function subjectChanged(f){
+  if(ppOn) return;   // finding the parcels for a new job: Use parcel fills everything in at once
   const a = f.a; if(!meta.parcel && a.LocalParcelID) meta.parcel = a.LocalParcelID;
-  if(!meta.address && clean(a.SitusAddressAll)) meta.address = clean(a.SitusAddressAll);
+  if(!meta.address && clean(a.SitusAddressAll)){ const sp = situsParts(a.SitusAddressAll); meta.address = sp.street; if(!meta.address2 && sp.line2) meta.address2 = sp.line2; }
   if(!meta.county && a.County) meta.county = titleCase(a.County);
   if(!meta.township){ const t = twpOf(f); if(t) meta.township = titleCase(t); }
 }
@@ -4060,7 +4081,7 @@ const atPoint = (lat, lon, fields) => ({geometry: `${lon},${lat}`, geometryType:
 async function autoSite(it){
   const f = fieldOf(it); f.sug = f.sug || []; meta._auto = meta._auto || {};
   const free = k => !f[k] || f.sug.includes(k), setF = (k, v) => { if(v == null || v === "" || !free(k)) return; f[k] = v; if(!f.sug.includes(k)) f.sug.push(k); };
-  const freeM = k => !meta[k] || meta._auto[k], setM = (k, v) => { if(!v || !freeM(k)) return; meta[k] = v; meta._auto[k] = true; };
+  const freeM = k => (!meta[k] || meta._auto[k]) && !(meta._pf && meta._pf[k]), setM = (k, v) => { if(!v || !freeM(k)) return; meta[k] = v; meta._auto[k] = true; };
   const [lat, lon] = llOf(it.pts[0]);
   f.autoBusy = true; if(logId === it.id) renderLogSafe();
   const jobs = [
@@ -4079,25 +4100,27 @@ async function autoSite(it){
 
 /* ---- job: what can't be filled in from the map, entered before the site visit ---- */
 const JOB_F = [["address","Property address"],["address2","City, state ZIP"],["client","Applicant name"],["appAddr","Applicant address"],["appAddr2","City, state ZIP"],["appPhone","Applicant phone"]];
-function openJob(isNew){
+function confirmM(k){ if(meta._auto) delete meta._auto[k]; if(meta._pf) delete meta._pf[k]; }
+function openJob(isNew, msg){
+  if(ppOn) endParcelPick();   // Job info opened another way while finding the parcel: that step is over
+  const jS = k => meta._auto && meta._auto[k] ? " sug" : "", inp = (k, extra) => `<input class="inp${jS(k)}" data-j="${k}" value="${esc(meta[k] || "")}" autocomplete="off"${extra || ""}>`;
   $("jobT").textContent = isNew ? "New job" : "Job info";
-  $("jobBody").innerHTML = fld("Job name", `<input class="inp" data-j="name" value="${esc(meta.name || "")}" autocomplete="off" placeholder="e.g. Smith – 12 Oak Rd">`) +
-    `<p class="hint">The rest is for the report: fill it in before or after the site visit. County, township, parcel #, test holes, coordinates, slope and date fill in at the site.</p>` +
-    fld("Property address", `<input class="inp" data-j="address" value="${esc(meta.address || "")}" autocomplete="off">`) +
-    fld("City, state ZIP", `<input class="inp" data-j="address2" value="${esc(meta.address2 || "")}" autocomplete="off">`) +
-    `<h4>Applicant</h4>` + fld("Name", `<input class="inp" data-j="client" value="${esc(meta.client || "")}" autocomplete="off">`) +
-    fld("Address", `<input class="inp" data-j="appAddr" value="${esc(meta.appAddr || "")}" autocomplete="off">`) +
-    fld("City, state ZIP", `<input class="inp" data-j="appAddr2" value="${esc(meta.appAddr2 || "")}" autocomplete="off">`) +
-    fld("Phone", `<input class="inp" data-j="appPhone" value="${esc(meta.appPhone || "")}" inputmode="tel" autocomplete="off">`) +
+  $("jobBody").innerHTML = fld("Job name", inp("name", ' placeholder="e.g. Smith – 12 Oak Rd"')) +
+    (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : `<p class="hint">Find parcel fills in the parcel #, property address, county and township. Test holes, coordinates, slope and date fill in at the site.</p>`) +
+    `<h4>Property</h4>` + fld("Property address", inp("address")) + fld("City, state ZIP", inp("address2")) +
+    fld("Parcel # (PPN)", inp("parcel")) + `<div class="g2">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` +
+    `<h4>Applicant</h4>` + fld("Name", inp("client")) + fld("Address", inp("appAddr")) + fld("City, state ZIP", inp("appAddr2")) +
+    fld("Phone", inp("appPhone", ' inputmode="tel"')) +
     `<label class="chk"><input type="checkbox" id="jobSame"${meta.client && meta.appAddr && meta.appAddr === meta.address ? " checked" : ""}> Applicant lives at the property</label>`;
-  $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector("input"); if(el && isNew) el.focus(); }, 30); }
+  $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Done";
+  $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30); }
 function jobSync(){ if($("jobSame") && $("jobSame").checked){ meta.appAddr = meta.address || ""; meta.appAddr2 = meta.address2 || "";
   for(const k of ["appAddr","appAddr2"]){ const el = $("jobBody").querySelector(`[data-j="${k}"]`); if(el) el.value = meta[k]; } } }
-$("jobBody").addEventListener("input", ev => { const k = ev.target.dataset.j; if(k){ meta[k] = ev.target.value; if(meta._auto) delete meta._auto[k]; jobSync(); saveLogSoon(); } });
+$("jobBody").addEventListener("input", ev => { const k = ev.target.dataset.j; if(k){ meta[k] = ev.target.value; confirmM(k); ev.target.classList.remove("sug"); jobSync(); saveLogSoon(); } });
 $("jobBody").addEventListener("change", ev => { if(ev.target.id === "jobSame") jobSync(); });
-$("jobDone").addEventListener("click", () => { $("jobDlg").hidden = true; touched(); if(logId) renderLog(); });
-$("jobFind").addEventListener("click", () => { $("jobDlg").hidden = true; touched(); const q = meta.address || meta.parcel || ""; if(!q){ note("Enter the property address first"); return; }
-  $("q").value = q; if($("county").value) $("f").requestSubmit(); else { note("Pick the county, then search", 3500); $("county").focus(); try { $("county").showPicker(); } catch(e){} } });
+$("jobDone").addEventListener("click", () => { $("jobDlg").hidden = true; touched(); if(logId) renderLog();
+  if(jobFlowNew){ jobFlowNew = false; setMode("evaluate"); } });
+$("jobFind").addEventListener("click", () => { touched(); startParcelPick(); });
 $("jobBtn").addEventListener("click", () => openJob(false));
 
 
@@ -4575,7 +4598,7 @@ $("logBody").addEventListener("input", ev => {
     if(k === "top" && i === 0) z.top = el.value;
     refreshLims(); logChanged(false); return; }
   if(el.id === "hzQuick"){ $("qPrev").textContent = el.value.trim() ? previewText(el.value, f) : ""; return; }
-  if(el.dataset.m){ meta[el.dataset.m] = el.value; if(meta._auto) delete meta._auto[el.dataset.m]; el.classList.remove("sug"); saveLogSoon(); return; }
+  if(el.dataset.m){ meta[el.dataset.m] = el.value; confirmM(el.dataset.m); el.classList.remove("sug"); saveLogSoon(); return; }
   if(el.dataset.f){ f[el.dataset.f] = el.value; if(f.sug) f.sug = f.sug.filter(k => k !== el.dataset.f); el.classList.remove("sug"); saveLogSoon(); return; }
   const card = el.closest(".hcard");
   if(card && el.dataset.z){ const z = f.hz[+card.dataset.i], k = el.dataset.z; z[k] = el.value; unSug(z, k); el.classList.remove("sug");
@@ -4748,8 +4771,9 @@ const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps m
 function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   for(const b of document.querySelectorAll("#modeBar button, #topBar button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
   $("evalBar").hidden = m !== "evaluate"; if(m !== "evaluate") measClear(); if(typeof schedule === "function") schedule();
+  if(typeof layoutToolbar === "function") requestAnimationFrame(layoutToolbar);
   if(m !== "finalize" && !$("finView").hidden) closeFin();
-  if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
+  if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
@@ -4845,7 +4869,7 @@ const finOpen = () => !finView().hidden;
 function finPageFields(it, rows, start, cont){
   const f = fieldOf(it), F = [], L = (y, x, w, o) => ({x: x - 3, y: y - 11.5, w, h: 12, tx: x, base: y - 2.2, size: 9, max: w - 6, ...o});
   const hdr = !cont;   // a (continued) page repeats the header for show; Next skips it
-  const mF = (k, label, req) => ({label, shared: true, get: () => meta[k] || "", set: v => { meta[k] = v; if(meta._auto) delete meta._auto[k]; }, req, sug: () => !!(meta._auto && meta._auto[k])});
+  const mF = (k, label, req) => ({label, shared: true, get: () => meta[k] || "", set: v => { meta[k] = v; confirmM(k); }, req, sug: () => !!(meta._auto && meta._auto[k])});
   const pF = (k, label, req) => ({label: label + " (your evaluator profile — every report)", shared: true, get: () => profile[k] || "", set: v => { profile[k] = v; saveProfile(); }, req});
   const fF = (k, label, opts) => ({label, get: () => f[k] ?? "", set: v => { f[k] = v; if(f.sug) f.sug = f.sug.filter(x => x !== k); }, opts, sug: () => (f.sug || []).includes(k)});
   const left = [[83.8, mF("county", "County", 1)], [95.5, mF("township", "Township / Sec.", 1)], [107.2, mF("address", "Property address", 1)], [118.8, mF("address2", "Property address (line 2)")],
@@ -5102,8 +5126,62 @@ $("jobsQ").addEventListener("input", renderJobs);
 /* New job (user): just the job name, then Start job drops you into the job (Evaluate); the report details go on Job info whenever */
 $("jobsNew").addEventListener("click", () => { $("jnIn").value = ""; $("jnDlg").hidden = false; setTimeout(() => $("jnIn").focus(), 30); });
 async function jnStart(){ const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
-  $("jnDlg").hidden = true; await jobsSaveCurrent(); closeJobs(); startBlankJob(); meta.name = name; meta.mode = "evaluate"; jobLastSaved = "";
-  applyMode(); touched(); await jobsSaveCurrent(); note(`Started ${name} — Add test hole at each hole; Job info has the report details`, 4500); }
+  $("jnDlg").hidden = true; await jobsSaveCurrent(); closeJobs(); startBlankJob(); meta.name = name; meta.mode = "job"; jobLastSaved = "";
+  applyMode(); touched(); await jobsSaveCurrent(); jobFlowNew = true; startParcelPick(); }
+
+/* New job step 2 (user): find the parcel(s) for the evaluation — search the address / parcel #, or tap parcels on the map (tap again to remove).
+   Use parcel fills in what it can from the parcels (parcel #, property address + city/ZIP, county, township), then Job info opens for the applicant;
+   its Done goes on to Evaluate. Also reached from Job info → Find parcel. Values filled this way are ochre until typed over (meta._auto) and
+   remembered as parcel-filled (meta._pf) so a test hole's own parcel never replaces them and Find parcel again can refresh them. */
+var ppOn = false, jobFlowNew = false;
+function startParcelPick(){
+  ppOn = true; document.body.classList.add("ppick"); $("jobDlg").hidden = true;
+  if(!$("L_parcels").checked){ $("L_parcels").checked = true; $("L_parcels").dispatchEvent(new Event("change")); }
+  if(!$("county").value){ let c = ""; try { c = localStorage.getItem("osm1-county") || ""; } catch(e){} c = c || countyInView() || (meta.county || "").split(",")[0].trim();
+    if(c && COUNTIES.includes(c)){ $("county").value = c; markCounty(); } }
+  if(meta.address && !$("q").value) $("q").value = meta.address;
+  setTool("parcel"); $("ppJob").textContent = meta.name || ""; renderPP(); $("ppCard").hidden = false; openSearch(); }
+function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); $("ppCard").hidden = true; if(tool === "parcel") setTool("select"); closeSearch(); }
+function renderPP(){ if(!ppOn) return; const fs = [...selected.values()], ul = $("ppList"); ul.textContent = "";
+  for(const f of fs){ const li = document.createElement("li"), d = document.createElement("div"), b = document.createElement("b"), sp = document.createElement("span"), x = document.createElement("button");
+    b.textContent = f.a.LocalParcelID || "(no parcel #)"; sp.textContent = [situsParts(f.a.SitusAddressAll).street, f.a.County ? titleCase(f.a.County) + " Co." : "", f.a.LandArea ? Number(f.a.LandArea).toFixed(2) + " ac" : ""].filter(Boolean).join(" · ");
+    x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove parcel " + (f.a.LocalParcelID || "")); x.addEventListener("click", () => { const before = snap(); selected.delete(f.id); commit(before); });
+    d.append(b, sp); li.append(d, x); ul.append(li); }
+  $("ppDone").disabled = !fs.length; $("ppDone").textContent = fs.length > 1 ? `Use ${fs.length} parcels` : "Use parcel";
+  $("ppHow").textContent = fs.length ? "Tap another parcel on the map to add it, or tap one again to remove it." : "Search the address or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it."; }
+/* "817  SYLVAN SHORES DR  SOUTH VIENNA 45369" → street "817 Sylvan Shores Dr", line 2 "South Vienna, OH 45369" (the statewide layer has no separate city/ZIP fields) */
+const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV"]);
+const addrCase = t => titleCase(t).replace(/\b[A-Za-z]+\b/g, w => ADDR_UP.has(w.toUpperCase()) ? w.toUpperCase() : w);
+function situsParts(raw){
+  const segs = String(raw || "").trim().split(/\s{2,}/).map(clean).filter(Boolean); if(!segs.length) return {street: "", line2: ""};
+  let city = "", zip = "", last = segs[segs.length - 1], m;
+  if(segs.length > 1 && (m = last.match(/^([A-Za-z][A-Za-z .'-]*?)\s+(\d{5})(?:-\d{4})?$/))){ city = m[1]; zip = m[2]; segs.pop(); }
+  else if(segs.length > 2 && /^\d{5}(-\d{4})?$/.test(last) && /^[A-Za-z][A-Za-z .'-]*$/.test(segs[segs.length - 2])){ zip = last.slice(0, 5); segs.pop(); city = segs.pop(); }
+  else if((m = last.match(/^(.*\D)\s+(\d{5})(?:-\d{4})?$/)) && segs.length === 1){ return {street: addrCase(m[1]), line2: "OH " + m[2]}; }
+  const street = addrCase(segs.join(" "));
+  return {street, line2: city || zip ? [city ? addrCase(city) : "", "OH" + (zip ? " " + zip : "")].filter(Boolean).join(", ") : ""};
+}
+async function twpAtParcel(f){ try { const [lat, lon] = llOf(f.c); const j = await post(TWP, atPoint(lat, lon, "twp_name"));
+    const a = ((j.features || [])[0] || {}).attributes; if(a && a.twp_name) return titleCase(a.twp_name); } catch(e){}
+  const t = twpOf(f); return t ? titleCase(t) : ""; }
+async function fillFromParcels(fs){
+  meta._auto = meta._auto || {}; meta._pf = meta._pf || {}; const got = [];
+  const put = (k, v) => { if(!v) return; if(meta[k] && !meta._pf[k] && meta[k] !== v) return; meta[k] = v; meta._pf[k] = true; meta._auto[k] = true; got.push(k); };
+  const uniq = a => [...new Set(a.filter(Boolean))];
+  put("parcel", uniq(fs.map(f => clean(f.a.LocalParcelID))).join(", "));
+  put("county", uniq(fs.map(f => f.a.County ? titleCase(f.a.County) : "")).join(", "));
+  const withAddr = fs.find(f => clean(f.a.SitusAddressAll) && /[A-Za-z]/.test(f.a.SitusAddressAll));
+  if(withAddr){ const sp = situsParts(withAddr.a.SitusAddressAll); put("address", sp.street); put("address2", sp.line2); }
+  put("township", uniq(await Promise.all(fs.map(twpAtParcel))).join(", "));
+  return got; }
+async function ppDone(){ const fs = [...selected.values()]; if(!fs.length) return;
+  $("ppDone").disabled = true; $("ppDone").textContent = "Filling in…";
+  const got = await fillFromParcels(fs); endParcelPick(); fitParcels(fs);
+  touched(); await jobsSaveCurrent(); openJob(false, got.length ? "Filled in from the parcel" + (fs.length > 1 ? "s" : "") + " (orange) — check it, then add the applicant." : ""); }
+$("ppDone").addEventListener("click", ppDone);
+$("ppSkip").addEventListener("click", () => { endParcelPick(); openJob(false); });
+$("ppSearch").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
+$("county").addEventListener("change", () => { try { if($("county").value) localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
 $("jnGo").addEventListener("click", jnStart);
 $("jnX").addEventListener("click", () => { $("jnDlg").hidden = true; });
 $("jnIn").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); jnStart(); } else if(ev.key === "Escape") $("jnDlg").hidden = true; });
@@ -5304,7 +5382,7 @@ $("jobsSet").addEventListener("click", openSettings);
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
 resize(); loadCounties(); applyMode(); if(curMode() === "finalize") openFin(); autoLocate(); accStart(); touched(); try { if(localStorage.getItem(KEY + "-nohome") !== "1") openJobs(); } catch(e){ openJobs(); } layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
-window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), syncNow: () => syncNow(), jobsAll: () => JOBS.all(), get acc(){ return ACC; }, get selId(){ return selId; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
+window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), syncNow: () => syncNow(), jobsAll: () => JOBS.all(), get acc(){ return ACC; }, get selId(){ return selId; }, get tool(){ return tool; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
 
 }
 </script>

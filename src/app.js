@@ -66,7 +66,7 @@ function commit(before){ undo.push(before); if(undo.length > 120) undo.shift(); 
 function doUndo(){ if(draft && draft.pts.length){ draftBack(); return; } if(!undo.length) return; redo.push(snap()); restore(undo.pop()); touched(); }
 function doRedo(){ if(!redo.length) return; undo.push(snap()); restore(redo.pop()); touched(); }
 let saveTimer = 0;
-function touched(){ renderPanel(); schedule(); clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 400);
+function touched(){ renderPanel(); schedule(); if(ppOn) renderPP(); clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 400);
   $("undoBtn").disabled = !undo.length && !draft; $("redoBtn").disabled = !redo.length; }
 function projectJSON(){
   const ll = p => { const [lon, lat] = toLL(p[0], p[1]); return [+lon.toFixed(8), +lat.toFixed(8)]; };
@@ -767,6 +767,7 @@ function deleteVertex(){ const it = items.find(i => i.id === selId); if(!it || s
 function layoutToolbar(){
   const tb = $("toolbar");
   if(!wide()){ tb.classList.remove("compact"); tb.style.left = ""; requestAnimationFrame(fitTools); return; }
+  if(!tb.getClientRects().length){ tb.style.left = ""; return; }   // hidden (not Soil map mode): placed when it shows again (applyMode)
   const minL = Math.max($("sheet").getBoundingClientRect().right, $("f").getBoundingClientRect().right, 400) + 12, room = innerWidth - minL - 12;   // right of the side panel (search is hidden behind its button)
   tb.classList.remove("compact"); tb.style.left = minL + "px";
   if(tb.scrollWidth > room) tb.classList.add("compact");
@@ -1045,8 +1046,9 @@ $("txtForm").addEventListener("submit", ev => { ev.preventDefault(); const s = $
   items.push(it); selId = it.id; commit(before); $("txtDlg").hidden = true; setTool("select"); });
 $("txtIn").addEventListener("keydown", ev => { if(ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) $("txtForm").requestSubmit(); });
 function subjectChanged(f){
+  if(ppOn) return;   // finding the parcels for a new job: Use parcel fills everything in at once
   const a = f.a; if(!meta.parcel && a.LocalParcelID) meta.parcel = a.LocalParcelID;
-  if(!meta.address && clean(a.SitusAddressAll)) meta.address = clean(a.SitusAddressAll);
+  if(!meta.address && clean(a.SitusAddressAll)){ const sp = situsParts(a.SitusAddressAll); meta.address = sp.street; if(!meta.address2 && sp.line2) meta.address2 = sp.line2; }
   if(!meta.county && a.County) meta.county = titleCase(a.County);
   if(!meta.township){ const t = twpOf(f); if(t) meta.township = titleCase(t); }
 }

@@ -179,7 +179,7 @@ const atPoint = (lat, lon, fields) => ({geometry: `${lon},${lat}`, geometryType:
 async function autoSite(it){
   const f = fieldOf(it); f.sug = f.sug || []; meta._auto = meta._auto || {};
   const free = k => !f[k] || f.sug.includes(k), setF = (k, v) => { if(v == null || v === "" || !free(k)) return; f[k] = v; if(!f.sug.includes(k)) f.sug.push(k); };
-  const freeM = k => !meta[k] || meta._auto[k], setM = (k, v) => { if(!v || !freeM(k)) return; meta[k] = v; meta._auto[k] = true; };
+  const freeM = k => (!meta[k] || meta._auto[k]) && !(meta._pf && meta._pf[k]), setM = (k, v) => { if(!v || !freeM(k)) return; meta[k] = v; meta._auto[k] = true; };
   const [lat, lon] = llOf(it.pts[0]);
   f.autoBusy = true; if(logId === it.id) renderLogSafe();
   const jobs = [
@@ -198,25 +198,27 @@ async function autoSite(it){
 
 /* ---- job: what can't be filled in from the map, entered before the site visit ---- */
 const JOB_F = [["address","Property address"],["address2","City, state ZIP"],["client","Applicant name"],["appAddr","Applicant address"],["appAddr2","City, state ZIP"],["appPhone","Applicant phone"]];
-function openJob(isNew){
+function confirmM(k){ if(meta._auto) delete meta._auto[k]; if(meta._pf) delete meta._pf[k]; }
+function openJob(isNew, msg){
+  if(ppOn) endParcelPick();   // Job info opened another way while finding the parcel: that step is over
+  const jS = k => meta._auto && meta._auto[k] ? " sug" : "", inp = (k, extra) => `<input class="inp${jS(k)}" data-j="${k}" value="${esc(meta[k] || "")}" autocomplete="off"${extra || ""}>`;
   $("jobT").textContent = isNew ? "New job" : "Job info";
-  $("jobBody").innerHTML = fld("Job name", `<input class="inp" data-j="name" value="${esc(meta.name || "")}" autocomplete="off" placeholder="e.g. Smith – 12 Oak Rd">`) +
-    `<p class="hint">The rest is for the report: fill it in before or after the site visit. County, township, parcel #, test holes, coordinates, slope and date fill in at the site.</p>` +
-    fld("Property address", `<input class="inp" data-j="address" value="${esc(meta.address || "")}" autocomplete="off">`) +
-    fld("City, state ZIP", `<input class="inp" data-j="address2" value="${esc(meta.address2 || "")}" autocomplete="off">`) +
-    `<h4>Applicant</h4>` + fld("Name", `<input class="inp" data-j="client" value="${esc(meta.client || "")}" autocomplete="off">`) +
-    fld("Address", `<input class="inp" data-j="appAddr" value="${esc(meta.appAddr || "")}" autocomplete="off">`) +
-    fld("City, state ZIP", `<input class="inp" data-j="appAddr2" value="${esc(meta.appAddr2 || "")}" autocomplete="off">`) +
-    fld("Phone", `<input class="inp" data-j="appPhone" value="${esc(meta.appPhone || "")}" inputmode="tel" autocomplete="off">`) +
+  $("jobBody").innerHTML = fld("Job name", inp("name", ' placeholder="e.g. Smith – 12 Oak Rd"')) +
+    (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : `<p class="hint">Find parcel fills in the parcel #, property address, county and township. Test holes, coordinates, slope and date fill in at the site.</p>`) +
+    `<h4>Property</h4>` + fld("Property address", inp("address")) + fld("City, state ZIP", inp("address2")) +
+    fld("Parcel # (PPN)", inp("parcel")) + `<div class="g2">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` +
+    `<h4>Applicant</h4>` + fld("Name", inp("client")) + fld("Address", inp("appAddr")) + fld("City, state ZIP", inp("appAddr2")) +
+    fld("Phone", inp("appPhone", ' inputmode="tel"')) +
     `<label class="chk"><input type="checkbox" id="jobSame"${meta.client && meta.appAddr && meta.appAddr === meta.address ? " checked" : ""}> Applicant lives at the property</label>`;
-  $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector("input"); if(el && isNew) el.focus(); }, 30); }
+  $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Done";
+  $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30); }
 function jobSync(){ if($("jobSame") && $("jobSame").checked){ meta.appAddr = meta.address || ""; meta.appAddr2 = meta.address2 || "";
   for(const k of ["appAddr","appAddr2"]){ const el = $("jobBody").querySelector(`[data-j="${k}"]`); if(el) el.value = meta[k]; } } }
-$("jobBody").addEventListener("input", ev => { const k = ev.target.dataset.j; if(k){ meta[k] = ev.target.value; if(meta._auto) delete meta._auto[k]; jobSync(); saveLogSoon(); } });
+$("jobBody").addEventListener("input", ev => { const k = ev.target.dataset.j; if(k){ meta[k] = ev.target.value; confirmM(k); ev.target.classList.remove("sug"); jobSync(); saveLogSoon(); } });
 $("jobBody").addEventListener("change", ev => { if(ev.target.id === "jobSame") jobSync(); });
-$("jobDone").addEventListener("click", () => { $("jobDlg").hidden = true; touched(); if(logId) renderLog(); });
-$("jobFind").addEventListener("click", () => { $("jobDlg").hidden = true; touched(); const q = meta.address || meta.parcel || ""; if(!q){ note("Enter the property address first"); return; }
-  $("q").value = q; if($("county").value) $("f").requestSubmit(); else { note("Pick the county, then search", 3500); $("county").focus(); try { $("county").showPicker(); } catch(e){} } });
+$("jobDone").addEventListener("click", () => { $("jobDlg").hidden = true; touched(); if(logId) renderLog();
+  if(jobFlowNew){ jobFlowNew = false; setMode("evaluate"); } });
+$("jobFind").addEventListener("click", () => { touched(); startParcelPick(); });
 $("jobBtn").addEventListener("click", () => openJob(false));
 
 
@@ -694,7 +696,7 @@ $("logBody").addEventListener("input", ev => {
     if(k === "top" && i === 0) z.top = el.value;
     refreshLims(); logChanged(false); return; }
   if(el.id === "hzQuick"){ $("qPrev").textContent = el.value.trim() ? previewText(el.value, f) : ""; return; }
-  if(el.dataset.m){ meta[el.dataset.m] = el.value; if(meta._auto) delete meta._auto[el.dataset.m]; el.classList.remove("sug"); saveLogSoon(); return; }
+  if(el.dataset.m){ meta[el.dataset.m] = el.value; confirmM(el.dataset.m); el.classList.remove("sug"); saveLogSoon(); return; }
   if(el.dataset.f){ f[el.dataset.f] = el.value; if(f.sug) f.sug = f.sug.filter(k => k !== el.dataset.f); el.classList.remove("sug"); saveLogSoon(); return; }
   const card = el.closest(".hcard");
   if(card && el.dataset.z){ const z = f.hz[+card.dataset.i], k = el.dataset.z; z[k] = el.value; unSug(z, k); el.classList.remove("sug");
@@ -867,8 +869,9 @@ const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps m
 function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   for(const b of document.querySelectorAll("#modeBar button, #topBar button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
   $("evalBar").hidden = m !== "evaluate"; if(m !== "evaluate") measClear(); if(typeof schedule === "function") schedule();
+  if(typeof layoutToolbar === "function") requestAnimationFrame(layoutToolbar);
   if(m !== "finalize" && !$("finView").hidden) closeFin();
-  if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
+  if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
@@ -964,7 +967,7 @@ const finOpen = () => !finView().hidden;
 function finPageFields(it, rows, start, cont){
   const f = fieldOf(it), F = [], L = (y, x, w, o) => ({x: x - 3, y: y - 11.5, w, h: 12, tx: x, base: y - 2.2, size: 9, max: w - 6, ...o});
   const hdr = !cont;   // a (continued) page repeats the header for show; Next skips it
-  const mF = (k, label, req) => ({label, shared: true, get: () => meta[k] || "", set: v => { meta[k] = v; if(meta._auto) delete meta._auto[k]; }, req, sug: () => !!(meta._auto && meta._auto[k])});
+  const mF = (k, label, req) => ({label, shared: true, get: () => meta[k] || "", set: v => { meta[k] = v; confirmM(k); }, req, sug: () => !!(meta._auto && meta._auto[k])});
   const pF = (k, label, req) => ({label: label + " (your evaluator profile — every report)", shared: true, get: () => profile[k] || "", set: v => { profile[k] = v; saveProfile(); }, req});
   const fF = (k, label, opts) => ({label, get: () => f[k] ?? "", set: v => { f[k] = v; if(f.sug) f.sug = f.sug.filter(x => x !== k); }, opts, sug: () => (f.sug || []).includes(k)});
   const left = [[83.8, mF("county", "County", 1)], [95.5, mF("township", "Township / Sec.", 1)], [107.2, mF("address", "Property address", 1)], [118.8, mF("address2", "Property address (line 2)")],
