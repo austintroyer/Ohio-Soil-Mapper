@@ -121,7 +121,7 @@ async function pickAt(lat, lon, label){   // an address point → the parcel it 
 async function pickPin(o){   // owner/parcel # result whose parcel wasn't matched yet
   const j = await post(PARCELS, {where: `County = '${sq(o.COUNTY)}' AND LocalParcelID = '${sq(String(o.PIN))}'`, outFields: FIELDS.join(","), returnGeometry: "false"});
   const a = ((j.features || [])[0] || {}).attributes; if(a){ await pick(a, true); return; }
-  const g = await post(ODNR_PARCELS, {objectIds: o.OBJECTID, returnGeometry: "true", outSR: 4326, outFields: "OBJECTID"});
+  const g = await post(ODNR_PARCELS, {...(o.OBJECTID ? {objectIds: o.OBJECTID} : {where: `COUNTY = '${sq(o.COUNTY)}' AND PIN = '${sq(String(o.PIN))}'`}), returnGeometry: "true", outSR: 4326, outFields: "OBJECTID"});
   const ring = (((g.features || [])[0] || {}).geometry || {}).rings; if(!ring){ status("Couldn't find that parcel's outline", true); return; }
   const pts = ring[0], lon = pts.reduce((s, p) => s + p[0], 0)/pts.length, lat = pts.reduce((s, p) => s + p[1], 0)/pts.length;
   await pickAt(lat, lon, o.PIN); }

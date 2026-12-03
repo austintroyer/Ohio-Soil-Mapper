@@ -5,7 +5,14 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
   // Job database. No id here on purpose: Cloudflare creates it on the first deploy and keeps it linked.
-  "d1_databases": [ { "binding": "DB", "database_name": "soil-mapper-jobs" } ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "soil-mapper-jobs" },
+    // Type-ahead search index (worker/idx.js), one database per kind so none nears D1's size limit. Filled by the
+    // "Build search index" GitHub Action; public state data only (911 address points, statewide parcels, ODNR owner names).
+    { "binding": "IDXA", "database_name": "soil-mapper-index-addresses" },
+    { "binding": "IDXP", "database_name": "soil-mapper-index-parcels" },
+    { "binding": "IDXO", "database_name": "soil-mapper-index-owners" }
+  ],
   "vars": {
     // Clerk publishable key (public, safe to keep here). Empty = accounts switched off, the app works on the phone only.
     "CLERK_PK": "pk_test_Y2VudHJhbC1zb2xlLTM4MTEuY2xlcmsuYWNjb3VudHMuZGV2JA==",

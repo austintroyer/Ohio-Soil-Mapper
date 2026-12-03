@@ -8,19 +8,22 @@ import worker from "../worker/index.js";
 
 const port = +(process.argv[2] || 8787), dbFile = process.argv[3] || ":memory:";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../public");
-const sql = new DatabaseSync(dbFile);
+const fix = a => a.map(x => x instanceof ArrayBuffer ? new Uint8Array(x) : x);   // D1 takes ArrayBuffer for BLOBs, node:sqlite a Uint8Array
+function d1(sql){
 const stmt = (q, args = []) => ({
-  bind: (...a) => stmt(q, a),
+  bind: (...a) => stmt(q, fix(a)),
   all: async () => ({results: sql.prepare(q).all(...args)}),
   first: async () => sql.prepare(q).get(...args) ?? null,
   run: async () => { sql.prepare(q).run(...args); return {success: true}; },
 });
-const DB = {prepare: q => stmt(q), batch: async list => { sql.exec("BEGIN"); try { for(const s of list) await s.run(); sql.exec("COMMIT"); } catch(e){ sql.exec("ROLLBACK"); throw e; } return []; }};
+return {prepare: q => stmt(q), batch: async list => { sql.exec("BEGIN"); try { for(const s of list) await s.run(); sql.exec("COMMIT"); } catch(e){ sql.exec("ROLLBACK"); throw e; } return []; }};
+}
+const DB = d1(new DatabaseSync(dbFile)), IDXA = d1(new DatabaseSync(":memory:")), IDXP = d1(new DatabaseSync(":memory:")), IDXO = d1(new DatabaseSync(":memory:"));
 const types = {".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json", ".json": "application/json"};
 const ASSETS = {fetch: async req => { let p = decodeURIComponent(new URL(req.url).pathname); if(p.endsWith("/")) p += "index.html";
   const f = path.join(root, p); if(!f.startsWith(root) || !fs.existsSync(f)) return new Response("Not found", {status: 404});
   return new Response(fs.readFileSync(f), {headers: {"content-type": types[path.extname(f)] || "application/octet-stream"}}); }};
-const env = {DB, ASSETS, CLERK_PK: "", TEST_AUTH: "yes-local-tests-only", OFFLINE: false};
+const env = {DB, IDXA, IDXP, IDXO, ASSETS, CLERK_PK: "", TEST_AUTH: "yes-local-tests-only", OFFLINE: false};
 
 http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);

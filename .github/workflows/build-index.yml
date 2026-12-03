@@ -1,0 +1,36 @@
+# Builds the app's type-ahead search index (addresses, parcel #s, owner names) from the state's public GIS data and uploads it
+# to the app's Cloudflare Worker (worker/idx.js). Nothing is committed: the data never goes into this repo.
+# Runs every three months, whenever tools/index/ or the shared search-key rules change, and on demand (Actions → Build search index → Run workflow).
+# Progress can be watched at https://fragrant-king-2f22.saltcreekseptic.workers.dev/api/idx/status
+name: Build search index
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 7 2 1,4,7,10 *"
+  push:
+    branches: [main]
+    paths: ["tools/index/**", "src/keys.js", ".github/workflows/build-index.yml"]
+permissions:
+  contents: read
+  id-token: write      # GitHub's signed token: proves to the Worker that the upload comes from this repo's main branch
+concurrency:
+  group: build-index
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait for the Worker that accepts the upload to be live
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sf https://fragrant-king-2f22.saltcreekseptic.workers.dev/api/idx/status >/dev/null; then echo live; exit 0; fi
+            sleep 15
+          done
+          echo "Worker not answering /api/idx/status"; exit 1
+      - name: Download, build and upload the index
+        run: node --max-old-space-size=12000 tools/index/build.mjs

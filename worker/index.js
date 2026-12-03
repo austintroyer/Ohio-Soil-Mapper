@@ -4,6 +4,8 @@
    so no Clerk secret key is needed here. Jobs are stored per signed-in user; the newest edit wins and the
    version it replaced is kept in job_versions, so nothing is ever silently lost. */
 
+import {idxRoute} from "./idx.js";
+
 const MAX_BODY = 1_800_000;   // D1 rows max out at 2 MB
 const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {"content-type": "application/json", "cache-control": "no-store"}});
 
@@ -144,8 +146,12 @@ async function mapRoute(req, db, user, id){
 }
 
 export default {
-  async fetch(req, env){
+  async fetch(req, env, ctx){
     const url = new URL(req.url);
+    if(url.pathname.startsWith("/api/idx/")){   // type-ahead search index (worker/idx.js)
+      try { return await idxRoute(req, env, url.pathname, ctx); }
+      catch(e){ return json({error: "Search index error", detail: String(e && e.message || e)}, 500); }
+    }
     if(url.pathname.startsWith("/api/")){
       try { return await api(req, env, url.pathname); }
       catch(e){ return json({error: "Something went wrong on the server — your jobs are still on your phone.", detail: String(e && e.message || e)}, 500); }
