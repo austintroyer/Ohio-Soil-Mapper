@@ -4,26 +4,30 @@
    Tapping a suggestion picks the parcel (address → the parcel at that point; parcel # / owner → county + parcel #).
    Enter still runs the full search (search.js), which also works if the index isn't reachable. */
 const SUG = {man: {}, shard: new Map(), seq: 0, timer: 0};
-function sugMan(t){
-  return SUG.man[t] || (SUG.man[t] = fetch("/api/idx/m/" + t).then(r => r.ok ? r.json() : null).catch(() => null)
+function sugMan(t, fresh){   // fresh: the index was rebuilt since this list was fetched (a shard of the old version is gone) — ask the server again
+  if(fresh) delete SUG.man[t];
+  return SUG.man[t] || (SUG.man[t] = fetch("/api/idx/m/" + t, fresh ? {cache: "reload"} : {}).then(r => r.ok ? r.json() : null).catch(() => null)
     .then(m => { if(!m) setTimeout(() => { delete SUG.man[t]; }, 60e3); return m; })); }
 function sugShard(t, v, i){
   const k = t + "/" + v + "/" + i;
   if(!SUG.shard.has(k)){
-    SUG.shard.set(k, fetch(`/api/idx/z/${t}/${v}/${i}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(unpack).then(x => x.split("\n")).catch(() => { SUG.shard.delete(k); return []; }));
+    SUG.shard.set(k, fetch(`/api/idx/z/${t}/${v}/${i}`).then(r => r.status === 404 ? null : r.ok ? r.arrayBuffer().then(unpack).then(x => x.split("\n")) : Promise.reject())
+      .catch(() => { SUG.shard.delete(k); return []; }));
     if(SUG.shard.size > 80) SUG.shard.delete(SUG.shard.keys().next().value); }
   return SUG.shard.get(k); }
 async function unpack(buf){   // a shard is gzip text; unpack it here (also copes if something on the way already did)
   const u = new Uint8Array(buf); if(!(u[0] === 0x1f && u[1] === 0x8b)) return new TextDecoder().decode(u);
   return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
-async function sugFind(t, key, want, keep){   // the first `want` records whose key starts with `key` (keep = county filter)
-  const m = await sugMan(t); if(!m || !key) return [];
+async function sugFind(t, key, want, keep, again){   // the first `want` records whose key starts with `key` (keep = county filter)
+  const m = await sugMan(t, again); if(!m || !key) return [];
   const b = m.b; let lo = 0, hi = b.length - 1, s = 0;
   while(lo <= hi){ const mid = (lo + hi) >> 1; if(b[mid] < key){ s = mid; lo = mid + 1; } else hi = mid - 1; }   // last piece starting before the key
   const out = [], seen = new Set();   // an address can sit under two keys (with and without N/S/E/W): count it once
   for(let n = 0; n < 4 && s < b.length; n++, s++){
     if(n && !(b[s] <= key || b[s].startsWith(key))) break;   // the next piece starts past anything that could match
-    for(const l of await sugShard(t, m.v, s)){
+    const lines = await sugShard(t, m.v, s);
+    if(lines === null){ SUG.shard.delete(t + "/" + m.v + "/" + s); return again ? out : sugFind(t, key, want, keep, true); }   // that version is gone: new list, once
+    for(const l of lines){
       const k = l.slice(0, l.indexOf("\t"));
       if(k.startsWith(key)){ const f = l.split("\t"), id = l.slice(k.length); if(seen.has(id)) continue; seen.add(id); if(!keep || keep(f)){ out.push(f); if(out.length >= want) return out; } }
       else if(k > key) return out; } }
