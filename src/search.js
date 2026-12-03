@@ -30,6 +30,15 @@ function startLocate(quiet){   // quiet = the always-on location on phones: no m
   return firstFix.promise;
 }
 function stopLocate(){ if(watchId !== null) navigator.geolocation.clearWatch(watchId); watchId = null; me = simGps ? me : null; follow = false; setLocBtn(); schedule(); }
+/* phones and tablets: always full screen (user). Browsers only allow it from a tap, so the first tap goes full screen,
+   and any tap after the phone drops out of it (back gesture, file picker, switching apps) goes back in. The installed app opens full screen (manifest). */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function forceFull(){ if(!matchMedia("(pointer: coarse)").matches || fsEl()) return;
+  if(matchMedia("(display-mode: fullscreen)").matches) return;
+  const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen; if(!req) return;   // iPhone Safari has no full screen for pages: Add to Home Screen instead
+  try { const p = req.call(d, {navigationUI: "hide"}); if(p && p.catch) p.catch(() => {}); } catch(e){} }
+document.addEventListener("click", forceFull, true);
+document.addEventListener("touchend", forceFull, true);
 /* phones and tablets: location is always on (user) — start at load, and again when the app comes back to the front */
 const alwaysLocate = () => matchMedia("(pointer: coarse)").matches;
 function autoLocate(){ if(alwaysLocate() && watchId === null && !simGps) startLocate(true).catch(() => {}); }
