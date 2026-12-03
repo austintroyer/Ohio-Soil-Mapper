@@ -17,29 +17,29 @@ async function sugFind(t, key, want, keep){   // the first `want` records whose 
   const m = await sugMan(t); if(!m || !key) return [];
   const b = m.b; let lo = 0, hi = b.length - 1, s = 0;
   while(lo <= hi){ const mid = (lo + hi) >> 1; if(b[mid] < key){ s = mid; lo = mid + 1; } else hi = mid - 1; }   // last piece starting before the key
-  const out = [];
+  const out = [], seen = new Set();   // an address can sit under two keys (with and without N/S/E/W): count it once
   for(let n = 0; n < 4 && s < b.length; n++, s++){
     if(n && !(b[s] <= key || b[s].startsWith(key))) break;   // the next piece starts past anything that could match
     for(const l of await sugShard(t, m.v, s)){
       const k = l.slice(0, l.indexOf("\t"));
-      if(k.startsWith(key)){ const f = l.split("\t"); if(!keep || keep(f)){ out.push(f); if(out.length >= want) return out; } }
+      if(k.startsWith(key)){ const f = l.split("\t"), id = l.slice(k.length); if(seen.has(id)) continue; seen.add(id); if(!keep || keep(f)){ out.push(f); if(out.length >= want) return out; } }
       else if(k > key) return out; } }
   return out; }
 const PARTIAL = Object.keys(ST_WORDS).concat(["STATE", "COUNTY", "ROUTE"]);
 const cName = i => COUNTIES[+i] || "";
-const sugAddr = f => { const t = addrCase(f[1]); return {k: "Address", t, m: [[addrCase(f[2]), f[3]].filter(Boolean).join(" "), f[4] !== "" ? cName(f[4]) + " Co." : ""].filter(Boolean).join(" · "), go: () => pickAt(+f[5], +f[6], t)}; };
+const sugAddr = f => { const t = addrCase(f[1]); return {k: "Address", t, m: [addrCase(f[2]) + ", OH" + (f[3] ? " " + f[3] : ""), f[4] !== "" ? cName(f[4]) + " Co." : ""].filter(Boolean).join(" · "), go: () => pickAt(+f[5], +f[6], t)}; };
 const sugPin = f => ({k: "Parcel", t: f[1], m: [cName(f[2]) && cName(f[2]) + " Co.", addrCase(f[3]), addrCase(f[4])].filter(Boolean).join(" · "), go: () => pickPin({COUNTY: cName(f[2]), PIN: f[1]})});
 const sugOwn = f => ({k: "Owner", t: f[1], m: [cName(f[2]), f[3], [addrCase(f[4]), addrCase(f[5])].filter(Boolean).join(", "), f[6] ? f[6] + " ac" : ""].filter(Boolean).join(" · "), go: () => pickPin({COUNTY: cName(f[2]), PIN: f[3]})});
 async function suggest(){
   const text = $("q").value, seq = ++SUG.seq, tt = text.trim();
-  if(tt.length < 3 || looksLikeCoords(tt)) return;
+  if(tt.length < 2 || looksLikeCoords(tt)) return;
   const county = $("county").value, ci = county ? String(COUNTIES.indexOf(county)) : "", inC = p => f => !ci || f[p] === ci;
   const jobs = [];
   if(/^\d+[A-Za-z]?\s+\S/.test(tt)){   // house number + street
     const keys = [normA(tt)], w = tt.toUpperCase().split(/\s+/), last = w[w.length - 1];
     if(!/\s$/.test(text) && w.length > 2 && PARTIAL.some(p => p.startsWith(last) && p !== last)) keys.push(normA(w.slice(0, -1).join(" ")));   // "…Shifferly Ro" = "…Shifferly Road" half typed
     jobs.push(Promise.all(keys.map(k => sugFind("a", k, 8, inC(4)))).then(r => r.flat().map(sugAddr))); }
-  else if(/^\d+$/.test(tt)) jobs.push(sugFind("a", normA(tt), 4, inC(4)).then(r => r.map(sugAddr)));
+  else if(/^\d+[A-Za-z]?$/.test(tt)) jobs.push(sugFind("a", normA(tt) + (/\d$/.test(tt) ? " " : ""), 8, inC(4)).then(r => r.map(sugAddr)));   // "5541" = house number 5541 (not 55410…)
   if(/\d/.test(tt) && !/\s\S+\s/.test(tt) && normP(tt).length >= 3){   // parcel #: digits, at most one space; numbers written the way it was typed ("04-00191…") first
     const typed = tt.toUpperCase().replace(/\s+/g, "");
     jobs.push(sugFind("p", normP(tt), 40, inC(2)).then(r => r.sort((a, b) => (b[1].toUpperCase().startsWith(typed) ? 1 : 0) - (a[1].toUpperCase().startsWith(typed) ? 1 : 0)).slice(0, 6).map(sugPin))); }
@@ -48,8 +48,8 @@ async function suggest(){
   const got = (await Promise.all(jobs)).flat(); if(seq !== SUG.seq || $("q").value !== text) return;
   const seen = new Set(), list = got.filter(r => { const k = r.k + "|" + r.t + "|" + r.m; if(seen.has(k)) return false; seen.add(k); return true; }).slice(0, 12);
   if(!list.length) return;
-  rows = list; renderResults(); $("sres").hidden = false;
-  status(`Suggestions${county ? " in " + county + " County" : ""} — tap one, or press Enter to search everything`); }
+  rows = list; renderResults(tt); $("sres").hidden = false;
+  status(county ? `In ${county} County` : ""); $("sres").classList.add("sugs"); }
 $("q").addEventListener("input", () => { clearTimeout(SUG.timer); SUG.timer = setTimeout(suggest, 120); });
-$("f").addEventListener("submit", () => { SUG.seq++; clearTimeout(SUG.timer); }, true);   // Enter = the full search
+$("f").addEventListener("submit", () => { SUG.seq++; clearTimeout(SUG.timer); $("sres").classList.remove("sugs"); }, true);   // Enter = the full search
 $("county").addEventListener("change", () => { if($("q").value.trim().length >= 3 && !/^Search/.test($("status").textContent)) suggest(); });

@@ -136,13 +136,22 @@ $("searchBtn").addEventListener("click", () => document.body.classList.contains(
 $("q").addEventListener("keydown", ev => { if(ev.key === "Escape") closeSearch(); });
 $("q").addEventListener("focus", () => { if(rows.length) $("sres").hidden = false; });
 document.addEventListener("keydown", ev => { if(ev.key === "Escape") $("sres").hidden = true; });
-function renderResults(){
+const RICON = {Address: '<path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="10.2" r="2.2" fill="currentColor"/>',
+  Parcel: '<path d="M4.5 7.5l9-3.5 6 5-2.5 10.5-10.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+  Owner: '<circle cx="12" cy="8.3" r="3.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.8 20c.9-3.9 3.7-6 7.2-6s6.3 2.1 7.2 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'};
+function boldStart(t, typed){   // the part of the title that matches what was typed, in bold (ignoring case, spaces and punctuation)
+  const want = String(typed || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); let n = 0, i = 0;
+  if(want) for(; i < t.length && n < want.length; i++){ const c = t[i].toUpperCase(); if(!/[A-Z0-9]/.test(c)) continue; if(c !== want[n]) return [document.createTextNode(t)]; n++; }
+  if(!want || n < want.length) return [document.createTextNode(t)];
+  const b = document.createElement("b"); b.textContent = t.slice(0, i); return [b, document.createTextNode(t.slice(i))]; }
+function renderResults(typed){
   const ul = $("results"); ul.textContent = "";
-  rows.forEach(r => { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
-    const p = document.createElement("div"); p.className = "pid"; p.textContent = r.t;
-    if(r.k !== "Parcel"){ const k = document.createElement("span"); k.className = "rk"; k.textContent = r.k; p.prepend(k); }
-    const m = document.createElement("div"); m.className = "meta"; m.textContent = r.m;
-    b.append(p, m); b.addEventListener("click", async () => { $("sres").hidden = true; try { await r.go(); } catch(e){ status(e.message, true); $("sres").hidden = false; } }); li.append(b); ul.append(li); });
+  rows.forEach(r => { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.className = "rrow";
+    const ic = document.createElement("span"); ic.className = "ric"; ic.title = r.k; ic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${RICON[r.k] || RICON.Parcel}</svg>`;
+    const tx = document.createElement("span"), p = document.createElement("span"), m = document.createElement("span");
+    p.className = "pid"; p.append(...boldStart(r.t, typed)); m.className = "meta"; m.textContent = r.m; tx.className = "rtx"; tx.append(p, " ", m);
+    b.setAttribute("aria-label", `${r.k}: ${r.t}, ${r.m}`); b.append(ic, tx);
+    b.addEventListener("click", async () => { $("sres").hidden = true; try { await r.go(); } catch(e){ status(e.message, true); $("sres").hidden = false; } }); li.append(b); ul.append(li); });
 }
 function fitParcels(fs){ const b = bbox(fs.flatMap(f => f.rings)), p = Math.max(b[2]-b[0], b[3]-b[1])*0.35 + 40; fit([b[0]-p, b[1]-p, b[2]+p, b[3]+p], 19.5); }
 async function pick(a, zoom){
