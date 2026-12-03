@@ -68,7 +68,7 @@ const IDB = (() => {
     async put(k, d){ const db = await open(); if(!db) return; try { db.transaction("t", "readwrite").objectStore("t").put({at: Date.now(), d}, k); } catch(e){} },
     async prune(){ const db = await open(); if(!db) return;   // drop anything older than 60 days
       try { const cur = db.transaction("t", "readwrite").objectStore("t").openCursor();
-        cur.onsuccess = () => { const r = cur.result; if(!r) return; if(Date.now() - r.value.at > 60*864e5) r.delete(); r.continue(); }; } catch(e){} }
+        cur.onsuccess = () => { const r = cur.result; if(!r) return; if(!String(r.key).startsWith("rmap:") && Date.now() - r.value.at > 60*864e5) r.delete(); r.continue(); }; } catch(e){} }
   };
 })();
 const slim = fs => fs.map(f => ({attributes: f.attributes, geometry: f.geometry}));

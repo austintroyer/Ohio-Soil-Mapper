@@ -542,6 +542,9 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   .feopts button{padding:5px 9px}
   .ferow textarea.inp{min-height:36px;height:36px}
 }
+.jobrow{grid-template-columns:minmax(0,1fr) auto auto}.jobrow>div{display:grid;gap:2px;min-width:0}.jobrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jobrow.cur{border-color:var(--ochre);background:#fdf7ee}.jobrow .jdel{color:var(--red)}
+.syncst{font-size:12.5px;color:var(--muted);margin-left:auto}
 </style>
 </head>
 <body>
@@ -630,6 +633,8 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <input type="file" id="openFile" accept=".json,application/json" hidden>
 
 <div class="menu" id="fileMenu" role="menu" hidden>
+  <button type="button" role="menuitem" id="accItem" hidden>Sign in to back up jobs…</button>
+  <button type="button" role="menuitem" data-act="jobs">My jobs…</button>
   <button type="button" role="menuitem" data-act="new">New job</button>
   <button type="button" role="menuitem" data-act="job">Job info…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
@@ -685,9 +690,23 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <div class="ferow"><input class="inp" id="feIn" autocomplete="off" enterkeyhint="next"><textarea class="inp" id="feTa" rows="3" hidden></textarea><button type="button" class="btn alt sm" id="fePrev" aria-label="Previous">‹</button><button type="button" class="btn alt sm" id="feNext" aria-label="Next">›</button><button type="button" class="btn sm" id="feDone">Done</button></div>
   <div class="feopts" id="feOpts"></div>
 </div>
+<div class="dlg" id="accDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="accT">
+    <h3 id="accT">Account</h3>
+    <div id="accBody"></div>
+    <div class="row"><button type="button" class="btn alt" id="accOut">Sign out</button><button type="button" class="btn alt" id="accSync">Back up now</button><button type="button" class="btn" id="accClose">Close</button></div>
+  </div>
+</div>
+<div class="dlg" id="jobsDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobsT">
+    <div class="loghead"><h3 id="jobsT">My jobs</h3><span id="syncState" class="syncst"></span></div>
+    <div id="jobsBody" style="display:grid;gap:8px;max-height:60dvh;overflow-y:auto"></div>
+    <div class="row"><button type="button" class="btn alt" id="jobsClose">Close</button><button type="button" class="btn" id="jobsNew">+ New job</button></div>
+  </div>
+</div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
-    <h3 id="jobT">Job</h3>
+    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
     <div class="row"><button type="button" class="btn alt" id="jobFind">Find on map</button><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>
@@ -883,7 +902,7 @@ const IDB = (() => {
     async put(k, d){ const db = await open(); if(!db) return; try { db.transaction("t", "readwrite").objectStore("t").put({at: Date.now(), d}, k); } catch(e){} },
     async prune(){ const db = await open(); if(!db) return;   // drop anything older than 60 days
       try { const cur = db.transaction("t", "readwrite").objectStore("t").openCursor();
-        cur.onsuccess = () => { const r = cur.result; if(!r) return; if(Date.now() - r.value.at > 60*864e5) r.delete(); r.continue(); }; } catch(e){} }
+        cur.onsuccess = () => { const r = cur.result; if(!r) return; if(!String(r.key).startsWith("rmap:") && Date.now() - r.value.at > 60*864e5) r.delete(); r.continue(); }; } catch(e){} }
   };
 })();
 const slim = fs => fs.map(f => ({attributes: f.attributes, geometry: f.geometry}));
@@ -1954,7 +1973,8 @@ function loadProject(o){
   if(o.view && o.view.center){ const c = m(o.view.center); view = {cx: c[0], cy: c[1], z: o.view.zoom || 18}; changed(); }
   touched();
 }
-function saveLocal(){ try { localStorage.setItem(KEY + "-project", JSON.stringify(projectJSON())); $("saved").textContent = items.length ? "Saved on this device" : ""; } catch(e){ $("saved").textContent = "Couldn't autosave"; } }
+function saveLocal(){ try { localStorage.setItem(KEY + "-project", JSON.stringify(projectJSON())); $("saved").textContent = items.length ? "Saved on this device" : ""; } catch(e){ $("saved").textContent = "Couldn't autosave"; }
+  if(typeof jobsSaveCurrent === "function") jobsSaveCurrent(); }
 let viewTimer = 0;
 function saveView(){ clearTimeout(viewTimer); viewTimer = setTimeout(() => { try { localStorage.setItem(KEY + "-view", JSON.stringify({cx: view.cx, cy: view.cy, z: view.z})); } catch(e){} }, 500); }
 function startView(){
@@ -2930,8 +2950,8 @@ function openFileMenu(ev){ ev.stopPropagation(); const m = $("fileMenu"); if(!m.
 $("fileBtn").addEventListener("click", openFileMenu);
 document.addEventListener("click", ev => { if(!$("fileMenu").contains(ev.target)) closeMenu(); });
 $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && ev.target.dataset.act; if(!a) return; closeMenu();
-  if(a === "new"){ if(items.length && !confirm("Start a new map? Save this one first if you need it — this clears the drawing.")) return;
-    const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k]; meta.title = "Soil Evaluation Map"; selId = null; meta.mode = "job"; meta.jobId = Date.now().toString(36); commit(before); applyMode(); openJob(true); }
+  if(a === "new"){ jobsSaveCurrent().then(() => { startBlankJob(); openJob(true); }); }   // the old job stays in My jobs
+  if(a === "jobs") openJobs();
   if(a === "job") openJob(false);
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
@@ -4941,6 +4961,168 @@ async function fullReport(){
   save(pdfBytes(pages), fileBase() + "_soil_report.pdf", "application/pdf");
   note(`Report saved: ${list.length} test hole form${list.length > 1 ? "s" : ""}${m ? ", soil map" : ""}, data page`, 4000); }
 
+/* ============================ jobs on this device (offline-first) ============================
+   Every job is kept on the phone in its own IndexedDB database ("osm-jobs", never pruned), keyed by meta.jobId.
+   The open job is still mirrored in localStorage (KEY-project) for a fast start. Records carry `dirty` + `rev`
+   so the account sync (sync.js) can send changed jobs up whenever there's a connection. */
+const JOBS = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise(res => { try { const r = indexedDB.open("osm-jobs", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("jobs", {keyPath: "id"});
+      r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null);
+    } catch(e){ res(null); } }));
+  const tx = async (mode, fn) => { const db = await open(); if(!db) return null;
+    return new Promise(res => { try { const t = db.transaction("jobs", mode), s = t.objectStore("jobs"), q = fn(s); let out = null;
+      if(q) q.onsuccess = () => { out = q.result; }; t.oncomplete = () => res(out); t.onerror = t.onabort = () => res(null); } catch(e){ res(null); } }); };
+  return {
+    get: id => tx("readonly", s => s.get(id)),
+    all: async () => (await tx("readonly", s => s.getAll())) || [],
+    put: rec => tx("readwrite", s => { s.put(rec); return null; }),
+    del: id => tx("readwrite", s => { s.delete(id); return null; }),
+  };
+})();
+const jobName = m => m.client || m.address || "Untitled job";
+const jobSub = (m, its) => { const n = (its || []).filter(i => i.type === "pin" && (i.kind || "hole") === "hole").length;
+  return [m.address && m.client ? m.address : "", n ? `${n} test hole${n > 1 ? "s" : ""}` : "no test holes yet"].filter(Boolean).join(" · "); };
+let jobLastSaved = "";   // what was last written for the open job, so selecting things doesn't count as an edit
+function hasContent(){ return items.length || ["client", "address", "appPhone", "parcel"].some(k => meta[k]); }
+async function jobsSaveCurrent(){
+  if(!hasContent()) return;
+  if(!meta.jobId) meta.jobId = Date.now().toString(36);
+  const p = projectJSON(), sig = JSON.stringify({meta: p.meta, items: p.items, subject: p.subject});
+  if(sig === jobLastSaved) return;
+  jobLastSaved = sig;
+  const old = await JOBS.get(meta.jobId);
+  await JOBS.put({id: meta.jobId, name: jobName(meta), sub: jobSub(meta, items), updated: Date.now(), data: p, dirty: true, rev: old ? old.rev || 0 : 0, deleted: false});
+  if(typeof syncSoon === "function") syncSoon();
+}
+function startBlankJob(){
+  const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k];
+  meta.title = "Soil Evaluation Map"; selId = null; meta.mode = "job"; meta.jobId = Date.now().toString(36); jobLastSaved = "";
+  commit(before); undo.length = redo.length = 0; applyMode(); }
+async function openJobRec(id){
+  await jobsSaveCurrent();
+  const r = await JOBS.get(id); if(!r || !r.data) { note("That job isn't on this phone any more"); return; }
+  if($("finView") && !$("finView").hidden) closeFin();
+  loadProject(r.data); meta.jobId = r.id;
+  jobLastSaved = JSON.stringify({meta: r.data.meta, items: r.data.items, subject: r.data.subject});
+  applyMode(); if(curMode() === "finalize") openFin();
+  note(`Opened ${r.name}`, 2500); }
+/* ---- the job list (⋯ → My jobs…, or "All jobs" on the Job info screen) ---- */
+async function openJobs(){
+  await jobsSaveCurrent();
+  const list = (await JOBS.all()).filter(r => !r.deleted).sort((a, b) => b.updated - a.updated);
+  const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
+  $("jobsBody").innerHTML = list.length ? list.map(r => `<div class="revrow jobrow${r.id === meta.jobId ? " cur" : ""}"><div><b>${esc(r.name)}</b><span class="st">${esc(r.sub || "")} · ${when(r.updated)}${r.id === meta.jobId ? " · open now" : ""}${typeof syncBadge === "function" ? syncBadge(r) : ""}</span></div>` +
+      `<button type="button" class="btn sm" data-jo="${esc(r.id)}"${r.id === meta.jobId ? " disabled" : ""}>Open</button><button type="button" class="btn alt sm jdel" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}">Delete</button></div>`).join("")
+    : `<p class="hint">No jobs yet. Start one with New job.</p>`;
+  $("jobsDlg").hidden = false; }
+$("jobsBody").addEventListener("click", async ev => {
+  const o = ev.target.closest("[data-jo]"); if(o){ $("jobsDlg").hidden = true; await openJobRec(o.dataset.jo); return; }
+  const d = ev.target.closest("[data-jd]"); if(!d) return; const id = d.dataset.jd, r = await JOBS.get(id); if(!r) return;
+  if(!confirm(`Delete the job "${r.name}" and its test holes?${typeof syncSignedIn === "function" && syncSignedIn() ? " It will be removed from your account too." : ""}`)) return;
+  await JOBS.put({...r, deleted: true, dirty: true, updated: Date.now(), data: null});   // kept as a "deleted" marker until the account hears about it
+  if(id === meta.jobId) startBlankJob();
+  if(typeof syncSoon === "function") syncSoon();
+  openJobs(); });
+$("jobsNew").addEventListener("click", async () => { await jobsSaveCurrent(); $("jobsDlg").hidden = true; startBlankJob(); openJob(true); });
+$("jobsClose").addEventListener("click", () => { $("jobsDlg").hidden = true; });
+$("jobAll").addEventListener("click", () => { $("jobDlg").hidden = true; openJobs(); });
+
+/* ============================ accounts + job sync (Clerk sign-in, Cloudflare D1 behind /api) ============================
+   Offline first: the phone is the source of truth while you work. Whenever there's a connection and you're signed in,
+   changed jobs go up and jobs changed on another device come down. The newest edit wins; the server keeps the
+   version it replaced. Sign-in is optional — without it everything still works on this phone only. */
+const CLERK_JS = "@clerk/clerk-js@5";   // loaded from your Clerk app's own address
+const ACC = {pk: "", user: null, ready: false, test: null};
+let syncing = false, syncT = 0, syncLast = 0, syncMsg = "";
+const syncSignedIn = () => !!ACC.user;
+function syncSoon(ms = 4000){ clearTimeout(syncT); syncT = setTimeout(syncNow, ms); }
+function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t; const a = $("accItem"); if(a) a.textContent = ACC.user ? `Account (${ACC.user.email || "signed in"})…` : "Sign in to back up jobs…"; }
+function syncBadge(r){ if(!ACC.user) return ""; if(r.owner && r.owner !== ACC.user.id) return " · other account"; return r.dirty ? " · not backed up yet" : " · backed up"; }
+async function accToken(){ if(ACC.test) return "test:" + ACC.test; try { return window.Clerk && Clerk.session ? await Clerk.session.getToken() : null; } catch(e){ return null; } }
+async function apiCall(method, path, body){
+  const t = await accToken(); if(!t) throw Object.assign(new Error("signed out"), {status: 401});
+  const r = await fetch(path, {method, headers: {authorization: "Bearer " + t, "content-type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+  let j = null; try { j = await r.json(); } catch(e){}
+  if(r.status === 409) return {conflict: true, ...(j || {})};
+  if(!r.ok) throw Object.assign(new Error((j && j.error) || "Server error " + r.status), {status: r.status});
+  return j || {};
+}
+function adoptOpen(rec, why){   // the open job changed on another device and nothing here is unsaved: show the new version
+  if(!rec || rec.id !== meta.jobId) return;
+  if(rec.deleted || !rec.data){ startBlankJob(); note("That job was deleted on another device", 4000); return; }
+  loadProject(rec.data); meta.jobId = rec.id; jobLastSaved = JSON.stringify({meta: rec.data.meta, items: rec.data.items, subject: rec.data.subject});
+  applyMode(); if(curMode() === "finalize") openFin(); note(why || "Updated from your other device", 3000); }
+async function syncNow(){
+  if(syncing || !ACC.user) return;
+  if(!navigator.onLine){ syncSet("Offline — will back up when there's signal"); return; }
+  syncing = true; syncSet("Backing up…");
+  try {
+    await jobsSaveCurrent();
+    const uid = ACC.user.id, {jobs: remote = []} = await apiCall("GET", "/api/jobs");
+    // 1) send this phone's changes up (jobs made while signed out join this account)
+    for(const r of await JOBS.all()){
+      if(!r.dirty || (r.owner && r.owner !== uid)) continue;
+      const res = await apiCall("PUT", "/api/jobs/" + encodeURIComponent(r.id), {base_rev: r.rev || 0, updated: r.updated, deleted: !!r.deleted, name: r.name, sub: r.sub, data: r.data});
+      const now = await JOBS.get(r.id);
+      if(res.conflict){ const s = res.job, rec = {id: s.id, name: s.name, sub: s.sub, updated: s.updated, rev: s.rev, deleted: !!s.deleted, data: s.data, dirty: false, owner: uid};
+        if(rec.deleted) await JOBS.del(r.id); else await JOBS.put(rec); adoptOpen(rec, "A newer version from your other device was kept"); continue; }
+      if(!now) continue;
+      if(now.updated === r.updated){ if(now.deleted) await JOBS.del(r.id); else await JOBS.put({...now, dirty: false, rev: res.rev, owner: uid}); }
+      else await JOBS.put({...now, rev: res.rev, owner: uid});   // edited again while uploading: stays "not backed up", goes up next time
+    }
+    // 2) bring down what changed elsewhere
+    for(const s of remote){
+      const l = await JOBS.get(s.id); if(l && (l.dirty || (l.owner && l.owner !== uid))) continue;
+      if(l && (l.rev || 0) >= s.rev) continue;
+      if(s.deleted){ if(l){ await JOBS.del(s.id); adoptOpen({...l, deleted: true}); } continue; }
+      const full = await apiCall("GET", "/api/jobs/" + encodeURIComponent(s.id));
+      const rec = {id: s.id, name: full.name, sub: full.sub, updated: full.updated, rev: full.rev, deleted: false, data: full.data, dirty: false, owner: uid};
+      await JOBS.put(rec); adoptOpen(rec);
+    }
+    syncLast = Date.now(); syncSet("All jobs backed up");
+    try { localStorage.setItem(KEY + "-syncuser", uid); } catch(e){}
+  } catch(e){
+    syncSet(e.status === 401 ? "Signed out — sign in to back up" : navigator.onLine ? "Couldn't back up just now — will try again" : "Offline — will back up when there's signal");
+  } finally { syncing = false; if(!$("jobsDlg").hidden) openJobs(); }
+}
+addEventListener("online", () => syncSoon(500));
+document.addEventListener("visibilitychange", () => { if(!document.hidden) syncSoon(800); });
+setInterval(() => { if(ACC.user && Date.now() - syncLast > 110e3) syncNow(); }, 30e3);
+
+/* ---- sign-in (Clerk). The app never waits on this: no signal = no sign-in, everything else still works ---- */
+async function accStart(){
+  try { const r = await fetch("/api/config", {cache: "no-store"}); if(r.ok) ACC.pk = (await r.json()).clerk || ""; } catch(e){}
+  if(!ACC.pk) try { const t = localStorage.getItem(KEY + "-testuser"); if(t) ACC.test = t; } catch(e){}   // local test server only (the real server rejects these)
+  if(ACC.test && !ACC.pk){ ACC.user = {id: ACC.test, email: ACC.test + " (test)"}; ACC.ready = true; syncSet(""); syncSoon(300); return; }
+  if(!ACC.pk){ $("accItem").hidden = true; return; }   // accounts aren't switched on yet
+  $("accItem").hidden = false; syncSet("");
+  const host = (() => { try { return atob(ACC.pk.split("_")[2]).replace(/\$$/, ""); } catch(e){ return ""; } })(); if(!host) return;
+  await new Promise(res => { const s = document.createElement("script"); s.src = `https://${host}/npm/${CLERK_JS}/dist/clerk.browser.js`; s.async = true; s.crossOrigin = "anonymous";
+    s.dataset.clerkPublishableKey = ACC.pk; s.onload = res; s.onerror = res; document.head.appendChild(s); });
+  if(!window.Clerk) return;
+  try { await Clerk.load(); } catch(e){ return; }
+  ACC.ready = true;
+  const onUser = () => { const u = Clerk.user; const was = ACC.user && ACC.user.id;
+    ACC.user = u ? {id: u.id, email: (u.primaryEmailAddress && u.primaryEmailAddress.emailAddress) || u.username || ""} : null;
+    syncSet(ACC.user ? "" : "Sign in to back up your jobs");
+    if(ACC.user && ACC.user.id !== was) syncSoon(300); };
+  Clerk.addListener(onUser); onUser();
+}
+function openAccount(){
+  if(ACC.user){ const b = $("accBody");
+    b.innerHTML = `<p>Signed in as <b>${esc(ACC.user.email)}</b></p><p class="hint">${esc(syncMsg || "")}${syncLast ? " · last backup " + new Date(syncLast).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""}</p>`;
+    $("accDlg").hidden = false; return; }
+  if(window.Clerk && ACC.ready) Clerk.openSignIn({});
+  else note(navigator.onLine ? "Sign-in isn't available right now — try again in a moment" : "Sign in needs a connection — your jobs are safe on this phone", 4000); }
+$("accItem").addEventListener("click", () => { closeMenu(); openAccount(); });
+$("accSync").addEventListener("click", () => { syncNow().then(() => openAccount()); });
+$("accOut").addEventListener("click", async () => { $("accDlg").hidden = true; await syncNow();
+  if(ACC.test){ try { localStorage.removeItem(KEY + "-testuser"); } catch(e){} ACC.test = null; ACC.user = null; syncSet(""); return; }
+  if(window.Clerk) await Clerk.signOut(); });
+$("accClose").addEventListener("click", () => { $("accDlg").hidden = true; });
+
 /* ---------- install as an app ---------- */
 {
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -4967,8 +5149,8 @@ async function fullReport(){
 }
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
-resize(); loadCounties(); applyMode(); if(curMode() === "finalize") openFin(); autoLocate(); touched(); layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
-window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), get selId(){ return selId; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
+resize(); loadCounties(); applyMode(); if(curMode() === "finalize") openFin(); autoLocate(); accStart(); touched(); layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
+window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), syncNow: () => syncNow(), jobsAll: () => JOBS.all(), get acc(){ return ACC; }, get selId(){ return selId; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
 
 }
 </script>

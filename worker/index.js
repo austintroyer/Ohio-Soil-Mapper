@@ -1,0 +1,110 @@
+/* Ohio Soil Mapper — account API (Cloudflare Worker + D1).
+   The app's own files in ./public are served by Cloudflare directly; this only runs for /api/… requests.
+   Sign-in is Clerk: the app sends the Clerk session token, we check its signature against Clerk's public keys (JWKS),
+   so no Clerk secret key is needed here. Jobs are stored per signed-in user; the newest edit wins and the
+   version it replaced is kept in job_versions, so nothing is ever silently lost. */
+
+const MAX_BODY = 1_800_000;   // D1 rows max out at 2 MB
+const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {"content-type": "application/json", "cache-control": "no-store"}});
+
+let schemaReady = null;
+function ensureSchema(db){
+  return schemaReady || (schemaReady = db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS jobs (owner TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0, name TEXT, sub TEXT, data TEXT, PRIMARY KEY (owner, id))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS job_versions (owner TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL,
+      saved_at INTEGER NOT NULL, why TEXT, data TEXT)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS job_versions_job ON job_versions (owner, id, saved_at)`),
+  ]).catch(e => { schemaReady = null; throw e; }));
+}
+
+/* ---- Clerk session tokens ---- */
+function clerkHost(pk){   // pk_test_<base64("something.clerk.accounts.dev$")>
+  const m = /^pk_(test|live)_(.+)$/.exec(pk || ""); if(!m) return null;
+  try { return atob(m[2]).replace(/\$$/, ""); } catch(e){ return null; }
+}
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(s.length + (4 - s.length % 4) % 4, "=")), c => c.charCodeAt(0));
+let jwks = null, jwksAt = 0;
+async function clerkKey(host, kid){
+  if(!jwks || Date.now() - jwksAt > 3600e3 || !jwks.keys.some(k => k.kid === kid)){
+    const r = await fetch(`https://${host}/.well-known/jwks.json`); if(!r.ok) throw new Error("couldn't reach Clerk");
+    jwks = await r.json(); jwksAt = Date.now(); }
+  const k = jwks.keys.find(k => k.kid === kid); if(!k) return null;
+  return crypto.subtle.importKey("jwk", k, {name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"}, false, ["verify"]);
+}
+async function userFrom(req, env){
+  const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if(env.TEST_AUTH === "yes-local-tests-only" && tok.startsWith("test:")) return tok.slice(5) || null;   // local test server only; never set on Cloudflare
+  const host = clerkHost(env.CLERK_PK); if(!host || !tok) return null;
+  const [h, p, s] = tok.split("."); if(!s) return null;
+  let head, body; try { head = JSON.parse(new TextDecoder().decode(b64u(h))); body = JSON.parse(new TextDecoder().decode(b64u(p))); } catch(e){ return null; }
+  if(head.alg !== "RS256") return null;
+  const key = await clerkKey(host, head.kid); if(!key) return null;
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64u(s), new TextEncoder().encode(h + "." + p)); if(!ok) return null;
+  const now = Math.floor(Date.now()/1000);
+  if(body.exp && now > body.exp + 30) return null;
+  if(body.nbf && now < body.nbf - 30) return null;
+  if(body.iss && body.iss !== `https://${host}`) return null;
+  if(body.azp && env.APP_ORIGINS && !env.APP_ORIGINS.split(",").includes(body.azp)) return null;
+  return body.sub || null;
+}
+
+/* ---- the API ---- */
+async function api(req, env, path){
+  if(path === "/api/health") return json({ok: true, accounts: !!clerkHost(env.CLERK_PK), db: !!env.DB});
+  if(path === "/api/config") return json({clerk: env.CLERK_PK || ""});
+  if(!env.DB) return json({error: "The job database isn't set up yet."}, 503);
+  const user = await userFrom(req, env);
+  if(!user) return json({error: "Please sign in again."}, 401);
+  await ensureSchema(env.DB);
+  const db = env.DB;
+
+  if(path === "/api/jobs" && req.method === "GET"){   // everything this user has: small rows, no job data
+    const {results} = await db.prepare("SELECT id, rev, updated, deleted, name, sub FROM jobs WHERE owner = ? ORDER BY updated DESC").bind(user).all();
+    return json({jobs: results});
+  }
+  const m = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})$/.exec(path);
+  if(!m) return json({error: "Not found"}, 404);
+  const id = m[1];
+  const cur = await db.prepare("SELECT id, rev, updated, deleted, name, sub, data FROM jobs WHERE owner = ? AND id = ?").bind(user, id).first();
+
+  if(req.method === "GET"){
+    if(!cur) return json({error: "Not found"}, 404);
+    return json({...cur, data: cur.data ? JSON.parse(cur.data) : null});
+  }
+  if(req.method === "PUT"){
+    const raw = await req.text(); if(raw.length > MAX_BODY) return json({error: "This job is too big to save to your account."}, 413);
+    let b; try { b = JSON.parse(raw); } catch(e){ return json({error: "Bad request"}, 400); }
+    const updated = +b.updated || Date.now(), deleted = b.deleted ? 1 : 0, data = deleted ? null : JSON.stringify(b.data ?? null);
+    const keep = (row, why) => db.prepare("INSERT INTO job_versions (owner, id, rev, updated, saved_at, why, data) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(user, id, row.rev, row.updated, Date.now(), why, row.data);
+    if(cur && cur.rev !== (+b.base_rev || 0) && cur.updated > updated){
+      // someone (another phone) saved a newer version since this phone last synced: theirs wins, this one is kept as a version
+      await keep({rev: +b.base_rev || 0, updated, data}, "older edit from another device").run();
+      return json({conflict: true, job: {...cur, data: cur.data ? JSON.parse(cur.data) : null}}, 409);
+    }
+    const rev = (cur ? cur.rev : 0) + 1, steps = [];
+    if(cur && cur.data) steps.push(keep(cur, deleted ? "deleted" : "replaced"));
+    steps.push(db.prepare(`INSERT INTO jobs (owner, id, rev, updated, deleted, name, sub, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (owner, id) DO UPDATE SET rev = excluded.rev, updated = excluded.updated, deleted = excluded.deleted, name = excluded.name, sub = excluded.sub, data = excluded.data`)
+      .bind(user, id, rev, updated, deleted, String(b.name || "").slice(0, 200), String(b.sub || "").slice(0, 300), data));
+    // keep the last 20 versions of each job
+    steps.push(db.prepare(`DELETE FROM job_versions WHERE owner = ? AND id = ? AND rowid NOT IN
+      (SELECT rowid FROM job_versions WHERE owner = ? AND id = ? ORDER BY saved_at DESC LIMIT 20)`).bind(user, id, user, id));
+    await db.batch(steps);
+    return json({rev});
+  }
+  return json({error: "Method not allowed"}, 405);
+}
+
+export default {
+  async fetch(req, env){
+    const url = new URL(req.url);
+    if(url.pathname.startsWith("/api/")){
+      try { return await api(req, env, url.pathname); }
+      catch(e){ return json({error: "Something went wrong on the server — your jobs are still on your phone.", detail: String(e && e.message || e)}, 500); }
+    }
+    return env.ASSETS.fetch(req);
+  }
+};
+export {clerkHost, userFrom, ensureSchema};

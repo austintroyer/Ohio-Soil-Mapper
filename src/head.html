@@ -542,6 +542,9 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   .feopts button{padding:5px 9px}
   .ferow textarea.inp{min-height:36px;height:36px}
 }
+.jobrow{grid-template-columns:minmax(0,1fr) auto auto}.jobrow>div{display:grid;gap:2px;min-width:0}.jobrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jobrow.cur{border-color:var(--ochre);background:#fdf7ee}.jobrow .jdel{color:var(--red)}
+.syncst{font-size:12.5px;color:var(--muted);margin-left:auto}
 </style>
 </head>
 <body>
@@ -630,6 +633,8 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <input type="file" id="openFile" accept=".json,application/json" hidden>
 
 <div class="menu" id="fileMenu" role="menu" hidden>
+  <button type="button" role="menuitem" id="accItem" hidden>Sign in to back up jobs…</button>
+  <button type="button" role="menuitem" data-act="jobs">My jobs…</button>
   <button type="button" role="menuitem" data-act="new">New job</button>
   <button type="button" role="menuitem" data-act="job">Job info…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
@@ -685,9 +690,23 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <div class="ferow"><input class="inp" id="feIn" autocomplete="off" enterkeyhint="next"><textarea class="inp" id="feTa" rows="3" hidden></textarea><button type="button" class="btn alt sm" id="fePrev" aria-label="Previous">‹</button><button type="button" class="btn alt sm" id="feNext" aria-label="Next">›</button><button type="button" class="btn sm" id="feDone">Done</button></div>
   <div class="feopts" id="feOpts"></div>
 </div>
+<div class="dlg" id="accDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="accT">
+    <h3 id="accT">Account</h3>
+    <div id="accBody"></div>
+    <div class="row"><button type="button" class="btn alt" id="accOut">Sign out</button><button type="button" class="btn alt" id="accSync">Back up now</button><button type="button" class="btn" id="accClose">Close</button></div>
+  </div>
+</div>
+<div class="dlg" id="jobsDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobsT">
+    <div class="loghead"><h3 id="jobsT">My jobs</h3><span id="syncState" class="syncst"></span></div>
+    <div id="jobsBody" style="display:grid;gap:8px;max-height:60dvh;overflow-y:auto"></div>
+    <div class="row"><button type="button" class="btn alt" id="jobsClose">Close</button><button type="button" class="btn" id="jobsNew">+ New job</button></div>
+  </div>
+</div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
-    <h3 id="jobT">Job</h3>
+    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
     <div class="row"><button type="button" class="btn alt" id="jobFind">Find on map</button><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>

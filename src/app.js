@@ -86,7 +86,8 @@ function loadProject(o){
   if(o.view && o.view.center){ const c = m(o.view.center); view = {cx: c[0], cy: c[1], z: o.view.zoom || 18}; changed(); }
   touched();
 }
-function saveLocal(){ try { localStorage.setItem(KEY + "-project", JSON.stringify(projectJSON())); $("saved").textContent = items.length ? "Saved on this device" : ""; } catch(e){ $("saved").textContent = "Couldn't autosave"; } }
+function saveLocal(){ try { localStorage.setItem(KEY + "-project", JSON.stringify(projectJSON())); $("saved").textContent = items.length ? "Saved on this device" : ""; } catch(e){ $("saved").textContent = "Couldn't autosave"; }
+  if(typeof jobsSaveCurrent === "function") jobsSaveCurrent(); }
 let viewTimer = 0;
 function saveView(){ clearTimeout(viewTimer); viewTimer = setTimeout(() => { try { localStorage.setItem(KEY + "-view", JSON.stringify({cx: view.cx, cy: view.cy, z: view.z})); } catch(e){} }, 500); }
 function startView(){
@@ -1062,8 +1063,8 @@ function openFileMenu(ev){ ev.stopPropagation(); const m = $("fileMenu"); if(!m.
 $("fileBtn").addEventListener("click", openFileMenu);
 document.addEventListener("click", ev => { if(!$("fileMenu").contains(ev.target)) closeMenu(); });
 $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && ev.target.dataset.act; if(!a) return; closeMenu();
-  if(a === "new"){ if(items.length && !confirm("Start a new map? Save this one first if you need it — this clears the drawing.")) return;
-    const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k]; meta.title = "Soil Evaluation Map"; selId = null; meta.mode = "job"; meta.jobId = Date.now().toString(36); commit(before); applyMode(); openJob(true); }
+  if(a === "new"){ jobsSaveCurrent().then(() => { startBlankJob(); openJob(true); }); }   // the old job stays in My jobs
+  if(a === "jobs") openJobs();
   if(a === "job") openJob(false);
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();

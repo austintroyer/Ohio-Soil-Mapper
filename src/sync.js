@@ -1,0 +1,93 @@
+/* ============================ accounts + job sync (Clerk sign-in, Cloudflare D1 behind /api) ============================
+   Offline first: the phone is the source of truth while you work. Whenever there's a connection and you're signed in,
+   changed jobs go up and jobs changed on another device come down. The newest edit wins; the server keeps the
+   version it replaced. Sign-in is optional — without it everything still works on this phone only. */
+const CLERK_JS = "@clerk/clerk-js@5";   // loaded from your Clerk app's own address
+const ACC = {pk: "", user: null, ready: false, test: null};
+let syncing = false, syncT = 0, syncLast = 0, syncMsg = "";
+const syncSignedIn = () => !!ACC.user;
+function syncSoon(ms = 4000){ clearTimeout(syncT); syncT = setTimeout(syncNow, ms); }
+function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t; const a = $("accItem"); if(a) a.textContent = ACC.user ? `Account (${ACC.user.email || "signed in"})…` : "Sign in to back up jobs…"; }
+function syncBadge(r){ if(!ACC.user) return ""; if(r.owner && r.owner !== ACC.user.id) return " · other account"; return r.dirty ? " · not backed up yet" : " · backed up"; }
+async function accToken(){ if(ACC.test) return "test:" + ACC.test; try { return window.Clerk && Clerk.session ? await Clerk.session.getToken() : null; } catch(e){ return null; } }
+async function apiCall(method, path, body){
+  const t = await accToken(); if(!t) throw Object.assign(new Error("signed out"), {status: 401});
+  const r = await fetch(path, {method, headers: {authorization: "Bearer " + t, "content-type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+  let j = null; try { j = await r.json(); } catch(e){}
+  if(r.status === 409) return {conflict: true, ...(j || {})};
+  if(!r.ok) throw Object.assign(new Error((j && j.error) || "Server error " + r.status), {status: r.status});
+  return j || {};
+}
+function adoptOpen(rec, why){   // the open job changed on another device and nothing here is unsaved: show the new version
+  if(!rec || rec.id !== meta.jobId) return;
+  if(rec.deleted || !rec.data){ startBlankJob(); note("That job was deleted on another device", 4000); return; }
+  loadProject(rec.data); meta.jobId = rec.id; jobLastSaved = JSON.stringify({meta: rec.data.meta, items: rec.data.items, subject: rec.data.subject});
+  applyMode(); if(curMode() === "finalize") openFin(); note(why || "Updated from your other device", 3000); }
+async function syncNow(){
+  if(syncing || !ACC.user) return;
+  if(!navigator.onLine){ syncSet("Offline — will back up when there's signal"); return; }
+  syncing = true; syncSet("Backing up…");
+  try {
+    await jobsSaveCurrent();
+    const uid = ACC.user.id, {jobs: remote = []} = await apiCall("GET", "/api/jobs");
+    // 1) send this phone's changes up (jobs made while signed out join this account)
+    for(const r of await JOBS.all()){
+      if(!r.dirty || (r.owner && r.owner !== uid)) continue;
+      const res = await apiCall("PUT", "/api/jobs/" + encodeURIComponent(r.id), {base_rev: r.rev || 0, updated: r.updated, deleted: !!r.deleted, name: r.name, sub: r.sub, data: r.data});
+      const now = await JOBS.get(r.id);
+      if(res.conflict){ const s = res.job, rec = {id: s.id, name: s.name, sub: s.sub, updated: s.updated, rev: s.rev, deleted: !!s.deleted, data: s.data, dirty: false, owner: uid};
+        if(rec.deleted) await JOBS.del(r.id); else await JOBS.put(rec); adoptOpen(rec, "A newer version from your other device was kept"); continue; }
+      if(!now) continue;
+      if(now.updated === r.updated){ if(now.deleted) await JOBS.del(r.id); else await JOBS.put({...now, dirty: false, rev: res.rev, owner: uid}); }
+      else await JOBS.put({...now, rev: res.rev, owner: uid});   // edited again while uploading: stays "not backed up", goes up next time
+    }
+    // 2) bring down what changed elsewhere
+    for(const s of remote){
+      const l = await JOBS.get(s.id); if(l && (l.dirty || (l.owner && l.owner !== uid))) continue;
+      if(l && (l.rev || 0) >= s.rev) continue;
+      if(s.deleted){ if(l){ await JOBS.del(s.id); adoptOpen({...l, deleted: true}); } continue; }
+      const full = await apiCall("GET", "/api/jobs/" + encodeURIComponent(s.id));
+      const rec = {id: s.id, name: full.name, sub: full.sub, updated: full.updated, rev: full.rev, deleted: false, data: full.data, dirty: false, owner: uid};
+      await JOBS.put(rec); adoptOpen(rec);
+    }
+    syncLast = Date.now(); syncSet("All jobs backed up");
+    try { localStorage.setItem(KEY + "-syncuser", uid); } catch(e){}
+  } catch(e){
+    syncSet(e.status === 401 ? "Signed out — sign in to back up" : navigator.onLine ? "Couldn't back up just now — will try again" : "Offline — will back up when there's signal");
+  } finally { syncing = false; if(!$("jobsDlg").hidden) openJobs(); }
+}
+addEventListener("online", () => syncSoon(500));
+document.addEventListener("visibilitychange", () => { if(!document.hidden) syncSoon(800); });
+setInterval(() => { if(ACC.user && Date.now() - syncLast > 110e3) syncNow(); }, 30e3);
+
+/* ---- sign-in (Clerk). The app never waits on this: no signal = no sign-in, everything else still works ---- */
+async function accStart(){
+  try { const r = await fetch("/api/config", {cache: "no-store"}); if(r.ok) ACC.pk = (await r.json()).clerk || ""; } catch(e){}
+  if(!ACC.pk) try { const t = localStorage.getItem(KEY + "-testuser"); if(t) ACC.test = t; } catch(e){}   // local test server only (the real server rejects these)
+  if(ACC.test && !ACC.pk){ ACC.user = {id: ACC.test, email: ACC.test + " (test)"}; ACC.ready = true; syncSet(""); syncSoon(300); return; }
+  if(!ACC.pk){ $("accItem").hidden = true; return; }   // accounts aren't switched on yet
+  $("accItem").hidden = false; syncSet("");
+  const host = (() => { try { return atob(ACC.pk.split("_")[2]).replace(/\$$/, ""); } catch(e){ return ""; } })(); if(!host) return;
+  await new Promise(res => { const s = document.createElement("script"); s.src = `https://${host}/npm/${CLERK_JS}/dist/clerk.browser.js`; s.async = true; s.crossOrigin = "anonymous";
+    s.dataset.clerkPublishableKey = ACC.pk; s.onload = res; s.onerror = res; document.head.appendChild(s); });
+  if(!window.Clerk) return;
+  try { await Clerk.load(); } catch(e){ return; }
+  ACC.ready = true;
+  const onUser = () => { const u = Clerk.user; const was = ACC.user && ACC.user.id;
+    ACC.user = u ? {id: u.id, email: (u.primaryEmailAddress && u.primaryEmailAddress.emailAddress) || u.username || ""} : null;
+    syncSet(ACC.user ? "" : "Sign in to back up your jobs");
+    if(ACC.user && ACC.user.id !== was) syncSoon(300); };
+  Clerk.addListener(onUser); onUser();
+}
+function openAccount(){
+  if(ACC.user){ const b = $("accBody");
+    b.innerHTML = `<p>Signed in as <b>${esc(ACC.user.email)}</b></p><p class="hint">${esc(syncMsg || "")}${syncLast ? " · last backup " + new Date(syncLast).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""}</p>`;
+    $("accDlg").hidden = false; return; }
+  if(window.Clerk && ACC.ready) Clerk.openSignIn({});
+  else note(navigator.onLine ? "Sign-in isn't available right now — try again in a moment" : "Sign in needs a connection — your jobs are safe on this phone", 4000); }
+$("accItem").addEventListener("click", () => { closeMenu(); openAccount(); });
+$("accSync").addEventListener("click", () => { syncNow().then(() => openAccount()); });
+$("accOut").addEventListener("click", async () => { $("accDlg").hidden = true; await syncNow();
+  if(ACC.test){ try { localStorage.removeItem(KEY + "-testuser"); } catch(e){} ACC.test = null; ACC.user = null; syncSet(""); return; }
+  if(window.Clerk) await Clerk.signOut(); });
+$("accClose").addEventListener("click", () => { $("accDlg").hidden = true; });

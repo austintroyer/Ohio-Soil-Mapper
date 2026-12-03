@@ -1,6 +1,14 @@
 {
-  // Cloudflare deploys the files in ./public as a static site on every push to main
+  // The app's files in ./public are served straight from Cloudflare; worker/index.js only answers /api/… (accounts + job backup).
   "name": "fragrant-king-2f22",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // Job database. No id here on purpose: Cloudflare creates it on the first deploy and keeps it linked.
+  "d1_databases": [ { "binding": "DB", "database_name": "soil-mapper-jobs" } ],
+  "vars": {
+    // Clerk publishable key (public, safe to keep here). Empty = accounts switched off, the app works on the phone only.
+    "CLERK_PK": "",
+    "APP_ORIGINS": "https://fragrant-king-2f22.saltcreekseptic.workers.dev"
+  }
 }
