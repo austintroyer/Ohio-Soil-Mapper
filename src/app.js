@@ -638,12 +638,14 @@ mapEl.addEventListener("pointerdown", ev => {
   if(tool === "select" && !meas){   // while measuring, taps only measure (the map still pans and zooms)
     const h = hitTest(p[0], p[1], tolFor(ev));
     if(h){ const it = h.item;
-      if(it.type === "pin" && curMode() !== "map") h.kind = "body";   // field modes: a pin is one target (tap = actions, hold = move)
+      if(it.type === "pin" && curMode() !== "map") h.kind = "body";
+      if(h.kind === "vtx" && typeof holeLocked === "function" && holeLocked(it)) h.kind = "body";   // field modes: a pin is one target (tap = actions, hold = move)
       if(h.kind === "mid"){ drag = {kind: "mid", item: it, i: h.i, before: snap(), started: false}; }
       else if(h.kind === "vtx"){ drag = {kind: "vtx", item: it, i: h.i, before: snap(), started: false, glue: gluedEnds(it)}; selVtx = h.i; }
       else if(h.kind === "leader"){ drag = {kind: "leader", item: it, before: snap(), started: false}; }
       else { drag = {kind: "body", item: it, before: snap(), start: toMap(p[0], p[1]), orig: it.pts.map(q => q.slice()), lead: it.leader && it.leader.slice(), started: false, wasSel: selId === it.id, glue: gluedEnds(it)};
-        if(it.type === "pin" && curMode() !== "map"){ hidePinMenu(); const d0 = drag; drag.hold = true; drag.armed = false;   // field modes: a pin only moves after a press-and-hold
+        if(typeof holeLocked === "function" && holeLocked(it)){ drag.hold = true; drag.armed = false; }   // signed report: its test holes never move (a drag pans the map)
+        else if(it.type === "pin" && curMode() !== "map"){ hidePinMenu(); const d0 = drag; drag.hold = true; drag.armed = false;   // field modes: a pin only moves after a press-and-hold
           setTimeout(() => { if(drag === d0 && !d0.started && moved < 8){ d0.armed = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} note(`Moving ${it.label || "point"} — drag it, then let go`, 2500); } }, 450); }
         if(selId !== it.id){ selId = it.id; selVtx = -1; renderPanel(); } }
       schedule(); return; }
@@ -758,7 +760,7 @@ document.addEventListener("keydown", ev => {
   if(map[k] === "polyline" || map[k] === "rect"){ startDrawing(map[k]); return; }
   if(map[k]) setTool(map[k]);
 });
-function deleteItem(id){ const before = snap(); items = items.filter(i => i.id !== id); if(selId === id){ selId = null; selVtx = -1; } commit(before); }
+function deleteItem(id){ if(typeof holeLocked === "function" && holeLocked(items.find(i => i.id === id))){ lockedNote(); return; } const before = snap(); items = items.filter(i => i.id !== id); if(selId === id){ selId = null; selVtx = -1; } commit(before); }
 function deleteVertex(){ const it = items.find(i => i.id === selId); if(!it || selVtx < 0) return;
   const min = it.type === "poly" ? 3 : it.type === "line" ? 2 : 99; if(it.pts.length <= min){ note(`A ${TYPE_NAME[it.type].toLowerCase()} needs at least ${min} points`); return; }
   const before = snap(); it.pts.splice(selVtx, 1); selVtx = -1; commit(before); }
@@ -935,6 +937,9 @@ function renderProps(){
   if(it.type === "pin" && (it.kind || "hole") === "hole") h += `<div class="kv"><span>Soil log</span><div class="ll"><span class="meta" style="flex:1">${esc(fieldSummary(it))}</span><button class="btn sm" type="button" data-act="log">Open</button></div></div>`;
   if(selVtx >= 0 && (it.type === "line" || it.type === "poly")) h += `<button class="btn alt sm" type="button" data-act="delvtx">Remove selected point</button>`;
   box.innerHTML = h;
+  if(typeof holeLocked === "function" && holeLocked(it)){   // signed report: the hole's name and place are on it (sign.js)
+    for(const el of box.querySelectorAll('[data-k="label"], #pLat, #pLon, [data-act="del"]')) el.disabled = true;
+    box.insertAdjacentHTML("beforeend", `<p class="hint">On signed report ${esc(repName(meta.report))} — its name and place can't change. Review → Start revision to change them.</p>`); }
   // fade whatever doesn't apply right now
   const fades = () => {
     const f = $("rFillPct"); if(f) f.classList.toggle("off", (st.fill || "none") === "none");

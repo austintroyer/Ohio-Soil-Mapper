@@ -541,7 +541,8 @@ details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}detai
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 
 /* Review (mode "finalize"): one test hole report at a time, full width */
-.finv{position:fixed;left:0;right:0;bottom:0;top:0;z-index:9;background:#5b6068;display:grid;grid-template-rows:minmax(0,1fr)}
+.finv{position:fixed;left:0;right:0;bottom:0;top:0;z-index:9;background:#5b6068;display:flex;flex-direction:column}
+.finv>.finpages{flex:1 1 auto;min-height:0}
 .finmsg{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:3;max-width:calc(100% - 24px);font-size:12.5px;background:#2f2419;color:#fff;border-radius:8px;padding:6px 10px}
 .finpages{overflow:auto;overscroll-behavior:contain;padding:8px;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 .finpages{display:flex;flex-direction:column}
@@ -597,6 +598,47 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
+#signDlg,#repDlg{z-index:11}#revDlg{z-index:12}
+/* job status (user): In progress / Completed with the report number */
+.jt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}.jt b{min-width:0;max-width:100%}
+.jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fdf1de;color:#8a5a12;white-space:nowrap}
+.jst.done{background:#dff3e3;color:#1d6b33}
+.jpfilt{display:flex;gap:6px;max-width:900px;width:100%;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+.jpfilt button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;min-height:34px;padding:0 12px;font:600 13.5px Figtree,system-ui,sans-serif;cursor:pointer}
+.jpfilt button span{opacity:.75;font-weight:500;margin-left:3px}
+.jpfilt button[aria-pressed=true]{background:#fff;color:var(--soil);border-color:#fff}.jpfilt button[aria-pressed=true] span{opacity:.7}
+/* Review: signed bar, Sign button, signed overlays */
+.finbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:#fff;padding:7px 10px;border-bottom:1px solid var(--line);font-size:13.5px;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:2}
+.finbar b{font-size:14px}.finbar .fbd{color:var(--muted);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46ch}.finbar .fbsp{flex:1}
+.finbar .fbok{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1d8a3e;color:#fff;font-weight:800;font-size:13px}
+.finbar .btn.sm{min-height:34px;padding:0 10px;font-size:13.5px}
+@media (min-width:820px){.finbar{padding-left:calc(var(--sbw,380px) + 22px);min-height:64px}}   /* computers: the search bar sits over the bar's left end */
+.signfab{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;background:#1d6b33;border-color:#1d6b33;box-shadow:0 4px 16px rgba(0,0,0,.4);border-radius:999px;padding:0 20px;min-height:48px}
+body:has(#finEd:not([hidden])) .signfab{display:none}
+.fin .sgo{position:absolute;pointer-events:none;white-space:nowrap;line-height:1;font-family:Arial,Helvetica,sans-serif;color:#000}.fin .sgo.b{font-weight:700}
+/* Sign & finalize screen */
+.sglist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sgl{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;border-radius:10px;background:#fdf1de;color:#6b4610;font-size:14px;cursor:pointer}
+.sgl span{margin-left:auto;font-size:18px;opacity:.6}
+.sglist.blk .sgl{background:#fde4e1;color:#8f241d}
+h4.bad{color:var(--red)}
+.sgok{background:#dff3e3;color:#1d6b33;border-radius:10px;padding:10px 12px;font-weight:600}
+.sgprev{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--soft);border-radius:10px;padding:10px;min-height:70px}
+.sgprev img{max-height:72px;max-width:45%;object-fit:contain}.sgnone{color:var(--muted);font-size:13px}
+.sgmsg{font-size:13.5px;font-weight:600}
+.replist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.replist li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.replist li>div{display:grid;gap:2px;min-width:0;flex:1}.replist li span{font-size:12.5px;color:var(--muted)}.replist .rlt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* Settings: signature / stamp pictures, report numbers */
+.imgslots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:360px){.imgslots{grid-template-columns:1fr}}
+.imgslot{display:grid;gap:6px;align-content:start}.imgslot b{font-size:13.5px}
+.imgprev{height:96px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;padding:6px;background:#fff repeating-conic-gradient(#f3f0ec 0 25%,#fff 0 50%) 0 0/14px 14px}
+.imgprev img{max-width:100%;max-height:84px;object-fit:contain}.imgprev.none{color:var(--muted);font-size:13px;background:var(--soft)}
+.imgslot .row .btn{flex:1;min-height:36px;font-size:13.5px;padding:0 8px}
+.rnrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.rnrow label{font-weight:600;font-size:14px;margin-right:4px}.rnrow span{font-weight:700}
+.rnrow .inp{width:84px;flex:none;font-variant-numeric:tabular-nums}
+.lockmsg{background:#dff3e3;color:#1d6b33;border-radius:9px;padding:8px 10px}
 .jpmsg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:rgba(47,36,25,.94);color:#fff;border-radius:12px;padding:9px 14px;font-size:13.5px;max-width:calc(100% - 24px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
 @media (max-width:430px){.topbar button i{display:none}.topbar button{font-size:13px}}
 .setbody{display:grid;gap:8px;max-height:68dvh;overflow-y:auto}.setbody h4{margin:8px 0 0}.setbody h4:first-child{margin-top:0}.setbody p{margin:0}
@@ -767,9 +809,35 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   </div>
 </div>
 <div class="finv" id="finView" hidden>
+  <div class="finbar" id="finBar" hidden></div>
   <div class="finpages" id="finPages"></div>
   <div class="finmsg" id="finMsg" hidden></div>
+  <button type="button" class="btn signfab" id="signFab" hidden>Sign &amp; finalize</button>
 </div>
+<div class="dlg" id="signDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="signT">
+    <h3 id="signT">Sign &amp; finalize</h3>
+    <div id="signBody" class="setbody"></div>
+    <div class="row"><button type="button" class="btn alt" id="signX">Cancel</button><button type="button" class="btn" id="signGo">Sign &amp; finalize</button></div>
+  </div>
+</div>
+<div class="dlg small" id="revDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="revT">
+    <h3 id="revT">Start revision</h3>
+    <p class="hint" id="revHint">What's changing and why? It's printed on the revised report, e.g. “Designer asked for a fourth test hole”.</p>
+    <textarea class="inp" id="revIn" rows="3" aria-label="Reason for the revision"></textarea>
+    <p class="hint">The signed report is kept. The job unlocks so you can make the changes, then sign the revision.</p>
+    <div class="row"><button type="button" class="btn alt" id="revX">Cancel</button><button type="button" class="btn" id="revGo">Start revision</button></div>
+  </div>
+</div>
+<div class="dlg" id="repDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="repT">
+    <h3 id="repT">Signed reports</h3>
+    <div id="repBody" class="setbody"></div>
+    <div class="row"><button type="button" class="btn" id="repX">Done</button></div>
+  </div>
+</div>
+<input type="file" id="imgFile" accept="image/*" hidden>
 <div class="fined" id="finEd" hidden>
   <div class="fehead"><b id="feLbl"></b><button type="button" class="felink" id="feDelRow" hidden>Delete row</button></div>
   <div class="ferow"><input class="inp" id="feIn" autocomplete="off" enterkeyhint="next"><textarea class="inp" id="feTa" rows="3" hidden></textarea><button type="button" class="btn alt sm" id="fePrev" aria-label="Previous">‹</button><button type="button" class="btn alt sm" id="feNext" aria-label="Next">›</button><button type="button" class="btn sm" id="feDone">Done</button></div>
@@ -778,8 +846,9 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <div class="jobspage" id="jobsPage" hidden>
   <div class="jphead">
     <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-    <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name or address" autocomplete="off" aria-label="Search jobs"></label>
+    <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
+    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button></div>
   </div>
   <div class="jplist" id="jobsBody"></div>
   <div class="jpmsg" id="jobsMsg" hidden></div>

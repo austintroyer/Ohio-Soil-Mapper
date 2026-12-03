@@ -51,6 +51,15 @@ async function syncNow(){
         if(!res.ok) continue; }
       const now = await JOBS.get(r.id); if(now && now.mapAt === r.mapAt) await JOBS.put({...now, mapDirty: false});
     }
+    // 1c) signed report PDFs (never replaced on the account; only once the job itself is there)
+    for(const r of await JOBS.all()){
+      if(!(r.repDirty || []).length || r.deleted || !r.rev || (r.owner && r.owner !== uid)) continue;
+      for(const v of r.repDirty){ const p = await IDB.get(`rpt:${r.id}:${v}`, Infinity); let ok = !p;   // gone from the device: nothing to send
+        if(p){ const t = await accToken(); const res = await fetch(`/api/jobs/${encodeURIComponent(r.id)}/reports/${v}`, {method: "PUT", body: p.pdf,
+            headers: {authorization: "Bearer " + t, "content-type": "application/pdf", "x-report-at": String(p.at || Date.now()), "x-report-meta": encodeURIComponent(JSON.stringify({no: p.no, file: p.file, reason: p.reason || "", at: p.at}))}});
+          ok = res.ok; }
+        if(ok){ const now = await JOBS.get(r.id); if(now) await JOBS.put({...now, repDirty: (now.repDirty || []).filter(x => x !== v)}); } }
+    }
     // 2) bring down what changed elsewhere
     for(const s of remote){
       const l = await JOBS.get(s.id); if(l && (l.dirty || (l.owner && l.owner !== uid))) continue;
@@ -69,6 +78,15 @@ async function syncNow(){
       let mm = {}; try { mm = JSON.parse(res.headers.get("x-map-meta") || "{}"); } catch(e){}
       await IDB.put("rmap:" + s.id, {jpg: new Uint8Array(await res.arrayBuffer()), w: mm.w, h: mm.h, pw: mm.pw, ph: mm.ph});
       const now = await JOBS.get(s.id); if(now) await JOBS.put({...now, mapAt: s.map_at});
+    }
+    // 2c) signed reports made on another device
+    for(const s of remote){
+      if(s.deleted || !s.reps) continue; const l = await JOBS.get(s.id); if(!l || (l.owner && l.owner !== uid)) continue;
+      const have = new Set(l.reps || []), want = String(s.reps).split(",").map(Number).filter(v => v && !have.has(v));
+      for(const v of want){ const t = await accToken(), res = await fetch(`/api/jobs/${encodeURIComponent(s.id)}/reports/${v}`, {headers: {authorization: "Bearer " + t}});
+        if(!res.ok) continue; let m = {}; try { m = JSON.parse(decodeURIComponent(res.headers.get("x-report-meta") || "%7B%7D")); } catch(e){}
+        await IDB.put(`rpt:${s.id}:${v}`, {...m, rev: v, pdf: new Uint8Array(await res.arrayBuffer())});
+        const now = await JOBS.get(s.id); if(now) await JOBS.put({...now, reps: [...new Set([...(now.reps || []), v])]}); }
     }
     try { await settingsSync(uid); } catch(e){}   // evaluator profile + preferences (settings.js)
     syncLast = Date.now(); syncSet("All jobs backed up");

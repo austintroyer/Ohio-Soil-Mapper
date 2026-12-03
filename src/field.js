@@ -104,7 +104,7 @@ function nextHoleName(){ const hs = holes(), last = hs.length ? String(hs[hs.len
   const pre = m[1], low = pre.trim().toLowerCase(); let n = 0;
   for(const h of hs){ const k = /^(.*?)(\d+)\s*$/.exec(String(h.label || "")); if(k && k[1].trim().toLowerCase() === low) n = Math.max(n, +k[2]); }
   return pre + (n + 1); }
-function askHoleName(){ const d = $("hnDlg"), inp = $("hnIn"); inp.value = nextHoleName(); d.hidden = false; setTimeout(() => { inp.focus(); inp.select(); }, 30); }
+function askHoleName(){ if(reportLocked()){ lockedNote(); return; } const d = $("hnDlg"), inp = $("hnIn"); inp.value = nextHoleName(); d.hidden = false; setTimeout(() => { inp.focus(); inp.select(); }, 30); }
 function hnAdd(){ const name = $("hnIn").value.trim() || nextHoleName(); $("hnDlg").hidden = true; gpsStart(fix => gpsPlace(fix, name)); }
 $("hnAdd").addEventListener("click", hnAdd);
 $("hnX").addEventListener("click", () => { $("hnDlg").hidden = true; });
@@ -210,6 +210,9 @@ function openJob(isNew, msg){
     `<h4>Applicant</h4>` + fld("Name", inp("client")) + fld("Address", inp("appAddr")) + fld("City, state ZIP", inp("appAddr2")) +
     fld("Phone", inp("appPhone", ' inputmode="tel"')) +
     `<label class="chk"><input type="checkbox" id="jobSame"${meta.client && meta.appAddr && meta.appAddr === meta.address ? " checked" : ""}> Applicant lives at the property</label>`;
+  if(reportLocked()){ for(const el of $("jobBody").querySelectorAll("input")) el.disabled = true;
+    $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
+  $("jobFind").disabled = reportLocked();
   $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Done";
   $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30); }
 function jobSync(){ if($("jobSame") && $("jobSame").checked){ meta.appAddr = meta.address || ""; meta.appAddr2 = meta.address2 || "";
@@ -315,7 +318,7 @@ function micStart(btn){
 /* ---- soil log dialog ---- */
 let logId = null;
 const logHole = () => items.find(i => i.id === logId);
-function openLog(id){ logId = id; logExp = -1; logMode = "quick"; const it = logHole(); if(!it) return; fieldOf(it);
+function openLog(id){ if(reportLocked()){ lockedNote(); if(curMode() !== "finalize") setMode("finalize"); return; } logId = id; logExp = -1; logMode = "quick"; const it = logHole(); if(!it) return; fieldOf(it);
   if(!meta.county){ const c = countyName(it); if(c) meta.county = c; }
   $("logDlg").hidden = false; renderLog(); if(!it.field.autoAt) autoSite(it); }
 function closeLog(){ closePicker(); $("logDlg").hidden = true; logId = null; touched(); }
@@ -790,7 +793,8 @@ function pdfPage(w, h){ const ops = [];
       ops.push(`BT /${b ? "OF2" : "OF1"} ${sz.toFixed(2)} Tf ${xx.toFixed(2)} ${(h - y).toFixed(2)} Td ${pdfStr(s)} Tj ET`); },
     line(x1, y1, x2, y2, lw = 0.6){ ops.push(`${lw} w ${x1.toFixed(2)} ${(h - y1).toFixed(2)} m ${x2.toFixed(2)} ${(h - y2).toFixed(2)} l S`); },
     rect(x, y, rw, rh, o = {}){ const cmd = `${x.toFixed(2)} ${(h - y - rh).toFixed(2)} ${rw.toFixed(2)} ${rh.toFixed(2)} re`;
-      if(o.fill) ops.push(`${o.fill} g ${cmd} f 0 g`); if(o.stroke !== false) ops.push(`${o.lw || 0.6} w ${cmd} S`); }};
+      if(o.fill) ops.push(`${o.fill} g ${cmd} f 0 g`); if(o.stroke !== false) ops.push(`${o.lw || 0.6} w ${cmd} S`); },
+    image(name, im, x, y, iw, ih){ (P.xo = P.xo || {})[name] = im; ops.push(`q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${x.toFixed(2)} ${(h - y - ih).toFixed(2)} cm /${name} Do Q`); }};
   return P; }
 function pdfBytes(pages){   // pages: {w,h,ops} drawn in their own (landscape) coordinates; tmpl = index of an ODH page used as the background
   const objs = [], add = s => { objs.push(s); return objs.length; };
@@ -800,16 +804,22 @@ function pdfBytes(pages){   // pages: {w,h,ops} drawn in their own (landscape) c
   const base = objs.length, fix = t => t.replace(/@@(\d+)@@/g, (m, n) => String(base + +n));
   if(pages.some(p => p.tmpl != null)) for(const o of ODH.objs) add(o.stream != null ? `${fix(o.head)}\nstream\n${atob(o.stream)}\nendstream` : fix(o.head));
   const stream = t => add(`<< /Length ${t.length} >>\nstream\n${t}\nendstream`), kids = [];
+  const xoDone = new Map();   // pictures used on several pages are stored once
+  const xoObj = im => { if(xoDone.has(im)) return xoDone.get(im); const fl = im.flate ? "/Filter /FlateDecode " : "";
+    const sm = add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceGray /BitsPerComponent 8 ${fl}/Length ${im.a.length} >>\nstream\n${im.a}\nendstream`);
+    const o = add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${sm} 0 R ${fl}/Length ${im.rgb.length} >>\nstream\n${im.rgb}\nendstream`);
+    xoDone.set(im, o); return o; };
+  const xoRes = p => p.xo ? Object.entries(p.xo).map(([n, im]) => `/${n} ${xoObj(im)} 0 R`).join(" ") : "";
   for(const p of pages){
     if(p.img){ const im = add(`<< /Type /XObject /Subtype /Image /Width ${p.img.w} /Height ${p.img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.img.bin.length} >>\nstream\n${p.img.bin}\nendstream`);
-      const c = stream(`q ${p.w} 0 0 ${p.h} 0 0 cm /Im1 Do Q`);
-      kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.w} ${p.h}] /Resources << /XObject << /Im1 ${im} 0 R >> >> /Contents ${c} 0 R >>`)); continue; }
+      const c = stream(`q ${p.w} 0 0 ${p.h} 0 0 cm /Im1 Do Q` + (p.ops.length ? `\nq 0 G 0 g\n${p.ops.join("\n")}\nQ` : ""));
+      kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.w} ${p.h}] /Resources << /XObject << /Im1 ${im} 0 R ${xoRes(p)} >> /Font << /OF1 3 0 R /OF2 4 0 R >> >> /Contents ${c} 0 R >>`)); continue; }
     const T = p.tmpl != null ? ODH.pages[p.tmpl] : null, rot = T ? T.rotate : 0;
     const body = p.ops.join("\n"), over = rot === 90 ? `q 0 1 -1 0 ${T.mediabox[2]} 0 cm\n0 G 0 g\n${body}\nQ` : `q 0 G 0 g\n${body}\nQ`;
     let contents, mb, res;
     if(T){ const q = stream("q"), c = stream("Q\n" + over); contents = `[${q} 0 R ${T.contents.map(fix).join(" ")} ${c} 0 R]`; mb = T.mediabox.join(" ");
-      res = `<< ${fix(T.res)} /Font << ${fix(T.fonts)} /OF1 3 0 R /OF2 4 0 R >> >>`; }
-    else { contents = `${stream(over)} 0 R`; mb = `0 0 ${p.w} ${p.h}`; res = "<< /Font << /OF1 3 0 R /OF2 4 0 R >> >>"; }
+      res = `<< ${fix(T.res)} /Font << ${fix(T.fonts)} /OF1 3 0 R /OF2 4 0 R >>${p.xo ? ` /XObject << ${xoRes(p)} >>` : ""} >>`; }
+    else { contents = `${stream(over)} 0 R`; mb = `0 0 ${p.w} ${p.h}`; res = `<< /Font << /OF1 3 0 R /OF2 4 0 R >>${p.xo ? ` /XObject << ${xoRes(p)} >>` : ""} >>`; }
     kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [${mb}]${rot ? " /Rotate " + rot : ""} /Resources ${res} /Contents ${contents} >>`)); }
   objs[1] = `<< /Type /Pages /Kids [${kids.map(k => k + " 0 R").join(" ")}] /Count ${kids.length} >>`;
   let out = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"; const offs = [];
@@ -880,7 +890,7 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.
 for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", askHoleName);   // asks for the name first (pre-filled with the next number), then drops it at the GPS spot
-$("evObs").addEventListener("click", () => gpsStart(obsPlace));
+$("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } gpsStart(obsPlace); });
 let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form
 function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); requestAnimationFrame(fitTools); }
 /* tap a test hole / observation (outside Soil map mode): small box with Open report · Delete; hold & drag moves it */
@@ -1027,8 +1037,9 @@ async function renderFin(keepScroll = true){
       const Fs = finPageFields(it, rows, start, p > 0);
       h += `<div class="fpg" style="width:${792*finS}px;height:${612*finS}px"><div class="fin" style="transform:scale(${finS})"><img src="odh-p1.png" alt="" draggable="false">`;
       for(const F of Fs){ const n = finFields.length; F.hole = it.id; finFields.push(F); h += finFieldHTML(F, n); }
+      if(reportLocked()) h += signedOverlayHTML();
       h += `</div></div>`; }); }
-  box.innerHTML = h + `</div>`;
+  box.innerHTML = h + `</div>`; if(typeof renderSignBar === "function") renderSignBar();
   if(keepScroll){ box.scrollLeft = st[0]; box.scrollTop = st[1]; } }
 function finScale(s, ax, ay){   // zoom around a point of the page area (client coords)
   const box = $("finPages"), r = box.getBoundingClientRect(), old = finS; s = Math.max(0.3, Math.min(4, s)); if(Math.abs(s - old) < 1e-3) return;
@@ -1043,6 +1054,7 @@ function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia
 addEventListener("resize", () => { if(finOpen()){ const fitWas = finS != null && Math.abs(finS - finFit.last) < 0.01; placeFin(); if(fitWas || finS == null) finScale(finFit()); finFit.last = finFit(); feDock(); } });
 /* ---- the editor docked at the bottom: label, a box to type in, and the usual choices; ‹ › walk the page ---- */
 function feOpen(n){ const F = finFields[n]; if(!F) return;
+  if(reportLocked()){ finMsg(`Report ${repName(meta.report)} is signed and locked. Tap Start revision (top) to change it.`); return; }
   if(F.ro){ finMsg(F.ro); return; }
   finAt = n; for(const b of $("finPages").querySelectorAll(".ff.on")) b.classList.remove("on"); const el = finEl(n); if(el) el.classList.add("on");
   const ed = $("finEd"); ed.hidden = false; $("feLbl").textContent = F.label;
@@ -1076,7 +1088,8 @@ function feSet(v, rerender){ const F = finFields[finAt]; if(!F || !F.set) return
   finFields.forEach((G, n) => { if(n !== finAt && !(G.label === F.label && (G.shared || G.hole === F.hole))) return;
     const el = finEl(n); if(el){ const tmp = document.createElement("div"); tmp.innerHTML = finFieldHTML(G, n); el.replaceWith(tmp.firstElementChild); } });
   return Promise.resolve(); }
-function finMsg(t){ const m = $("finMsg"); m.textContent = t; m.hidden = false; clearTimeout(finMsg.t); finMsg.t = setTimeout(() => m.hidden = true, 4500); }
+function finMsg(t){ const m = $("finMsg"), bar = $("finBar"); m.textContent = t; m.hidden = false;
+  m.style.top = (bar && !bar.hidden ? bar.offsetHeight + 8 : matchMedia("(min-width: 820px)").matches ? 72 : 10) + "px";   /* never under the Signed bar or the search bar */ clearTimeout(finMsg.t); finMsg.t = setTimeout(() => m.hidden = true, 4500); }
 $("finPages").addEventListener("click", ev => { const b = ev.target.closest(".ff"); if(b){ const n = +b.dataset.n; if(n === finAt && !$("finEd").hidden){ const F = finFields[n]; if(F.opts && !F.method) { $("feIn").focus(); } return; } feOpen(n); return; }
   const o = ev.target.closest("[data-fo]"); if(o) openObs(+o.dataset.fo); });
 $("feIn").addEventListener("input", () => { feSet($("feIn").value); });
@@ -1108,15 +1121,20 @@ $("pvRep").addEventListener("click", async () => { const b = $("pvRep"); b.disab
   try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m); await keepMapForReport(canvas, L);
     $("pvMsg").innerHTML = `<span class="ok">Map added to the report. ⋯ → Full report PDF puts it all together.</span>`; }
   catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = false; } });
+/* the whole report's pages: one front page per test hole (7 horizons each), the soil map picture, ODH's data page last */
+async function reportPages(){
+  const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length), m = await IDB.get(mapKey(), Infinity), pages = [];
+  for(const h of list){ const hz = h.field.hz; for(let i = 0; i < hz.length; i += 7){ const P = formPage(h, hz.slice(i, i + 7), i > 0); P.form = true; pages.push(P); } }
+  if(m){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));
+    const P = pdfPage(Math.round(m.pw), Math.round(m.ph)); P.img = {bin, w: m.w, h: m.h}; pages.push(P); }
+  pages.push(refPage());
+  return {pages, holes: list.length, map: !!m}; }
 async function fullReport(){
+  if(typeof reportLocked === "function" && reportLocked()){ downloadSigned(meta.report.rev); return; }   // signed: the signed PDF is the report
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet", 3500); return; }
   const m = await IDB.get(mapKey(), Infinity);
   if(!m && !confirm("No soil map has been saved for this job yet (Map → Create Map → Add map to report). Make the report without the map?")) return;
-  const pages = [];
-  for(const h of list){ const hz = h.field.hz; for(let i = 0; i < hz.length; i += 7) pages.push(formPage(h, hz.slice(i, i + 7), i > 0)); }
-  if(m){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));
-    pages.push({w: Math.round(m.pw), h: Math.round(m.ph), ops: [], img: {bin, w: m.w, h: m.h}}); }
-  pages.push(refPage());
-  save(pdfBytes(pages), fileBase() + "_soil_report.pdf", "application/pdf");
-  note(`Report saved: ${list.length} test hole form${list.length > 1 ? "s" : ""}${m ? ", soil map" : ""}, data page`, 4000); }
+  const r = await reportPages();
+  save(pdfBytes(r.pages), fileBase() + "_soil_report.pdf", "application/pdf");
+  note(`Report saved (not signed yet): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.map ? ", soil map" : ""}, data page`, 4000); }

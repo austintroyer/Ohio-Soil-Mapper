@@ -59,25 +59,36 @@ async function openJobs(){
   const cur = jobsList.findIndex(r => r.id === meta.jobId); if(cur > 0) jobsList.unshift(jobsList.splice(cur, 1)[0]);   // the job you're on comes first
   $("jobsPage").hidden = false; renderJobs();
   if(typeof syncSet === "function") syncSet(syncMsg || ""); }
+/* status (user): In progress until the report is signed, then Completed with its report number */
+let jobsFilter = (() => { try { return localStorage.getItem(KEY + "-jobsfilter") || "all"; } catch(e){ return "all"; } })();
+const recMeta = r => (r.data && r.data.meta) || {};
 function renderJobs(){
   const q = $("jobsQ").value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
-  const hay = r => [r.name, r.sub, r.data && r.data.meta && [r.data.meta.name, r.data.meta.address, r.data.meta.address2, r.data.meta.client, r.data.meta.parcel, r.data.meta.county, r.data.meta.township].join(" ")].join(" ").toLowerCase();
-  const list = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
+  const hay = r => { const m = recMeta(r), rp = m.report; return [r.name, r.sub, m.name, m.address, m.address2, m.client, m.parcel, m.county, m.township, rp ? rp.no + " " + repName(rp) : ""].join(" ").toLowerCase(); };
+  const found = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
+  const nDone = found.filter(r => jobStatus(recMeta(r)).done).length;
+  for(const b of $("jobsFilt").querySelectorAll("button")){ const f = b.dataset.f; b.setAttribute("aria-pressed", f === jobsFilter);
+    b.querySelector("span").textContent = f === "all" ? found.length : f === "done" ? nDone : found.length - nDone; }
+  const list = jobsFilter === "all" ? found : found.filter(r => jobStatus(recMeta(r)).done === (jobsFilter === "done"));
   const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? "today " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
   $("jobsBody").innerHTML = list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
       const addr = [m.address, m.address2].filter(Boolean).join(", ");
+      const st = jobStatus(m);
       return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">
-        <div class="jc"><b>${esc(r.name)}</b>${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
+        <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></div>${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
         <button type="button" class="jbtn" data-jdup="${esc(r.id)}" aria-label="Duplicate ${esc(r.name)}" title="Duplicate">${JICON.dup}</button>
         <button type="button" class="jbtn del" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}" title="Delete">${JICON.del}</button></div>`; }).join("")
-    : `<p class="jempty">${jobsList.length ? "No job matches “" + esc(q) + "”." : "No jobs yet — tap <b>+ New job</b> to start one."}</p>`;
+    : `<p class="jempty">${!jobsList.length ? "No jobs yet — tap <b>+ New job</b> to start one." : words.length && !found.length ? "No job matches “" + esc(q) + "”." : jobsFilter === "done" ? "No completed jobs" + (words.length ? " match “" + esc(q) + "”" : " yet — a job is completed once its report is signed") + "." : "No jobs in progress" + (words.length ? " match “" + esc(q) + "”" : "") + "."}</p>`;
 }
+$("jobsFilt").addEventListener("click", ev => { const b = ev.target.closest("button[data-f]"); if(!b) return; jobsFilter = b.dataset.f;
+  try { localStorage.setItem(KEY + "-jobsfilter", jobsFilter); } catch(e){} renderJobs(); });
 function closeJobs(){ $("jobsPage").hidden = true; }
 async function dupJob(id){
   await jobsSaveCurrent();
   const r = await JOBS.get(id); if(!r || !r.data) return;
   const nid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), data = JSON.parse(JSON.stringify(r.data)), m = data.meta = data.meta || {};
-  m.jobId = nid; if(m.name) m.name += " (copy)"; else if(m.client) m.client += " (copy)"; else if(m.address) m.address += " (copy)"; else m.name = "Untitled job (copy)";
+  m.jobId = nid; delete m.report;   // the copy is a new, unsigned job
+  if(m.name) m.name += " (copy)"; else if(m.client) m.client += " (copy)"; else if(m.address) m.address += " (copy)"; else m.name = "Untitled job (copy)";
   const map = await IDB.get("rmap:" + id, Infinity); if(map) await IDB.put("rmap:" + nid, map);
   await JOBS.put({id: nid, name: jobName(m) === "Untitled job" ? "Untitled job (copy)" : jobName(m), sub: r.sub, updated: Date.now(), data, dirty: true, rev: 0, deleted: false,
     ...(map ? {mapAt: Date.now(), mapDirty: true} : {})});
@@ -86,7 +97,9 @@ async function dupJob(id){
 function jobsToast(t){ const m = $("jobsMsg"); m.textContent = t; m.hidden = false; clearTimeout(jobsToast.t); jobsToast.t = setTimeout(() => { m.hidden = true; }, 4000); }
 async function delJob(id){
   const r = await JOBS.get(id); if(!r) return;
-  if(!confirm(`Delete the job "${r.name}" and its test holes?${typeof syncSignedIn === "function" && syncSignedIn() ? " It will be removed from your account too." : ""}`)) return;
+  const rp = r.data && r.data.meta && r.data.meta.report;
+  if(!confirm(`Delete the job "${r.name}" and its test holes?${rp ? `\n\nIts signed report${rp.rev > 1 ? "s" : ""} (${rp.no}${rp.rev > 1 ? ", all " + rp.rev + " versions" : ""}) will be deleted too and can't be recovered.` : ""}${typeof syncSignedIn === "function" && syncSignedIn() ? " It will be removed from your account too." : ""}`)) return;
+  if(rp) for(let v = 1; v <= rp.rev + 1; v++) IDB.del(`rpt:${id}:${v}`);
   await JOBS.put({...r, deleted: true, dirty: true, updated: Date.now(), data: null});   // kept as a "deleted" marker until the account hears about it
   if(id === meta.jobId) startBlankJob();
   if(typeof syncSoon === "function") syncSoon();

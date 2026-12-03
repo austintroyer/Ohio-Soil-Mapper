@@ -20,6 +20,12 @@ function ensureSchema(db){
     db.prepare(`CREATE TABLE IF NOT EXISTS settings (owner TEXT PRIMARY KEY, updated INTEGER NOT NULL, data TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS job_maps (owner TEXT NOT NULL, id TEXT NOT NULL, part INTEGER NOT NULL, updated INTEGER NOT NULL,
       meta TEXT, b64 TEXT NOT NULL, PRIMARY KEY (owner, id, part))`),
+    // report numbers YYYY-NNNN per evaluator: next = the number the next signed report gets, used = the highest handed out
+    db.prepare(`CREATE TABLE IF NOT EXISTS report_counters (owner TEXT NOT NULL, year INTEGER NOT NULL, next INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (owner, year))`),
+    // every signed PDF of a job (rev 1, 2, …), kept until the job is deleted; base64 pieces like the map picture
+    db.prepare(`CREATE TABLE IF NOT EXISTS job_reports (owner TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, part INTEGER NOT NULL,
+      at INTEGER NOT NULL, meta TEXT, b64 TEXT NOT NULL, PRIMARY KEY (owner, id, rev, part))`),
   ]).catch(e => { schemaReady = null; throw e; }));
 }
 
@@ -66,14 +72,15 @@ async function api(req, env, path){
 
   if(path === "/api/jobs" && req.method === "GET"){   // everything this user has: small rows, no job data
     const {results} = await db.prepare(`SELECT j.id, j.rev, j.updated, j.deleted, j.name, j.sub,
-      (SELECT m.updated FROM job_maps m WHERE m.owner = j.owner AND m.id = j.id AND m.part = 0) AS map_at
+      (SELECT m.updated FROM job_maps m WHERE m.owner = j.owner AND m.id = j.id AND m.part = 0) AS map_at,
+      (SELECT group_concat(r.rev) FROM job_reports r WHERE r.owner = j.owner AND r.id = j.id AND r.part = 0) AS reps
       FROM jobs j WHERE j.owner = ? ORDER BY j.updated DESC`).bind(user).all();
     return json({jobs: results});
   }
   if(path === "/api/settings"){   // evaluator profile + preferences, one row per account; newest wins
     if(req.method === "GET"){ const r = await db.prepare("SELECT updated, data FROM settings WHERE owner = ?").bind(user).first();
       return json(r ? {updated: r.updated, data: JSON.parse(r.data || "{}")} : {updated: 0, data: null}); }
-    if(req.method === "PUT"){ const raw = await req.text(); if(raw.length > 400_000) return json({error: "Settings too big"}, 413);
+    if(req.method === "PUT"){ const raw = await req.text(); if(raw.length > MAX_BODY) return json({error: "Settings too big"}, 413);
       let b; try { b = JSON.parse(raw); } catch(e){ return json({error: "Bad request"}, 400); }
       const cur = await db.prepare("SELECT updated FROM settings WHERE owner = ?").bind(user).first(), updated = +b.updated || Date.now();
       if(cur && cur.updated > updated){ const r = await db.prepare("SELECT updated, data FROM settings WHERE owner = ?").bind(user).first();
@@ -83,6 +90,9 @@ async function api(req, env, path){
       return json({updated}); }
     return json({error: "Method not allowed"}, 405);
   }
+  if(path === "/api/report-number") return reportNumber(req, db, user);
+  const rr = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})\/reports\/(\d{1,4})$/.exec(path);
+  if(rr) return reportRoute(req, db, user, rr[1], +rr[2]);
   const mm = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})\/map$/.exec(path);
   if(mm) return mapRoute(req, db, user, mm[1]);
   const m = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})$/.exec(path);
@@ -107,7 +117,7 @@ async function api(req, env, path){
     }
     const rev = (cur ? cur.rev : 0) + 1, steps = [];
     if(cur && cur.data) steps.push(keep(cur, deleted ? "deleted" : "replaced"));
-    if(deleted) steps.push(db.prepare("DELETE FROM job_maps WHERE owner = ? AND id = ?").bind(user, id));
+    if(deleted) steps.push(db.prepare("DELETE FROM job_maps WHERE owner = ? AND id = ?").bind(user, id), db.prepare("DELETE FROM job_reports WHERE owner = ? AND id = ?").bind(user, id));
     steps.push(db.prepare(`INSERT INTO jobs (owner, id, rev, updated, deleted, name, sub, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (owner, id) DO UPDATE SET rev = excluded.rev, updated = excluded.updated, deleted = excluded.deleted, name = excluded.name, sub = excluded.sub, data = excluded.data`)
       .bind(user, id, rev, updated, deleted, String(b.name || "").slice(0, 200), String(b.sub || "").slice(0, 300), data));
@@ -141,6 +151,54 @@ async function mapRoute(req, db, user, id){
       steps.push(db.prepare("INSERT INTO job_maps (owner, id, part, updated, meta, b64) VALUES (?, ?, ?, ?, ?, ?)").bind(user, id, k, updated, k ? null : meta, b64.slice(p, p + PIECE)));
     await db.batch(steps);
     return json({ok: true, updated});
+  }
+  return json({error: "Method not allowed"}, 405);
+}
+
+/* ---- report numbers: POST hands out the next one (one statement, so two devices can never get the same number);
+   GET shows it; PUT lets the evaluator set where numbering carries on (never back onto a number already used) ---- */
+const fmtNo = (y, n) => `${y}-${String(n).padStart(4, "0")}`;
+async function reportNumber(req, db, user){
+  const url = new URL(req.url);
+  if(req.method === "GET"){ const y = +url.searchParams.get("year") || new Date().getFullYear();
+    const r = await db.prepare("SELECT next, used FROM report_counters WHERE owner = ? AND year = ?").bind(user, y).first();
+    return json({year: y, next: r ? r.next : 1, used: r ? r.used : 0}); }
+  let b = {}; try { b = JSON.parse(await req.text() || "{}"); } catch(e){ return json({error: "Bad request"}, 400); }
+  const y = +b.year; if(!(y >= 2000 && y <= 2200)) return json({error: "Bad year"}, 400);
+  if(req.method === "POST"){
+    const r = await db.prepare(`INSERT INTO report_counters (owner, year, next, used) VALUES (?, ?, 2, 1)
+      ON CONFLICT (owner, year) DO UPDATE SET next = report_counters.next + 1, used = report_counters.next RETURNING used`).bind(user, y).first();
+    return json({no: fmtNo(y, r.used), year: y, n: r.used}); }
+  if(req.method === "PUT"){ const n = Math.floor(+b.next); if(!(n >= 1 && n <= 99999)) return json({error: "Bad number"}, 400);
+    const cur = await db.prepare("SELECT used FROM report_counters WHERE owner = ? AND year = ?").bind(user, y).first();
+    if(cur && n <= cur.used) return json({conflict: true, error: `${fmtNo(y, cur.used)} has already been used — the next number has to be ${fmtNo(y, cur.used + 1).slice(5)} or higher.`}, 409);
+    await db.prepare("INSERT INTO report_counters (owner, year, next, used) VALUES (?, ?, ?, 0) ON CONFLICT (owner, year) DO UPDATE SET next = excluded.next").bind(user, y, n).run();
+    return json({year: y, next: n}); }
+  return json({error: "Method not allowed"}, 405);
+}
+
+/* ---- signed report PDFs: one per revision, never replaced; deleted only with the job ---- */
+const MAX_PDF = 20_000_000;
+async function reportRoute(req, db, user, id, rev){
+  if(req.method === "GET"){
+    const {results} = await db.prepare("SELECT part, at, meta, b64 FROM job_reports WHERE owner = ? AND id = ? AND rev = ? ORDER BY part").bind(user, id, rev).all();
+    if(!results.length) return json({error: "No signed report"}, 404);
+    const bin = atob(results.map(r => r.b64).join("")), out = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return new Response(out, {headers: {"content-type": "application/pdf", "cache-control": "no-store", "x-report-meta": results[0].meta || "{}"}});
+  }
+  if(req.method === "PUT"){
+    const buf = new Uint8Array(await req.arrayBuffer()); if(!buf.length) return json({error: "Empty report"}, 400);
+    if(buf.length > MAX_PDF) return json({error: "This report is too big to back up."}, 413);
+    const job = await db.prepare("SELECT deleted FROM jobs WHERE owner = ? AND id = ?").bind(user, id).first();
+    if(!job || job.deleted) return json({error: "Back up the job first"}, 409);
+    const have = await db.prepare("SELECT at FROM job_reports WHERE owner = ? AND id = ? AND rev = ? AND part = 0").bind(user, id, rev).first();
+    if(have) return json({ok: true, at: have.at, kept: true});   // a signed version is never overwritten
+    let bin = ""; for(let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    const b64 = btoa(bin), at = +(req.headers.get("x-report-at") || Date.now()), meta = (req.headers.get("x-report-meta") || "{}").slice(0, 2000), steps = [];
+    for(let p = 0, k = 0; p < b64.length; p += PIECE, k++)
+      steps.push(db.prepare("INSERT INTO job_reports (owner, id, rev, part, at, meta, b64) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(user, id, rev, k, at, k ? null : meta, b64.slice(p, p + PIECE)));
+    await db.batch(steps);
+    return json({ok: true, at});
   }
   return json({error: "Method not allowed"}, 405);
 }

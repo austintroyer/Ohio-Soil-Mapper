@@ -65,10 +65,11 @@ const IDB = (() => {
       return new Promise(res => { try { const q = db.transaction("t").objectStore("t").get(k);
         q.onsuccess = () => { const v = q.result; res(v && Date.now() - v.at < maxAge ? v.d : null); }; q.onerror = () => res(null);
       } catch(e){ res(null); } }); },
-    async put(k, d){ const db = await open(); if(!db) return; try { db.transaction("t", "readwrite").objectStore("t").put({at: Date.now(), d}, k); } catch(e){} },
+    async put(k, d){ const db = await open(); if(!db) return; return new Promise(res => { try { const t = db.transaction("t", "readwrite"); t.objectStore("t").put({at: Date.now(), d}, k); t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); } catch(e){ res(false); } }); },
+    async del(k){ const db = await open(); if(!db) return; try { db.transaction("t", "readwrite").objectStore("t").delete(k); } catch(e){} },
     async prune(){ const db = await open(); if(!db) return;   // drop anything older than 60 days
       try { const cur = db.transaction("t", "readwrite").objectStore("t").openCursor();
-        cur.onsuccess = () => { const r = cur.result; if(!r) return; if(!String(r.key).startsWith("rmap:") && Date.now() - r.value.at > 60*864e5) r.delete(); r.continue(); }; } catch(e){} }
+        cur.onsuccess = () => { const r = cur.result; if(!r) return; if(!/^(rmap|rpt):/.test(String(r.key)) && Date.now() - r.value.at > 60*864e5) r.delete(); r.continue(); }; } catch(e){} }
   };
 })();
 const slim = fs => fs.map(f => ({attributes: f.attributes, geometry: f.geometry}));
