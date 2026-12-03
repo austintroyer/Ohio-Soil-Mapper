@@ -146,7 +146,8 @@ async function signCheck(){
   if(jm.length) warn.push(["Job info is missing: " + jm.join(", "), "job"]);
   for(const h of holes()){ const f = h.field;
     if(!f || !f.hz || !f.hz.length){ warn.push([`${h.label || "Test hole"} has no horizons — it won't be in the report`, "review"]); continue; }
-    const miss = missingFor(h); if(miss.length) warn.push([`${h.label || "Test hole"} — ${miss.slice(0, 2).join("; ")}${miss.length > 2 ? ` (+${miss.length - 2} more rows)` : ""}`, "review"]); }
+    const miss = missingFor(h); if(miss.length) warn.push([`${h.label || "Test hole"} — ${miss.slice(0, 2).join("; ")}${miss.length > 2 ? ` (+${miss.length - 2} more rows)` : ""}`, "review"]);
+    for(const c of holeChecks(h).slice(0, 4)) warn.push([`${h.label || "Test hole"} — ${c}`, "review"]); }
   if(!await IDB.get(mapKey(), Infinity)) warn.push(["No soil map added — Map → Create Map → Add map to report", "map"]);
   return {block, warn}; }
 async function openSign(){

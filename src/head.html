@@ -599,7 +599,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}#ceDlg{z-index:13}
+#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}#offDlg,#expDlg{z-index:13}#ceDlg{z-index:13}
 .ctbar{display:flex;gap:8px;align-items:center}.ctsearch{border:1px solid var(--line)}.ctbar .btn{flex:none;white-space:nowrap}
 .ctlist{display:grid;gap:8px;align-content:start}
 .ctcard{border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
@@ -624,9 +624,17 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 /* job status (user): In progress / Completed with the report number */
 .jt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}.jt b{min-width:0;max-width:100%}
 .jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fdf1de;color:#8a5a12;white-space:nowrap}
-.jst.done{background:#dff3e3;color:#1d6b33}.jst.qk{background:#e3eefc;color:#1d58b0}.jtel{color:var(--blue);font-weight:600;text-decoration:none}
+.jst.done{background:#dff3e3;color:#1d6b33}.jst.qk{background:#e3eefc;color:#1d58b0}.jst.vis{background:#efe6fb;color:#5b2d9c}
+.jtoday{all:unset;box-sizing:border-box;display:block;width:100%;background:#efe6fb;color:#3d1d6e;border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer}
+.prep{border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft)}.prep summary{display:flex;gap:8px;align-items:baseline;padding:10px 0;cursor:pointer;list-style:none}.prep summary::-webkit-details-marker{display:none}
+.prep summary::before{content:"›";display:inline-block;transition:transform .15s;font-weight:800}.prep[open] summary::before{transform:rotate(90deg)}.prep summary span{color:var(--muted);font-size:13px;margin-left:auto}
+.preplist{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}.preplist li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:8px 10px}
+.preplist li>div{display:grid;min-width:0;flex:1}.preplist li>div span{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.pk{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;border:2px solid #cdbfae;color:#fff}
+.preplist li.ok .pk{background:#1d8a3e;border-color:#1d8a3e}.preplist li.info .pk{border-color:#9aa4b2;color:#6b7684;font-style:italic}
+.prow{display:flex;gap:6px;flex-wrap:wrap}.prow .btn{flex:0 0 auto!important}.jtel{color:var(--blue);font-weight:600;text-decoration:none}
 .jpfilt{display:flex;gap:6px;max-width:900px;width:100%;margin:0 auto;overflow-x:auto;scrollbar-width:none}
-.jpfilt button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;min-height:34px;padding:0 12px;font:600 13.5px Figtree,system-ui,sans-serif;cursor:pointer}
+.jpfilt button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;min-height:34px;padding:0 11px;font:600 13.5px Figtree,system-ui,sans-serif;cursor:pointer}
 .jpfilt button span{opacity:.75;font-weight:500;margin-left:3px}
 .jpfilt button[aria-pressed=true]{background:#fff;color:var(--soil);border-color:#fff}.jpfilt button[aria-pressed=true] span{opacity:.7}
 /* Review: signed bar, Sign button, signed overlays */
@@ -784,6 +792,8 @@ h4.bad{color:var(--red)}
   <button type="button" role="menuitem" data-act="job">Job info…</button>
   <button type="button" role="menuitem" data-act="docs">Documents…</button>
   <button type="button" role="menuitem" data-act="contacts">Contacts…</button>
+  <button type="button" role="menuitem" data-act="offline">Save this job for offline…</button>
+  <button type="button" role="menuitem" data-act="export">Export for the designer (DXF / CSV)…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
@@ -902,6 +912,26 @@ h4.bad{color:var(--red)}
     <div class="row"><button type="button" class="btn alt" id="ceDel" hidden>Delete</button><button type="button" class="btn alt" id="ceX">Cancel</button><button type="button" class="btn" id="ceGo">Save</button></div>
   </div>
 </div>
+<div class="dlg small" id="offDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="offT">
+    <h3 id="offT">Save for offline</h3>
+    <div class="bar"><i id="offBar"></i></div>
+    <p class="hint" id="offMsg"></p>
+    <div class="row"><button type="button" class="btn alt" id="offX">Stop</button></div>
+  </div>
+</div>
+<div class="dlg small" id="expDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="expT">
+    <h3 id="expT">Export for the designer</h3>
+    <p class="hint">Coordinates in <b id="expZone"></b>, US survey feet.</p>
+    <div class="row"><button type="button" class="btn" data-exp="dxf">DXF (Vectorworks / CAD)</button></div>
+    <p class="hint">Subject parcel, nearby parcels, test holes, observations, wells, soil areas, lines and the contours loaded on the map — each on its own layer.</p>
+    <div class="row"><button type="button" class="btn alt" data-exp="csv">Points CSV (Emlid Flow / GIS)</button></div>
+    <p class="hint">Test holes, observations and wells with longitude/latitude and State Plane feet.</p>
+    <p class="hint" id="expMsg" hidden></p>
+    <div class="row"><button type="button" class="btn alt" data-exp="x">Close</button></div>
+  </div>
+</div>
 <div class="dlg" id="docDlg" hidden>
   <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="docT">
     <h3 id="docT">Documents</h3>
@@ -937,7 +967,7 @@ h4.bad{color:var(--red)}
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
-    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button></div>
+    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><button type="button" data-f="visits">Visits <span></span></button></div>
   </div>
   <div class="jplist" id="jobsBody"></div>
   <div class="jpmsg" id="jobsMsg" hidden></div>

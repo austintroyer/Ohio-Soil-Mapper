@@ -68,18 +68,24 @@ function renderJobs(){
   const found = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
   const nDone = found.filter(r => jobStatus(recMeta(r)).done).length;
   for(const b of $("jobsFilt").querySelectorAll("button")){ const f = b.dataset.f; b.setAttribute("aria-pressed", f === jobsFilter);
-    b.querySelector("span").textContent = f === "all" ? found.length : f === "done" ? nDone : found.length - nDone; }
-  const list = jobsFilter === "all" ? found : found.filter(r => jobStatus(recMeta(r)).done === (jobsFilter === "done"));
+    if(f !== "visits") b.querySelector("span").textContent = f === "all" ? found.length : f === "done" ? nDone : found.length - nDone; }
+  const upcoming = r => { const m = recMeta(r); return !!m.visitDate && !visitPast(m) && !jobStatus(m).done; }, nVis = found.filter(upcoming).length;
+  const vb = $("jobsFilt").querySelector('[data-f="visits"] span'); if(vb) vb.textContent = nVis;
+  const list = jobsFilter === "all" ? found : jobsFilter === "visits" ? found.filter(upcoming).sort((a, b) => visitWhen(recMeta(a)) - visitWhen(recMeta(b)))
+    : found.filter(r => jobStatus(recMeta(r)).done === (jobsFilter === "done"));
   const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? "today " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
-  $("jobsBody").innerHTML = list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
+  const today = words.length ? "" : jobsTodayHTML(jobsList);
+  $("jobsBody").innerHTML = today + (list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
       const addr = [m.address, m.address2].filter(Boolean).join(", "), phone = m.quick && m.appPhone ? m.appPhone : "";
       const st = jobStatus(m);
       return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">
-        <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i>${m.quick && !m.parcel ? `<i class="jst qk">from a call</i>` : ""}</div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
+        <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i>${m.quick && !m.parcel ? `<i class="jst qk">from a call</i>` : ""}${m.visitDate && !st.done && !visitPast(m) ? `<i class="jst vis">${esc(visitText(m))}</i>` : ""}</div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
         <button type="button" class="jbtn" data-jdup="${esc(r.id)}" aria-label="Duplicate ${esc(r.name)}" title="Duplicate">${JICON.dup}</button>
         <button type="button" class="jbtn del" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}" title="Delete">${JICON.del}</button></div>`; }).join("")
-    : `<p class="jempty">${!jobsList.length ? "No jobs yet — tap <b>+ New job</b> to start one." : words.length && !found.length ? "No job matches “" + esc(q) + "”." : jobsFilter === "done" ? "No completed jobs" + (words.length ? " match “" + esc(q) + "”" : " yet — a job is completed once its report is signed") + "." : "No jobs in progress" + (words.length ? " match “" + esc(q) + "”" : "") + "."}</p>`;
+    : `<p class="jempty">${!jobsList.length ? "No jobs yet — tap <b>+ New job</b> to start one." : words.length && !found.length ? "No job matches “" + esc(q) + "”." : jobsFilter === "done" ? "No completed jobs" + (words.length ? " match “" + esc(q) + "”" : " yet — a job is completed once its report is signed") + "." : "No jobs in progress" + (words.length ? " match “" + esc(q) + "”" : "") + "."}</p>`)
+    .replace(/No jobs in progress\.<\/p>$/, jobsFilter === "visits" ? "No upcoming site visits — set a visit date on a job's Job info screen.</p>" : "No jobs in progress.</p>");
 }
+$("jobsBody").addEventListener("click", ev => { if(ev.target.closest("[data-today]")){ jobsFilter = "visits"; renderJobs(); } });
 $("jobsFilt").addEventListener("click", ev => { const b = ev.target.closest("button[data-f]"); if(!b) return; jobsFilter = b.dataset.f;
   try { localStorage.setItem(KEY + "-jobsfilter", jobsFilter); } catch(e){} renderJobs(); });
 function closeJobs(){ $("jobsPage").hidden = true; }

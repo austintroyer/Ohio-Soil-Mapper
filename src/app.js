@@ -1080,6 +1080,8 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "job") openJob(false);
   if(a === "docs") openDocs();
   if(a === "contacts") openContacts();
+  if(a === "offline") saveOffline();
+  if(a === "export") openExport();
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
   if(a === "import") $("importFile").click();

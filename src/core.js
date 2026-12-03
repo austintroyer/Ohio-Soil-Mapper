@@ -75,7 +75,9 @@ const IDB = (() => {
 const slim = fs => fs.map(f => ({attributes: f.attributes, geometry: f.geometry}));
 async function cached(key, maxAgeDays, fetcher){   // fetcher returns {data, keep}; keep=false means "don't save this one"
   const hit = await IDB.get(key, maxAgeDays*864e5); if(hit) return hit;
-  const {data, keep = true} = await fetcher(); if(keep) IDB.put(key, data); return data;
+  let got; try { got = await fetcher(); }
+  catch(e){ const old = await IDB.get(key, Infinity); if(old) return old; throw e; }   // no signal on site: an older copy beats nothing (Save for offline)
+  const {data, keep = true} = got; if(keep) IDB.put(key, data); return data;
 }
 async function post(url, params, signal, timeoutMs = 30000){
   // every request gives up after 30 s so a hung server can't block the download queue

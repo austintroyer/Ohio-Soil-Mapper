@@ -599,7 +599,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}#ceDlg{z-index:13}
+#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}#offDlg,#expDlg{z-index:13}#ceDlg{z-index:13}
 .ctbar{display:flex;gap:8px;align-items:center}.ctsearch{border:1px solid var(--line)}.ctbar .btn{flex:none;white-space:nowrap}
 .ctlist{display:grid;gap:8px;align-content:start}
 .ctcard{border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
@@ -624,9 +624,17 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 /* job status (user): In progress / Completed with the report number */
 .jt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}.jt b{min-width:0;max-width:100%}
 .jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fdf1de;color:#8a5a12;white-space:nowrap}
-.jst.done{background:#dff3e3;color:#1d6b33}.jst.qk{background:#e3eefc;color:#1d58b0}.jtel{color:var(--blue);font-weight:600;text-decoration:none}
+.jst.done{background:#dff3e3;color:#1d6b33}.jst.qk{background:#e3eefc;color:#1d58b0}.jst.vis{background:#efe6fb;color:#5b2d9c}
+.jtoday{all:unset;box-sizing:border-box;display:block;width:100%;background:#efe6fb;color:#3d1d6e;border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer}
+.prep{border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft)}.prep summary{display:flex;gap:8px;align-items:baseline;padding:10px 0;cursor:pointer;list-style:none}.prep summary::-webkit-details-marker{display:none}
+.prep summary::before{content:"›";display:inline-block;transition:transform .15s;font-weight:800}.prep[open] summary::before{transform:rotate(90deg)}.prep summary span{color:var(--muted);font-size:13px;margin-left:auto}
+.preplist{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}.preplist li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:8px 10px}
+.preplist li>div{display:grid;min-width:0;flex:1}.preplist li>div span{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.pk{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;border:2px solid #cdbfae;color:#fff}
+.preplist li.ok .pk{background:#1d8a3e;border-color:#1d8a3e}.preplist li.info .pk{border-color:#9aa4b2;color:#6b7684;font-style:italic}
+.prow{display:flex;gap:6px;flex-wrap:wrap}.prow .btn{flex:0 0 auto!important}.jtel{color:var(--blue);font-weight:600;text-decoration:none}
 .jpfilt{display:flex;gap:6px;max-width:900px;width:100%;margin:0 auto;overflow-x:auto;scrollbar-width:none}
-.jpfilt button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;min-height:34px;padding:0 12px;font:600 13.5px Figtree,system-ui,sans-serif;cursor:pointer}
+.jpfilt button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;min-height:34px;padding:0 11px;font:600 13.5px Figtree,system-ui,sans-serif;cursor:pointer}
 .jpfilt button span{opacity:.75;font-weight:500;margin-left:3px}
 .jpfilt button[aria-pressed=true]{background:#fff;color:var(--soil);border-color:#fff}.jpfilt button[aria-pressed=true] span{opacity:.7}
 /* Review: signed bar, Sign button, signed overlays */
@@ -784,6 +792,8 @@ h4.bad{color:var(--red)}
   <button type="button" role="menuitem" data-act="job">Job info…</button>
   <button type="button" role="menuitem" data-act="docs">Documents…</button>
   <button type="button" role="menuitem" data-act="contacts">Contacts…</button>
+  <button type="button" role="menuitem" data-act="offline">Save this job for offline…</button>
+  <button type="button" role="menuitem" data-act="export">Export for the designer (DXF / CSV)…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
@@ -902,6 +912,26 @@ h4.bad{color:var(--red)}
     <div class="row"><button type="button" class="btn alt" id="ceDel" hidden>Delete</button><button type="button" class="btn alt" id="ceX">Cancel</button><button type="button" class="btn" id="ceGo">Save</button></div>
   </div>
 </div>
+<div class="dlg small" id="offDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="offT">
+    <h3 id="offT">Save for offline</h3>
+    <div class="bar"><i id="offBar"></i></div>
+    <p class="hint" id="offMsg"></p>
+    <div class="row"><button type="button" class="btn alt" id="offX">Stop</button></div>
+  </div>
+</div>
+<div class="dlg small" id="expDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="expT">
+    <h3 id="expT">Export for the designer</h3>
+    <p class="hint">Coordinates in <b id="expZone"></b>, US survey feet.</p>
+    <div class="row"><button type="button" class="btn" data-exp="dxf">DXF (Vectorworks / CAD)</button></div>
+    <p class="hint">Subject parcel, nearby parcels, test holes, observations, wells, soil areas, lines and the contours loaded on the map — each on its own layer.</p>
+    <div class="row"><button type="button" class="btn alt" data-exp="csv">Points CSV (Emlid Flow / GIS)</button></div>
+    <p class="hint">Test holes, observations and wells with longitude/latitude and State Plane feet.</p>
+    <p class="hint" id="expMsg" hidden></p>
+    <div class="row"><button type="button" class="btn alt" data-exp="x">Close</button></div>
+  </div>
+</div>
 <div class="dlg" id="docDlg" hidden>
   <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="docT">
     <h3 id="docT">Documents</h3>
@@ -937,7 +967,7 @@ h4.bad{color:var(--red)}
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
-    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button></div>
+    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><button type="button" data-f="visits">Visits <span></span></button></div>
   </div>
   <div class="jplist" id="jobsBody"></div>
   <div class="jpmsg" id="jobsMsg" hidden></div>
@@ -1167,7 +1197,9 @@ const IDB = (() => {
 const slim = fs => fs.map(f => ({attributes: f.attributes, geometry: f.geometry}));
 async function cached(key, maxAgeDays, fetcher){   // fetcher returns {data, keep}; keep=false means "don't save this one"
   const hit = await IDB.get(key, maxAgeDays*864e5); if(hit) return hit;
-  const {data, keep = true} = await fetcher(); if(keep) IDB.put(key, data); return data;
+  let got; try { got = await fetcher(); }
+  catch(e){ const old = await IDB.get(key, Infinity); if(old) return old; throw e; }   // no signal on site: an older copy beats nothing (Save for offline)
+  const {data, keep = true} = got; if(keep) IDB.put(key, data); return data;
 }
 async function post(url, params, signal, timeoutMs = 30000){
   // every request gives up after 30 s so a hung server can't block the download queue
@@ -3271,6 +3303,8 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "job") openJob(false);
   if(a === "docs") openDocs();
   if(a === "contacts") openContacts();
+  if(a === "offline") saveOffline();
+  if(a === "export") openExport();
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
   if(a === "import") $("importFile").click();
@@ -4405,8 +4439,9 @@ function openJob(isNew, msg){
   $("jobT").textContent = isNew ? "New job" : "Job info";
   $("jobBody").innerHTML = fld("Job name", inp("name", ' placeholder="e.g. Smith – 12 Oak Rd"')) +
     (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : `<p class="hint">Find parcel fills in the parcel #, property address, county and township. Test holes, coordinates, slope and date fill in at the site.</p>`) +
+    (isNew ? "" : prepHTML()) +
     `<h4>Property</h4>` + fld("Property address", inp("address")) + fld("City, state ZIP", inp("address2")) +
-    fld("Parcel # (PPN)", inp("parcel")) + `<div class="g2">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` +
+    fld("Parcel # (PPN)", inp("parcel")) + `<div class="g2">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` + visitHTML() +
     `<h4>Applicant</h4>` + fld("Name", inp("client")) + fld("Address", inp("appAddr")) + fld("City, state ZIP", inp("appAddr2")) +
     fld("Phone", inp("appPhone", ' inputmode="tel"')) +
     `<label class="chk"><input type="checkbox" id="jobSame"${meta.client && meta.appAddr && meta.appAddr === meta.address ? " checked" : ""}> Applicant lives at the property</label>` +
@@ -5410,18 +5445,24 @@ function renderJobs(){
   const found = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
   const nDone = found.filter(r => jobStatus(recMeta(r)).done).length;
   for(const b of $("jobsFilt").querySelectorAll("button")){ const f = b.dataset.f; b.setAttribute("aria-pressed", f === jobsFilter);
-    b.querySelector("span").textContent = f === "all" ? found.length : f === "done" ? nDone : found.length - nDone; }
-  const list = jobsFilter === "all" ? found : found.filter(r => jobStatus(recMeta(r)).done === (jobsFilter === "done"));
+    if(f !== "visits") b.querySelector("span").textContent = f === "all" ? found.length : f === "done" ? nDone : found.length - nDone; }
+  const upcoming = r => { const m = recMeta(r); return !!m.visitDate && !visitPast(m) && !jobStatus(m).done; }, nVis = found.filter(upcoming).length;
+  const vb = $("jobsFilt").querySelector('[data-f="visits"] span'); if(vb) vb.textContent = nVis;
+  const list = jobsFilter === "all" ? found : jobsFilter === "visits" ? found.filter(upcoming).sort((a, b) => visitWhen(recMeta(a)) - visitWhen(recMeta(b)))
+    : found.filter(r => jobStatus(recMeta(r)).done === (jobsFilter === "done"));
   const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? "today " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
-  $("jobsBody").innerHTML = list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
+  const today = words.length ? "" : jobsTodayHTML(jobsList);
+  $("jobsBody").innerHTML = today + (list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
       const addr = [m.address, m.address2].filter(Boolean).join(", "), phone = m.quick && m.appPhone ? m.appPhone : "";
       const st = jobStatus(m);
       return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">
-        <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i>${m.quick && !m.parcel ? `<i class="jst qk">from a call</i>` : ""}</div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
+        <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i>${m.quick && !m.parcel ? `<i class="jst qk">from a call</i>` : ""}${m.visitDate && !st.done && !visitPast(m) ? `<i class="jst vis">${esc(visitText(m))}</i>` : ""}</div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
         <button type="button" class="jbtn" data-jdup="${esc(r.id)}" aria-label="Duplicate ${esc(r.name)}" title="Duplicate">${JICON.dup}</button>
         <button type="button" class="jbtn del" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}" title="Delete">${JICON.del}</button></div>`; }).join("")
-    : `<p class="jempty">${!jobsList.length ? "No jobs yet — tap <b>+ New job</b> to start one." : words.length && !found.length ? "No job matches “" + esc(q) + "”." : jobsFilter === "done" ? "No completed jobs" + (words.length ? " match “" + esc(q) + "”" : " yet — a job is completed once its report is signed") + "." : "No jobs in progress" + (words.length ? " match “" + esc(q) + "”" : "") + "."}</p>`;
+    : `<p class="jempty">${!jobsList.length ? "No jobs yet — tap <b>+ New job</b> to start one." : words.length && !found.length ? "No job matches “" + esc(q) + "”." : jobsFilter === "done" ? "No completed jobs" + (words.length ? " match “" + esc(q) + "”" : " yet — a job is completed once its report is signed") + "." : "No jobs in progress" + (words.length ? " match “" + esc(q) + "”" : "") + "."}</p>`)
+    .replace(/No jobs in progress\.<\/p>$/, jobsFilter === "visits" ? "No upcoming site visits — set a visit date on a job's Job info screen.</p>" : "No jobs in progress.</p>");
 }
+$("jobsBody").addEventListener("click", ev => { if(ev.target.closest("[data-today]")){ jobsFilter = "visits"; renderJobs(); } });
 $("jobsFilt").addEventListener("click", ev => { const b = ev.target.closest("button[data-f]"); if(!b) return; jobsFilter = b.dataset.f;
   try { localStorage.setItem(KEY + "-jobsfilter", jobsFilter); } catch(e){} renderJobs(); });
 function closeJobs(){ $("jobsPage").hidden = true; }
@@ -5955,7 +5996,8 @@ async function signCheck(){
   if(jm.length) warn.push(["Job info is missing: " + jm.join(", "), "job"]);
   for(const h of holes()){ const f = h.field;
     if(!f || !f.hz || !f.hz.length){ warn.push([`${h.label || "Test hole"} has no horizons — it won't be in the report`, "review"]); continue; }
-    const miss = missingFor(h); if(miss.length) warn.push([`${h.label || "Test hole"} — ${miss.slice(0, 2).join("; ")}${miss.length > 2 ? ` (+${miss.length - 2} more rows)` : ""}`, "review"]); }
+    const miss = missingFor(h); if(miss.length) warn.push([`${h.label || "Test hole"} — ${miss.slice(0, 2).join("; ")}${miss.length > 2 ? ` (+${miss.length - 2} more rows)` : ""}`, "review"]);
+    for(const c of holeChecks(h).slice(0, 4)) warn.push([`${h.label || "Test hole"} — ${c}`, "review"]); }
   if(!await IDB.get(mapKey(), Infinity)) warn.push(["No soil map added — Map → Create Map → Add map to report", "map"]);
   return {block, warn}; }
 async function openSign(){
@@ -6329,6 +6371,153 @@ $("L_past").addEventListener("change", () => { rememberLayers(); schedule(); });
 function pastWithin(miles){ const anchor = holes()[0] ? toLL(...holes()[0].pts[0]) : selected.size ? toLL(...[...selected.values()][0].c) : null; if(!anchor) return null;
   const [lo, la] = anchor, R = 3958.8, rad = Math.PI/180;
   return pastHoles.filter(h => 2*R*Math.asin(Math.sqrt(Math.sin((h.lat - la)*rad/2)**2 + Math.cos(la*rad)*Math.cos(h.lat*rad)*Math.sin((h.lon - lo)*rad/2)**2)) <= miles); }
+
+/* ============================ office prep checklist, site-visit scheduling, review checks (user, 2026-12-03) ============================
+   Job info opens with a short prep checklist (parcel found, applicant, report goes to, visit set, saved for offline, past test holes
+   within a mile, soils preview) and a Site visit section (optional date + time — no separate "Scheduled" stage; Add to calendar
+   = an .ics file the phone/computer calendar opens; Directions = Google Maps to the test hole / parcel / address).
+   The Jobs page shows the visit on each card, an "Upcoming visits" filter and a "Today" line. The sign check gets the soil-log
+   checks (depth gaps, clay vs texture, water table vs redox, limits deeper than the hole). */
+function visitWhen(m){ if(!m || !m.visitDate) return null; const [y, mo, d] = m.visitDate.split("-").map(Number); if(!y) return null;
+  const [hh, mm] = String(m.visitTime || "").split(":").map(Number); return new Date(y, mo - 1, d, isFinite(hh) ? hh : 0, isFinite(mm) ? mm : 0); }
+function visitText(m, short){ const t = visitWhen(m); if(!t) return ""; const today = new Date(), tm = new Date(Date.now() + 864e5);
+  const day = t.toDateString() === today.toDateString() ? "Today" : t.toDateString() === tm.toDateString() ? "Tomorrow" : t.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"});
+  return (short ? "" : "Visit ") + day + (m.visitTime ? " " + t.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""); }
+const visitPast = m => { const t = visitWhen(m); if(!t) return true; const end = new Date(t); end.setHours(23, 59, 59); return end < new Date(); };   // a visit counts as upcoming all of its day
+function jobPlace(){   // where the site is: first test hole, else the subject parcel, else the address
+  const h = holes()[0]; if(h){ const [lon, lat] = toLL(...h.pts[0]); return {lat, lon}; }
+  if(selected.size){ const [lon, lat] = toLL(...[...selected.values()][0].c); return {lat, lon}; }
+  const a = [meta.address, meta.address2].filter(Boolean).join(", "); return a ? {q: a + (/\bOH\b|Ohio/i.test(a) ? "" : ", Ohio")} : null; }
+function prepHTML(){
+  const near = typeof pastWithin === "function" ? pastWithin(1) : null, rg = !!meta.designerId, off = meta.offlineAt;
+  const items = [
+    [!!meta.parcel, "Parcel found", meta.parcel ? "Parcel # " + meta.parcel : "Find parcel fills in parcel #, address, county, township", meta.parcel ? "" : `<button type="button" class="btn alt sm" data-prep="parcel">Find parcel</button>`],
+    [!!(meta.client && meta.appPhone), "Applicant name and phone", meta.client && meta.appPhone ? meta.client + " · " + meta.appPhone : "Fill in below", ""],
+    [rg, "Report goes to", rg ? meta.designerName : "Pick the designer or contractor (below)", ""],
+    [!!meta.visitDate, "Site visit set", meta.visitDate ? visitText(meta) : "Optional — date and time below", ""],
+    [!!off, "Saved for offline", off ? "Map saved " + fmtDate(off) + " — works without signal" : "For sites with no signal", `<button type="button" class="btn alt sm" data-prep="offline">${off ? "Save again" : "Save for offline"}</button>`],
+    [null, "Past test holes within a mile", near == null ? "Shows once the parcel is found" : near.length ? `${near.length} of yours — grey dots on the map` : "None of yours", near && near.length ? `<button type="button" class="btn alt sm" data-prep="map">Show</button>` : ""],
+    [null, "Soils preview", "The NRCS soil survey map units on the map", `<button type="button" class="btn alt sm" data-prep="soils">Show soils</button>`]];
+  const done = items.filter(i => i[0] === true).length, of = items.filter(i => i[0] !== null).length;
+  return `<details class="prep"${done < of && !reportLocked() ? " open" : ""}><summary><b>Office prep</b><span>${done} of ${of} done</span></summary><ul class="preplist">${items.map(([ok, t, sub, act]) =>
+    `<li class="${ok === true ? "ok" : ok === false ? "todo" : "info"}"><span class="pk" aria-hidden="true">${ok === true ? "✓" : ok === false ? "" : "i"}</span><div><b>${esc(t)}</b><span>${esc(sub)}</span></div>${act}</li>`).join("")}</ul></details>`; }
+function visitHTML(){ return `<h4>Site visit</h4><div class="g2">` + fld("Date", `<input class="inp" type="date" data-j="visitDate" value="${esc(meta.visitDate || "")}">`) + fld("Time", `<input class="inp" type="time" data-j="visitTime" value="${esc(meta.visitTime || "")}">`) + `</div>` +
+  `<div class="row prow"><button type="button" class="btn alt sm" data-prep="ics"${meta.visitDate ? "" : " disabled"}>Add to calendar</button><button type="button" class="btn alt sm" data-prep="dir">Directions</button>${meta.visitDate ? `<button type="button" class="btn alt sm" data-prep="novisit">Clear</button>` : ""}</div>`; }
+function icsFile(){ const t = visitWhen(meta); if(!t) return null; const p = jobPlace(), pad = n => String(n).padStart(2, "0");
+  const d = x => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}`, dt = x => d(x) + "T" + pad(x.getHours()) + pad(x.getMinutes()) + "00";
+  const end = new Date(t.getTime() + 90*60e3), esc2 = s => String(s || "").replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
+  const where = [meta.address, meta.address2].filter(Boolean).join(", ") || (p && p.lat ? `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}` : "");
+  const desc = [meta.client && "Applicant: " + meta.client, meta.appPhone && "Phone: " + meta.appPhone, meta.parcel && "Parcel: " + meta.parcel, meta.note].filter(Boolean).join("\n");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ohio Soil Mapper//EN", "BEGIN:VEVENT", `UID:${meta.jobId || Date.now()}-visit@soilmapper`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+    meta.visitTime ? `DTSTART:${dt(t)}` : `DTSTART;VALUE=DATE:${d(t)}`, meta.visitTime ? `DTEND:${dt(end)}` : `DTEND;VALUE=DATE:${d(new Date(t.getTime() + 864e5))}`,
+    `SUMMARY:${esc2("Soil evaluation – " + jobName(meta))}`, `LOCATION:${esc2(where)}`, `DESCRIPTION:${esc2(desc)}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n"); }
+function directionsURL(){ const p = jobPlace(); if(!p) return null;
+  return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(p.lat != null ? `${p.lat.toFixed(6)},${p.lon.toFixed(6)}` : p.q); }
+$("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[data-prep]"); if(!b) return; const a = b.dataset.prep;
+  if(a === "parcel"){ touched(); startParcelPick(); }
+  if(a === "map"){ $("jobDlg").hidden = true; if(curMode() === "map") setMode("evaluate"); const near = pastWithin(1) || []; if(near.length){ const xs = near.map(h => h.p[0]), ys = near.map(h => h.p[1]); fitBox([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]); } }
+  if(a === "soils"){ $("jobDlg").hidden = true; if(!$("L_soils").checked){ $("L_soils").checked = true; $("L_soils").dispatchEvent(new Event("change")); } note("Soil survey on — map unit symbols show when zoomed in. Layers to turn it off.", 4000); }
+  if(a === "offline" && typeof saveOffline === "function") saveOffline();
+  if(a === "ics"){ const s = icsFile(); if(s) save(new Blob([s], {type: "text/calendar"}), `Visit_${fileBase()}.ics`, "text/calendar"); }
+  if(a === "dir"){ const u = directionsURL(); if(!u){ note("Add the property address or find the parcel first", 3500); return; } window.open(u, "_blank"); }
+  if(a === "novisit"){ delete meta.visitDate; delete meta.visitTime; touched(); openJob(false); } });
+$("jobBody").addEventListener("change", ev => { const k = ev.target.dataset && ev.target.dataset.j; if(k === "visitDate" || k === "visitTime"){ meta[k] = ev.target.value; touched(); jobsSaveCurrent();
+  const b = $("jobBody").querySelector('[data-prep="ics"]'); if(b) b.disabled = !meta.visitDate; } });
+function fitBox(bb){ const pad = 0.3*Math.max(bb[2] - bb[0], bb[3] - bb[1], 400); fit([bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad], 18); }
+
+/* ---- the sign check's soil-log checks: the log's own ones (clay vs texture, depth gaps) + water table vs redox + limits below the hole ---- */
+function holeChecks(it){ const f = it.field; if(!f || !(f.hz || []).length) return []; const out = [];
+  try { out.push(...checks(f)); } catch(e){}
+  const deep = hzDeep(f), firstD = f.hz.find(z => z.depl), p = limOf(f, "pswt");
+  if(firstD && p.blank) out.push(`Depletions start at ${firstD.top}" (${firstD.hz || "a horizon"}) but the perched seasonal water table is NA.`);
+  if(!firstD && !f.hz.some(z => z.conc) && p.present) out.push(`Perched seasonal water table at ${p.v}" but no redox features are logged.`);
+  for(const [k, name] of LIMS){ const l = limOf(f, k), v = numOr(l.v); if(l.present && v != null && deep != null && v > deep) out.push(`${name} at ${v}" is deeper than the hole (${deep}").`); }
+  return out; }
+
+/* ---- Jobs page: the visit on each card, "Upcoming visits", and a line for today's visits ---- */
+function jobsTodayHTML(list){ const today = list.filter(r => { const m = recMeta(r), t = visitWhen(m); return t && t.toDateString() === new Date().toDateString() && !jobStatus(m).done; })
+    .sort((a, b) => visitWhen(recMeta(a)) - visitWhen(recMeta(b)));
+  return today.length ? `<button type="button" class="jtoday" data-today="1"><b>Today</b> ${today.map(r => esc(`${jobName(recMeta(r))}${recMeta(r).visitTime ? " " + visitWhen(recMeta(r)).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""}`)).join(" · ")}</button>` : ""; }
+
+/* ============================ save a job for offline (user, 2026-12-03 — "some job sites have no service") ============================
+   Loads the site area once while there's signal: the aerial photo tiles (zoom 14–19, ~250 of them, kept in Cache Storage "osm-offline-tiles",
+   which the service worker falls back to when the network fails) and the parcel, road, soil, township and contour data (already
+   kept on the device by cached()/IDB; with no signal an older copy is used rather than nothing — core.js). The job itself and its
+   test holes are always on the phone. meta.offlineAt marks it (Job info prep checklist). */
+const OFF_CACHE = "osm-offline-tiles";
+let offStop = false;
+function offArea(){ const p = jobPlace(); let c;
+  if(p && p.lat != null) c = toMerc(p.lon, p.lat); else c = [view.cx, view.cy];
+  const half = 300/Math.cos(toLL(c[0], c[1])[1]*Math.PI/180);   // ~300 m each way on the ground (a wider area at the lower zooms)
+  return {box: [c[0] - half, c[1] - half, c[0] + half, c[1] + half], guess: !(p && p.lat != null)}; }
+function tilesIn(box, z){ const ts = 2*O/2**z, out = [];
+  const x0 = Math.floor((box[0] + O)/ts), x1 = Math.floor((box[2] + O)/ts), y0 = Math.floor((O - box[3])/ts), y1 = Math.floor((O - box[1])/ts);
+  for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++) out.push([z, y, x]); return out; }
+function offMsg(t, pct){ $("offMsg").textContent = t; if(pct != null) $("offBar").style.width = Math.round(pct*100) + "%"; }
+async function saveOffline(){
+  if(!navigator.onLine){ note("Saving for offline needs signal — do it at the office before you go", 4000); return; }
+  if(!("caches" in window)){ note("This browser can't keep map pictures offline", 4000); return; }
+  const {box, guess} = offArea(); offStop = false;
+  $("jobDlg").hidden = true; $("offDlg").hidden = false; $("offX").textContent = "Stop"; offMsg(guess ? "No test hole or parcel yet — saving the area on screen…" : "Saving the map around the site…", 0);
+  const src = BASEMAPS[basemap()] && basemap() !== "none" ? BASEMAPS[basemap()] : BASEMAPS.current;
+  const list = []; for(let z = 14; z <= Math.min(19, src.max); z++) list.push(...tilesIn(z < 17 ? [box[0] - (box[2] - box[0]), box[1] - (box[3] - box[1]), box[2] + (box[2] - box[0]), box[3] + (box[3] - box[1])] : box, z));
+  const cache = await caches.open(OFF_CACHE); let done = 0, fail = 0;
+  const work = list.slice(), worker = async () => { while(work.length && !offStop){ const [z, y, x] = work.shift(), url = src.url(z, y, x);
+      try { if(!(await cache.match(url))){ const r = await fetch(url); if(!r.ok) throw new Error(r.status); await cache.put(url, r); } } catch(e){ fail++; }   // a normal (CORS) fetch: an opaque one costs ~7 MB of storage each
+      done++; if(done % 5 === 0 || done === list.length) offMsg(`Aerial photos: ${done} of ${list.length}`, 0.75*done/list.length); } };
+  await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+  if(offStop){ offMsg("Stopped — nothing is lost; save again any time.", 0); $("offX").textContent = "Close"; return; }
+  // the line layers: look at the site at the zooms the map uses; each piece is kept on the device as it loads
+  const was = {...view};
+  for(const z of [16, 17.5, 18.5]){ if(offStop) break; view = {cx: (box[0] + box[2])/2, cy: (box[1] + box[3])/2, z}; changed(); offMsg(`Parcels, roads, soils and contours (${z < 17 ? "1" : z < 18 ? "2" : "3"} of 3)…`, 0.75 + 0.08*(z - 15.5));
+    const t0 = Date.now(); await new Promise(r => setTimeout(r, 700)); while(Date.now() - t0 < 25000 && (pending > 0 || demActive > 0 || demQueue.length)) await new Promise(r => setTimeout(r, 300)); }
+  view = was; changed();
+  meta.offlineAt = Date.now(); touched(); jobLastSaved = ""; await jobsSaveCurrent();
+  offMsg(`Saved for offline${fail ? ` (${fail} map pictures couldn't be saved)` : ""}. On site without signal the map, parcels and contours still show. On iPhone, use the app from the Home Screen so it isn't cleared.`, 1);
+  $("offX").textContent = "Done"; }
+$("offX").addEventListener("click", () => { if($("offX").textContent === "Stop"){ offStop = true; return; } $("offDlg").hidden = true; openJob(false); });
+
+/* ============================ designer exports (user, 2026-12-03) ============================
+   For the design team: a DXF (AutoCAD R12, opens in Vectorworks) in Ohio State Plane North/South, US survey feet, with layers for the
+   subject parcel, the other parcels around it, test holes (point + circle + name), observations, soil areas and lines drawn on the
+   Soil map, and the loaded contours (elevation as the line's Z); and a CSV of the test holes + observations for Emlid Flow / any GIS. */
+function spOf(p, zone){ const [lon, lat] = toLL(p[0], p[1]); return lccFwd(lon, lat, zone); }
+function dxfFile(){
+  const anchor = holes()[0] ? holes()[0].pts[0] : selected.size ? [...selected.values()][0].c : [view.cx, view.cy], zone = zoneAt(anchor);
+  const e = ext(), box = [Math.min(e[0], anchor[0] - 400), Math.min(e[1], anchor[1] - 400), Math.max(e[2], anchor[0] + 400), Math.max(e[3], anchor[1] + 400)];
+  const inBox = bb => bb[2] >= box[0] && bb[0] <= box[2] && bb[3] >= box[1] && bb[1] <= box[3];
+  const L = []; const n = v => (+v).toFixed(3), clean = s => String(s || "").replace(/[\r\n]+/g, " ").slice(0, 120);
+  const poly = (layer, pts, closed, z = 0) => { if(pts.length < 2) return; L.push("0", "POLYLINE", "8", layer, "66", "1", "10", "0", "20", "0", "30", n(z), "70", closed ? "1" : "0");
+    for(const p of pts){ const [x, y] = spOf(p, zone); L.push("0", "VERTEX", "8", layer, "10", n(x), "20", n(y), "30", n(z)); } L.push("0", "SEQEND", "8", layer); };
+  const text = (layer, p, s, h = 2, dx = 0, dy = 0) => { const [x, y] = spOf(p, zone); L.push("0", "TEXT", "8", layer, "10", n(x + dx), "20", n(y + dy), "30", "0", "40", n(h), "1", clean(s)); };
+  const point = (layer, p) => { const [x, y] = spOf(p, zone); L.push("0", "POINT", "8", layer, "10", n(x), "20", n(y), "30", "0"); L.push("0", "CIRCLE", "8", layer, "10", n(x), "20", n(y), "30", "0", "40", "1.5"); };
+  let counts = {parcels: 0, holes: 0, areas: 0, contours: 0};
+  for(const f of selected.values()){ for(const r of f.rings) poly("PARCEL-SUBJECT", r, true); text("PARCEL-SUBJECT", f.c, f.a.LocalParcelID || "", 3); }
+  for(const f of store.parcels.values()){ if(selected.has(f.id) || !inBox(f.bb)) continue; for(const r of f.rings) poly("PARCELS", r, true); counts.parcels++; }
+  for(const it of items){
+    if(it.type === "pin"){ const hole = (it.kind || "hole") === "hole", lay = hole ? "TEST-HOLES" : "OBSERVATIONS"; point(lay, it.pts[0]); text(lay, it.pts[0], it.label || (hole ? "TH" : "Observation"), 2, 2.5, 1); if(hole) counts.holes++; }
+    else if(it.type === "well"){ point("WELLS", it.pts[0]); text("WELLS", it.pts[0], it.label || "Well", 2, 2.5, 1); }
+    else if(closedType(it.type)){ poly("SOIL-AREAS", it.pts, true); counts.areas++; if(it.label) text("SOIL-AREAS", centroid(it.pts), it.label, 3); }
+    else if(it.type === "line"){ poly("LINES", it.pts, false); }
+    else if(it.type === "text" && it.label){ text("LABELS", it.pts[0], it.label, 2.5); } }
+  if(typeof CT !== "undefined") for(const t of CT.values()) if(t.state === "done" && t.lines && inBox(t.ext)) for(const c of t.lines){ if(!inBox(c.bb)) continue; poly(c.major ? "CONTOURS-MAJOR" : "CONTOURS", c.pts, false, c.elev); counts.contours++; }
+  const layers = ["PARCEL-SUBJECT", "PARCELS", "TEST-HOLES", "OBSERVATIONS", "WELLS", "SOIL-AREAS", "LINES", "LABELS", "CONTOURS", "CONTOURS-MAJOR"], colors = [1, 8, 6, 5, 4, 3, 7, 7, 33, 30];
+  const head = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "9", "$INSUNITS", "70", "2", "0", "ENDSEC", "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", String(layers.length),
+    ...layers.flatMap((l, i) => ["0", "LAYER", "2", l, "70", "0", "62", String(colors[i]), "6", "CONTINUOUS"]), "0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"];
+  return {text: [...head, ...L, "0", "ENDSEC", "0", "EOF"].join("\r\n") + "\r\n", zone, counts}; }
+function csvFile(){ const zone = zoneAt(holes()[0] ? holes()[0].pts[0] : [view.cx, view.cy]), q = s => /[",\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : String(s ?? "");
+  const rows = [["Name", "Code", "Longitude", "Latitude", "Ellipsoidal height", "Easting", "Northing", "Description"]];
+  for(const it of items){ if(it.type !== "pin" && it.type !== "well") continue; const [lon, lat] = toLL(...it.pts[0]), [x, y] = lccFwd(lon, lat, zone), hole = it.type === "pin" && (it.kind || "hole") === "hole";
+    const desc = hole && it.field ? (() => { const s = pastSummary(it.field); return [s.hz, s.lim].filter(Boolean).join(" · "); })() : it.obs ? [it.obs.type, it.obs.note].filter(Boolean).join(": ") : "";
+    rows.push([it.label || (hole ? "TH" : "Point"), hole ? "TH" : it.type === "well" ? "WELL" : "OBS", lon.toFixed(8), lat.toFixed(8), "", x.toFixed(3), y.toFixed(3), desc]); }
+  return {text: rows.map(r => r.map(q).join(",")).join("\r\n") + "\r\n", zone, n: rows.length - 1}; }
+function openExport(){ const z = zoneAt(holes()[0] ? holes()[0].pts[0] : [view.cx, view.cy]);
+  $("expZone").textContent = z === 3734 ? "Ohio North (EPSG 3734)" : "Ohio South (EPSG 3735)"; $("expMsg").hidden = true; $("expDlg").hidden = false; }
+$("expDlg").addEventListener("click", ev => { const b = ev.target.closest("[data-exp]"); if(!b) return; const m = $("expMsg"); m.hidden = false;
+  if(b.dataset.exp === "dxf"){ const f = dxfFile(); save(new Blob([f.text], {type: "application/dxf"}), `${fileBase()}_${f.zone === 3734 ? "OhioNorth" : "OhioSouth"}_USft.dxf`, "application/dxf");
+    m.textContent = `DXF saved: ${f.counts.holes} test hole${f.counts.holes === 1 ? "" : "s"}, ${selected.size} subject parcel${selected.size === 1 ? "" : "s"}, ${f.counts.parcels} other parcels, ${f.counts.areas} soil areas, ${f.counts.contours} contour lines (the ones loaded on the map — zoom in on the site first for more).`; }
+  if(b.dataset.exp === "csv"){ const f = csvFile(); save(new Blob([f.text], {type: "text/csv"}), `${fileBase()}_points.csv`, "text/csv"); m.textContent = `CSV saved: ${f.n} point${f.n === 1 ? "" : "s"} (longitude/latitude and State Plane feet).`; }
+  if(b.dataset.exp === "x") $("expDlg").hidden = true; });
 
 /* ---------- install as an app ---------- */
 {
