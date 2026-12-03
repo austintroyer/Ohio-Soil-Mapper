@@ -12,6 +12,8 @@ HDR = {"Access-Control-Allow-Origin":"*"}; fails = []
 def check(ok, what):
   print(("  ok  " if ok else "  FAIL ") + what)
   if not ok: fails.append(what)
+def topmost(sel):
+  return f"""(()=>{{const e=document.querySelector('{sel}');if(!e||!e.offsetParent)return false;const r=e.getBoundingClientRect();const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&(t===e||e.contains(t))}})()"""
 async def q(route):
   u = route.request.url; d = dict(urllib.parse.parse_qsl(route.request.post_data or "")) or dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query))
   body = {"features": []}
@@ -35,12 +37,14 @@ async def main():
     check(tests[5:] == ["Steven J Troyer", "Michael J & Sarah Miller", "Smith Family Trust", "Acme Farms LLC"], "owner names turned around (people) or kept as written (trusts, companies)")
     # new job → find parcel → applicant filled from the owner
     await pg.tap("#jobsNew"); await pg.fill("#jnIn", "Owner job"); await pg.tap("#jnGo"); await pg.wait_for_timeout(500)
-    await pg.fill("#q", "817 sylvan"); await pg.press("#q", "Enter"); await pg.wait_for_timeout(1500); await pg.tap("#ppDone"); await pg.wait_for_selector("#jobDlg:not([hidden])"); await pg.wait_for_timeout(400)
+    await pg.fill("#q", "817 sylvan"); await pg.press("#q", "Enter"); await pg.wait_for_timeout(1500)
+    xy = await pg.evaluate(f"__osm.scr({X0+S/2},{Y0+S/2})"); await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(1200)   # the search only zooms; tap the parcel to pick it
+    await pg.tap("#ppBack"); await pg.wait_for_selector("#jobDlg:not([hidden])"); await pg.wait_for_timeout(400)
     m = await pg.evaluate("({c:__osm.meta.client,a:__osm.meta.appAddr,a2:__osm.meta.appAddr2})"); print("  applicant:", m)
     check(m == {"c": "Michael J & Sarah Miller", "a": "PO Box 77", "a2": "Smithville, OH 44677"}, "applicant name + mailing address filled from the parcel owner")
     labels = await pg.evaluate("[...document.querySelectorAll('#jobBody .fl > span')].map(s=>s.textContent)")
     print("  labels:", labels)
-    check(all(l in labels for l in ["Applicant name", "Applicant mailing address", "Applicant city, state ZIP", "Applicant phone", "Property city, state ZIP"]), "Job info labels say Applicant / Property")
+    check(labels == ["County", "Township", "Property address", "", "Lot #", "Applicant name", "Address", "", "Phone #"] and await pg.evaluate("[...document.querySelectorAll('#jobBody h4')].map(h=>h.textContent).join('|')") == "Property|Client information", "Job info is laid out as the user drew it")
     check(await pg.evaluate("document.querySelector('[data-j=\"client\"]').classList.contains('sug')"), "filled values are orange (to check)")
     check(not await pg.evaluate("!!document.getElementById('jobSame')") and "lives at the property" not in await pg.inner_text("#jobBody"), "no 'Applicant lives at the property' checkbox (user)")
     await pg.fill('[data-j="appPhone"]', "330-555-0123"); await pg.evaluate("document.querySelector('[data-cl=\"save\"]').scrollIntoView({block:'center'})")
@@ -48,18 +52,22 @@ async def main():
     await pg.tap('[data-cl="save"]'); await pg.wait_for_timeout(300)
     cts = await pg.evaluate("JSON.parse(localStorage.getItem('osm1-contacts'))"); print("  saved:", cts)
     check(len(cts) == 1 and cts[0]["addr"] == "PO Box 77" and cts[0]["phone"] == "330-555-0123", "Save as client keeps name, address and phone (no role)")
-    check(await pg.inner_text('[data-cl="save"]') == "Update client", "…and the button becomes Update client")
+    check(await pg.inner_text('[data-cl="save"]') == "Update client list", "…and the button becomes Update client list")
     await pg.tap("#jobDone"); await pg.wait_for_timeout(300)
     # a repeat customer: new job, pick from Saved clients
-    await pg.tap("#topJobs"); await pg.tap("#jobsNew"); await pg.fill("#jnIn", "Repeat job"); await pg.tap("#jnGo"); await pg.wait_for_timeout(400); await pg.tap("#ppSkip"); await pg.wait_for_timeout(300)
-    await pg.evaluate("document.querySelector('[data-cl=\"pick\"]').scrollIntoView({block:'center'})"); await pg.tap('[data-cl="pick"]'); await pg.wait_for_selector("#ctDlg:not([hidden])")
-    check(await pg.inner_text("#ctT") == "Pick a client", "Saved clients opens the client list")
+    await pg.tap("#topJobs"); await pg.tap("#jobsNew"); await pg.fill("#jnIn", "Repeat job"); await pg.tap("#jnGo"); await pg.wait_for_timeout(400); await pg.tap("#ppBack"); await pg.wait_for_timeout(300)
+    check(not await pg.evaluate("!!document.querySelector('#jobBody [data-cl=\"pick\"], #jobBody [data-rg]')"), "no Saved clients / Pick client / + New buttons (user)")
+    await pg.evaluate("document.querySelector('[data-j=\"client\"]').scrollIntoView({block:'center'})"); await pg.tap('[data-j="client"]'); await pg.wait_for_selector("#clDrop:not([hidden])")
+    opts = await pg.evaluate("[...document.querySelectorAll('#clDrop [data-cid]')].map(b=>b.innerText.replace(/\\n/g,' | '))"); print("  list:", opts)
+    check(opts == ["Michael J & Sarah Miller | PO Box 77, Smithville, OH 44677"] and await pg.evaluate(topmost("#clDrop [data-cid]")), "tapping Applicant name shows the saved clients right under it")
     await pg.screenshot(path="/home/claude/shots/pick_client_phone.png")
-    await pg.tap("[data-ctpick]"); await pg.wait_for_timeout(400)
+    await pg.tap("#clDrop [data-cid]"); await pg.wait_for_timeout(400)
     m2 = await pg.evaluate("({c:__osm.meta.client,a:__osm.meta.appAddr,a2:__osm.meta.appAddr2,p:__osm.meta.appPhone})"); print("  picked:", m2)
     check(m2 == {"c": "Michael J & Sarah Miller", "a": "PO Box 77", "a2": "Smithville, OH 44677", "p": "330-555-0123"} and not await pg.is_hidden("#jobDlg"), "picking the client fills name, address, city, phone")
     # typing the name of a saved client fills the rest
-    await pg.tap("#jobDone"); await pg.tap("#topJobs"); await pg.tap("#jobsNew"); await pg.fill("#jnIn", "Typed job"); await pg.tap("#jnGo"); await pg.wait_for_timeout(400); await pg.tap("#ppSkip"); await pg.wait_for_timeout(300)
+    await pg.tap("#jobDone"); await pg.tap("#topJobs"); await pg.tap("#jobsNew"); await pg.fill("#jnIn", "Typed job"); await pg.tap("#jnGo"); await pg.wait_for_timeout(400); await pg.tap("#ppBack"); await pg.wait_for_timeout(300)
+    await pg.fill('[data-j="client"]', "zzz"); await pg.wait_for_timeout(150)
+    check(await pg.is_hidden("#clDrop"), "typing a one-time name that matches no saved client hides the list")
     await pg.fill('[data-j="client"]', "Michael J & Sarah Miller"); await pg.press('[data-j="client"]', "Tab"); await pg.wait_for_timeout(300)
     check(await pg.evaluate("__osm.meta.appPhone") == "330-555-0123", "typing a saved client's name fills the rest")
     # the official form keeps its own labels

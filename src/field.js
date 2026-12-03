@@ -200,22 +200,27 @@ async function autoSite(it){
 const JOB_F = [["address","Property address"],["address2","City, state ZIP"],["client","Applicant name"],["appAddr","Applicant address"],["appAddr2","City, state ZIP"],["appPhone","Applicant phone"]];
 function confirmM(k){ if(meta._auto) delete meta._auto[k]; if(meta._pf) delete meta._pf[k]; }
 function openJob(isNew, msg){
-  if(ppOn) endParcelPick();   // Job info opened another way while finding the parcel: that step is over
+  const office = document.body.classList.contains("office");
+  if(ppOn && !office) endParcelPick();   // phones: Job info opened another way while finding the parcel — that step is over
   const jS = k => meta._auto && meta._auto[k] ? " sug" : "", inp = (k, extra) => `<input class="inp${jS(k)}" data-j="${k}" value="${esc(meta[k] || "")}" autocomplete="off"${extra || ""}>`;
-  $("jobT").textContent = isNew ? "New job" : "Job info";
-  $("jobBody").innerHTML = fld("Job name", inp("name", ' placeholder="e.g. Smith – 12 Oak Rd"')) +
-    (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : "") +
-    `<h4>Property</h4>` + fld("Property address", inp("address"), "half") + fld("Property city, state ZIP", inp("address2"), "half") +
-    fld("Parcel # (PPN)", inp("parcel"), "half") + `<div class="g2 q">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` + visitHTML() +
-    `<div class="apphead"><h4>Applicant</h4><button type="button" class="btn alt sm" data-cl="pick">Saved clients</button><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client" : "Save as client"}</button></div>` +
-    fld("Applicant name", inp("client", ' list="clientList"'), "half") + fld("Applicant mailing address", inp("appAddr"), "half") +
-    `<div class="g2">` + fld("Applicant city, state ZIP", inp("appAddr2")) + fld("Applicant phone", inp("appPhone", ' inputmode="tel"')) + `</div><datalist id="clientList">${clientOptions()}</datalist>` +
-    rgHTML() + fld("Notes (not printed)", `<textarea class="inp jnote" data-j="note" rows="1">${esc(meta.note || "")}</textarea>`);
-  if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl="pick"]')) el.disabled = true;
+  $("jobT").textContent = "Job info for soil report";
+  /* laid out the way the user drew it (2026-12-03): Property, then Client information; label beside each box */
+  const row = (label, inner, aria) => `<label class="fl jr"><span>${label}</span>${inner}</label>`, rowD = (label, inner) => `<div class="fl jr"><span>${label}</span>${inner}</div>`;
+  $("jobBody").innerHTML = (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : "") +
+    `<h4 class="jsec">Property</h4>` + row("County", inp("county")) + row("Township", inp("township")) + row("Property address", inp("address")) +
+    row("", inp("address2", ' placeholder="(city, state ZIP)" aria-label="Property city, state ZIP"')) + row("Lot #", inp("parcel", ' aria-label="Lot # (parcel #)"')) +
+    `<hr class="jdiv"><h4 class="jsec">Client information</h4>` +
+    rowD("Applicant name", `<div class="clwrap">${inp("client", ' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="clDrop"')}${contacts().length ? '<button type="button" class="clopen" data-cl="open" tabindex="-1" aria-label="Show saved clients">▼</button>' : ""}<div class="cldrop" id="clDrop" role="listbox" hidden></div></div>`) +
+    row("Address", inp("appAddr", ' aria-label="Applicant address"')) + row("", inp("appAddr2", ' placeholder="(city, state ZIP)" aria-label="Applicant city, state ZIP"')) +
+    row("Phone #", inp("appPhone", ' inputmode="tel" aria-label="Applicant phone"')) +
+    `<div class="clsave"><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client list" : "Save to client list"}</button></div><hr class="jdiv">`;
+  if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl]')) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
   $("jobFind").disabled = reportLocked();
   $("jobDone").textContent = document.body.classList.contains("office") ? "Go to the map" : jobFlowNew ? "Start evaluating" : "Done";
-  $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30); }
+  $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30);
+  /* computers: no Find parcel button — on the Job info tab the find-parcel panel is always up (user, 2026-12-03) */
+  if(office && meta.mode === "job" && !ppOn && !reportLocked() && !document.body.classList.contains("jobsopen")) startParcelPick(); }
 function jobSync(){ if($("jobSame") && $("jobSame").checked){ meta.appAddr = meta.address || ""; meta.appAddr2 = meta.address2 || "";
   for(const k of ["appAddr","appAddr2"]){ const el = $("jobBody").querySelector(`[data-j="${k}"]`); if(el) el.value = meta[k]; } } }
 $("jobBody").addEventListener("input", ev => { const k = ev.target.dataset.j; if(k){ meta[k] = ev.target.value; confirmM(k); ev.target.classList.remove("sug"); jobSync(); saveLogSoon(); } });
@@ -888,7 +893,7 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   if(m !== "finalize" && !$("finView").hidden && !(m === "map" && finOnly != null)) closeFin();
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
-  if(m !== "job" && document.body.classList.contains("office")) $("jobDlg").hidden = true;   // computers: Job info is the Job info tab's own column
+  if(m !== "job" && document.body.classList.contains("office")){ $("jobDlg").hidden = true; if(ppOn) endParcelPick(); }   // computers: Job info is the Job info tab's own column
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();

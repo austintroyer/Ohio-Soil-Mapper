@@ -11,7 +11,7 @@ async def main():
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     A, ea = await device(b, "mapuser"); B, eb = await device(b, "mapuser")
     await A.evaluate("document.getElementById('jobsNew').click(); document.getElementById('jnGo').click()"); await A.wait_for_timeout(300); await A.evaluate("document.querySelector('#fileMenu [data-act=\"job\"]').click()"); await A.wait_for_selector("#jobDlg:not([hidden])")
-    await A.fill('#jobBody [data-j="client"]', "Map Test"); await A.fill('#jobBody [data-j="name"]', "Map Test"); await A.click("#jobDone"); await A.wait_for_timeout(150)
+    await A.fill('#jobBody [data-j="client"]', "Map Test"); await A.evaluate("v => { __osm.meta.name = v }", "Map Test"); await A.click("#jobDone"); await A.wait_for_timeout(150)
     await A.click("#evHole"); await A.wait_for_selector("#hnDlg:not([hidden])"); await A.click("#hnAdd"); await A.wait_for_selector("#logDlg:not([hidden])"); await A.click("#logClose"); await A.wait_for_timeout(300)
     await A.click('#modeBar [data-mode="map"]'); await A.wait_for_timeout(200); await A.click("#tbMap"); await A.wait_for_timeout(800); await A.click("#pvRep")
     for _ in range(60):

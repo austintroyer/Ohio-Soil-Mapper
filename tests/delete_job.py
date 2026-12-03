@@ -13,7 +13,9 @@ async def make_jobs(pg, names, mob=False):
   tap = pg.tap if mob else pg.click
   for n in names:
     if not await pg.is_visible("#jobsPage"): await pg.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await pg.wait_for_timeout(300)
-    await tap("#jobsNew"); await pg.fill("#jnIn", n); await tap("#jnGo"); await pg.wait_for_timeout(400); await tap("#ppSkip"); await pg.wait_for_timeout(200); await tap("#jobDone"); await pg.wait_for_timeout(600)
+    await tap("#jobsNew"); await pg.fill("#jnIn", n); await tap("#jnGo"); await pg.wait_for_timeout(400); await (tap("#ppBack") if mob else tap('#oTop [data-mode="map"]')); await pg.wait_for_timeout(200)
+    if mob: await tap("#jobDone")
+    await pg.wait_for_timeout(600)
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await pg.wait_for_timeout(400)
 names = lambda pg: pg.evaluate("[...document.querySelectorAll('#jobsBody [data-jo] b')].map(b=>b.textContent)")
 async def delete(pg, name):

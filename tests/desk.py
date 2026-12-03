@@ -24,7 +24,7 @@ async def main():
     await pg.goto(U); await pg.evaluate("localStorage.clear(); indexedDB.deleteDatabase('osm-jobs')"); await pg.reload(); await pg.wait_for_timeout(700)
     check(await pg.evaluate(topmost("#jsAll")) and await pg.evaluate(topmost("#jobsNew")), "Jobs page: sidebar and New job visible")
     check("No jobs yet" in await pg.inner_text("#jobsBody"), "empty Jobs page says how to start")
-    await pg.click("#jobsNew"); await pg.fill("#jnIn", "Miller Farm"); await pg.click("#jnGo"); await pg.wait_for_timeout(400); await pg.click("#ppSkip"); await pg.wait_for_timeout(200); await pg.click("#jobDone"); await pg.wait_for_timeout(300)
+    await pg.click("#jobsNew"); await pg.fill("#jnIn", "Miller Farm"); await pg.click("#jnGo"); await pg.wait_for_timeout(400); await pg.click('#oTop [data-mode="map"]'); await pg.wait_for_timeout(300)
     await pg.evaluate(SITE, -81.9); await pg.wait_for_timeout(3500)   # the card's map is kept a moment after changes
     for sel in ["#oAll", "#oJob", "#oStat", '#oTop [data-mode="map"]', '#oCenter [data-tool="polyline"]', "#tbMap", "#oSet", "#oMenu", "#oRight .orhead h2", "#layersBtn", "#q"]:
       check(await pg.evaluate(topmost(sel)), f"visible: {sel}")

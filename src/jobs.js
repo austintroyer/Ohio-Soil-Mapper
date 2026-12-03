@@ -108,7 +108,7 @@ async function dupJob(id){
   await JOBS.put({id: nid, name: jobName(m) === "Untitled job" ? "Untitled job (copy)" : jobName(m), sub: r.sub, updated: Date.now(), data, dirty: true, rev: 0, deleted: false,
     ...(map ? {mapAt: Date.now(), mapDirty: true} : {})});
   if(typeof syncSoon === "function") syncSoon();
-  await openJobs(); jobsToast("Duplicated — the copy is marked “(copy)”. Rename it on its Job info screen."); }
+  await openJobs(); jobsToast("Duplicated — the copy is marked “(copy)”. Rename it with ⋯ → Rename job."); }
 function jobsToast(t){ const m = $("jobsMsg"); m.textContent = t; m.hidden = false; clearTimeout(jobsToast.t); jobsToast.t = setTimeout(() => { m.hidden = true; }, 4000); }
 async function delJob(id){
   const r = await JOBS.get(id); if(!r) return;
@@ -158,8 +158,12 @@ $("qjX").addEventListener("click", () => { $("qjDlg").hidden = true; });
 for(const [a, b] of [["qjName", "qjPhone"], ["qjPhone", "qjAddr"], ["qjAddr", "qjNote"]]) $(a).addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); $(b).focus(); } });
 
 /* New job (user): just the job name, then Start job drops you into the job (Evaluate); the report details go on Job info whenever */
-$("jobsNew").addEventListener("click", () => { $("jnIn").value = ""; $("jnDlg").hidden = false; setTimeout(() => $("jnIn").focus(), 30); });
-async function jnStart(){ const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
+$("jobsNew").addEventListener("click", () => { jnRename = false; $("jnT").textContent = "New job"; $("jnGo").textContent = "Start job"; $("jnIn").value = ""; $("jnDlg").hidden = false; setTimeout(() => $("jnIn").focus(), 30); });
+/* the job name isn't in Job info any more (user's layout, 2026-12-03): ⋯ → Rename job, or click the name in the top bar on computers */
+var jnRename = false;
+function openRename(){ jnRename = true; $("jnT").textContent = "Rename job"; $("jnGo").textContent = "Save"; $("jnIn").value = meta.name || ""; $("jnDlg").hidden = false; setTimeout(() => { $("jnIn").focus(); $("jnIn").select(); }, 30); }
+async function jnStart(){ if(jnRename){ const v = $("jnIn").value.trim(); $("jnDlg").hidden = true; if(v && v !== meta.name){ meta.name = v; touched(); await jobsSaveCurrent(); if(typeof deskRender === "function") deskRender(); } return; }
+  const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
   $("jnDlg").hidden = true; await jobsSaveCurrent(); closeJobs(); startBlankJob(); meta.name = name; meta.mode = "job"; jobLastSaved = "";
   applyMode(); touched(); await jobsSaveCurrent(); jobFlowNew = true; startParcelPick(); }
 
@@ -176,6 +180,7 @@ function startParcelPick(){
   { let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}   // the county last searched ("" = all of Ohio); first time: all of Ohio
     if(c !== null && (c === "" || COUNTIES.includes(c))){ $("county").value = c; markCounty(); } }
   if(meta.address && !$("q").value) $("q").value = meta.address;
+  ppKey = [...selected.keys()].sort().join(","); ppSeq++;   // parcels already on the job: nothing to refill until the picks change
   setTool("parcel"); $("ppJob").textContent = meta.name || ""; renderPP(); $("ppCard").hidden = false; openSearch(); }
 function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); $("ppCard").hidden = true; if(tool === "parcel") setTool("select"); closeSearch();
   const sr = document.querySelector(".search"); if(sr && sr.parentNode === $("ppSlot")) document.body.append(sr); }
@@ -184,14 +189,25 @@ function renderPP(){ if(!ppOn) return; const fs = [...selected.values()], ul = $
     b.textContent = f.a.LocalParcelID || "(no parcel #)"; sp.textContent = [situsParts(f.a.SitusAddressAll).street, f.a.County ? titleCase(f.a.County) + " Co." : "", f.a.LandArea ? Number(f.a.LandArea).toFixed(2) + " ac" : ""].filter(Boolean).join(" · ");
     x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove parcel " + (f.a.LocalParcelID || "")); x.addEventListener("click", () => { const before = snap(); selected.delete(f.id); commit(before); });
     d.append(b, sp); li.append(d, x); ul.append(li); }
-  $("ppDone").disabled = !fs.length; $("ppDone").textContent = fs.length > 1 ? `Use ${fs.length} parcels` : "Use parcel";
   const tp = matchMedia("(pointer: coarse)").matches ? "Tap" : "Click", tl = tp.toLowerCase();
-  $("ppHow").textContent = fs.length ? `${tp} another parcel to add it, or ${tl} one again to remove it.` : `Search an address, owner or parcel #${document.body.classList.contains("office") ? "" : " above"}, or ${tl} the parcel on the map. ${tp} more parcels to add them; ${tl} one again to remove it.`;
-  renderPPInfo(fs); }
+  $("ppHow").textContent = fs.length ? `Filled in. ${tp} another parcel to add it, or ${tl} one again to remove it.` : `Search an address, owner or parcel #${document.body.classList.contains("office") ? "" : " above"}, or ${tl} the parcel on the map — it fills in the job right away. ${tl[0].toUpperCase() + tl.slice(1)} one again to remove it.`;
+  renderPPInfo(fs); ppAutoFill(fs); }
+/* clicking a parcel fills in Job info straight away (user, 2026-12-03 — no Use parcel / Skip): the fields that came from parcels follow
+   the parcels picked now; anything typed by hand is kept */
+var ppKey = "", ppSeq = 0;
+async function ppAutoFill(fs){ if(!ppOn || reportLocked()) return; const key = fs.map(f => f.id).sort().join(","); if(key === ppKey) return; ppKey = key; const seq = ++ppSeq;
+  const tmp = {_auto: {}, _pf: {}, clientId: meta.clientId}, got = fs.length ? await fillFromParcels(fs, tmp) : [];
+  if(seq !== ppSeq || !ppOn) return;   // another parcel was clicked meanwhile
+  meta._auto = meta._auto || {}; meta._pf = meta._pf || {};
+  for(const k of Object.keys(meta._pf)) if(meta._pf[k] && !got.includes(k)){ meta[k] = ""; delete meta._pf[k]; delete meta._auto[k]; }   // from a parcel no longer picked
+  for(const k of got){ if(meta[k] && !meta._pf[k] && meta[k] !== tmp[k]) continue; meta[k] = tmp[k]; meta._pf[k] = true; meta._auto[k] = true; }
+  jobFieldsRefresh(); touched(); jobsSaveCurrent(); }
+function jobFieldsRefresh(){ for(const el of $("jobBody").querySelectorAll("[data-j]")){ const k = el.dataset.j; if(el === document.activeElement) continue;
+    el.value = meta[k] || ""; el.classList.toggle("sug", !!(meta._auto && meta._auto[k])); } }
 /* what the job will get from the chosen parcels — blank until one is picked, then filled in as you pick (owner and township are looked up) */
 const ppLook = new Map();   // parcel id → {twp, owner} (undefined while looking)
 function ppLookup(f){ if(ppLook.has(f.id)) return ppLook.get(f.id); const rec = {}; ppLook.set(f.id, rec);
-  Promise.all([twpAtParcel(f), ownerOf(f.a.County, f.a.LocalParcelID)]).then(([twp, owner]) => { rec.twp = twp || ""; rec.owner = owner || ""; rec.done = true; if(ppOn) renderPPInfo([...selected.values()]); }); return rec; }
+  rec.p = Promise.all([twpAtParcel(f), ownerOf(f.a.County, f.a.LocalParcelID).catch(() => "")]).then(([twp, owner]) => { rec.twp = twp || ""; rec.owner = owner || ""; rec.done = true; if(ppOn) renderPPInfo([...selected.values()]); return rec; }); return rec; }
 function renderPPInfo(fs){ const uniq = a => [...new Set(a.filter(Boolean))], lk = fs.map(ppLookup), waiting = lk.some(r => !r.done);
   const sit = fs.map(f => situsParts(f.a.SitusAddressAll)).find(p => p.street) || {street: "", line2: ""}, mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
   const acres = fs.reduce((a, f) => a + (Number(f.a.LandArea) || 0), 0);
@@ -215,7 +231,7 @@ function situsParts(raw){
 async function twpAtParcel(f){ try { const [lat, lon] = llOf(f.c); const j = await post(TWP, atPoint(lat, lon, "twp_name"));
     const a = ((j.features || [])[0] || {}).attributes; if(a && a.twp_name) return titleCase(a.twp_name); } catch(e){}
   const t = twpOf(f); return t ? titleCase(t) : ""; }
-async function fillFromParcels(fs){
+async function fillFromParcels(fs, meta){   // meta: where to write (a scratch copy when filling as you click)
   meta._auto = meta._auto || {}; meta._pf = meta._pf || {}; const got = [];
   const put = (k, v) => { if(!v) return; if(meta[k] && !meta._pf[k] && meta[k] !== v) return; meta[k] = v; meta._pf[k] = true; meta._auto[k] = true; got.push(k); };
   const uniq = a => [...new Set(a.filter(Boolean))];
@@ -223,20 +239,16 @@ async function fillFromParcels(fs){
   put("county", uniq(fs.map(f => f.a.County ? titleCase(f.a.County) : "")).join(", "));
   const withAddr = fs.find(f => clean(f.a.SitusAddressAll) && /[A-Za-z]/.test(f.a.SitusAddressAll));
   if(withAddr){ const sp = situsParts(withAddr.a.SitusAddressAll); put("address", sp.street); put("address2", sp.line2); }
-  const known = f => { const r = ppLook.get(f.id); return r && r.done ? r : null; };   // already looked up for the preview
-  put("township", uniq(await Promise.all(fs.map(f => known(f) ? known(f).twp : twpAtParcel(f)))).join(", "));
+  const look = await Promise.all(fs.map(f => ppLookup(f).p));   // looked up once, shared with the panel's preview
+  put("township", uniq(look.map(r => r.twp)).join(", "));
   // the applicant is usually the owner (user): owner name from the county records, mailing address when it reads like a real one
-  const f0 = fs[0], own = known(f0) ? known(f0).owner : await ownerOf(f0.a.County, f0.a.LocalParcelID);
+  const own = look[0].owner;
   if(own && !meta.clientId) put("client", own);
   const mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
   if(mail && !meta.clientId){ put("appAddr", mail.street); put("appAddr2", mail.line2); }
   return got; }
-async function ppDone(){ const fs = [...selected.values()]; if(!fs.length) return;
-  $("ppDone").disabled = true; $("ppDone").textContent = "Filling in…";
-  const got = await fillFromParcels(fs); endParcelPick(); fitParcels(fs);
-  touched(); await jobsSaveCurrent(); openJob(false, got.length ? "Filled in from the parcel" + (fs.length > 1 ? "s" : "") + " (orange) — check it, then add the applicant." : ""); }
-$("ppDone").addEventListener("click", ppDone);
-$("ppSkip").addEventListener("click", () => { endParcelPick(); openJob(false); });
+function ppFinish(){ endParcelPick(); openJob(false); }
+$("ppBack").addEventListener("click", ppFinish);
 $("ppSearch").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
 $("county").addEventListener("change", () => { try { localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
 $("jnGo").addEventListener("click", jnStart);

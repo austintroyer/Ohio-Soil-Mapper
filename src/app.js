@@ -487,6 +487,7 @@ function tipText(){
   if(tool === "pin" && !draft) return ["Click to place the pin", "Esc to cancel"];
   if(tool === "text") return ["Click to place a label", "Esc to cancel"];
   if(tool === "well") return ["Click to place a well", "Esc to cancel"];
+  if(tool === "parcel" && ppOn) return ["Click to select parcel(s)", "Click again to unselect"];
   if(!draft) return null;
   const t = draft.type, n = draft.pts.length;
   if(n > 0) return null;   // only until the first click — it's there to show which tool is on
@@ -1079,7 +1080,7 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "new"){ jobsSaveCurrent().then(() => { startBlankJob(); openJob(true); }); }   // the old job stays in My jobs
   if(a === "jobs") openJobs();
   if(a === "job") openJob(false);
-  if(a === "docs") openDocs();
+  if(a === "docs") openDocs(); if(a === "rename") openRename();
   if(a === "contacts") openContacts();
   if(a === "offline") saveOffline();
   if(a === "export") openExport();

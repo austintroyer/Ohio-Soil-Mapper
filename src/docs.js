@@ -59,4 +59,4 @@ $("docBody").addEventListener("click", async ev => {
     meta.docs = meta.docs.filter(x => x.id !== d.id); IDB.del(`doc:${meta.jobId}:${d.id}`); touched(); jobLastSaved = ""; await jobsSaveCurrent(); await docMark("docGone", d.id); renderDocs(); } });
 $("docFile").addEventListener("change", () => { const fs = [...$("docFile").files]; if(fs.length) addDocs(fs); });
 $("docX").addEventListener("click", () => { $("docDlg").hidden = true; });
-$("jobDocs").addEventListener("click", () => { $("jobDlg").hidden = true; openDocs(); });
+/* Documents opens from the ⋯ menu and the job details on the map — not from Job info (user, 2026-12-03) */

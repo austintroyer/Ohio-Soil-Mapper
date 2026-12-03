@@ -33,7 +33,7 @@ $("oRight").addEventListener("click", ev => { const b = ev.target.closest("[data
   if(a === "job") openJob(false); if(a === "send") openSend(); if(a === "docs") openDocs(); if(a === "review") setMode("finalize"); });
 $("oTop").addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("oAll").addEventListener("click", openJobs);
-$("oJob").addEventListener("click", () => openJob(false));
+$("oJob").addEventListener("click", openRename); $("oJob").title = "Rename job";
 $("oSet").addEventListener("click", openSettings);
 $("oMenu").addEventListener("click", openFileMenu);
 /* ---- Jobs page: sidebar, grid of cards with a drawn map, or a table ---- */

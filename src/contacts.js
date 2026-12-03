@@ -52,7 +52,6 @@ $("ceDel").addEventListener("click", () => { const id = $("ceDlg").dataset.id, c
 $("jobsCt").addEventListener("click", () => openContacts());
 /* ---- Job info → Applicant: saved clients (user: "repeat customers don't need their info typed in every time") ----
    Pick one (fills name, mailing address, city, phone), or Save as client from what's typed. Typing a saved client's name fills the rest. */
-const clientOptions = () => contacts().filter(c => c.name).map(c => `<option value="${esc(c.name)}">${esc([c.addr, c.phone].filter(Boolean).join(" · "))}</option>`).join("");
 function useClient(c, onlyEmpty){ const set = (k, v) => { if(!v || (onlyEmpty && meta[k])) return; meta[k] = v; confirmM(k); };
   set("client", c.name || c.company); set("appAddr", c.addr); set("appAddr2", c.addr2); set("appPhone", c.phone); meta.clientId = c.id; touched(); jobsSaveCurrent(); }
 function clientTyped(name){ const n = String(name || "").trim().toLowerCase(); if(!n) return; const c = contacts().find(x => String(x.name || "").trim().toLowerCase() === n); if(!c) return;
@@ -60,10 +59,29 @@ function clientTyped(name){ const n = String(name || "").trim().toLowerCase(); i
 function saveAsClient(){ if(!meta.client && !meta.appPhone){ note("Type the applicant's name first", 3000); return; }
   const all = contacts(), i = all.findIndex(x => x.id === meta.clientId);
   const c = {...(i >= 0 ? all[i] : {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5)}), name: meta.client || "", phone: meta.appPhone || "", addr: meta.appAddr || "", addr2: meta.appAddr2 || ""};
-  if(i >= 0) all[i] = c; else all.push(c); saveContacts(all); meta.clientId = c.id; touched(); jobsSaveCurrent(); openJob(false, i >= 0 ? `Updated your saved client ${c.name}.` : `Saved ${c.name || "this applicant"} to your clients — pick them next time with Saved clients.`); }
+  if(i >= 0) all[i] = c; else all.push(c); saveContacts(all); meta.clientId = c.id; touched(); jobsSaveCurrent(); openJob(false, i >= 0 ? `Updated ${c.name} in your client list.` : `Saved ${c.name || "this applicant"} to your client list — next time, pick them from the Applicant name list.`); }
 $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[data-cl]"); if(!b) return;
   if(b.dataset.cl === "save") saveAsClient();
-  if(b.dataset.cl === "pick"){ $("jobDlg").hidden = true; openContacts(c => { useClient(c, false); openJob(false, `Filled in from your saved client ${c.name || c.company}.`); }, "Pick a client"); } });
+  if(b.dataset.cl === "open"){ const el = $("jobBody").querySelector('[data-j="client"]'); if($("clDrop").hidden){ el.focus(); clDrop(""); } else clHide(); } });
+/* Applicant name: a compact list of saved clients under the box (user, 2026-12-03) — pick one, or just type a one-time applicant */
+let clAt = -1;
+function clDrop(q){ const d = $("clDrop"); if(!d) return; const n = String(q || "").trim().toLowerCase();
+  const list = contacts().filter(c => c.name && (!n || c.name.toLowerCase().includes(n) || String(c.addr || "").toLowerCase().includes(n))).sort((a, b) => a.name.localeCompare(b.name));
+  if(!list.length || reportLocked()){ clHide(); return; }
+  clAt = -1; d.innerHTML = list.map(c => `<button type="button" role="option" data-cid="${esc(c.id)}" tabindex="-1"><b>${esc(c.name)}</b>${c.addr || c.addr2 ? `<span>${esc([c.addr, c.addr2].filter(Boolean).join(", "))}</span>` : ""}</button>`).join("");
+  d.hidden = false; const el = $("jobBody").querySelector('[data-j="client"]'); if(el) el.setAttribute("aria-expanded", "true"); }
+function clHide(){ const d = $("clDrop"); if(d) d.hidden = true; clAt = -1; const el = $("jobBody").querySelector('[data-j="client"]'); if(el) el.setAttribute("aria-expanded", "false"); }
+function clPick(id){ const c = ctById(id); if(!c) return; clHide(); useClient(c, false); openJob(false, `Filled in from your saved client ${c.name}.`); }
+$("jobBody").addEventListener("pointerdown", ev => { const o = ev.target.closest("#clDrop [data-cid]"); if(o){ ev.preventDefault(); clPick(o.dataset.cid); } else if(ev.target.closest('[data-cl="open"]')) ev.preventDefault(); });
+$("jobBody").addEventListener("focusin", ev => { if(ev.target.dataset.j === "client") clDrop(ev.target.value); });
+$("jobBody").addEventListener("focusout", ev => { if(ev.target.dataset.j === "client") setTimeout(clHide, 120); });
+$("jobBody").addEventListener("input", ev => { if(ev.target.dataset.j === "client") clDrop(ev.target.value); });
+$("jobBody").addEventListener("keydown", ev => { if(ev.target.dataset.j !== "client") return; const d = $("clDrop"); if(!d) return;
+  if(ev.key === "ArrowDown" && d.hidden){ clDrop(ev.target.value); ev.preventDefault(); return; }
+  if(d.hidden) return; const os = [...d.children];
+  if(ev.key === "ArrowDown" || ev.key === "ArrowUp"){ ev.preventDefault(); clAt = (clAt + (ev.key === "ArrowDown" ? 1 : -1) + os.length) % os.length; os.forEach((o, i) => o.classList.toggle("on", i === clAt)); os[clAt].scrollIntoView({block: "nearest"}); }
+  else if(ev.key === "Enter" && clAt >= 0){ ev.preventDefault(); clPick(os[clAt].dataset.cid); }
+  else if(ev.key === "Escape"){ ev.stopPropagation(); clHide(); } });
 
 /* Job info: who the report goes to */
 function rgHTML(){ const c = meta.designerId && ctById(meta.designerId);

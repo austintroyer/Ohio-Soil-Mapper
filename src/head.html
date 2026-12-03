@@ -447,6 +447,29 @@ body:not([data-mode=map]) #toolbar{display:none!important}
 #jobBody h4{margin:6px 0 -2px}
 .jvisit{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto;gap:8px;align-items:end}
 .ibtn{width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:9px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.ibtn svg{width:20px;height:20px}.ibtn:disabled{opacity:.4;cursor:default}.ibtn:hover:not(:disabled){background:var(--soft)}
+.clwrap{position:relative}.clwrap .inp{width:100%;padding-right:34px}
+.clopen{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:13px;cursor:pointer}.clopen:hover{background:var(--soft)}
+.cldrop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:228px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:4px}
+.cldrop button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:7px;padding:6px 9px;font:inherit;cursor:pointer;color:var(--ink)}
+.cldrop button:hover,.cldrop button.on{background:var(--soft)}.cldrop b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cldrop span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* computers: Job info is one field per line, label beside the box (user, 2026-12-03) */
+body.office #jobBody{grid-template-columns:minmax(0,1fr)!important;gap:4px!important}
+body.office #jobBody .g2,body.office #jobBody .g2.q{display:contents}
+body.office #jobBody .fl{grid-template-columns:172px minmax(0,1fr);align-items:center;column-gap:10px}
+body.office #jobBody .fl>span{margin:0;font-size:12.5px;line-height:1.2}
+body.office #jobBody .jvisit{display:flex;align-items:center;gap:6px}body.office #jobBody .jvisit>.fl:first-child{flex:1;min-width:0}
+body.office #jobBody .jvisit>.fl:nth-child(2){flex:0 0 128px;grid-template-columns:auto minmax(0,1fr);column-gap:6px}body.office #jobBody .jvisit .inp{padding:4px 5px;font-size:13.5px}
+body.office #jobBody h4{margin:8px 0 0!important}body.office #jobBody .apphead{margin-top:4px!important}
+body.office #jobBody .clsave{margin-top:0}body.office #jobDlg .dbox>.row:last-child{display:none}
+/* Job info as the user drew it (2026-12-03): centred section titles, label right-aligned beside each box, divider lines */
+#jobT{flex:1;text-align:center}
+#jobBody{grid-template-columns:minmax(0,1fr)!important}
+#jobBody .fl.jr{grid-template-columns:124px minmax(0,1fr);align-items:center;column-gap:10px}
+#jobBody .fl.jr>span{text-align:right;font-size:14px;font-weight:600;color:var(--ink);margin:0;line-height:1.2}
+body.office #jobBody .fl.jr{grid-template-columns:150px minmax(0,1fr);column-gap:12px}body.office #jobBody .fl.jr>span{font-size:14px}
+#jobBody h4.jsec{text-align:center;font-size:18px!important;font-weight:700;margin:4px 0 4px!important}
+#jobBody .jdiv{border:0;border-top:1.5px solid #cfc8bf;margin:12px 8% 6px;width:auto}
+#jobBody .clsave{display:flex;justify-content:flex-end;margin-top:-2px}body.office #jobBody .clsave .btn{min-height:30px;padding:0 10px;font-size:13px}
 .rglab{font-size:12.5px;font-weight:600;color:var(--muted);flex:none}.jnote{min-height:40px;resize:vertical}
 /* computers: Job info fits without scrolling (user) — a wider column with fields in pairs */
 @media (min-width:820px){body.office #jobDlg .dbox{width:560px!important}}
@@ -487,6 +510,8 @@ body.office[data-mode=job] #sheet{display:none!important}body.office #jobAll{dis
 @media (min-width:820px){body.office.jobsopen .dlg:not(.side):not(.small):not(.log) .dbox{margin:0 0 0 240px;height:100dvh}}   /* All jobs page: drawers open beside the sidebar (no top bar there) */
 .ctbar{flex-wrap:wrap}.ctbar .jpsearch{flex:1 1 180px}
 body.office #ppSearch{display:none}
+.ppx{display:none}body.office .ppx{display:grid;place-items:center;flex:none;width:30px;height:30px;margin:-4px -6px 0 auto;border:0;border-radius:8px;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}body.office .ppx:hover{background:#0000000d;color:var(--ink,#222)}
+body.office .ppcard .row{display:none}body.office .ppcard{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "s" "i"}
 .ppslot:empty{display:none}
 body.ppick .evalbar,body.ppick .toolbar{display:none!important}
 @media (min-width:820px){.ppcard{left:calc(424px + (100% - 424px)/2)}}
@@ -810,7 +835,7 @@ h4.bad{color:var(--red)}
 </head>
 <body>
 <header class="otop" id="oTop" aria-label="Job">
-  <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll">All jobs</button><span aria-hidden="true">›</span><button type="button" id="oJob" title="Job info"></button></nav><i class="jst" id="oStat"></i></div>
+  <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll">All jobs</button><span aria-hidden="true">›</span><button type="button" id="oJob" title="Rename job"></button></nav><i class="jst" id="oStat"></i></div>
   <div class="otabs" role="tablist" aria-label="Workflow"><button type="button" data-mode="job" role="tab">Job info</button><button type="button" data-mode="map" role="tab">Map</button><button type="button" data-mode="finalize" role="tab">Review</button></div>
   <div class="ocenter" id="oCenter"></div>
   <div class="oright"><span class="osync" id="oSync"></span><button type="button" class="obtn" id="oSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="obtn" id="oMenu" aria-label="Menu" aria-haspopup="menu" title="Menu">⋯</button></div>
@@ -841,7 +866,7 @@ h4.bad{color:var(--red)}
     <p class="hint" id="ppHow"></p>
     <ul class="pplist" id="ppList"></ul>
     <div class="ppinfo" id="ppInfo"></div>
-    <div class="row"><button type="button" class="btn alt" id="ppSkip">Skip</button><button type="button" class="btn alt" id="ppSearch">Search</button><button type="button" class="btn" id="ppDone" disabled>Use parcel</button></div>
+    <div class="row"><button type="button" class="btn alt" id="ppSearch">Search</button><button type="button" class="btn" id="ppBack">Done</button></div>
   </div>
   <div class="evalbar" id="evalBar" hidden>
     <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add test hole</button>
@@ -912,6 +937,7 @@ h4.bad{color:var(--red)}
 <div class="menu" id="fileMenu" role="menu" hidden>
   <button type="button" role="menuitem" data-act="jobs">All jobs</button>
   <button type="button" role="menuitem" data-act="job">Job info</button>
+  <button type="button" role="menuitem" data-act="rename">Rename job…</button>
   <button type="button" role="menuitem" data-act="docs">Documents</button>
   <button type="button" role="menuitem" data-act="contacts">Clients</button>
   <hr>
@@ -1103,7 +1129,7 @@ h4.bad{color:var(--red)}
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
-    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobDocs">Documents</button><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
+    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
     <div class="row"><button type="button" class="btn alt" id="jobFind">Find parcel</button><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>

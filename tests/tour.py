@@ -13,7 +13,7 @@ async def tour(b, tag, mob):
   await shot(pg, f"{tag}_01_jobs_empty")
   await tap("#jobsQuick"); await shot(pg, f"{tag}_02_quickjob"); await tap("#qjX")
   await tap("#jobsNew"); await shot(pg, f"{tag}_03_newjob"); await pg.fill("#jnIn", "Example Farm"); await tap("#jnGo"); await pg.wait_for_timeout(500)
-  await shot(pg, f"{tag}_04_findparcel"); await tap("#ppSkip"); await pg.wait_for_timeout(300)
+  await shot(pg, f"{tag}_04_findparcel"); await tap("#ppBack"); await pg.wait_for_timeout(300)
   await pg.evaluate("""(()=>{Object.assign(__osm.meta,{client:'Sam Example',appPhone:'330-555-0101',address:'9 Example Pike',address2:'Sampleton, OH 44000',parcel:'12-345',county:'Wayne',township:'Test'});})()""")
   await tap("#jobDone"); await pg.wait_for_timeout(300); await tap(f'{bar} [data-mode="job"]'); await shot(pg, f"{tag}_05_jobinfo")
   await tap("#jobDone"); await pg.wait_for_timeout(300)

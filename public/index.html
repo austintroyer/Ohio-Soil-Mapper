@@ -447,6 +447,29 @@ body:not([data-mode=map]) #toolbar{display:none!important}
 #jobBody h4{margin:6px 0 -2px}
 .jvisit{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto;gap:8px;align-items:end}
 .ibtn{width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:9px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.ibtn svg{width:20px;height:20px}.ibtn:disabled{opacity:.4;cursor:default}.ibtn:hover:not(:disabled){background:var(--soft)}
+.clwrap{position:relative}.clwrap .inp{width:100%;padding-right:34px}
+.clopen{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:13px;cursor:pointer}.clopen:hover{background:var(--soft)}
+.cldrop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:228px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:4px}
+.cldrop button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:7px;padding:6px 9px;font:inherit;cursor:pointer;color:var(--ink)}
+.cldrop button:hover,.cldrop button.on{background:var(--soft)}.cldrop b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cldrop span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* computers: Job info is one field per line, label beside the box (user, 2026-12-03) */
+body.office #jobBody{grid-template-columns:minmax(0,1fr)!important;gap:4px!important}
+body.office #jobBody .g2,body.office #jobBody .g2.q{display:contents}
+body.office #jobBody .fl{grid-template-columns:172px minmax(0,1fr);align-items:center;column-gap:10px}
+body.office #jobBody .fl>span{margin:0;font-size:12.5px;line-height:1.2}
+body.office #jobBody .jvisit{display:flex;align-items:center;gap:6px}body.office #jobBody .jvisit>.fl:first-child{flex:1;min-width:0}
+body.office #jobBody .jvisit>.fl:nth-child(2){flex:0 0 128px;grid-template-columns:auto minmax(0,1fr);column-gap:6px}body.office #jobBody .jvisit .inp{padding:4px 5px;font-size:13.5px}
+body.office #jobBody h4{margin:8px 0 0!important}body.office #jobBody .apphead{margin-top:4px!important}
+body.office #jobBody .clsave{margin-top:0}body.office #jobDlg .dbox>.row:last-child{display:none}
+/* Job info as the user drew it (2026-12-03): centred section titles, label right-aligned beside each box, divider lines */
+#jobT{flex:1;text-align:center}
+#jobBody{grid-template-columns:minmax(0,1fr)!important}
+#jobBody .fl.jr{grid-template-columns:124px minmax(0,1fr);align-items:center;column-gap:10px}
+#jobBody .fl.jr>span{text-align:right;font-size:14px;font-weight:600;color:var(--ink);margin:0;line-height:1.2}
+body.office #jobBody .fl.jr{grid-template-columns:150px minmax(0,1fr);column-gap:12px}body.office #jobBody .fl.jr>span{font-size:14px}
+#jobBody h4.jsec{text-align:center;font-size:18px!important;font-weight:700;margin:4px 0 4px!important}
+#jobBody .jdiv{border:0;border-top:1.5px solid #cfc8bf;margin:12px 8% 6px;width:auto}
+#jobBody .clsave{display:flex;justify-content:flex-end;margin-top:-2px}body.office #jobBody .clsave .btn{min-height:30px;padding:0 10px;font-size:13px}
 .rglab{font-size:12.5px;font-weight:600;color:var(--muted);flex:none}.jnote{min-height:40px;resize:vertical}
 /* computers: Job info fits without scrolling (user) — a wider column with fields in pairs */
 @media (min-width:820px){body.office #jobDlg .dbox{width:560px!important}}
@@ -487,6 +510,8 @@ body.office[data-mode=job] #sheet{display:none!important}body.office #jobAll{dis
 @media (min-width:820px){body.office.jobsopen .dlg:not(.side):not(.small):not(.log) .dbox{margin:0 0 0 240px;height:100dvh}}   /* All jobs page: drawers open beside the sidebar (no top bar there) */
 .ctbar{flex-wrap:wrap}.ctbar .jpsearch{flex:1 1 180px}
 body.office #ppSearch{display:none}
+.ppx{display:none}body.office .ppx{display:grid;place-items:center;flex:none;width:30px;height:30px;margin:-4px -6px 0 auto;border:0;border-radius:8px;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}body.office .ppx:hover{background:#0000000d;color:var(--ink,#222)}
+body.office .ppcard .row{display:none}body.office .ppcard{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "s" "i"}
 .ppslot:empty{display:none}
 body.ppick .evalbar,body.ppick .toolbar{display:none!important}
 @media (min-width:820px){.ppcard{left:calc(424px + (100% - 424px)/2)}}
@@ -810,7 +835,7 @@ h4.bad{color:var(--red)}
 </head>
 <body>
 <header class="otop" id="oTop" aria-label="Job">
-  <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll">All jobs</button><span aria-hidden="true">›</span><button type="button" id="oJob" title="Job info"></button></nav><i class="jst" id="oStat"></i></div>
+  <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll">All jobs</button><span aria-hidden="true">›</span><button type="button" id="oJob" title="Rename job"></button></nav><i class="jst" id="oStat"></i></div>
   <div class="otabs" role="tablist" aria-label="Workflow"><button type="button" data-mode="job" role="tab">Job info</button><button type="button" data-mode="map" role="tab">Map</button><button type="button" data-mode="finalize" role="tab">Review</button></div>
   <div class="ocenter" id="oCenter"></div>
   <div class="oright"><span class="osync" id="oSync"></span><button type="button" class="obtn" id="oSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="obtn" id="oMenu" aria-label="Menu" aria-haspopup="menu" title="Menu">⋯</button></div>
@@ -841,7 +866,7 @@ h4.bad{color:var(--red)}
     <p class="hint" id="ppHow"></p>
     <ul class="pplist" id="ppList"></ul>
     <div class="ppinfo" id="ppInfo"></div>
-    <div class="row"><button type="button" class="btn alt" id="ppSkip">Skip</button><button type="button" class="btn alt" id="ppSearch">Search</button><button type="button" class="btn" id="ppDone" disabled>Use parcel</button></div>
+    <div class="row"><button type="button" class="btn alt" id="ppSearch">Search</button><button type="button" class="btn" id="ppBack">Done</button></div>
   </div>
   <div class="evalbar" id="evalBar" hidden>
     <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add test hole</button>
@@ -912,6 +937,7 @@ h4.bad{color:var(--red)}
 <div class="menu" id="fileMenu" role="menu" hidden>
   <button type="button" role="menuitem" data-act="jobs">All jobs</button>
   <button type="button" role="menuitem" data-act="job">Job info</button>
+  <button type="button" role="menuitem" data-act="rename">Rename job…</button>
   <button type="button" role="menuitem" data-act="docs">Documents</button>
   <button type="button" role="menuitem" data-act="contacts">Clients</button>
   <hr>
@@ -1103,7 +1129,7 @@ h4.bad{color:var(--red)}
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
-    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobDocs">Documents</button><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
+    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
     <div class="row"><button type="button" class="btn alt" id="jobFind">Find parcel</button><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>
@@ -2872,6 +2898,7 @@ function tipText(){
   if(tool === "pin" && !draft) return ["Click to place the pin", "Esc to cancel"];
   if(tool === "text") return ["Click to place a label", "Esc to cancel"];
   if(tool === "well") return ["Click to place a well", "Esc to cancel"];
+  if(tool === "parcel" && ppOn) return ["Click to select parcel(s)", "Click again to unselect"];
   if(!draft) return null;
   const t = draft.type, n = draft.pts.length;
   if(n > 0) return null;   // only until the first click — it's there to show which tool is on
@@ -3464,7 +3491,7 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "new"){ jobsSaveCurrent().then(() => { startBlankJob(); openJob(true); }); }   // the old job stays in My jobs
   if(a === "jobs") openJobs();
   if(a === "job") openJob(false);
-  if(a === "docs") openDocs();
+  if(a === "docs") openDocs(); if(a === "rename") openRename();
   if(a === "contacts") openContacts();
   if(a === "offline") saveOffline();
   if(a === "export") openExport();
@@ -3599,7 +3626,7 @@ $("f").addEventListener("submit", async ev => {
       const {lat, lon} = parseLatLon(text); marker = toMerc(lon, lat);
       view = {cx: marker[0], cy: marker[1], z: 18.5}; changed();
       const {rows: r, near} = await searchPoint(lat, lon, ctl.signal); if(stale()) return;
-      if(r.length && !near){ await pick(r[0], false); status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)} — picked the parcel there.`); setTimeout(() => $("sres").hidden = true, 1800); }
+      if(r.length && !near){ await pick(r[0], false); if(!ppOn) status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)} — picked the parcel there.`); setTimeout(() => $("sres").hidden = true, 1800); }
       else status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)}.` + (r.length ? " No parcel right at the point — tap one to pick it." : ""));
       return;
     }
@@ -3641,7 +3668,7 @@ async function pickAt(lat, lon, label){   // an address point → the parcel it 
   marker = toMerc(lon, lat); view = {cx: marker[0], cy: marker[1], z: Math.max(view.z, 18.5)}; changed();
   status(`Finding the parcel at ${label}…`);
   const {rows: r, near} = await searchPoint(lat, lon);
-  if(r.length && !near){ await pick(r[0], true); status(`Picked the parcel at ${label}.`); return; }
+  if(r.length && !near){ await pick(r[0], true); if(!ppOn) status(`Picked the parcel at ${label}.`); return; }
   rows = r.map(parcelRow); renderResults(); $("sres").hidden = false;
   status(r.length ? `${label} isn't inside a parcel — tap the nearest one below, or tap it on the map.` : `No parcel found at ${label} — tap it on the map.`, true); }
 async function pickPin(o){   // owner/parcel # result whose parcel wasn't matched yet
@@ -3685,6 +3712,9 @@ async function pick(a, zoom){
   if(!f){ try { const j = await post(PARCELS, {objectIds: a.OBJECTID, outFields: FIELDS.join(","), returnGeometry:"true", outSR: 102100});
       const g = (j.features||[])[0]; if(g && g.geometry) f = addPoly(store.parcels, a.OBJECTID, g.attributes, g.geometry.rings); } catch(e){ status(e.message, true); } }
   if(!f) return;
+  if(ppOn){   /* finding the job's parcels: a result only takes you there; clicking parcels on the map picks them */
+    marker = [(f.bb[0] + f.bb[2])/2, (f.bb[1] + f.bb[3])/2]; if(tool !== "parcel") setTool("parcel");
+    fitParcels([f]); status(`Found it — ${mouseMode ? "click" : "tap"} the parcel(s) on the map to pick them.`); if(document.body.classList.contains("searching")) setTimeout(closeSearch, 600); return; }
   const before = snap(); selected.set(f.id, f); subjectChanged(f); commit(before);
   if(zoom) fitParcels([f]); else schedule();
   if(zoom && document.body.classList.contains("searching")) setTimeout(closeSearch, 600);   // picked from the search: put the search away
@@ -4597,22 +4627,27 @@ async function autoSite(it){
 const JOB_F = [["address","Property address"],["address2","City, state ZIP"],["client","Applicant name"],["appAddr","Applicant address"],["appAddr2","City, state ZIP"],["appPhone","Applicant phone"]];
 function confirmM(k){ if(meta._auto) delete meta._auto[k]; if(meta._pf) delete meta._pf[k]; }
 function openJob(isNew, msg){
-  if(ppOn) endParcelPick();   // Job info opened another way while finding the parcel: that step is over
+  const office = document.body.classList.contains("office");
+  if(ppOn && !office) endParcelPick();   // phones: Job info opened another way while finding the parcel — that step is over
   const jS = k => meta._auto && meta._auto[k] ? " sug" : "", inp = (k, extra) => `<input class="inp${jS(k)}" data-j="${k}" value="${esc(meta[k] || "")}" autocomplete="off"${extra || ""}>`;
-  $("jobT").textContent = isNew ? "New job" : "Job info";
-  $("jobBody").innerHTML = fld("Job name", inp("name", ' placeholder="e.g. Smith – 12 Oak Rd"')) +
-    (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : "") +
-    `<h4>Property</h4>` + fld("Property address", inp("address"), "half") + fld("Property city, state ZIP", inp("address2"), "half") +
-    fld("Parcel # (PPN)", inp("parcel"), "half") + `<div class="g2 q">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` + visitHTML() +
-    `<div class="apphead"><h4>Applicant</h4><button type="button" class="btn alt sm" data-cl="pick">Saved clients</button><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client" : "Save as client"}</button></div>` +
-    fld("Applicant name", inp("client", ' list="clientList"'), "half") + fld("Applicant mailing address", inp("appAddr"), "half") +
-    `<div class="g2">` + fld("Applicant city, state ZIP", inp("appAddr2")) + fld("Applicant phone", inp("appPhone", ' inputmode="tel"')) + `</div><datalist id="clientList">${clientOptions()}</datalist>` +
-    rgHTML() + fld("Notes (not printed)", `<textarea class="inp jnote" data-j="note" rows="1">${esc(meta.note || "")}</textarea>`);
-  if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl="pick"]')) el.disabled = true;
+  $("jobT").textContent = "Job info for soil report";
+  /* laid out the way the user drew it (2026-12-03): Property, then Client information; label beside each box */
+  const row = (label, inner, aria) => `<label class="fl jr"><span>${label}</span>${inner}</label>`, rowD = (label, inner) => `<div class="fl jr"><span>${label}</span>${inner}</div>`;
+  $("jobBody").innerHTML = (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : "") +
+    `<h4 class="jsec">Property</h4>` + row("County", inp("county")) + row("Township", inp("township")) + row("Property address", inp("address")) +
+    row("", inp("address2", ' placeholder="(city, state ZIP)" aria-label="Property city, state ZIP"')) + row("Lot #", inp("parcel", ' aria-label="Lot # (parcel #)"')) +
+    `<hr class="jdiv"><h4 class="jsec">Client information</h4>` +
+    rowD("Applicant name", `<div class="clwrap">${inp("client", ' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="clDrop"')}${contacts().length ? '<button type="button" class="clopen" data-cl="open" tabindex="-1" aria-label="Show saved clients">▼</button>' : ""}<div class="cldrop" id="clDrop" role="listbox" hidden></div></div>`) +
+    row("Address", inp("appAddr", ' aria-label="Applicant address"')) + row("", inp("appAddr2", ' placeholder="(city, state ZIP)" aria-label="Applicant city, state ZIP"')) +
+    row("Phone #", inp("appPhone", ' inputmode="tel" aria-label="Applicant phone"')) +
+    `<div class="clsave"><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client list" : "Save to client list"}</button></div><hr class="jdiv">`;
+  if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl]')) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
   $("jobFind").disabled = reportLocked();
   $("jobDone").textContent = document.body.classList.contains("office") ? "Go to the map" : jobFlowNew ? "Start evaluating" : "Done";
-  $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30); }
+  $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30);
+  /* computers: no Find parcel button — on the Job info tab the find-parcel panel is always up (user, 2026-12-03) */
+  if(office && meta.mode === "job" && !ppOn && !reportLocked() && !document.body.classList.contains("jobsopen")) startParcelPick(); }
 function jobSync(){ if($("jobSame") && $("jobSame").checked){ meta.appAddr = meta.address || ""; meta.appAddr2 = meta.address2 || "";
   for(const k of ["appAddr","appAddr2"]){ const el = $("jobBody").querySelector(`[data-j="${k}"]`); if(el) el.value = meta[k]; } } }
 $("jobBody").addEventListener("input", ev => { const k = ev.target.dataset.j; if(k){ meta[k] = ev.target.value; confirmM(k); ev.target.classList.remove("sug"); jobSync(); saveLogSoon(); } });
@@ -5285,7 +5320,7 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   if(m !== "finalize" && !$("finView").hidden && !(m === "map" && finOnly != null)) closeFin();
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
-  if(m !== "job" && document.body.classList.contains("office")) $("jobDlg").hidden = true;   // computers: Job info is the Job info tab's own column
+  if(m !== "job" && document.body.classList.contains("office")){ $("jobDlg").hidden = true; if(ppOn) endParcelPick(); }   // computers: Job info is the Job info tab's own column
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
@@ -5652,7 +5687,7 @@ async function dupJob(id){
   await JOBS.put({id: nid, name: jobName(m) === "Untitled job" ? "Untitled job (copy)" : jobName(m), sub: r.sub, updated: Date.now(), data, dirty: true, rev: 0, deleted: false,
     ...(map ? {mapAt: Date.now(), mapDirty: true} : {})});
   if(typeof syncSoon === "function") syncSoon();
-  await openJobs(); jobsToast("Duplicated — the copy is marked “(copy)”. Rename it on its Job info screen."); }
+  await openJobs(); jobsToast("Duplicated — the copy is marked “(copy)”. Rename it with ⋯ → Rename job."); }
 function jobsToast(t){ const m = $("jobsMsg"); m.textContent = t; m.hidden = false; clearTimeout(jobsToast.t); jobsToast.t = setTimeout(() => { m.hidden = true; }, 4000); }
 async function delJob(id){
   const r = await JOBS.get(id); if(!r) return;
@@ -5702,8 +5737,12 @@ $("qjX").addEventListener("click", () => { $("qjDlg").hidden = true; });
 for(const [a, b] of [["qjName", "qjPhone"], ["qjPhone", "qjAddr"], ["qjAddr", "qjNote"]]) $(a).addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); $(b).focus(); } });
 
 /* New job (user): just the job name, then Start job drops you into the job (Evaluate); the report details go on Job info whenever */
-$("jobsNew").addEventListener("click", () => { $("jnIn").value = ""; $("jnDlg").hidden = false; setTimeout(() => $("jnIn").focus(), 30); });
-async function jnStart(){ const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
+$("jobsNew").addEventListener("click", () => { jnRename = false; $("jnT").textContent = "New job"; $("jnGo").textContent = "Start job"; $("jnIn").value = ""; $("jnDlg").hidden = false; setTimeout(() => $("jnIn").focus(), 30); });
+/* the job name isn't in Job info any more (user's layout, 2026-12-03): ⋯ → Rename job, or click the name in the top bar on computers */
+var jnRename = false;
+function openRename(){ jnRename = true; $("jnT").textContent = "Rename job"; $("jnGo").textContent = "Save"; $("jnIn").value = meta.name || ""; $("jnDlg").hidden = false; setTimeout(() => { $("jnIn").focus(); $("jnIn").select(); }, 30); }
+async function jnStart(){ if(jnRename){ const v = $("jnIn").value.trim(); $("jnDlg").hidden = true; if(v && v !== meta.name){ meta.name = v; touched(); await jobsSaveCurrent(); if(typeof deskRender === "function") deskRender(); } return; }
+  const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
   $("jnDlg").hidden = true; await jobsSaveCurrent(); closeJobs(); startBlankJob(); meta.name = name; meta.mode = "job"; jobLastSaved = "";
   applyMode(); touched(); await jobsSaveCurrent(); jobFlowNew = true; startParcelPick(); }
 
@@ -5720,6 +5759,7 @@ function startParcelPick(){
   { let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}   // the county last searched ("" = all of Ohio); first time: all of Ohio
     if(c !== null && (c === "" || COUNTIES.includes(c))){ $("county").value = c; markCounty(); } }
   if(meta.address && !$("q").value) $("q").value = meta.address;
+  ppKey = [...selected.keys()].sort().join(","); ppSeq++;   // parcels already on the job: nothing to refill until the picks change
   setTool("parcel"); $("ppJob").textContent = meta.name || ""; renderPP(); $("ppCard").hidden = false; openSearch(); }
 function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); $("ppCard").hidden = true; if(tool === "parcel") setTool("select"); closeSearch();
   const sr = document.querySelector(".search"); if(sr && sr.parentNode === $("ppSlot")) document.body.append(sr); }
@@ -5728,14 +5768,25 @@ function renderPP(){ if(!ppOn) return; const fs = [...selected.values()], ul = $
     b.textContent = f.a.LocalParcelID || "(no parcel #)"; sp.textContent = [situsParts(f.a.SitusAddressAll).street, f.a.County ? titleCase(f.a.County) + " Co." : "", f.a.LandArea ? Number(f.a.LandArea).toFixed(2) + " ac" : ""].filter(Boolean).join(" · ");
     x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove parcel " + (f.a.LocalParcelID || "")); x.addEventListener("click", () => { const before = snap(); selected.delete(f.id); commit(before); });
     d.append(b, sp); li.append(d, x); ul.append(li); }
-  $("ppDone").disabled = !fs.length; $("ppDone").textContent = fs.length > 1 ? `Use ${fs.length} parcels` : "Use parcel";
   const tp = matchMedia("(pointer: coarse)").matches ? "Tap" : "Click", tl = tp.toLowerCase();
-  $("ppHow").textContent = fs.length ? `${tp} another parcel to add it, or ${tl} one again to remove it.` : `Search an address, owner or parcel #${document.body.classList.contains("office") ? "" : " above"}, or ${tl} the parcel on the map. ${tp} more parcels to add them; ${tl} one again to remove it.`;
-  renderPPInfo(fs); }
+  $("ppHow").textContent = fs.length ? `Filled in. ${tp} another parcel to add it, or ${tl} one again to remove it.` : `Search an address, owner or parcel #${document.body.classList.contains("office") ? "" : " above"}, or ${tl} the parcel on the map — it fills in the job right away. ${tl[0].toUpperCase() + tl.slice(1)} one again to remove it.`;
+  renderPPInfo(fs); ppAutoFill(fs); }
+/* clicking a parcel fills in Job info straight away (user, 2026-12-03 — no Use parcel / Skip): the fields that came from parcels follow
+   the parcels picked now; anything typed by hand is kept */
+var ppKey = "", ppSeq = 0;
+async function ppAutoFill(fs){ if(!ppOn || reportLocked()) return; const key = fs.map(f => f.id).sort().join(","); if(key === ppKey) return; ppKey = key; const seq = ++ppSeq;
+  const tmp = {_auto: {}, _pf: {}, clientId: meta.clientId}, got = fs.length ? await fillFromParcels(fs, tmp) : [];
+  if(seq !== ppSeq || !ppOn) return;   // another parcel was clicked meanwhile
+  meta._auto = meta._auto || {}; meta._pf = meta._pf || {};
+  for(const k of Object.keys(meta._pf)) if(meta._pf[k] && !got.includes(k)){ meta[k] = ""; delete meta._pf[k]; delete meta._auto[k]; }   // from a parcel no longer picked
+  for(const k of got){ if(meta[k] && !meta._pf[k] && meta[k] !== tmp[k]) continue; meta[k] = tmp[k]; meta._pf[k] = true; meta._auto[k] = true; }
+  jobFieldsRefresh(); touched(); jobsSaveCurrent(); }
+function jobFieldsRefresh(){ for(const el of $("jobBody").querySelectorAll("[data-j]")){ const k = el.dataset.j; if(el === document.activeElement) continue;
+    el.value = meta[k] || ""; el.classList.toggle("sug", !!(meta._auto && meta._auto[k])); } }
 /* what the job will get from the chosen parcels — blank until one is picked, then filled in as you pick (owner and township are looked up) */
 const ppLook = new Map();   // parcel id → {twp, owner} (undefined while looking)
 function ppLookup(f){ if(ppLook.has(f.id)) return ppLook.get(f.id); const rec = {}; ppLook.set(f.id, rec);
-  Promise.all([twpAtParcel(f), ownerOf(f.a.County, f.a.LocalParcelID)]).then(([twp, owner]) => { rec.twp = twp || ""; rec.owner = owner || ""; rec.done = true; if(ppOn) renderPPInfo([...selected.values()]); }); return rec; }
+  rec.p = Promise.all([twpAtParcel(f), ownerOf(f.a.County, f.a.LocalParcelID).catch(() => "")]).then(([twp, owner]) => { rec.twp = twp || ""; rec.owner = owner || ""; rec.done = true; if(ppOn) renderPPInfo([...selected.values()]); return rec; }); return rec; }
 function renderPPInfo(fs){ const uniq = a => [...new Set(a.filter(Boolean))], lk = fs.map(ppLookup), waiting = lk.some(r => !r.done);
   const sit = fs.map(f => situsParts(f.a.SitusAddressAll)).find(p => p.street) || {street: "", line2: ""}, mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
   const acres = fs.reduce((a, f) => a + (Number(f.a.LandArea) || 0), 0);
@@ -5759,7 +5810,7 @@ function situsParts(raw){
 async function twpAtParcel(f){ try { const [lat, lon] = llOf(f.c); const j = await post(TWP, atPoint(lat, lon, "twp_name"));
     const a = ((j.features || [])[0] || {}).attributes; if(a && a.twp_name) return titleCase(a.twp_name); } catch(e){}
   const t = twpOf(f); return t ? titleCase(t) : ""; }
-async function fillFromParcels(fs){
+async function fillFromParcels(fs, meta){   // meta: where to write (a scratch copy when filling as you click)
   meta._auto = meta._auto || {}; meta._pf = meta._pf || {}; const got = [];
   const put = (k, v) => { if(!v) return; if(meta[k] && !meta._pf[k] && meta[k] !== v) return; meta[k] = v; meta._pf[k] = true; meta._auto[k] = true; got.push(k); };
   const uniq = a => [...new Set(a.filter(Boolean))];
@@ -5767,20 +5818,16 @@ async function fillFromParcels(fs){
   put("county", uniq(fs.map(f => f.a.County ? titleCase(f.a.County) : "")).join(", "));
   const withAddr = fs.find(f => clean(f.a.SitusAddressAll) && /[A-Za-z]/.test(f.a.SitusAddressAll));
   if(withAddr){ const sp = situsParts(withAddr.a.SitusAddressAll); put("address", sp.street); put("address2", sp.line2); }
-  const known = f => { const r = ppLook.get(f.id); return r && r.done ? r : null; };   // already looked up for the preview
-  put("township", uniq(await Promise.all(fs.map(f => known(f) ? known(f).twp : twpAtParcel(f)))).join(", "));
+  const look = await Promise.all(fs.map(f => ppLookup(f).p));   // looked up once, shared with the panel's preview
+  put("township", uniq(look.map(r => r.twp)).join(", "));
   // the applicant is usually the owner (user): owner name from the county records, mailing address when it reads like a real one
-  const f0 = fs[0], own = known(f0) ? known(f0).owner : await ownerOf(f0.a.County, f0.a.LocalParcelID);
+  const own = look[0].owner;
   if(own && !meta.clientId) put("client", own);
   const mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
   if(mail && !meta.clientId){ put("appAddr", mail.street); put("appAddr2", mail.line2); }
   return got; }
-async function ppDone(){ const fs = [...selected.values()]; if(!fs.length) return;
-  $("ppDone").disabled = true; $("ppDone").textContent = "Filling in…";
-  const got = await fillFromParcels(fs); endParcelPick(); fitParcels(fs);
-  touched(); await jobsSaveCurrent(); openJob(false, got.length ? "Filled in from the parcel" + (fs.length > 1 ? "s" : "") + " (orange) — check it, then add the applicant." : ""); }
-$("ppDone").addEventListener("click", ppDone);
-$("ppSkip").addEventListener("click", () => { endParcelPick(); openJob(false); });
+function ppFinish(){ endParcelPick(); openJob(false); }
+$("ppBack").addEventListener("click", ppFinish);
 $("ppSearch").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
 $("county").addEventListener("change", () => { try { localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
 $("jnGo").addEventListener("click", jnStart);
@@ -6462,7 +6509,7 @@ $("docBody").addEventListener("click", async ev => {
     meta.docs = meta.docs.filter(x => x.id !== d.id); IDB.del(`doc:${meta.jobId}:${d.id}`); touched(); jobLastSaved = ""; await jobsSaveCurrent(); await docMark("docGone", d.id); renderDocs(); } });
 $("docFile").addEventListener("change", () => { const fs = [...$("docFile").files]; if(fs.length) addDocs(fs); });
 $("docX").addEventListener("click", () => { $("docDlg").hidden = true; });
-$("jobDocs").addEventListener("click", () => { $("jobDlg").hidden = true; openDocs(); });
+/* Documents opens from the ⋯ menu and the job details on the map — not from Job info (user, 2026-12-03) */
 
 /* ============================ Clients (called Contacts in the code; renamed by the user 2026-12-03) ============================
    Designers, contractors, clients, health-department staff… Repeat designers and installers are most of the business.
@@ -6518,7 +6565,6 @@ $("ceDel").addEventListener("click", () => { const id = $("ceDlg").dataset.id, c
 $("jobsCt").addEventListener("click", () => openContacts());
 /* ---- Job info → Applicant: saved clients (user: "repeat customers don't need their info typed in every time") ----
    Pick one (fills name, mailing address, city, phone), or Save as client from what's typed. Typing a saved client's name fills the rest. */
-const clientOptions = () => contacts().filter(c => c.name).map(c => `<option value="${esc(c.name)}">${esc([c.addr, c.phone].filter(Boolean).join(" · "))}</option>`).join("");
 function useClient(c, onlyEmpty){ const set = (k, v) => { if(!v || (onlyEmpty && meta[k])) return; meta[k] = v; confirmM(k); };
   set("client", c.name || c.company); set("appAddr", c.addr); set("appAddr2", c.addr2); set("appPhone", c.phone); meta.clientId = c.id; touched(); jobsSaveCurrent(); }
 function clientTyped(name){ const n = String(name || "").trim().toLowerCase(); if(!n) return; const c = contacts().find(x => String(x.name || "").trim().toLowerCase() === n); if(!c) return;
@@ -6526,10 +6572,29 @@ function clientTyped(name){ const n = String(name || "").trim().toLowerCase(); i
 function saveAsClient(){ if(!meta.client && !meta.appPhone){ note("Type the applicant's name first", 3000); return; }
   const all = contacts(), i = all.findIndex(x => x.id === meta.clientId);
   const c = {...(i >= 0 ? all[i] : {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5)}), name: meta.client || "", phone: meta.appPhone || "", addr: meta.appAddr || "", addr2: meta.appAddr2 || ""};
-  if(i >= 0) all[i] = c; else all.push(c); saveContacts(all); meta.clientId = c.id; touched(); jobsSaveCurrent(); openJob(false, i >= 0 ? `Updated your saved client ${c.name}.` : `Saved ${c.name || "this applicant"} to your clients — pick them next time with Saved clients.`); }
+  if(i >= 0) all[i] = c; else all.push(c); saveContacts(all); meta.clientId = c.id; touched(); jobsSaveCurrent(); openJob(false, i >= 0 ? `Updated ${c.name} in your client list.` : `Saved ${c.name || "this applicant"} to your client list — next time, pick them from the Applicant name list.`); }
 $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[data-cl]"); if(!b) return;
   if(b.dataset.cl === "save") saveAsClient();
-  if(b.dataset.cl === "pick"){ $("jobDlg").hidden = true; openContacts(c => { useClient(c, false); openJob(false, `Filled in from your saved client ${c.name || c.company}.`); }, "Pick a client"); } });
+  if(b.dataset.cl === "open"){ const el = $("jobBody").querySelector('[data-j="client"]'); if($("clDrop").hidden){ el.focus(); clDrop(""); } else clHide(); } });
+/* Applicant name: a compact list of saved clients under the box (user, 2026-12-03) — pick one, or just type a one-time applicant */
+let clAt = -1;
+function clDrop(q){ const d = $("clDrop"); if(!d) return; const n = String(q || "").trim().toLowerCase();
+  const list = contacts().filter(c => c.name && (!n || c.name.toLowerCase().includes(n) || String(c.addr || "").toLowerCase().includes(n))).sort((a, b) => a.name.localeCompare(b.name));
+  if(!list.length || reportLocked()){ clHide(); return; }
+  clAt = -1; d.innerHTML = list.map(c => `<button type="button" role="option" data-cid="${esc(c.id)}" tabindex="-1"><b>${esc(c.name)}</b>${c.addr || c.addr2 ? `<span>${esc([c.addr, c.addr2].filter(Boolean).join(", "))}</span>` : ""}</button>`).join("");
+  d.hidden = false; const el = $("jobBody").querySelector('[data-j="client"]'); if(el) el.setAttribute("aria-expanded", "true"); }
+function clHide(){ const d = $("clDrop"); if(d) d.hidden = true; clAt = -1; const el = $("jobBody").querySelector('[data-j="client"]'); if(el) el.setAttribute("aria-expanded", "false"); }
+function clPick(id){ const c = ctById(id); if(!c) return; clHide(); useClient(c, false); openJob(false, `Filled in from your saved client ${c.name}.`); }
+$("jobBody").addEventListener("pointerdown", ev => { const o = ev.target.closest("#clDrop [data-cid]"); if(o){ ev.preventDefault(); clPick(o.dataset.cid); } else if(ev.target.closest('[data-cl="open"]')) ev.preventDefault(); });
+$("jobBody").addEventListener("focusin", ev => { if(ev.target.dataset.j === "client") clDrop(ev.target.value); });
+$("jobBody").addEventListener("focusout", ev => { if(ev.target.dataset.j === "client") setTimeout(clHide, 120); });
+$("jobBody").addEventListener("input", ev => { if(ev.target.dataset.j === "client") clDrop(ev.target.value); });
+$("jobBody").addEventListener("keydown", ev => { if(ev.target.dataset.j !== "client") return; const d = $("clDrop"); if(!d) return;
+  if(ev.key === "ArrowDown" && d.hidden){ clDrop(ev.target.value); ev.preventDefault(); return; }
+  if(d.hidden) return; const os = [...d.children];
+  if(ev.key === "ArrowDown" || ev.key === "ArrowUp"){ ev.preventDefault(); clAt = (clAt + (ev.key === "ArrowDown" ? 1 : -1) + os.length) % os.length; os.forEach((o, i) => o.classList.toggle("on", i === clAt)); os[clAt].scrollIntoView({block: "nearest"}); }
+  else if(ev.key === "Enter" && clAt >= 0){ ev.preventDefault(); clPick(os[clAt].dataset.cid); }
+  else if(ev.key === "Escape"){ ev.stopPropagation(); clHide(); } });
 
 /* Job info: who the report goes to */
 function rgHTML(){ const c = meta.designerId && ctById(meta.designerId);
@@ -6801,7 +6866,7 @@ $("oRight").addEventListener("click", ev => { const b = ev.target.closest("[data
   if(a === "job") openJob(false); if(a === "send") openSend(); if(a === "docs") openDocs(); if(a === "review") setMode("finalize"); });
 $("oTop").addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("oAll").addEventListener("click", openJobs);
-$("oJob").addEventListener("click", () => openJob(false));
+$("oJob").addEventListener("click", openRename); $("oJob").title = "Rename job";
 $("oSet").addEventListener("click", openSettings);
 $("oMenu").addEventListener("click", openFileMenu);
 /* ---- Jobs page: sidebar, grid of cards with a drawn map, or a table ---- */
@@ -6895,7 +6960,7 @@ setTimeout(jobColumn, 300);
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
 resize(); loadCounties(); applyMode(); if(curMode() === "finalize") openFin(); autoLocate(); accStart(); touched(); try { if(localStorage.getItem(KEY + "-nohome") !== "1") openJobs(); } catch(e){ openJobs(); } layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
-window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), syncNow: () => syncNow(), jobsAll: () => JOBS.all(), get acc(){ return ACC; }, get past(){ return pastHoles; }, mailParts, ownerName, refreshPast: () => refreshPast(), get selId(){ return selId; }, get tool(){ return tool; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
+window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), syncNow: () => syncNow(), jobsAll: () => JOBS.all(), get acc(){ return ACC; }, get past(){ return pastHoles; }, mailParts, ownerName, refreshPast: () => refreshPast(), get selId(){ return selId; }, get tool(){ return tool; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store, scr: (x, y) => { const r = resAt(view.z), e = ext(), b = mapEl.getBoundingClientRect(); return [b.left + (x - e[0])/r, b.top + (e[3] - y)/r]; }};
 
 }
 </script>

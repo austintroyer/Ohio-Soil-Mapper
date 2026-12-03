@@ -74,7 +74,7 @@ $("f").addEventListener("submit", async ev => {
       const {lat, lon} = parseLatLon(text); marker = toMerc(lon, lat);
       view = {cx: marker[0], cy: marker[1], z: 18.5}; changed();
       const {rows: r, near} = await searchPoint(lat, lon, ctl.signal); if(stale()) return;
-      if(r.length && !near){ await pick(r[0], false); status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)} — picked the parcel there.`); setTimeout(() => $("sres").hidden = true, 1800); }
+      if(r.length && !near){ await pick(r[0], false); if(!ppOn) status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)} — picked the parcel there.`); setTimeout(() => $("sres").hidden = true, 1800); }
       else status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)}.` + (r.length ? " No parcel right at the point — tap one to pick it." : ""));
       return;
     }
@@ -116,7 +116,7 @@ async function pickAt(lat, lon, label){   // an address point → the parcel it 
   marker = toMerc(lon, lat); view = {cx: marker[0], cy: marker[1], z: Math.max(view.z, 18.5)}; changed();
   status(`Finding the parcel at ${label}…`);
   const {rows: r, near} = await searchPoint(lat, lon);
-  if(r.length && !near){ await pick(r[0], true); status(`Picked the parcel at ${label}.`); return; }
+  if(r.length && !near){ await pick(r[0], true); if(!ppOn) status(`Picked the parcel at ${label}.`); return; }
   rows = r.map(parcelRow); renderResults(); $("sres").hidden = false;
   status(r.length ? `${label} isn't inside a parcel — tap the nearest one below, or tap it on the map.` : `No parcel found at ${label} — tap it on the map.`, true); }
 async function pickPin(o){   // owner/parcel # result whose parcel wasn't matched yet
@@ -160,6 +160,9 @@ async function pick(a, zoom){
   if(!f){ try { const j = await post(PARCELS, {objectIds: a.OBJECTID, outFields: FIELDS.join(","), returnGeometry:"true", outSR: 102100});
       const g = (j.features||[])[0]; if(g && g.geometry) f = addPoly(store.parcels, a.OBJECTID, g.attributes, g.geometry.rings); } catch(e){ status(e.message, true); } }
   if(!f) return;
+  if(ppOn){   /* finding the job's parcels: a result only takes you there; clicking parcels on the map picks them */
+    marker = [(f.bb[0] + f.bb[2])/2, (f.bb[1] + f.bb[3])/2]; if(tool !== "parcel") setTool("parcel");
+    fitParcels([f]); status(`Found it — ${mouseMode ? "click" : "tap"} the parcel(s) on the map to pick them.`); if(document.body.classList.contains("searching")) setTimeout(closeSearch, 600); return; }
   const before = snap(); selected.set(f.id, f); subjectChanged(f); commit(before);
   if(zoom) fitParcels([f]); else schedule();
   if(zoom && document.body.classList.contains("searching")) setTimeout(closeSearch, 600);   // picked from the search: put the search away
