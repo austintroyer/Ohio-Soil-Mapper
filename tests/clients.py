@@ -42,6 +42,7 @@ async def main():
     print("  labels:", labels)
     check(all(l in labels for l in ["Applicant name", "Applicant mailing address", "Applicant city, state ZIP", "Applicant phone", "Property city, state ZIP"]), "Job info labels say Applicant / Property")
     check(await pg.evaluate("document.querySelector('[data-j=\"client\"]').classList.contains('sug')"), "filled values are orange (to check)")
+    check(not await pg.evaluate("!!document.getElementById('jobSame')") and "lives at the property" not in await pg.inner_text("#jobBody"), "no 'Applicant lives at the property' checkbox (user)")
     await pg.fill('[data-j="appPhone"]', "330-555-0123"); await pg.evaluate("document.querySelector('[data-cl=\"save\"]').scrollIntoView({block:'center'})")
     await pg.screenshot(path="/home/claude/shots/applicant_phone.png")
     await pg.tap('[data-cl="save"]'); await pg.wait_for_timeout(300)

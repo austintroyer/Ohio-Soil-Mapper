@@ -21,6 +21,7 @@ async def main():
     await A.tap("#topJobs"); await A.wait_for_selector("#jobsPage:not([hidden])")
     check(await A.evaluate(topmost("#jobsCt")), "Jobs page: Contacts button visible")
     await A.tap("#jobsCt"); await A.wait_for_selector("#ctDlg:not([hidden])")
+    check(await A.inner_text("#ctT") == "Clients" and await A.inner_text("#ctNew") == "+ New client" and await A.evaluate("document.querySelector('#fileMenu [data-act=\"contacts\"]').textContent") == "Clients", "called Clients everywhere (user)")
     await A.tap("#ctNew"); await A.wait_for_selector("#ceDlg:not([hidden])")
     check(not await A.evaluate("!!document.getElementById('ce_company')") and "Name / company" in await A.inner_text("#ceDlg"), "one Name / company box, no Company box"); await A.fill("#ce_name", "Example Design Co")
     await A.fill("#ce_email", "pat@example"); await A.tap("#ceGo"); await A.wait_for_timeout(100)

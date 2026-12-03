@@ -1,4 +1,4 @@
-/* ============================ Contacts (user, 2026-12-03) ============================
+/* ============================ Clients (called Contacts in the code; renamed by the user 2026-12-03) ============================
    Designers, contractors, clients, health-department staff… Repeat designers and installers are most of the business.
    Kept with the evaluator's settings (localStorage osm1-contacts, synced to the account like the profile). Each contact shows their jobs (jobs where they're the "Report goes to" contact, or that were sent to their email).
    Job info → "Report goes to" picks one (meta.designerId / designerName); the Send screen starts with their email. */
@@ -6,9 +6,9 @@ const CT_KEY = KEY + "-contacts";
 function contacts(){ try { const a = JSON.parse(localStorage.getItem(CT_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
 function saveContacts(a){ try { localStorage.setItem(CT_KEY, JSON.stringify(a)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); }
 const ctById = id => contacts().find(c => c.id === id);
-const ctLabel = c => [c.name, c.company].filter(Boolean).join(" · ") || c.email || c.phone || "Contact";
+const ctLabel = c => [c.name, c.company].filter(Boolean).join(" · ") || c.email || c.phone || "Client";
 let ctOpenId = null, ctPick = null;   // ctPick = callback when choosing a contact for a job
-async function openContacts(pick, title){ ctPick = pick || null; ctOpenId = null; $("ctQ").value = ""; $("ctT").textContent = title || (pick ? "Pick a contact" : "Contacts");
+async function openContacts(pick, title){ ctPick = pick || null; ctOpenId = null; $("ctQ").value = ""; $("ctT").textContent = title || (pick ? "Pick a client" : "Clients");
   $("ctDlg").hidden = false; renderContacts();   // open straight away; each contact's jobs fill in a moment later
   ctJobs = (await JOBS.all()).filter(r => !r.deleted && r.data); renderContacts(); }
 let ctJobs = [];
@@ -19,13 +19,13 @@ function renderContacts(){
   let list = q ? all.filter(c => [c.name, c.company, c.email, c.phone, String(c.phone || "").replace(/\D/g, ""), c.addr, c.addr2, c.note].join(" ").toLowerCase().includes(q)) : all;
   $("ctBody").innerHTML = list.length ? list.map(c => { const open = c.id === ctOpenId, js = open ? jobsOf(c) : [];
       return `<div class="ctcard${open ? " open" : ""}" data-ct="${esc(c.id)}"><button type="button" class="cthead" data-cto="${esc(c.id)}"><span class="ctav">${esc((c.name || c.company || "?").trim().charAt(0).toUpperCase())}</span>` +
-        `<span class="ctn"><b>${esc(c.name || c.company || c.email || "Contact")}</b><span>${esc([c.name ? c.company : "", c.email || c.phone, ctPick ? [c.addr, c.addr2].filter(Boolean).join(", ") : ""].filter(Boolean).join(" · "))}</span></span></button>` +
+        `<span class="ctn"><b>${esc(c.name || c.company || c.email || "Client")}</b><span>${esc([c.name ? c.company : "", c.email || c.phone, ctPick ? [c.addr, c.addr2].filter(Boolean).join(", ") : ""].filter(Boolean).join(" · "))}</span></span></button>` +
         (ctPick ? `<button type="button" class="btn sm" data-ctpick="${esc(c.id)}">Pick</button>` : "") +
         (open ? `<div class="ctmore"><div class="ctacts"><button type="button" class="btn alt sm" data-cted="${esc(c.id)}">Edit</button></div>` +
-          `${c.note ? `<p class="hint">${esc(c.note)}</p>` : ""}<p class="hint"><b>Jobs</b> — ${js.length ? "" : "none yet (pick them as “Report goes to” on a job, or send them a report)"}</p>` +
+          `${c.note ? `<p class="hint">${esc(c.note)}</p>` : ""}<p class="hint"><b>Jobs</b> — ${js.length ? "" : "none yet (pick them on a job’s Job info, or send them a report)"}</p>` +
           (js.length ? `<ul class="ctjobs">${js.map(r => `<li><button type="button" data-ctjob="${esc(r.id)}"><b>${esc(r.name)}</b><span>${esc(jobStatus(r.data.meta).label)}</span></button></li>`).join("")}</ul>` : "") + `</div>` : "") + `</div>`; }).join("")
-    : `<p class="jempty">${all.length ? "No contact matches “" + esc(q) + "”." : "No contacts yet — tap <b>+ New contact</b>. Add the designers and contractors you send reports to."}</p>`; }
-function ctEdit(c){ c = c || {}; $("ceT").textContent = c.id ? "Edit contact" : "New contact"; $("ceDel").hidden = !c.id; $("ceDlg").dataset.id = c.id || "";
+    : `<p class="jempty">${all.length ? "No client matches “" + esc(q) + "”." : "No clients yet — tap <b>+ New client</b>. Save homeowners, designers and contractors once and fill them into jobs from then on."}</p>`; }
+function ctEdit(c){ c = c || {}; $("ceT").textContent = c.id ? "Edit client" : "New client"; $("ceDel").hidden = !c.id; $("ceDlg").dataset.id = c.id || "";
   for(const k of ["email", "phone", "addr", "addr2", "note"]) $("ce_" + k).value = c[k] || "";
   $("ce_name").value = c.name && c.company ? `${c.name} (${c.company})` : c.name || c.company || "";   // one Name / company box (user); older contacts' company folds in
   $("ceMsg").hidden = true; $("ceDlg").hidden = false; setTimeout(() => $("ce_name").focus(), 30); }
@@ -47,7 +47,7 @@ $("ctNew").addEventListener("click", () => ctEdit({}));
 $("ctX").addEventListener("click", () => { $("ctDlg").hidden = true; ctPick = null; });
 $("ceGo").addEventListener("click", ctSave);
 $("ceX").addEventListener("click", () => { $("ceDlg").hidden = true; ceDone = null; });
-$("ceDel").addEventListener("click", () => { const id = $("ceDlg").dataset.id, c = ctById(id); if(!c || !confirm(`Delete ${ctLabel(c)} from your contacts? Jobs keep their name.`)) return;
+$("ceDel").addEventListener("click", () => { const id = $("ceDlg").dataset.id, c = ctById(id); if(!c || !confirm(`Delete ${ctLabel(c)} from your clients? Jobs keep their name.`)) return;
   saveContacts(contacts().filter(x => x.id !== id)); $("ceDlg").hidden = true; ctOpenId = null; renderContacts(); });
 $("jobsCt").addEventListener("click", () => openContacts());
 /* ---- Job info → Applicant: saved clients (user: "repeat customers don't need their info typed in every time") ----
@@ -67,8 +67,8 @@ $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[dat
 
 /* Job info: who the report goes to */
 function rgHTML(){ const c = meta.designerId && ctById(meta.designerId);
-  return `<h4>Report goes to</h4><div class="rgrow">${meta.designerId ? `<span class="rgname"><b>${esc(c ? ctLabel(c) : meta.designerName || "Contact")}</b>${c && c.email ? `<span>${esc(c.email)}</span>` : ""}</span><button type="button" class="btn alt sm" data-rg="pick">Change</button><button type="button" class="btn alt sm" data-rg="clear">Remove</button>`
-    : `<span class="hint" style="flex:1">The designer or contractor who gets the report.</span><button type="button" class="btn alt sm" data-rg="pick">Pick contact</button><button type="button" class="btn alt sm" data-rg="new">+ New</button>`}</div>`; }
+  return `<h4>Report goes to</h4><div class="rgrow">${meta.designerId ? `<span class="rgname"><b>${esc(c ? ctLabel(c) : meta.designerName || "Client")}</b>${c && c.email ? `<span>${esc(c.email)}</span>` : ""}</span><button type="button" class="btn alt sm" data-rg="pick">Change</button><button type="button" class="btn alt sm" data-rg="clear">Remove</button>`
+    : `<span class="hint" style="flex:1">The designer or contractor who gets the report.</span><button type="button" class="btn alt sm" data-rg="pick">Pick client</button><button type="button" class="btn alt sm" data-rg="new">+ New</button>`}</div>`; }
 function rgSet(c){ meta.designerId = c ? c.id : ""; meta.designerName = c ? ctLabel(c) : ""; touched(); jobsSaveCurrent(); openJob(false); }
 $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[data-rg]"); if(!b) return; const a = b.dataset.rg;
   if(a === "clear") rgSet(null);

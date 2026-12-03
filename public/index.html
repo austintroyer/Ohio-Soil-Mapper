@@ -900,7 +900,7 @@ h4.bad{color:var(--red)}
   <button type="button" role="menuitem" data-act="jobs">All jobs</button>
   <button type="button" role="menuitem" data-act="job">Job info</button>
   <button type="button" role="menuitem" data-act="docs">Documents</button>
-  <button type="button" role="menuitem" data-act="contacts">Contacts</button>
+  <button type="button" role="menuitem" data-act="contacts">Clients</button>
   <hr>
   <button type="button" role="menuitem" data-act="report">Full report PDF</button>
   <button type="button" role="menuitem" data-act="form">Soil evaluation forms PDF</button>
@@ -1001,15 +1001,15 @@ h4.bad{color:var(--red)}
 </div>
 <div class="dlg" id="ctDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ctT">
-    <h3 id="ctT">Contacts</h3>
-    <div class="ctbar"><label class="jpsearch ctsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="ctQ" type="search" placeholder="Search name, company, email, phone" autocomplete="off" aria-label="Search contacts"></label><button type="button" class="btn" id="ctNew">+ New contact</button></div>
+    <h3 id="ctT">Clients</h3>
+    <div class="ctbar"><label class="jpsearch ctsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="ctQ" type="search" placeholder="Search name, company, email, phone" autocomplete="off" aria-label="Search clients"></label><button type="button" class="btn" id="ctNew">+ New client</button></div>
     <div id="ctBody" class="ctlist"></div>
     <div class="row"><button type="button" class="btn" id="ctX">Done</button></div>
   </div>
 </div>
 <div class="dlg" id="ceDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ceT">
-    <h3 id="ceT">New contact</h3>
+    <h3 id="ceT">New client</h3>
     <div class="setbody qjbody">
       <label class="fld"><span>Name / company</span><input class="inp" id="ce_name" autocomplete="off" autocapitalize="words"></label>
       <label class="fld"><span>Email</span><input class="inp" id="ce_email" type="email" inputmode="email" autocomplete="off"></label>
@@ -1074,12 +1074,12 @@ h4.bad{color:var(--red)}
 <div class="jobspage" id="jobsPage" hidden>
   <aside class="jpside" id="jpSide" aria-label="Sections">
     <div class="jpsbrand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b></div>
-    <nav class="jpsnav"><button type="button" class="on" id="jsAll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>All jobs</button><button type="button" id="jsCt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Contacts</button><button type="button" id="jsSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Settings</button></nav>
+    <nav class="jpsnav"><button type="button" class="on" id="jsAll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>All jobs</button><button type="button" id="jsCt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Clients</button><button type="button" id="jsSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Settings</button></nav>
     <div class="jpsacc" id="jsAcc"></div>
   </aside>
   <div class="jphead">
     <h1 class="jph1">All jobs</h1>
-    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsCt" aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsCt" aria-label="Clients" title="Clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
@@ -4594,7 +4594,6 @@ function openJob(isNew, msg){
     `<div class="apphead"><h4>Applicant</h4><button type="button" class="btn alt sm" data-cl="pick">Saved clients</button><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client" : "Save as client"}</button></div>` +
     fld("Applicant name", inp("client", ' list="clientList"')) + fld("Applicant mailing address", inp("appAddr")) + fld("Applicant city, state ZIP", inp("appAddr2")) +
     fld("Applicant phone", inp("appPhone", ' inputmode="tel"')) + `<datalist id="clientList">${clientOptions()}</datalist>` +
-    `<label class="chk"><input type="checkbox" id="jobSame"${meta.client && meta.appAddr && meta.appAddr === meta.address ? " checked" : ""}> Applicant lives at the property</label>` +
     rgHTML() + `<h4>Notes</h4>` + fld("Notes (not printed)", `<textarea class="inp" data-j="note" rows="2">${esc(meta.note || "")}</textarea>`);
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl="pick"]')) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
@@ -6452,7 +6451,7 @@ $("docFile").addEventListener("change", () => { const fs = [...$("docFile").file
 $("docX").addEventListener("click", () => { $("docDlg").hidden = true; });
 $("jobDocs").addEventListener("click", () => { $("jobDlg").hidden = true; openDocs(); });
 
-/* ============================ Contacts (user, 2026-12-03) ============================
+/* ============================ Clients (called Contacts in the code; renamed by the user 2026-12-03) ============================
    Designers, contractors, clients, health-department staff… Repeat designers and installers are most of the business.
    Kept with the evaluator's settings (localStorage osm1-contacts, synced to the account like the profile). Each contact shows their jobs (jobs where they're the "Report goes to" contact, or that were sent to their email).
    Job info → "Report goes to" picks one (meta.designerId / designerName); the Send screen starts with their email. */
@@ -6460,9 +6459,9 @@ const CT_KEY = KEY + "-contacts";
 function contacts(){ try { const a = JSON.parse(localStorage.getItem(CT_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
 function saveContacts(a){ try { localStorage.setItem(CT_KEY, JSON.stringify(a)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); }
 const ctById = id => contacts().find(c => c.id === id);
-const ctLabel = c => [c.name, c.company].filter(Boolean).join(" · ") || c.email || c.phone || "Contact";
+const ctLabel = c => [c.name, c.company].filter(Boolean).join(" · ") || c.email || c.phone || "Client";
 let ctOpenId = null, ctPick = null;   // ctPick = callback when choosing a contact for a job
-async function openContacts(pick, title){ ctPick = pick || null; ctOpenId = null; $("ctQ").value = ""; $("ctT").textContent = title || (pick ? "Pick a contact" : "Contacts");
+async function openContacts(pick, title){ ctPick = pick || null; ctOpenId = null; $("ctQ").value = ""; $("ctT").textContent = title || (pick ? "Pick a client" : "Clients");
   $("ctDlg").hidden = false; renderContacts();   // open straight away; each contact's jobs fill in a moment later
   ctJobs = (await JOBS.all()).filter(r => !r.deleted && r.data); renderContacts(); }
 let ctJobs = [];
@@ -6473,13 +6472,13 @@ function renderContacts(){
   let list = q ? all.filter(c => [c.name, c.company, c.email, c.phone, String(c.phone || "").replace(/\D/g, ""), c.addr, c.addr2, c.note].join(" ").toLowerCase().includes(q)) : all;
   $("ctBody").innerHTML = list.length ? list.map(c => { const open = c.id === ctOpenId, js = open ? jobsOf(c) : [];
       return `<div class="ctcard${open ? " open" : ""}" data-ct="${esc(c.id)}"><button type="button" class="cthead" data-cto="${esc(c.id)}"><span class="ctav">${esc((c.name || c.company || "?").trim().charAt(0).toUpperCase())}</span>` +
-        `<span class="ctn"><b>${esc(c.name || c.company || c.email || "Contact")}</b><span>${esc([c.name ? c.company : "", c.email || c.phone, ctPick ? [c.addr, c.addr2].filter(Boolean).join(", ") : ""].filter(Boolean).join(" · "))}</span></span></button>` +
+        `<span class="ctn"><b>${esc(c.name || c.company || c.email || "Client")}</b><span>${esc([c.name ? c.company : "", c.email || c.phone, ctPick ? [c.addr, c.addr2].filter(Boolean).join(", ") : ""].filter(Boolean).join(" · "))}</span></span></button>` +
         (ctPick ? `<button type="button" class="btn sm" data-ctpick="${esc(c.id)}">Pick</button>` : "") +
         (open ? `<div class="ctmore"><div class="ctacts"><button type="button" class="btn alt sm" data-cted="${esc(c.id)}">Edit</button></div>` +
-          `${c.note ? `<p class="hint">${esc(c.note)}</p>` : ""}<p class="hint"><b>Jobs</b> — ${js.length ? "" : "none yet (pick them as “Report goes to” on a job, or send them a report)"}</p>` +
+          `${c.note ? `<p class="hint">${esc(c.note)}</p>` : ""}<p class="hint"><b>Jobs</b> — ${js.length ? "" : "none yet (pick them on a job’s Job info, or send them a report)"}</p>` +
           (js.length ? `<ul class="ctjobs">${js.map(r => `<li><button type="button" data-ctjob="${esc(r.id)}"><b>${esc(r.name)}</b><span>${esc(jobStatus(r.data.meta).label)}</span></button></li>`).join("")}</ul>` : "") + `</div>` : "") + `</div>`; }).join("")
-    : `<p class="jempty">${all.length ? "No contact matches “" + esc(q) + "”." : "No contacts yet — tap <b>+ New contact</b>. Add the designers and contractors you send reports to."}</p>`; }
-function ctEdit(c){ c = c || {}; $("ceT").textContent = c.id ? "Edit contact" : "New contact"; $("ceDel").hidden = !c.id; $("ceDlg").dataset.id = c.id || "";
+    : `<p class="jempty">${all.length ? "No client matches “" + esc(q) + "”." : "No clients yet — tap <b>+ New client</b>. Save homeowners, designers and contractors once and fill them into jobs from then on."}</p>`; }
+function ctEdit(c){ c = c || {}; $("ceT").textContent = c.id ? "Edit client" : "New client"; $("ceDel").hidden = !c.id; $("ceDlg").dataset.id = c.id || "";
   for(const k of ["email", "phone", "addr", "addr2", "note"]) $("ce_" + k).value = c[k] || "";
   $("ce_name").value = c.name && c.company ? `${c.name} (${c.company})` : c.name || c.company || "";   // one Name / company box (user); older contacts' company folds in
   $("ceMsg").hidden = true; $("ceDlg").hidden = false; setTimeout(() => $("ce_name").focus(), 30); }
@@ -6501,7 +6500,7 @@ $("ctNew").addEventListener("click", () => ctEdit({}));
 $("ctX").addEventListener("click", () => { $("ctDlg").hidden = true; ctPick = null; });
 $("ceGo").addEventListener("click", ctSave);
 $("ceX").addEventListener("click", () => { $("ceDlg").hidden = true; ceDone = null; });
-$("ceDel").addEventListener("click", () => { const id = $("ceDlg").dataset.id, c = ctById(id); if(!c || !confirm(`Delete ${ctLabel(c)} from your contacts? Jobs keep their name.`)) return;
+$("ceDel").addEventListener("click", () => { const id = $("ceDlg").dataset.id, c = ctById(id); if(!c || !confirm(`Delete ${ctLabel(c)} from your clients? Jobs keep their name.`)) return;
   saveContacts(contacts().filter(x => x.id !== id)); $("ceDlg").hidden = true; ctOpenId = null; renderContacts(); });
 $("jobsCt").addEventListener("click", () => openContacts());
 /* ---- Job info → Applicant: saved clients (user: "repeat customers don't need their info typed in every time") ----
@@ -6521,8 +6520,8 @@ $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[dat
 
 /* Job info: who the report goes to */
 function rgHTML(){ const c = meta.designerId && ctById(meta.designerId);
-  return `<h4>Report goes to</h4><div class="rgrow">${meta.designerId ? `<span class="rgname"><b>${esc(c ? ctLabel(c) : meta.designerName || "Contact")}</b>${c && c.email ? `<span>${esc(c.email)}</span>` : ""}</span><button type="button" class="btn alt sm" data-rg="pick">Change</button><button type="button" class="btn alt sm" data-rg="clear">Remove</button>`
-    : `<span class="hint" style="flex:1">The designer or contractor who gets the report.</span><button type="button" class="btn alt sm" data-rg="pick">Pick contact</button><button type="button" class="btn alt sm" data-rg="new">+ New</button>`}</div>`; }
+  return `<h4>Report goes to</h4><div class="rgrow">${meta.designerId ? `<span class="rgname"><b>${esc(c ? ctLabel(c) : meta.designerName || "Client")}</b>${c && c.email ? `<span>${esc(c.email)}</span>` : ""}</span><button type="button" class="btn alt sm" data-rg="pick">Change</button><button type="button" class="btn alt sm" data-rg="clear">Remove</button>`
+    : `<span class="hint" style="flex:1">The designer or contractor who gets the report.</span><button type="button" class="btn alt sm" data-rg="pick">Pick client</button><button type="button" class="btn alt sm" data-rg="new">+ New</button>`}</div>`; }
 function rgSet(c){ meta.designerId = c ? c.id : ""; meta.designerName = c ? ctLabel(c) : ""; touched(); jobsSaveCurrent(); openJob(false); }
 $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[data-rg]"); if(!b) return; const a = b.dataset.rg;
   if(a === "clear") rgSet(null);
