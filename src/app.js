@@ -634,7 +634,7 @@ mapEl.addEventListener("pointerdown", ev => {
   if(ptrs.size > 1){ multi = true; drag = null; if(draft){ hover = null; snapPt = null; } schedule(); return; }
   multi = false; downAt = p;
   if(draft && ev.pointerType !== "mouse"){ draft.touch = true; hover = pointAt(p[0], p[1], ev); schedule(); return; }
-  if(tool === "select"){
+  if(tool === "select" && !meas){   // while measuring, taps only measure (the map still pans and zooms)
     const h = hitTest(p[0], p[1], tolFor(ev));
     if(h){ const it = h.item;
       if(it.type === "pin" && curMode() !== "map") h.kind = "body";   // field modes: a pin is one target (tap = actions, hold = move)
@@ -712,6 +712,7 @@ mapEl.addEventListener("contextmenu", ev => { if(draft){ ev.preventDefault(); dr
 new ResizeObserver(resize).observe(mapEl);
 
 function clickMap(px, py, ev){
+  if(meas){ measTap(pointAt(px, py, ev)); return; }
   if(draft){ addDraftPoint(pointAt(px, py, ev)); return; }
   if(tool === "pin"){ const p = pointAt(px, py, ev); snapPt = null; if(xyPicking) xyPicked(p); else setTool("select"); return; }
   if(tool === "text"){ const p = pointAt(px, py, ev); snapPt = null; openText(null, p); return; }

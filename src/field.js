@@ -870,7 +870,7 @@ const MODES = ["job", "evaluate", "finalize", "map"];
 const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open in Soil map
 function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   for(const b of document.querySelectorAll("#modeBar button, #topBar button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
-  $("evalBar").hidden = m !== "evaluate"; if(typeof schedule === "function") schedule();
+  $("evalBar").hidden = m !== "evaluate"; if(m !== "evaluate") measClear(); if(typeof schedule === "function") schedule();
   if(m !== "finalize" && !$("finView").hidden) closeFin();
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
@@ -900,6 +900,35 @@ $("map").addEventListener("wheel", hidePinMenu, {passive: true});
 $("map").addEventListener("pointerdown", hidePinMenu);
 // job screen: Done moves a new job on to the site evaluation
 $("jobDone").addEventListener("click", () => { if(meta.mode === "job") setMode("evaluate"); });
+
+/* ---- Evaluate: simple measure (user) — tap the ruler, tap two points: a line and the distance; the next tap anywhere clears it ---- */
+let meas = null;   // null = off, else {a, b} in map coordinates
+function measDist(a, b){ const [lo1, la1] = toLL(a[0], a[1]), [lo2, la2] = toLL(b[0], b[1]), R = 6371008.8, rad = Math.PI/180;
+  const h = Math.sin((la2 - la1)*rad/2)**2 + Math.cos(la1*rad)*Math.cos(la2*rad)*Math.sin((lo2 - lo1)*rad/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h))/0.3048; }   // feet
+const measTxt = ft => ft < 100 ? ft.toFixed(1) + " ft" : Math.round(ft).toLocaleString() + " ft";
+function measStart(){ meas = {a: null, b: null}; $("measBtn").setAttribute("aria-pressed", "true"); hidePinMenu(); note("Measure: tap the first point", 3000); schedule(); }
+function measClear(){ if(!meas) return; meas = null; $("measBtn").setAttribute("aria-pressed", "false"); schedule(); }
+function measTap(p){ if(!meas) return;
+  if(!meas.a){ meas.a = p; note("Now tap the second point", 3000); }
+  else if(!meas.b){ meas.b = p; note("Distance: " + measTxt(measDist(meas.a, meas.b)), 5000); }
+  else { measClear(); return; }
+  schedule(); }
+function drawMeas(e, r){ if(!meas || !meas.a) return;
+  const P = q => [(q[0] - e[0])/r, (e[3] - q[1])/r], A = P(meas.a);
+  ctx.save(); ctx.setLineDash([]); ctx.lineCap = "round";
+  if(meas.b){ const B = P(meas.b);
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffd400"; ctx.stroke();
+    for(const q of [A, B]){ ctx.beginPath(); ctx.arc(q[0], q[1], 5.5, 0, Math.PI*2); ctx.fillStyle = "#ffd400"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#000"; ctx.stroke(); }
+    const t = measTxt(measDist(meas.a, meas.b)), mx = (A[0] + B[0])/2, my = (A[1] + B[1])/2;
+    ctx.font = "800 15px Figtree, system-ui, sans-serif"; const w = ctx.measureText(t).width + 14;
+    ctx.fillStyle = "rgba(20,16,12,.88)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(mx - w/2, my - 26, w, 22, 11) : ctx.rect(mx - w/2, my - 26, w, 22); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, mx, my - 15); ctx.textAlign = "start"; ctx.textBaseline = "alphabetic"; }
+  else { ctx.beginPath(); ctx.arc(A[0], A[1], 5.5, 0, Math.PI*2); ctx.fillStyle = "#ffd400"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#000"; ctx.stroke(); }
+  ctx.restore(); }
+$("measBtn").addEventListener("click", () => { if(meas) measClear(); else measStart(); });
+// once a distance is showing, a tap anywhere else (not just the map) puts it away
+document.addEventListener("pointerdown", ev => { if(meas && meas.b && !mapEl.contains(ev.target) && !$("measBtn").contains(ev.target)) measClear(); }, true);
 
 /* ---- observations (anything else seen on site): GPS point + type + note ---- */
 const OBS_TYPES = ["Well", "Spring", "Tile outlet", "Ditch / swale", "Wet area", "Rock outcrop", "Drainage way", "Other"];

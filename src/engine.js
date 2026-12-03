@@ -568,6 +568,7 @@ function render(){
   if(!EXP) drawScale(r, aer);
 }
 function drawScale(r, aer){
+  if(!EXP && meas) drawMeas(ext(), r);
   const lat = toLL(view.cx, view.cy)[1], ftPerPx = r*Math.cos(lat*Math.PI/180)/US_FT, target = ftPerPx*110;
   const mi = target > 2640, unit = mi ? 5280 : 1, v = target/unit, p = 10**Math.floor(Math.log10(v)), nice = [1, 2, 5, 10].map(m => m*p).filter(m => m <= v).pop() || p;
   const eb = document.getElementById("evalBar"), ebr = eb && !eb.hidden ? eb.getBoundingClientRect() : null;   // phones: lift it above the Evaluate buttons in the corner
