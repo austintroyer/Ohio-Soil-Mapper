@@ -444,7 +444,20 @@ details.job .grid2{margin-top:6px}
 .modebar button i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:11px}
 .modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
 body:not([data-mode=map]) #toolbar{display:none!important}
-#jobBody h4{margin:6px 0 -2px}#jobBody .apphead{display:flex;align-items:center;gap:6px;margin-top:6px}#jobBody .apphead h4{flex:1;margin:0}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
+#jobBody h4{margin:6px 0 -2px}
+.jvisit{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto;gap:8px;align-items:end}
+.ibtn{width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:9px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.ibtn svg{width:20px;height:20px}.ibtn:disabled{opacity:.4;cursor:default}.ibtn:hover:not(:disabled){background:var(--soft)}
+.rglab{font-size:12.5px;font-weight:600;color:var(--muted);flex:none}.jnote{min-height:40px;resize:vertical}
+/* computers: Job info fits without scrolling (user) — a wider column with fields in pairs */
+@media (min-width:820px){body.office #jobDlg .dbox{width:560px!important}}
+body.office[data-mode=job]:not(.ppick) .search,body.office[data-mode=job]:not(.ppick):not(.searching) .search{left:572px!important}body.office[data-mode=job] .busy{left:572px!important}
+body.office #jobBody{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px}body.office #jobBody>*{grid-column:1/-1}
+body.office #jobBody>.half,body.office #jobBody .g2>.fl{grid-column:auto}body.office #jobBody .g2:not(.q){display:contents}body.office #jobBody .g2.q{grid-column:auto;gap:8px}
+body.office.ppick:not(.jobsopen) .ppcard{left:calc(560px + (100vw - 560px)/2);width:min(760px,calc(100vw - 584px))}
+body.office #jobBody{gap:5px!important}body.office #jobBody .inp{min-height:34px;padding:4px 9px;font-size:14.5px}body.office #jobBody .fl>span{font-size:12px;margin-bottom:1px}
+body.office #jobBody h4{margin:6px 0 -1px;font-size:14px}body.office #jobBody .apphead{margin-top:6px}body.office #jobBody .apphead .btn{min-height:30px;padding:0 10px;font-size:13px}
+body.office #jobBody .ibtn{width:34px;height:34px}body.office #jobBody .jnote{min-height:34px}body.office #jobBody .rgrow .btn{min-height:30px;padding:0 10px;font-size:13px}
+body.office #jobDlg .dbox>.row:last-child{padding:8px 16px}body.office #jobDlg .dbox>.row:last-child .btn{min-height:40px}#jobBody .apphead{display:flex;align-items:center;gap:6px;margin-top:6px}#jobBody .apphead h4{flex:1;margin:0}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
 .sres.sugs #status:empty{display:none}
 #results .rrow{display:flex;align-items:center;gap:12px;padding:10px 14px}#results .ric{flex:none;width:22px;height:22px;color:var(--muted)}#results .ric svg{width:22px;height:22px;display:block}
 #results .rtx{flex:1;line-height:1.3}#results .rtx .pid{font-weight:500;overflow-wrap:anywhere}#results .rtx .pid b{font-weight:800}#results .rtx .meta{font-size:13.5px}
@@ -4588,13 +4601,13 @@ function openJob(isNew, msg){
   const jS = k => meta._auto && meta._auto[k] ? " sug" : "", inp = (k, extra) => `<input class="inp${jS(k)}" data-j="${k}" value="${esc(meta[k] || "")}" autocomplete="off"${extra || ""}>`;
   $("jobT").textContent = isNew ? "New job" : "Job info";
   $("jobBody").innerHTML = fld("Job name", inp("name", ' placeholder="e.g. Smith – 12 Oak Rd"')) +
-    (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : `<p class="hint">Find parcel fills in the parcel #, property address, county and township. Test holes, coordinates, slope and date fill in at the site.</p>`) +
-    `<h4>Property</h4>` + fld("Property address", inp("address")) + fld("Property city, state ZIP", inp("address2")) +
-    fld("Parcel # (PPN)", inp("parcel")) + `<div class="g2">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` + visitHTML() +
+    (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : "") +
+    `<h4>Property</h4>` + fld("Property address", inp("address"), "half") + fld("Property city, state ZIP", inp("address2"), "half") +
+    fld("Parcel # (PPN)", inp("parcel"), "half") + `<div class="g2 q">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` + visitHTML() +
     `<div class="apphead"><h4>Applicant</h4><button type="button" class="btn alt sm" data-cl="pick">Saved clients</button><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client" : "Save as client"}</button></div>` +
-    fld("Applicant name", inp("client", ' list="clientList"')) + fld("Applicant mailing address", inp("appAddr")) + fld("Applicant city, state ZIP", inp("appAddr2")) +
-    fld("Applicant phone", inp("appPhone", ' inputmode="tel"')) + `<datalist id="clientList">${clientOptions()}</datalist>` +
-    rgHTML() + `<h4>Notes</h4>` + fld("Notes (not printed)", `<textarea class="inp" data-j="note" rows="2">${esc(meta.note || "")}</textarea>`);
+    fld("Applicant name", inp("client", ' list="clientList"'), "half") + fld("Applicant mailing address", inp("appAddr"), "half") +
+    `<div class="g2">` + fld("Applicant city, state ZIP", inp("appAddr2")) + fld("Applicant phone", inp("appPhone", ' inputmode="tel"')) + `</div><datalist id="clientList">${clientOptions()}</datalist>` +
+    rgHTML() + fld("Notes (not printed)", `<textarea class="inp jnote" data-j="note" rows="1">${esc(meta.note || "")}</textarea>`);
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl="pick"]')) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
   $("jobFind").disabled = reportLocked();
@@ -6520,8 +6533,8 @@ $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[dat
 
 /* Job info: who the report goes to */
 function rgHTML(){ const c = meta.designerId && ctById(meta.designerId);
-  return `<h4>Report goes to</h4><div class="rgrow">${meta.designerId ? `<span class="rgname"><b>${esc(c ? ctLabel(c) : meta.designerName || "Client")}</b>${c && c.email ? `<span>${esc(c.email)}</span>` : ""}</span><button type="button" class="btn alt sm" data-rg="pick">Change</button><button type="button" class="btn alt sm" data-rg="clear">Remove</button>`
-    : `<span class="hint" style="flex:1">The designer or contractor who gets the report.</span><button type="button" class="btn alt sm" data-rg="pick">Pick client</button><button type="button" class="btn alt sm" data-rg="new">+ New</button>`}</div>`; }
+  return `<div class="rgrow"><span class="rglab">Report goes to</span>${meta.designerId ? `<span class="rgname"><b>${esc(c ? ctLabel(c) : meta.designerName || "Client")}</b>${c && c.email ? `<span>${esc(c.email)}</span>` : ""}</span><button type="button" class="btn alt sm" data-rg="pick">Change</button><button type="button" class="btn alt sm" data-rg="clear">Remove</button>`
+    : `<span style="flex:1"></span><button type="button" class="btn alt sm" data-rg="pick">Pick client</button><button type="button" class="btn alt sm" data-rg="new">+ New</button>`}</div>`; }
 function rgSet(c){ meta.designerId = c ? c.id : ""; meta.designerName = c ? ctLabel(c) : ""; touched(); jobsSaveCurrent(); openJob(false); }
 $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[data-rg]"); if(!b) return; const a = b.dataset.rg;
   if(a === "clear") rgSet(null);
@@ -6588,8 +6601,8 @@ function jobPlace(){   // where the site is: first test hole, else the subject p
   const h = holes()[0]; if(h){ const [lon, lat] = toLL(...h.pts[0]); return {lat, lon}; }
   if(selected.size){ const [lon, lat] = toLL(...[...selected.values()][0].c); return {lat, lon}; }
   const a = [meta.address, meta.address2].filter(Boolean).join(", "); return a ? {q: a + (/\bOH\b|Ohio/i.test(a) ? "" : ", Ohio")} : null; }
-function visitHTML(){ return `<h4>Site visit</h4><div class="g2">` + fld("Date", `<input class="inp" type="date" data-j="visitDate" value="${esc(meta.visitDate || "")}">`) + fld("Time", `<input class="inp" type="time" data-j="visitTime" value="${esc(meta.visitTime || "")}">`) + `</div>` +
-  `<div class="row prow"><button type="button" class="btn alt sm" data-prep="ics"${meta.visitDate ? "" : " disabled"}>Add to calendar</button><button type="button" class="btn alt sm" data-prep="dir">Directions</button>${meta.visitDate ? `<button type="button" class="btn alt sm" data-prep="novisit">Clear</button>` : ""}</div>`; }
+function visitHTML(){ return `<div class="jvisit">` + fld("Site visit date", `<input class="inp" type="date" data-j="visitDate" value="${esc(meta.visitDate || "")}">`) + fld("Time", `<input class="inp" type="time" data-j="visitTime" value="${esc(meta.visitTime || "")}">`) +
+  `<button type="button" class="ibtn" data-prep="ics" aria-label="Add the visit to your calendar" title="Add to calendar"${meta.visitDate ? "" : " disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4M12 13v5M9.5 15.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="ibtn" data-prep="dir" aria-label="Directions to the site" title="Directions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l9.5 9.5-9.5 9.5L2.5 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 14v-2.5a1.5 1.5 0 0 1 1.5-1.5H15M13 8l2 2-2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`; }
 function icsFile(){ const t = visitWhen(meta); if(!t) return null; const p = jobPlace(), pad = n => String(n).padStart(2, "0");
   const d = x => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}`, dt = x => d(x) + "T" + pad(x.getHours()) + pad(x.getMinutes()) + "00";
   const end = new Date(t.getTime() + 90*60e3), esc2 = s => String(s || "").replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");

@@ -67,8 +67,8 @@ $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[dat
 
 /* Job info: who the report goes to */
 function rgHTML(){ const c = meta.designerId && ctById(meta.designerId);
-  return `<h4>Report goes to</h4><div class="rgrow">${meta.designerId ? `<span class="rgname"><b>${esc(c ? ctLabel(c) : meta.designerName || "Client")}</b>${c && c.email ? `<span>${esc(c.email)}</span>` : ""}</span><button type="button" class="btn alt sm" data-rg="pick">Change</button><button type="button" class="btn alt sm" data-rg="clear">Remove</button>`
-    : `<span class="hint" style="flex:1">The designer or contractor who gets the report.</span><button type="button" class="btn alt sm" data-rg="pick">Pick client</button><button type="button" class="btn alt sm" data-rg="new">+ New</button>`}</div>`; }
+  return `<div class="rgrow"><span class="rglab">Report goes to</span>${meta.designerId ? `<span class="rgname"><b>${esc(c ? ctLabel(c) : meta.designerName || "Client")}</b>${c && c.email ? `<span>${esc(c.email)}</span>` : ""}</span><button type="button" class="btn alt sm" data-rg="pick">Change</button><button type="button" class="btn alt sm" data-rg="clear">Remove</button>`
+    : `<span style="flex:1"></span><button type="button" class="btn alt sm" data-rg="pick">Pick client</button><button type="button" class="btn alt sm" data-rg="new">+ New</button>`}</div>`; }
 function rgSet(c){ meta.designerId = c ? c.id : ""; meta.designerName = c ? ctLabel(c) : ""; touched(); jobsSaveCurrent(); openJob(false); }
 $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[data-rg]"); if(!b) return; const a = b.dataset.rg;
   if(a === "clear") rgSet(null);

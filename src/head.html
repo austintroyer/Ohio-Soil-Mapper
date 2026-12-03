@@ -444,7 +444,20 @@ details.job .grid2{margin-top:6px}
 .modebar button i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:11px}
 .modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
 body:not([data-mode=map]) #toolbar{display:none!important}
-#jobBody h4{margin:6px 0 -2px}#jobBody .apphead{display:flex;align-items:center;gap:6px;margin-top:6px}#jobBody .apphead h4{flex:1;margin:0}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
+#jobBody h4{margin:6px 0 -2px}
+.jvisit{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto;gap:8px;align-items:end}
+.ibtn{width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:9px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.ibtn svg{width:20px;height:20px}.ibtn:disabled{opacity:.4;cursor:default}.ibtn:hover:not(:disabled){background:var(--soft)}
+.rglab{font-size:12.5px;font-weight:600;color:var(--muted);flex:none}.jnote{min-height:40px;resize:vertical}
+/* computers: Job info fits without scrolling (user) — a wider column with fields in pairs */
+@media (min-width:820px){body.office #jobDlg .dbox{width:560px!important}}
+body.office[data-mode=job]:not(.ppick) .search,body.office[data-mode=job]:not(.ppick):not(.searching) .search{left:572px!important}body.office[data-mode=job] .busy{left:572px!important}
+body.office #jobBody{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px}body.office #jobBody>*{grid-column:1/-1}
+body.office #jobBody>.half,body.office #jobBody .g2>.fl{grid-column:auto}body.office #jobBody .g2:not(.q){display:contents}body.office #jobBody .g2.q{grid-column:auto;gap:8px}
+body.office.ppick:not(.jobsopen) .ppcard{left:calc(560px + (100vw - 560px)/2);width:min(760px,calc(100vw - 584px))}
+body.office #jobBody{gap:5px!important}body.office #jobBody .inp{min-height:34px;padding:4px 9px;font-size:14.5px}body.office #jobBody .fl>span{font-size:12px;margin-bottom:1px}
+body.office #jobBody h4{margin:6px 0 -1px;font-size:14px}body.office #jobBody .apphead{margin-top:6px}body.office #jobBody .apphead .btn{min-height:30px;padding:0 10px;font-size:13px}
+body.office #jobBody .ibtn{width:34px;height:34px}body.office #jobBody .jnote{min-height:34px}body.office #jobBody .rgrow .btn{min-height:30px;padding:0 10px;font-size:13px}
+body.office #jobDlg .dbox>.row:last-child{padding:8px 16px}body.office #jobDlg .dbox>.row:last-child .btn{min-height:40px}#jobBody .apphead{display:flex;align-items:center;gap:6px;margin-top:6px}#jobBody .apphead h4{flex:1;margin:0}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
 .sres.sugs #status:empty{display:none}
 #results .rrow{display:flex;align-items:center;gap:12px;padding:10px 14px}#results .ric{flex:none;width:22px;height:22px;color:var(--muted)}#results .ric svg{width:22px;height:22px;display:block}
 #results .rtx{flex:1;line-height:1.3}#results .rtx .pid{font-weight:500;overflow-wrap:anywhere}#results .rtx .pid b{font-weight:800}#results .rtx .meta{font-size:13.5px}

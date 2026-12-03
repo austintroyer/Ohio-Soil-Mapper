@@ -204,13 +204,13 @@ function openJob(isNew, msg){
   const jS = k => meta._auto && meta._auto[k] ? " sug" : "", inp = (k, extra) => `<input class="inp${jS(k)}" data-j="${k}" value="${esc(meta[k] || "")}" autocomplete="off"${extra || ""}>`;
   $("jobT").textContent = isNew ? "New job" : "Job info";
   $("jobBody").innerHTML = fld("Job name", inp("name", ' placeholder="e.g. Smith – 12 Oak Rd"')) +
-    (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : `<p class="hint">Find parcel fills in the parcel #, property address, county and township. Test holes, coordinates, slope and date fill in at the site.</p>`) +
-    `<h4>Property</h4>` + fld("Property address", inp("address")) + fld("Property city, state ZIP", inp("address2")) +
-    fld("Parcel # (PPN)", inp("parcel")) + `<div class="g2">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` + visitHTML() +
+    (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : "") +
+    `<h4>Property</h4>` + fld("Property address", inp("address"), "half") + fld("Property city, state ZIP", inp("address2"), "half") +
+    fld("Parcel # (PPN)", inp("parcel"), "half") + `<div class="g2 q">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` + visitHTML() +
     `<div class="apphead"><h4>Applicant</h4><button type="button" class="btn alt sm" data-cl="pick">Saved clients</button><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client" : "Save as client"}</button></div>` +
-    fld("Applicant name", inp("client", ' list="clientList"')) + fld("Applicant mailing address", inp("appAddr")) + fld("Applicant city, state ZIP", inp("appAddr2")) +
-    fld("Applicant phone", inp("appPhone", ' inputmode="tel"')) + `<datalist id="clientList">${clientOptions()}</datalist>` +
-    rgHTML() + `<h4>Notes</h4>` + fld("Notes (not printed)", `<textarea class="inp" data-j="note" rows="2">${esc(meta.note || "")}</textarea>`);
+    fld("Applicant name", inp("client", ' list="clientList"'), "half") + fld("Applicant mailing address", inp("appAddr"), "half") +
+    `<div class="g2">` + fld("Applicant city, state ZIP", inp("appAddr2")) + fld("Applicant phone", inp("appPhone", ' inputmode="tel"')) + `</div><datalist id="clientList">${clientOptions()}</datalist>` +
+    rgHTML() + fld("Notes (not printed)", `<textarea class="inp jnote" data-j="note" rows="1">${esc(meta.note || "")}</textarea>`);
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl="pick"]')) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
   $("jobFind").disabled = reportLocked();
