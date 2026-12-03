@@ -790,7 +790,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <p class="ro" id="pvScaleNow" hidden></p>
     <div class="grid2" id="pvFields"></div>
     <p class="hint" id="pvMsg"></p>
-    <div class="row"><button class="btn alt" id="pvPng" type="button">Save PNG</button><button class="btn alt" id="pvRep" type="button">Use in report</button><button class="btn ochre" id="pvPdf" type="button">Save PDF</button></div>
+    <div class="row"><button class="btn ochre" id="pvRep" type="button">Add map to report</button></div>
   </aside>
 </div>
 
@@ -3787,7 +3787,7 @@ async function pvSave(kind){
   const base = fileBase() + "_soil_map", name = base + "." + kind;
   let handle = null;
   try { handle = await pickSaveTarget(name, kind); } catch(e){ return; }   // you cancelled the Save As window
-  exporting = true; const btns = [$("pvPdf"), $("pvPng")]; btns.forEach(b => b.disabled = true);
+  exporting = true; const btns = [$("pvPdf"), $("pvPng")].filter(Boolean); btns.forEach(b => b.disabled = true);
   const msg = m => $("pvMsg").textContent = m;
   try {
     const {canvas, notes, L} = await makeSheet(pvFrame(), msg); let saved;
@@ -3800,8 +3800,9 @@ async function pvSave(kind){
   finally { exporting = false; btns.forEach(b => b.disabled = false); }
 }
 let exporting = false;
-$("pvPdf").addEventListener("click", () => pvSave("pdf"));
-$("pvPng").addEventListener("click", () => pvSave("png"));
+// Save PDF / Save PNG buttons were removed (user: the preview only has "Add map to report"); pvSave stays for later use
+$("pvPdf")?.addEventListener("click", () => pvSave("pdf"));
+$("pvPng")?.addEventListener("click", () => pvSave("png"));
 
 /* ============================ field soil evaluation: GPS test holes, soil log, ODH form PDF ============================ */
 /* FD = learned defaults (src/field-defaults.json, inlined by assemble.py). Everything auto-filled is a suggestion (shown in ochre) until edited. */
@@ -4672,7 +4673,7 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: tap Test hole here at each hole, or Observation for anything else you see", 4000);
   if(m === "finalize") openFin();
-  if(m === "map") note("Soil map: draw the map, then Create Map → Use in report (or Save PDF). ⋯ → Full report PDF puts it all together.", 5000); }
+  if(m === "map") note("Soil map: draw the map, then Create Map → Add map to report. ⋯ → Full report PDF puts it all together.", 5000); }
 for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", () => gpsStart());
@@ -4893,13 +4894,13 @@ async function keepMapForReport(canvas, L){
   await IDB.put(mapKey(), {jpg, w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72}); meta.mapSaved = new Date().toLocaleString(); touched(); }
 $("pvRep").addEventListener("click", async () => { const b = $("pvRep"); b.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
   try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m); await keepMapForReport(canvas, L);
-    $("pvMsg").innerHTML = `<span class="ok">Map saved into this job's report. ⋯ → Full report PDF puts it together.</span>`; }
+    $("pvMsg").innerHTML = `<span class="ok">Map added to the report. ⋯ → Full report PDF puts it all together.</span>`; }
   catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = false; } });
 async function fullReport(){
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet", 3500); return; }
   const m = await IDB.get(mapKey(), Infinity);
-  if(!m && !confirm("No soil map has been saved for this job yet (Soil map → Create Map → Use in report). Make the report without the map?")) return;
+  if(!m && !confirm("No soil map has been saved for this job yet (Map → Create Map → Add map to report). Make the report without the map?")) return;
   const pages = [];
   for(const h of list){ const hz = h.field.hz; for(let i = 0; i < hz.length; i += 7) pages.push(formPage(h, hz.slice(i, i + 7), i > 0)); }
   if(m){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));
@@ -4935,7 +4936,7 @@ async function fullReport(){
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
 resize(); loadCounties(); applyMode(); if(curMode() === "finalize") openFin(); autoLocate(); touched(); layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
-window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), get selId(){ return selId; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
+window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), get selId(){ return selId; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
 
 }
 </script>

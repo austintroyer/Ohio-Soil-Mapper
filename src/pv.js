@@ -181,7 +181,7 @@ async function pvSave(kind){
   const base = fileBase() + "_soil_map", name = base + "." + kind;
   let handle = null;
   try { handle = await pickSaveTarget(name, kind); } catch(e){ return; }   // you cancelled the Save As window
-  exporting = true; const btns = [$("pvPdf"), $("pvPng")]; btns.forEach(b => b.disabled = true);
+  exporting = true; const btns = [$("pvPdf"), $("pvPng")].filter(Boolean); btns.forEach(b => b.disabled = true);
   const msg = m => $("pvMsg").textContent = m;
   try {
     const {canvas, notes, L} = await makeSheet(pvFrame(), msg); let saved;
@@ -194,5 +194,6 @@ async function pvSave(kind){
   finally { exporting = false; btns.forEach(b => b.disabled = false); }
 }
 let exporting = false;
-$("pvPdf").addEventListener("click", () => pvSave("pdf"));
-$("pvPng").addEventListener("click", () => pvSave("png"));
+// Save PDF / Save PNG buttons were removed (user: the preview only has "Add map to report"); pvSave stays for later use
+$("pvPdf")?.addEventListener("click", () => pvSave("pdf"));
+$("pvPng")?.addEventListener("click", () => pvSave("png"));

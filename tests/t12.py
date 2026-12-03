@@ -21,7 +21,7 @@ async def run(b, w, h, mobile):
     await pg.mouse.wheel(0, -200); await pg.wait_for_timeout(200); print("wheel scale", round(await pg.evaluate("__osm.PV.scale"),1), await pg.inner_text("#pvScaleNow"))
     await pg.select_option("#pvScale", "50"); await pg.select_option("#pvPage", "L-p"); await pg.wait_for_timeout(400)
     await pg.screenshot(path=f"/home/claude/shots/pv_{w}_b.png")
-    async with pg.expect_download(timeout=60000) as d: await pg.click("#pvPdf")
+    async with pg.expect_download(timeout=60000) as d: await pg.evaluate("__osm.pvSave('pdf')")
     dl = await d.value; await dl.save_as("/home/claude/shots/pv.pdf"); print("saved", dl.suggested_filename, await pg.inner_text("#pvMsg"))
     await pg.keyboard.press("Escape"); print("closed", await pg.is_hidden("#pv"))
   print(errs[:5]); await ctx.close()

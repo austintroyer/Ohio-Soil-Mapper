@@ -867,7 +867,7 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: tap Test hole here at each hole, or Observation for anything else you see", 4000);
   if(m === "finalize") openFin();
-  if(m === "map") note("Soil map: draw the map, then Create Map → Use in report (or Save PDF). ⋯ → Full report PDF puts it all together.", 5000); }
+  if(m === "map") note("Soil map: draw the map, then Create Map → Add map to report. ⋯ → Full report PDF puts it all together.", 5000); }
 for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", () => gpsStart());
@@ -1088,13 +1088,13 @@ async function keepMapForReport(canvas, L){
   await IDB.put(mapKey(), {jpg, w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72}); meta.mapSaved = new Date().toLocaleString(); touched(); }
 $("pvRep").addEventListener("click", async () => { const b = $("pvRep"); b.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
   try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m); await keepMapForReport(canvas, L);
-    $("pvMsg").innerHTML = `<span class="ok">Map saved into this job's report. ⋯ → Full report PDF puts it together.</span>`; }
+    $("pvMsg").innerHTML = `<span class="ok">Map added to the report. ⋯ → Full report PDF puts it all together.</span>`; }
   catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = false; } });
 async function fullReport(){
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet", 3500); return; }
   const m = await IDB.get(mapKey(), Infinity);
-  if(!m && !confirm("No soil map has been saved for this job yet (Soil map → Create Map → Use in report). Make the report without the map?")) return;
+  if(!m && !confirm("No soil map has been saved for this job yet (Map → Create Map → Add map to report). Make the report without the map?")) return;
   const pages = [];
   for(const h of list){ const hz = h.field.hz; for(let i = 0; i < hz.length; i += 7) pages.push(formPage(h, hz.slice(i, i + 7), i > 0)); }
   if(m){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));

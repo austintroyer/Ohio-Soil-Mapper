@@ -18,6 +18,6 @@ async def main():
     await pg.screenshot(path="/home/claude/shots/shapes_dialog.png", clip={"x":box["x"]-4,"y":box["y"]-4,"width":box["width"]+8,"height":box["height"]+8})
     await pg.keyboard.press("Escape")
     await pg.click("#tbMap"); await pg.wait_for_timeout(300)
-    async with pg.expect_download(timeout=60000) as d: await pg.click("#pvPdf")
+    async with pg.expect_download(timeout=60000) as d: await pg.evaluate("__osm.pvSave('pdf')")
     await (await d.value).save_as("/home/claude/shots/shapes.pdf"); print(errs); await b.close()
 asyncio.run(main())
