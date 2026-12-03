@@ -92,7 +92,7 @@ async def main():
     print("  ", await B.inner_text("#sdOut"))
     async with B.expect_popup() as pp:
       async with B.expect_download() as d2: await B.click('[data-send="gmail"]')
-    pop = await pp.value; await pop.wait_for_load_state(); print("  gmail:", pop.url[:120], "…")
+    pop = await pp.value; await pop.wait_for_url("https://mail.google.com/**", timeout=10000); print("  gmail:", pop.url[:120], "…")   # opens blank first, then goes to Gmail
     check(pop.url.startswith("https://mail.google.com/mail/?view=cm") and "to=designer%40example.com" in pop.url and "su=Soil" in pop.url, "Gmail draft opens with address and subject")
     await B.screenshot(path=SH+"send_desktop.png")
     check(await B.evaluate(topmost('[data-send="gmail"]')) and await B.evaluate(topmost('#sdTo')), "computer: Send screen buttons and To box visible")
