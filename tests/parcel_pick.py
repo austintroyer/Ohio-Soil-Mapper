@@ -23,7 +23,7 @@ async def main():
     for tag, w, h, mob in [("phone", 390, 844, True), ("desktop", 1400, 900, False)]:
       ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=mob, has_touch=mob); await ctx.route("**/query*", q)
       pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-      await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-county','Wayne'); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache')"); await pg.reload(); await pg.wait_for_timeout(700)
+      await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); localStorage.setItem('osm1-county','Wayne'); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache')"); await pg.reload(); await pg.wait_for_timeout(700)
       click = (lambda s: pg.tap(s)) if mob else (lambda s: pg.click(s))
       await click("#jobsNew"); await pg.wait_for_selector("#jnDlg:not([hidden])"); await pg.fill("#jnIn", "Test job"); await click("#jnGo"); await pg.wait_for_timeout(500)
       print(tag, "| step 2 card:", await pg.is_visible("#ppCard"), "| search open:", await pg.is_visible("#q"), "| county:", await pg.input_value("#county"), "| tool:", await pg.evaluate("__osm.tool"), "| Use parcel enabled:", await pg.is_enabled("#ppDone"))

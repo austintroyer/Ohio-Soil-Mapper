@@ -5,7 +5,7 @@ async def main():
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     for tag,w,h,mob in [("phone",390,844,True),("desktop",1400,900,False)]:
       ctx = await b.new_context(viewport={"width":w,"height":h}, is_mobile=mob, has_touch=mob); pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-      await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); indexedDB.deleteDatabase('osm-jobs')"); await pg.reload(); await pg.wait_for_timeout(600)
+      await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); indexedDB.deleteDatabase('osm-jobs')"); await pg.reload(); await pg.wait_for_timeout(600)
       click = (lambda s: pg.tap(s)) if mob else (lambda s: pg.click(s))
       await click("#jobsNew"); await pg.wait_for_selector("#jnDlg:not([hidden])"); await pg.wait_for_timeout(150)
       await pg.screenshot(path=f"/home/claude/shots/newjob_{tag}.png")

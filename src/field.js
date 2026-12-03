@@ -215,7 +215,7 @@ function openJob(isNew, msg){
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll("input")) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
   $("jobFind").disabled = reportLocked();
-  $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Done";
+  $("jobDone").textContent = jobFlowNew ? (document.body.classList.contains("office") ? "Go to the map" : "Start evaluating") : "Done";
   $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30); }
 function jobSync(){ if($("jobSame") && $("jobSame").checked){ meta.appAddr = meta.address || ""; meta.appAddr2 = meta.address2 || "";
   for(const k of ["appAddr","appAddr2"]){ const el = $("jobBody").querySelector(`[data-j="${k}"]`); if(el) el.value = meta[k]; } } }
@@ -320,7 +320,8 @@ function micStart(btn){
 /* ---- soil log dialog ---- */
 let logId = null;
 const logHole = () => items.find(i => i.id === logId);
-function openLog(id){ if(reportLocked()){ lockedNote(); if(curMode() !== "finalize") setMode("finalize"); return; } logId = id; logExp = -1; logMode = "quick"; const it = logHole(); if(!it) return; fieldOf(it);
+function openLog(id){ if(document.body.classList.contains("office") && curMode() === "map" && typeof openDock === "function"){ dockSkip = null; openDock(id); return; }   // office: the log docks beside the map
+  if(reportLocked()){ lockedNote(); if(curMode() !== "finalize") setMode("finalize"); return; } logId = id; logExp = -1; logMode = "quick"; const it = logHole(); if(!it) return; fieldOf(it);
   if(!meta.county){ const c = countyName(it); if(c) meta.county = c; }
   $("logDlg").hidden = false; renderLog(); if(!it.field.autoAt) autoSite(it); }
 function closeLog(){ closePicker(); $("logDlg").hidden = true; logId = null; touched(); }
@@ -877,14 +878,16 @@ function fieldSummary(it){ const f = it.field; if(!f || !f.hz || !f.hz.length) r
 
 /* ============================ workflow modes: 1 Job → 2 Evaluate → 3 Review ("finalize") → 4 Soil map ============================ */
 const MODES = ["job", "evaluate", "finalize", "map"];
-const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open in Soil map
+var finOnly = null;   // office layout: the one test hole whose soil log is docked beside the map (office.js)
+const curMode = () => { const m = MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open on the Map
+  return m === "evaluate" && document.body.classList.contains("office") ? "map" : m; };   // computers have no Evaluate (GPS) step
 function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   for(const b of document.querySelectorAll("#modeBar button, #topBar button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
   $("evalBar").hidden = m !== "evaluate"; if(m !== "evaluate") measClear(); if(typeof schedule === "function") schedule();
   if(typeof layoutToolbar === "function") requestAnimationFrame(layoutToolbar);
-  if(m !== "finalize" && !$("finView").hidden) closeFin();
+  if(m !== "finalize" && !$("finView").hidden && !(m === "map" && finOnly != null)) closeFin();
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select"); }
-function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
+function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
@@ -894,7 +897,7 @@ $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", askHoleName);   // asks for the name first (pre-filled with the next number), then drops it at the GPS spot
 $("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } gpsStart(obsPlace); });
 let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form
-function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); requestAnimationFrame(fitTools); }
+function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); requestAnimationFrame(fitTools); if(typeof officeSel === "function") officeSel(); }
 /* tap a test hole / observation (outside Soil map mode): small box with Open report · Delete; hold & drag moves it */
 let pinMenuFor = null;
 function showPinMenu(it){ pinMenuFor = it.id; const hole = (it.kind || "hole") === "hole";
@@ -1030,7 +1033,7 @@ function finFit(){ const w = Math.min($("finPages").clientWidth - 16, 1100); ret
 async function renderFin(keepScroll = true){
   const box = $("finPages"), st = [box.scrollLeft, box.scrollTop];
   if(finS == null) finS = finFit();
-  const hs = holes(); finFields = []; let h = `<div class="finstack">`;
+  const hs = finOnly != null ? holes().filter(h => h.id === finOnly) : holes(); finFields = []; let h = `<div class="finstack">`;
   if(!hs.length) h += `<div class="fincard">No test holes yet — go back to <b>Evaluate</b> and shoot one.</div>`;
   for(const it of hs){ const f = fieldOf(it), list = [...f.hz, null], pages = [];
     for(let i = 0; i < list.length; i += 7) pages.push([i, list.slice(i, i + 7)]);
@@ -1048,8 +1051,8 @@ function finScale(s, ax, ay){   // zoom around a point of the page area (client 
   const px = (ax ?? r.left + r.width/2) - r.left, py = (ay ?? r.top + r.height/2) - r.top, cx = box.scrollLeft + px, cy = box.scrollTop + py;
   finS = s; for(const pg of box.querySelectorAll(".fpg")){ pg.style.width = 792*s + "px"; if(!pg.classList.contains("img")) pg.style.height = 612*s + "px"; const inr = pg.firstElementChild; if(inr.classList.contains("fin")) inr.style.transform = `scale(${s})`; }
   box.scrollLeft = cx*s/old - px; box.scrollTop = cy*s/old - py; }
-function openFin(){ finView().hidden = false; placeFin(); finS = null; finAt = -1; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
-function closeFin(){ feClose(); finView().hidden = true; }
+function openFin(){ if(typeof dockReset === "function") dockReset(); finView().hidden = false; placeFin(); finS = null; finAt = -1; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
+function closeFin(){ feClose(); finView().hidden = true; if(typeof dockReset === "function") dockReset(); }
 function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia("(min-width: 820px)").matches;
   v.style.top = (!wideNow && tb && tb.offsetParent ? tb.getBoundingClientRect().bottom + 6 : 0) + "px";
   v.style.left = wideNow ? ($("sheet").getBoundingClientRect().right + 12) + "px" : "0px"; }

@@ -16,7 +16,7 @@ async def main():
     await ctx.route("https://maps.ohio.gov/**/tile/**", lambda r: r.fulfill(body=PNG, content_type="image/png", headers={"access-control-allow-origin": "*"}))
     await ctx.route("https://www.google.com/maps/**", lambda r: r.fulfill(body="maps", content_type="text/html"))
     pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-    await pg.goto(U); await pg.evaluate("localStorage.clear(); indexedDB.deleteDatabase('osm-jobs'); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(700)
+    await pg.goto(U); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); indexedDB.deleteDatabase('osm-jobs'); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(700)
     await pg.evaluate("""(()=>{const c=__osm.toMerc(-81.95, 40.79);__osm.view={cx:c[0],cy:c[1],z:18};const b=__osm.snap();const it=__osm.addPin(c,'TH 1','hole');
       const row=(hz,t,bo,tex,cl,depl)=>({hz,top:t,bot:bo,matrix:'10YR 5/4',conc:'',depl:depl||'',tex,clay:cl,frag:'2',grade:'2',size:'m',type:'sbk',cons:'fr',other:'',sug:[]});
       it.field={date:'12/3/26',hz:[row('Ap','0','8','sil','45'),row('Bt','10','30','sicl','32','10YR 6/2')],lim:{},sug:[]};

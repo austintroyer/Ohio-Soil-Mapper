@@ -17,7 +17,7 @@ async def main():
       await route.fulfill(body=json.dumps({"Table":rows}), content_type="application/json", headers={"Access-Control-Allow-Origin":"*"})
     await ctx.route("**/tabular/post.rest", h)
     pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-    await pg.goto("http://localhost:8765/"); await pg.wait_for_timeout(800)
+    await pg.add_init_script("localStorage.setItem('osm1-layout','field')"); await pg.goto("http://localhost:8765/"); await pg.wait_for_timeout(800)
     await pg.evaluate("indexedDB.deleteDatabase('osm-cache')")
     await pg.evaluate("document.getElementById('L_soils').checked = true; document.getElementById('L_soils').dispatchEvent(new Event('change'))")
     await pg.evaluate(f"__osm.view = {{cx:{cx}, cy:{cy}, z:17.3}}"); await pg.wait_for_timeout(2500)

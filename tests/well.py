@@ -4,7 +4,7 @@ async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     pg = await b.new_page(viewport={"width":1600,"height":900}); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-    await pg.goto("http://localhost:8765/"); await pg.wait_for_timeout(800); await pg.evaluate("localStorage.setItem('osm1-nohome','1'); document.getElementById('jobsPage').hidden=true")
+    await pg.add_init_script("localStorage.setItem('osm1-layout','field')"); await pg.goto("http://localhost:8765/"); await pg.wait_for_timeout(800); await pg.evaluate("localStorage.setItem('osm1-nohome','1'); document.getElementById('jobsPage').hidden=true")
     await pg.evaluate("__osm.view = {cx:-9103000, cy:4987000, z:19}")
     await pg.click("[data-tool=well]"); await pg.mouse.move(1050,450); await pg.mouse.click(1050,450); await pg.wait_for_timeout(300)
     box = await pg.locator("#props").bounding_box(); await pg.screenshot(path="/home/claude/shots/wellpanel.png", clip={"x":box["x"]-4,"y":box["y"]-4,"width":box["width"]+8,"height":box["height"]+8})

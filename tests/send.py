@@ -17,7 +17,7 @@ async def device(b, user, mob):
   await ctx.route("https://mail.google.com/**", lambda r: r.fulfill(body="gmail compose", content_type="text/html"))
   await ctx.add_init_script(("window.__fakeShare=true;" if mob else "") + SPY)
   pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache'); localStorage.setItem('osm1-testuser','{user}'); localStorage.setItem('osm1-nohome','1')")
+  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); localStorage.setItem('osm1-layout','field'); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache'); localStorage.setItem('osm1-testuser','{user}'); localStorage.setItem('osm1-nohome','1')")
   await pg.reload(); await pg.wait_for_timeout(900); return ctx, pg, errs
 async def signed_job(pg, mob):
   bar = "#topBar" if mob else "#modeBar"; tap = pg.tap if mob else pg.click

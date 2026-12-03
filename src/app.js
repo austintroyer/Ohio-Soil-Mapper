@@ -815,6 +815,7 @@ const wide = () => window.matchMedia("(min-width: 820px)").matches;
 $("grab").addEventListener("click", () => sheet.classList.toggle("open"));
 $("sumS").addEventListener("click", () => sheet.classList.add("open"));
 function itemMeta(it){
+  if(it.type === "pin" && (it.kind || "hole") === "hole") return it.field && (it.field.hz || []).length ? fieldSummary(it) : "No soil log yet";
   if(it.type === "pin" || it.type === "well"){ const [lat, lon] = llOf(it.pts[0]); return (it.type === "well" ? `${it.style.radius || 50}' circle · ` : "") + `${lat.toFixed(6)}, ${lon.toFixed(6)}`; }
   if(closedType(it.type)) return fmtArea(areaFt(it.pts)).replace(/ \(.*/, "") + " · " + fmtFt(lenFt(it.pts, true)) + " around";
   if(it.type === "line") return fmtFt(lenFt(it.pts)) + (it.pts.length > 2 ? ` · ${it.pts.length - 1} segments` : "");
@@ -1104,7 +1105,7 @@ function save(bytes, name, type){
 $("layersBtn").addEventListener("click", () => { $("layDlg").hidden = !$("layDlg").hidden; });
 $("layClose").addEventListener("click", () => $("layDlg").hidden = true);
 $("layDlg").addEventListener("click", ev => { if(ev.target === $("layDlg")) $("layDlg").hidden = true; });
-const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","L_past","T_ppn","T_roads","T_contours","cint"];
+const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","L_past","L_thsum","T_ppn","T_roads","T_contours","cint"];
 try { const s = JSON.parse(localStorage.getItem(KEY + "-layers") || "{}");
   for(const k of LAYER_IDS) if(s[k] != null){ if($(k).type === "checkbox") $(k).checked = s[k]; else $(k).value = s[k]; }
   if(s.basemap){ const el = document.querySelector(`input[name=basemap][value=${s.basemap}]`); if(el) el.checked = true; } } catch(e){}

@@ -599,7 +599,16 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}#offDlg,#expDlg{z-index:13}#ceDlg{z-index:13}
+#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}
+/* office layout (computers): no Evaluate step; Job info · Map · Review; the soil log docks beside the map */
+body.office [data-mode="evaluate"]{display:none!important}
+body.office .modebar{grid-template-columns:repeat(3,1fr)}body.office #modeBar [data-mode="map"],body.office #topBar [data-mode="map"]{order:2}body.office #modeBar [data-mode="finalize"],body.office #topBar [data-mode="finalize"]{order:3}
+.finv.dock{left:auto!important;right:0;width:min(760px,52vw);top:84px!important;border-left:1px solid #474c53;box-shadow:-6px 0 24px rgba(0,0,0,.35);border-radius:14px 0 0 0;overflow:hidden}
+.finv.dock #finBar,.finv.dock #signFab{display:none!important}
+.findock{display:flex;align-items:center;gap:10px;background:#fff;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);z-index:2}
+.findock .fdt{display:grid;min-width:0;flex:1}.findock b{font-size:15px}.findock span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fdx{border:0;background:transparent;width:36px;height:36px;border-radius:9px;font-size:24px;line-height:1;color:var(--muted);cursor:pointer}.fdx:hover{background:var(--soft);color:var(--ink)}
+body.dockopen .tools{right:calc(min(760px,52vw) + 12px)!important}body.dockopen #props{display:none!important}   /* the docked log replaces the style panel; Pin style swaps back */#offDlg,#expDlg{z-index:13}#ceDlg{z-index:13}
 .ctbar{display:flex;gap:8px;align-items:center}.ctsearch{border:1px solid var(--line)}.ctbar .btn{flex:none;white-space:nowrap}
 .ctlist{display:grid;gap:8px;align-content:start}
 .ctcard{border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
@@ -844,6 +853,7 @@ h4.bad{color:var(--red)}
   </div>
 </div>
 <div class="finv" id="finView" hidden>
+  <div class="findock" id="finDock" hidden><div class="fdt"><b id="fdT"></b><span id="fdS"></span></div><button type="button" class="btn alt sm" id="fdSty">Pin style</button><button type="button" class="btn alt sm" id="fdRev">Open in Review</button><button type="button" class="fdx" id="fdX" aria-label="Close the soil log" title="Close">×</button></div>
   <div class="finbar" id="finBar" hidden></div>
   <div class="finpages" id="finPages"></div>
   <div class="finmsg" id="finMsg" hidden></div>
@@ -1059,6 +1069,7 @@ h4.bad{color:var(--red)}
     <label class="opt"><input type="checkbox" id="L_townships"> Township lines</label>
     <label class="opt"><input type="checkbox" id="L_counties" checked> County lines</label>
     <label class="opt"><input type="checkbox" id="L_past" checked> Your test holes from other jobs</label>
+    <label class="opt"><input type="checkbox" id="L_thsum"> Soil summary by each test hole</label>
     <p class="hint" style="margin-top:8px">Labels</p>
     <label class="opt"><input type="checkbox" id="T_ppn"> Parcel numbers</label>
     <label class="opt"><input type="checkbox" id="T_roads" checked> Road names</label>

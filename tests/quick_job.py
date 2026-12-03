@@ -13,7 +13,7 @@ async def main():
     for tag, w, h, mob in [("phone", 390, 844, True), ("desktop", 1400, 900, False)]:
       ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=mob, has_touch=mob, permissions=["clipboard-read", "clipboard-write"])
       pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-      await pg.goto(U); await pg.evaluate("localStorage.clear(); indexedDB.deleteDatabase('osm-jobs')"); await pg.reload(); await pg.wait_for_timeout(700)
+      await pg.goto(U); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); indexedDB.deleteDatabase('osm-jobs')"); await pg.reload(); await pg.wait_for_timeout(700)
       tap = pg.tap if mob else pg.click
       check(await pg.evaluate(topmost("#jobsQuick")), f"{tag}: Quick job button visible on the Jobs page")
       await tap("#jobsQuick"); await pg.wait_for_selector("#qjDlg:not([hidden])")

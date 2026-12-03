@@ -5,7 +5,7 @@ async def main():
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     ctx = await b.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs=[]
     pg.on("pageerror", lambda e: errs.append(str(e)+" @ "+(e.stack or "")[:160]))
-    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(500)
+    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(500)
     vis = lambda sel: pg.evaluate(f"(()=>{{const e=document.querySelector('{sel}');if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return getComputedStyle(e).display!=='none' && getComputedStyle(e).visibility!=='hidden' && r.width>0 && r.height>0}})()")
     print("top bar:", await vis("#topBar"), "| bottom panel in Soil map mode:", await vis("#sheet"))
     await pg.tap('#topBar [data-mode="evaluate"]'); await pg.wait_for_timeout(150)

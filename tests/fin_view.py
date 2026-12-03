@@ -5,7 +5,7 @@ async def run(b, w, h, tag):
     mob = w < 820
     ctx = await b.new_context(viewport={"width":w,"height":h}, is_mobile=mob, has_touch=mob); pg = await ctx.new_page(); errs=[]
     pg.on("pageerror", lambda e: errs.append(str(e)+" @ "+(e.stack or "")[:200]))
-    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(500)
+    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(500)
     click = (lambda s: pg.tap(s)) if mob else (lambda s: pg.click(s))
     bar = "#topBar" if mob else "#modeBar"
     await click(f'{bar} [data-mode="evaluate"]'); await pg.wait_for_timeout(150)

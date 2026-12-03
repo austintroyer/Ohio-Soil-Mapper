@@ -13,7 +13,7 @@ def topmost(sel):   # is the element really visible (not under another panel)?
 async def device(b, user, mob=True, w=390, h=844):
   ctx = await b.new_context(viewport={"width":w,"height":h}, is_mobile=mob, has_touch=mob, accept_downloads=True); pg = await ctx.new_page(); errs=[]
   pg.on("pageerror", lambda e: errs.append(str(e)))
-  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache'); localStorage.setItem('osm1-testuser','{user}'); localStorage.setItem('osm1-nohome','1')")
+  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); localStorage.setItem('osm1-layout','field'); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache'); localStorage.setItem('osm1-testuser','{user}'); localStorage.setItem('osm1-nohome','1')")
   await pg.reload(); await pg.wait_for_timeout(900); return pg, errs
 async def pdf_text(pg, sel_or_fn, name):
   async with pg.expect_download() as d: await sel_or_fn()

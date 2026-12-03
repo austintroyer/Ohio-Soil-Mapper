@@ -599,7 +599,16 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}#offDlg,#expDlg{z-index:13}#ceDlg{z-index:13}
+#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}
+/* office layout (computers): no Evaluate step; Job info · Map · Review; the soil log docks beside the map */
+body.office [data-mode="evaluate"]{display:none!important}
+body.office .modebar{grid-template-columns:repeat(3,1fr)}body.office #modeBar [data-mode="map"],body.office #topBar [data-mode="map"]{order:2}body.office #modeBar [data-mode="finalize"],body.office #topBar [data-mode="finalize"]{order:3}
+.finv.dock{left:auto!important;right:0;width:min(760px,52vw);top:84px!important;border-left:1px solid #474c53;box-shadow:-6px 0 24px rgba(0,0,0,.35);border-radius:14px 0 0 0;overflow:hidden}
+.finv.dock #finBar,.finv.dock #signFab{display:none!important}
+.findock{display:flex;align-items:center;gap:10px;background:#fff;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);z-index:2}
+.findock .fdt{display:grid;min-width:0;flex:1}.findock b{font-size:15px}.findock span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fdx{border:0;background:transparent;width:36px;height:36px;border-radius:9px;font-size:24px;line-height:1;color:var(--muted);cursor:pointer}.fdx:hover{background:var(--soft);color:var(--ink)}
+body.dockopen .tools{right:calc(min(760px,52vw) + 12px)!important}body.dockopen #props{display:none!important}   /* the docked log replaces the style panel; Pin style swaps back */#offDlg,#expDlg{z-index:13}#ceDlg{z-index:13}
 .ctbar{display:flex;gap:8px;align-items:center}.ctsearch{border:1px solid var(--line)}.ctbar .btn{flex:none;white-space:nowrap}
 .ctlist{display:grid;gap:8px;align-content:start}
 .ctcard{border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
@@ -844,6 +853,7 @@ h4.bad{color:var(--red)}
   </div>
 </div>
 <div class="finv" id="finView" hidden>
+  <div class="findock" id="finDock" hidden><div class="fdt"><b id="fdT"></b><span id="fdS"></span></div><button type="button" class="btn alt sm" id="fdSty">Pin style</button><button type="button" class="btn alt sm" id="fdRev">Open in Review</button><button type="button" class="fdx" id="fdX" aria-label="Close the soil log" title="Close">×</button></div>
   <div class="finbar" id="finBar" hidden></div>
   <div class="finpages" id="finPages"></div>
   <div class="finmsg" id="finMsg" hidden></div>
@@ -1059,6 +1069,7 @@ h4.bad{color:var(--red)}
     <label class="opt"><input type="checkbox" id="L_townships"> Township lines</label>
     <label class="opt"><input type="checkbox" id="L_counties" checked> County lines</label>
     <label class="opt"><input type="checkbox" id="L_past" checked> Your test holes from other jobs</label>
+    <label class="opt"><input type="checkbox" id="L_thsum"> Soil summary by each test hole</label>
     <p class="hint" style="margin-top:8px">Labels</p>
     <label class="opt"><input type="checkbox" id="T_ppn"> Parcel numbers</label>
     <label class="opt"><input type="checkbox" id="T_roads" checked> Road names</label>
@@ -2211,6 +2222,7 @@ function render(){
 }
 function drawScale(r, aer){
   if(!EXP && meas) drawMeas(ext(), r);
+  if(!EXP && typeof drawSumLabels === "function") drawSumLabels(ext(), r);   // test hole summaries (office.js), screen only
   const lat = toLL(view.cx, view.cy)[1], ftPerPx = r*Math.cos(lat*Math.PI/180)/US_FT, target = ftPerPx*110;
   const mi = target > 2640, unit = mi ? 5280 : 1, v = target/unit, p = 10**Math.floor(Math.log10(v)), nice = [1, 2, 5, 10].map(m => m*p).filter(m => m <= v).pop() || p;
   const eb = document.getElementById("evalBar"), ebr = eb && !eb.hidden ? eb.getBoundingClientRect() : null;   // phones: lift it above the Evaluate buttons in the corner
@@ -3038,6 +3050,7 @@ const wide = () => window.matchMedia("(min-width: 820px)").matches;
 $("grab").addEventListener("click", () => sheet.classList.toggle("open"));
 $("sumS").addEventListener("click", () => sheet.classList.add("open"));
 function itemMeta(it){
+  if(it.type === "pin" && (it.kind || "hole") === "hole") return it.field && (it.field.hz || []).length ? fieldSummary(it) : "No soil log yet";
   if(it.type === "pin" || it.type === "well"){ const [lat, lon] = llOf(it.pts[0]); return (it.type === "well" ? `${it.style.radius || 50}' circle · ` : "") + `${lat.toFixed(6)}, ${lon.toFixed(6)}`; }
   if(closedType(it.type)) return fmtArea(areaFt(it.pts)).replace(/ \(.*/, "") + " · " + fmtFt(lenFt(it.pts, true)) + " around";
   if(it.type === "line") return fmtFt(lenFt(it.pts)) + (it.pts.length > 2 ? ` · ${it.pts.length - 1} segments` : "");
@@ -3327,7 +3340,7 @@ function save(bytes, name, type){
 $("layersBtn").addEventListener("click", () => { $("layDlg").hidden = !$("layDlg").hidden; });
 $("layClose").addEventListener("click", () => $("layDlg").hidden = true);
 $("layDlg").addEventListener("click", ev => { if(ev.target === $("layDlg")) $("layDlg").hidden = true; });
-const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","L_past","T_ppn","T_roads","T_contours","cint"];
+const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","L_past","L_thsum","T_ppn","T_roads","T_contours","cint"];
 try { const s = JSON.parse(localStorage.getItem(KEY + "-layers") || "{}");
   for(const k of LAYER_IDS) if(s[k] != null){ if($(k).type === "checkbox") $(k).checked = s[k]; else $(k).value = s[k]; }
   if(s.basemap){ const el = document.querySelector(`input[name=basemap][value=${s.basemap}]`); if(el) el.checked = true; } } catch(e){}
@@ -4449,7 +4462,7 @@ function openJob(isNew, msg){
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll("input")) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
   $("jobFind").disabled = reportLocked();
-  $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Done";
+  $("jobDone").textContent = jobFlowNew ? (document.body.classList.contains("office") ? "Go to the map" : "Start evaluating") : "Done";
   $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30); }
 function jobSync(){ if($("jobSame") && $("jobSame").checked){ meta.appAddr = meta.address || ""; meta.appAddr2 = meta.address2 || "";
   for(const k of ["appAddr","appAddr2"]){ const el = $("jobBody").querySelector(`[data-j="${k}"]`); if(el) el.value = meta[k]; } } }
@@ -4554,7 +4567,8 @@ function micStart(btn){
 /* ---- soil log dialog ---- */
 let logId = null;
 const logHole = () => items.find(i => i.id === logId);
-function openLog(id){ if(reportLocked()){ lockedNote(); if(curMode() !== "finalize") setMode("finalize"); return; } logId = id; logExp = -1; logMode = "quick"; const it = logHole(); if(!it) return; fieldOf(it);
+function openLog(id){ if(document.body.classList.contains("office") && curMode() === "map" && typeof openDock === "function"){ dockSkip = null; openDock(id); return; }   // office: the log docks beside the map
+  if(reportLocked()){ lockedNote(); if(curMode() !== "finalize") setMode("finalize"); return; } logId = id; logExp = -1; logMode = "quick"; const it = logHole(); if(!it) return; fieldOf(it);
   if(!meta.county){ const c = countyName(it); if(c) meta.county = c; }
   $("logDlg").hidden = false; renderLog(); if(!it.field.autoAt) autoSite(it); }
 function closeLog(){ closePicker(); $("logDlg").hidden = true; logId = null; touched(); }
@@ -5111,14 +5125,16 @@ function fieldSummary(it){ const f = it.field; if(!f || !f.hz || !f.hz.length) r
 
 /* ============================ workflow modes: 1 Job → 2 Evaluate → 3 Review ("finalize") → 4 Soil map ============================ */
 const MODES = ["job", "evaluate", "finalize", "map"];
-const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open in Soil map
+var finOnly = null;   // office layout: the one test hole whose soil log is docked beside the map (office.js)
+const curMode = () => { const m = MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open on the Map
+  return m === "evaluate" && document.body.classList.contains("office") ? "map" : m; };   // computers have no Evaluate (GPS) step
 function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   for(const b of document.querySelectorAll("#modeBar button, #topBar button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
   $("evalBar").hidden = m !== "evaluate"; if(m !== "evaluate") measClear(); if(typeof schedule === "function") schedule();
   if(typeof layoutToolbar === "function") requestAnimationFrame(layoutToolbar);
-  if(m !== "finalize" && !$("finView").hidden) closeFin();
+  if(m !== "finalize" && !$("finView").hidden && !(m === "map" && finOnly != null)) closeFin();
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select"); }
-function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
+function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
@@ -5128,7 +5144,7 @@ $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", askHoleName);   // asks for the name first (pre-filled with the next number), then drops it at the GPS spot
 $("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } gpsStart(obsPlace); });
 let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form
-function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); requestAnimationFrame(fitTools); }
+function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); requestAnimationFrame(fitTools); if(typeof officeSel === "function") officeSel(); }
 /* tap a test hole / observation (outside Soil map mode): small box with Open report · Delete; hold & drag moves it */
 let pinMenuFor = null;
 function showPinMenu(it){ pinMenuFor = it.id; const hole = (it.kind || "hole") === "hole";
@@ -5264,7 +5280,7 @@ function finFit(){ const w = Math.min($("finPages").clientWidth - 16, 1100); ret
 async function renderFin(keepScroll = true){
   const box = $("finPages"), st = [box.scrollLeft, box.scrollTop];
   if(finS == null) finS = finFit();
-  const hs = holes(); finFields = []; let h = `<div class="finstack">`;
+  const hs = finOnly != null ? holes().filter(h => h.id === finOnly) : holes(); finFields = []; let h = `<div class="finstack">`;
   if(!hs.length) h += `<div class="fincard">No test holes yet — go back to <b>Evaluate</b> and shoot one.</div>`;
   for(const it of hs){ const f = fieldOf(it), list = [...f.hz, null], pages = [];
     for(let i = 0; i < list.length; i += 7) pages.push([i, list.slice(i, i + 7)]);
@@ -5282,8 +5298,8 @@ function finScale(s, ax, ay){   // zoom around a point of the page area (client 
   const px = (ax ?? r.left + r.width/2) - r.left, py = (ay ?? r.top + r.height/2) - r.top, cx = box.scrollLeft + px, cy = box.scrollTop + py;
   finS = s; for(const pg of box.querySelectorAll(".fpg")){ pg.style.width = 792*s + "px"; if(!pg.classList.contains("img")) pg.style.height = 612*s + "px"; const inr = pg.firstElementChild; if(inr.classList.contains("fin")) inr.style.transform = `scale(${s})`; }
   box.scrollLeft = cx*s/old - px; box.scrollTop = cy*s/old - py; }
-function openFin(){ finView().hidden = false; placeFin(); finS = null; finAt = -1; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
-function closeFin(){ feClose(); finView().hidden = true; }
+function openFin(){ if(typeof dockReset === "function") dockReset(); finView().hidden = false; placeFin(); finS = null; finAt = -1; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
+function closeFin(){ feClose(); finView().hidden = true; if(typeof dockReset === "function") dockReset(); }
 function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia("(min-width: 820px)").matches;
   v.style.top = (!wideNow && tb && tb.offsetParent ? tb.getBoundingClientRect().bottom + 6 : 0) + "px";
   v.style.left = wideNow ? ($("sheet").getBoundingClientRect().right + 12) + "px" : "0px"; }
@@ -5834,7 +5850,9 @@ function renderSettings(){
   h += sigSettingsHTML();
   h += `<h4>Preferences</h4><div class="row"><button type="button" class="btn alt sm" data-set="lib">Styles library</button></div>` +
     `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
-  h += `<h4>This device</h4><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
+  const lp = layoutPref();
+  h += `<h4>This device</h4><div class="fld"><span>Layout</span><div class="seg" role="radiogroup" aria-label="Layout">${[["auto", "Automatic"], ["field", "Field"], ["office", "Office"]].map(([v, l]) => `<label><input type="radio" name="layout" value="${v}"${lp === v ? " checked" : ""}>${l}</label>`).join("")}</div></div>` +
+    `<p class="hint">Field: Job info · Evaluate · Review · Map, for phones and tablets on site. Office: Job info · Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
     `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone</button></div>`;
   $("profBody").innerHTML = h; rnRender(); }
 $("profBody").addEventListener("click", async ev => { const b = ev.target.closest("button[data-set]"); if(!b) return; const a = b.dataset.set;
@@ -5845,7 +5863,7 @@ $("profBody").addEventListener("click", async ev => { const b = ev.target.closes
     else if(window.Clerk) await Clerk.signOut(); }
   if(a === "lib"){ $("profDlg").hidden = true; openLibrary(); }
   if(a === "install" && window.__installApp) window.__installApp(); });
-$("profBody").addEventListener("change", ev => { if(ev.target.dataset.set === "sim") simSet(ev.target.checked); });
+$("profBody").addEventListener("change", ev => { if(ev.target.dataset.set === "sim") simSet(ev.target.checked); if(ev.target.name === "layout") setLayout(ev.target.value); });
 $("jobsSet").addEventListener("click", openSettings);
 
 /* ============================ Sign & finalize, revisions, signed reports (user, 2026-12-03) ============================
@@ -6518,6 +6536,56 @@ $("expDlg").addEventListener("click", ev => { const b = ev.target.closest("[data
     m.textContent = `DXF saved: ${f.counts.holes} test hole${f.counts.holes === 1 ? "" : "s"}, ${selected.size} subject parcel${selected.size === 1 ? "" : "s"}, ${f.counts.parcels} other parcels, ${f.counts.areas} soil areas, ${f.counts.contours} contour lines (the ones loaded on the map — zoom in on the site first for more).`; }
   if(b.dataset.exp === "csv"){ const f = csvFile(); save(new Blob([f.text], {type: "text/csv"}), `${fileBase()}_points.csv`, "text/csv"); m.textContent = `CSV saved: ${f.n} point${f.n === 1 ? "" : "s"} (longitude/latitude and State Plane feet).`; }
   if(b.dataset.exp === "x") $("expDlg").hidden = true; });
+
+/* ============================ office layout for computers (user, 2026-12-03) ============================
+   Like Emlid's phone app vs its website: phones and tablets get the FIELD layout (Job info · Evaluate · Review · Map — GPS test
+   holes on site); computers get the OFFICE layout (Job info · Map · Review — no Evaluate, since a desk can't drop a hole by GPS).
+   On the office Map, clicking a test hole (on the map or in the list) docks its soil-log page (the ODH form, editable like Review)
+   beside the map; the list shows each hole's summary; Layers → "Soil summary by test holes" labels them on screen.
+   Automatic = touch screens field, mouse-and-keyboard computers office; Settings → This device can force either (per device). */
+const LAYOUT_KEY = KEY + "-layout";
+function layoutPref(){ try { return localStorage.getItem(LAYOUT_KEY) || "auto"; } catch(e){ return "auto"; } }
+function officeAuto(){ return matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches && innerWidth >= 1024; }
+function isOffice(){ const p = layoutPref(); return p === "office" ? true : p === "field" ? false : officeAuto(); }
+function applyLayout(){ const off = isOffice(), was = document.body.classList.contains("office"); document.body.classList.toggle("office", off);
+  const num = off ? {job: 1, map: 2, finalize: 3} : {job: 1, evaluate: 2, finalize: 3, map: 4};
+  for(const b of document.querySelectorAll("#modeBar button[data-mode], #topBar button[data-mode]")){ const i = b.querySelector("i"); if(i && num[b.dataset.mode]) i.textContent = num[b.dataset.mode]; }
+  if(was !== off){ if(!off) closeDock(); if(typeof applyMode === "function"){ applyMode(); if(typeof renderPanel === "function") renderPanel(); } } }
+function setLayout(p){ try { localStorage.setItem(LAYOUT_KEY, p); } catch(e){} applyLayout(); }
+let layT = 0; addEventListener("resize", () => { clearTimeout(layT); layT = setTimeout(applyLayout, 250); });
+/* ---- the soil log docked beside the map ---- */
+const dockW = () => Math.min(760, Math.round(innerWidth*0.52));
+function dockReset(){ if(finOnly == null && !finView().classList.contains("dock")) return; finOnly = null; finView().classList.remove("dock"); document.body.classList.remove("dockopen"); $("finDock").hidden = true; }
+function openDock(id){ const it = items.find(i => i.id === id); if(!it) return;
+  finOnly = id; const v = finView(); v.classList.add("dock"); document.body.classList.add("dockopen"); $("finDock").hidden = false; dockHead(it);
+  v.hidden = false; finS = null; finAt = -1; feClose(); renderFin(false).then(() => { $("finPages").scrollTop = 0; });
+  const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)), right = innerWidth - dockW() - 70, left = wide() ? 440 : 20;   // keep the hole in sight, left of the log
+  if(sx > right || sx < left){ view.cx += (sx - (left + right)/2)*resAt(view.z); changed(); }
+  requestAnimationFrame(fitTools); }
+function dockHead(it){ $("fdT").textContent = it.label || "Test hole"; $("fdS").textContent = it.field && (it.field.hz || []).length ? fieldSummary(it) : "No soil log yet — click any box on the form to start it"; }
+function closeDock(){ if(finOnly == null) return; feClose(); dockReset(); if(curMode() !== "finalize") finView().hidden = true; requestAnimationFrame(fitTools); }
+let dockSkip = null;   // a hole whose style panel was asked for (Pin style) — don't re-dock it until another item is picked
+function officeSel(){
+  if(!document.body.classList.contains("office") || curMode() !== "map"){ if(finOnly != null && curMode() !== "finalize") closeDock(); return; }
+  const it = items.find(i => i.id === selId);
+  if(dockSkip != null && (!it || it.id !== dockSkip)) dockSkip = null;
+  if(isHole(it)){ if(dockSkip === it.id) return; if(finOnly !== it.id) openDock(it.id); else dockHead(it); } else if(finOnly != null) closeDock(); }
+$("fdSty").addEventListener("click", () => { dockSkip = finOnly; closeDock(); renderPanel(); });
+$("fdX").addEventListener("click", () => { selId = null; selVtx = -1; renderPanel(); schedule(); closeDock(); });
+$("fdRev").addEventListener("click", () => { const id = finOnly; closeDock(); setMode("finalize");
+  setTimeout(() => { const cap = [...$("finPages").querySelectorAll(".fincap b")].find(b => b.textContent === ((items.find(i => i.id === id) || {}).label || "")); if(cap) cap.scrollIntoView({block: "start"}); }, 200); });
+/* ---- Layers → soil summary by each test hole (screen only) ---- */
+function drawSumLabels(e, r){
+  if(!$("L_thsum").checked || view.z < 15.5) return;
+  ctx.save(); ctx.font = "700 11.5px Figtree, system-ui, sans-serif"; ctx.textBaseline = "middle";
+  for(const it of holes()){ const f = it.field; if(!f || !(f.hz || []).length) continue;
+    const p = limOf(f, "pswt"), rs = limOf(f, "restrictive"), deep = hzDeep(f);
+    const t = [`PSWT ${p.v}`, rs.present ? `restr. ${rs.v}` : "", deep != null ? `${deep}″ deep` : ""].filter(Boolean).join(" · ");
+    const x = (it.pts[0][0] - e[0])/r, y = (e[3] - it.pts[0][1])/r + 22, w = ctx.measureText(t).width;
+    ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fillRect(x - w/2 - 5, y - 9, w + 10, 18); ctx.fillStyle = "#2f2419"; ctx.textAlign = "center"; ctx.fillText(t, x, y); }
+  ctx.restore(); }
+$("L_thsum").addEventListener("change", () => { rememberLayers(); schedule(); });
+applyLayout();
 
 /* ---------- install as an app ---------- */
 {

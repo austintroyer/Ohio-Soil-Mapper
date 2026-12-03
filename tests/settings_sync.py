@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 U = "http://localhost:8787/"
 async def device(b, user, mob=True):
   ctx = await b.new_context(viewport={"width":390 if mob else 1400,"height":844 if mob else 900}, is_mobile=mob, has_touch=mob); pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-  await pg.goto(U); await pg.evaluate("localStorage.clear()" + (f"; localStorage.setItem('osm1-testuser','{user}')" if user else "")); await pg.reload(); await pg.wait_for_timeout(900); return pg, errs
+  await pg.goto(U); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field')" + (f"; localStorage.setItem('osm1-testuser','{user}')" if user else "")); await pg.reload(); await pg.wait_for_timeout(900); return pg, errs
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

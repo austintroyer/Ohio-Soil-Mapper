@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 async def run(b, w, h, mobile, name):
     ctx = await b.new_context(viewport={"width":w,"height":h}, is_mobile=mobile, has_touch=mobile, accept_downloads=True); pg = await ctx.new_page(); errs=[]
     pg.on("pageerror", lambda e: errs.append(str(e)+" @ "+(e.stack or "")[:200]))
-    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(500)
+    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(500)
     await pg.evaluate("document.getElementById('simItem').click()"); await pg.evaluate("__osm.gpsStart()"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.wait_for_timeout(200)
     async def choose(sel, v):
       open_here = await pg.evaluate(f"(()=>{{const c=document.querySelector('{sel}');return !document.getElementById('pickPop').hidden && c.classList.contains('picking')}})()")

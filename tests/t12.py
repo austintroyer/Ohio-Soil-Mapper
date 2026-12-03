@@ -4,7 +4,7 @@ U="/mnt/user-data/uploads/"
 async def run(b, w, h, mobile):
   ctx = await b.new_context(viewport={"width":w,"height":h}, is_mobile=mobile, has_touch=mobile, accept_downloads=True)
   pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type=="error" and "Failed to load" not in m.text else None)
-  await pg.goto("http://localhost:8765/"); await pg.evaluate("window.showSaveFilePicker = undefined"); await pg.wait_for_timeout(800)
+  await pg.add_init_script("localStorage.setItem('osm1-layout','field')"); await pg.goto("http://localhost:8765/"); await pg.evaluate("window.showSaveFilePicker = undefined"); await pg.wait_for_timeout(800)
   await pg.set_input_files("#importFile", glob.glob(U+"70c4e027*.pdf")); await pg.wait_for_selector("#impRes:not([hidden])"); await pg.click("#impGo"); await pg.wait_for_timeout(400)
   if not mobile:
     await pg.click("[data-tool=polyline]")

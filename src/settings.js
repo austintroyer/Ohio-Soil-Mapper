@@ -42,7 +42,9 @@ function renderSettings(){
   h += sigSettingsHTML();
   h += `<h4>Preferences</h4><div class="row"><button type="button" class="btn alt sm" data-set="lib">Styles library</button></div>` +
     `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
-  h += `<h4>This device</h4><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
+  const lp = layoutPref();
+  h += `<h4>This device</h4><div class="fld"><span>Layout</span><div class="seg" role="radiogroup" aria-label="Layout">${[["auto", "Automatic"], ["field", "Field"], ["office", "Office"]].map(([v, l]) => `<label><input type="radio" name="layout" value="${v}"${lp === v ? " checked" : ""}>${l}</label>`).join("")}</div></div>` +
+    `<p class="hint">Field: Job info · Evaluate · Review · Map, for phones and tablets on site. Office: Job info · Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
     `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone</button></div>`;
   $("profBody").innerHTML = h; rnRender(); }
 $("profBody").addEventListener("click", async ev => { const b = ev.target.closest("button[data-set]"); if(!b) return; const a = b.dataset.set;
@@ -53,5 +55,5 @@ $("profBody").addEventListener("click", async ev => { const b = ev.target.closes
     else if(window.Clerk) await Clerk.signOut(); }
   if(a === "lib"){ $("profDlg").hidden = true; openLibrary(); }
   if(a === "install" && window.__installApp) window.__installApp(); });
-$("profBody").addEventListener("change", ev => { if(ev.target.dataset.set === "sim") simSet(ev.target.checked); });
+$("profBody").addEventListener("change", ev => { if(ev.target.dataset.set === "sim") simSet(ev.target.checked); if(ev.target.name === "layout") setLayout(ev.target.value); });
 $("jobsSet").addEventListener("click", openSettings);

@@ -8,7 +8,7 @@ async def tour(b, tag, mob):
   ctx = await b.new_context(viewport={"width": 390 if mob else 1400, "height": 844 if mob else 900}, is_mobile=mob, has_touch=mob, accept_downloads=True)
   await ctx.add_init_script("window.__mailto=[];const oc=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(String(this.href).startsWith('mailto:'))return;return oc.call(this)};")
   pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache'); localStorage.setItem('osm1-testuser','tour{tag}')"); await pg.reload(); await pg.wait_for_timeout(900)
+  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); localStorage.setItem('osm1-layout','field'); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache'); localStorage.setItem('osm1-testuser','tour{tag}')"); await pg.reload(); await pg.wait_for_timeout(900)
   tap = pg.tap if mob else pg.click; bar = "#topBar" if mob else "#modeBar"
   await shot(pg, f"{tag}_01_jobs_empty")
   await tap("#jobsQuick"); await shot(pg, f"{tag}_02_quickjob"); await tap("#qjX")

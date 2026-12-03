@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 U = "http://localhost:8787/"
 async def device(b, user):
   ctx = await b.new_context(viewport={"width":1400,"height":900}, accept_downloads=True); pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); localStorage.setItem('osm1-nohome','1'); localStorage.setItem('osm1-testuser','{user}')"); await pg.reload(); await pg.wait_for_timeout(800)
+  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); localStorage.setItem('osm1-layout','field'); localStorage.setItem('osm1-nohome','1'); localStorage.setItem('osm1-testuser','{user}')"); await pg.reload(); await pg.wait_for_timeout(800)
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); return pg, errs
 async def main():
   async with async_playwright() as p:

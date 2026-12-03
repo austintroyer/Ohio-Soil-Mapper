@@ -11,7 +11,7 @@ def topmost(sel):
 async def device(b, user, mob, home=False):
   ctx = await b.new_context(viewport={"width":390 if mob else 1400,"height":844 if mob else 900}, is_mobile=mob, has_touch=mob)
   pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); indexedDB.deleteDatabase('osm-jobs'); localStorage.setItem('osm1-testuser','{user}')" + ("" if home else "; localStorage.setItem('osm1-nohome','1')"))
+  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); localStorage.setItem('osm1-layout','field'); indexedDB.deleteDatabase('osm-jobs'); localStorage.setItem('osm1-testuser','{user}')" + ("" if home else "; localStorage.setItem('osm1-nohome','1')"))
   await pg.reload(); await pg.wait_for_timeout(900); return pg, errs
 async def main():
   async with async_playwright() as p:

@@ -18,7 +18,7 @@ async def main():
       else: await route.continue_()
     await ctx.route("**/*", h)
     pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-    await pg.goto("http://localhost:8765/"); await pg.wait_for_timeout(800)
+    await pg.add_init_script("localStorage.setItem('osm1-layout','field')"); await pg.goto("http://localhost:8765/"); await pg.wait_for_timeout(800)
     await pg.evaluate("document.getElementById('L_roads').checked = true")
     await pg.evaluate("__osm.view = {cx:-9103000, cy:4987000, z:16}; __osm.loadVisible && __osm.loadVisible()"); await pg.wait_for_timeout(2500)
     n1 = hits["lbrs"]; r1 = await pg.evaluate("__osm.store ? __osm.store.roads.size : -1")
