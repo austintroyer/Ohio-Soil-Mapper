@@ -508,14 +508,10 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 
 /* Review (mode "finalize"): one test hole report at a time, full width */
 .finv{position:fixed;left:0;right:0;bottom:0;top:0;z-index:9;background:#5b6068;display:grid;grid-template-rows:minmax(0,1fr)}
-.finarrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;border:0;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.35);border-radius:50%;width:40px;height:40px;font-size:26px;line-height:1;font-weight:700;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0 0 4px}
-.finarrow.l{left:6px}.finarrow.r{right:6px}.finarrow[hidden]{display:none}
-.finlbl{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:2;background:rgba(47,36,25,.88);color:#fff;border-radius:16px;padding:5px 12px;font-size:13px;white-space:nowrap;pointer-events:none}
-.finlbl span{opacity:.75}
 .finmsg{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:3;max-width:calc(100% - 24px);font-size:12.5px;background:#2f2419;color:#fff;border-radius:8px;padding:6px 10px}
-.finpages.slideL{animation:finL .18s ease-out}.finpages.slideR{animation:finR .18s ease-out}
-@keyframes finL{from{transform:translateX(40px);opacity:.4}}@keyframes finR{from{transform:translateX(-40px);opacity:.4}}
 .finpages{overflow:auto;overscroll-behavior:contain;padding:8px;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+.finpages{display:flex;flex-direction:column}
+.finstack{margin:auto}   /* centred; auto margins collapse to 0 when a zoomed page is wider than the screen, so nothing gets cut off */
 .fincap{color:#fff;font-size:12.5px;margin:10px 2px 5px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.fincap:first-child{margin-top:2px}
 .fincap span{opacity:.85}.fincap .bad{color:#ffc9a8;opacity:1}.fincap .ok{color:#b9f0c2;opacity:1}
 .fincard{background:#fff;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13px;max-width:780px}
@@ -673,8 +669,6 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 </div>
 <div class="finv" id="finView" hidden>
   <div class="finpages" id="finPages"></div>
-  <button type="button" class="finarrow l" id="finPrevH" aria-label="Previous test hole">‹</button><button type="button" class="finarrow r" id="finNextH" aria-label="Next test hole">›</button>
-  <div class="finlbl"><b id="finTitle"></b> <span id="finOf"></span></div>
   <div class="finmsg" id="finMsg" hidden></div>
 </div>
 <div class="fined" id="finEd" hidden>

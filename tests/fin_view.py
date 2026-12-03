@@ -22,7 +22,7 @@ async def run(b, w, h, tag):
     print(tag, "| right buttons bottom / screen:", tools, "| evaluate buttons (left,bottom,w,h):", eb)
     await click(f'{bar} [data-mode="finalize"]'); await pg.wait_for_selector("#finView:not([hidden])"); await pg.wait_for_timeout(400)
     await pg.screenshot(path=SH+f"{tag}_fin.png")
-    info = await pg.evaluate("(()=>{const p=document.querySelector('.fpg').getBoundingClientRect();return {pageW:Math.round(p.width),screenW:innerWidth,pages:document.querySelectorAll('.fpg').length,label:document.querySelector('.finlbl').textContent,orange:document.querySelectorAll('.ff.miss').length,prevShown:!document.getElementById('finPrevH').hidden,nextShown:!document.getElementById('finNextH').hidden}})()")
+    info = await pg.evaluate("(()=>{const p=document.querySelector('.fpg').getBoundingClientRect();return {pageW:Math.round(p.width),screenW:innerWidth,pages:document.querySelectorAll('.fpg').length,holes:[...document.querySelectorAll('.fincap b')].map(b=>b.textContent),orange:document.querySelectorAll('.ff.miss').length,centred:Math.round(p.left - (innerWidth - p.right))}})()")
     print(tag, "| finalize:", info)
     # tap the empty consistence cell of TH1 row 3 and pick FI
     n = await pg.evaluate("(()=>{const b=[...document.querySelectorAll('.ff')].find(b=>b.getAttribute('aria-label').includes('row 3 · Consistence'));b.scrollIntoView({block:'center',inline:'center'});return b.dataset.n})()")
@@ -40,14 +40,9 @@ async def run(b, w, h, tag):
     await click(f'.ff[data-n="{n}"]'); await pg.fill("#feIn", "Jane Tester"); await pg.wait_for_timeout(100)
     print(tag, "| applicant:", await pg.evaluate("__osm.meta.client"), "| shown on both pages:", await pg.evaluate("[...document.querySelectorAll('.ff')].filter(b=>b.getAttribute('aria-label')==='Applicant name').map(b=>b.textContent)"))
     await click("#feDone"); await pg.wait_for_timeout(150)
-    await click("#finNextH"); await pg.wait_for_timeout(300); print(tag, "| arrow ->", await pg.inner_text(".finlbl"), "| applicant on TH 2:", await pg.evaluate("[...document.querySelectorAll('.ff')].find(b=>b.getAttribute('aria-label')==='Applicant name').textContent"))
-    await pg.screenshot(path=SH+f"{tag}_fin2.png")
-    if mob:
-        box = await pg.evaluate("(()=>{const r=document.getElementById('finPages').getBoundingClientRect();return [r.left+r.width/2, r.top+r.height/2]})()")
-        await pg.evaluate(f"""(()=>{{const el=document.getElementById('finPages');const mk=(x,y)=>new Touch({{identifier:1,target:el,clientX:x,clientY:y}});
-          el.dispatchEvent(new TouchEvent('touchstart',{{touches:[mk({box[0]-100},{box[1]})],changedTouches:[mk({box[0]-100},{box[1]})],bubbles:true}}));
-          el.dispatchEvent(new TouchEvent('touchend',{{touches:[],changedTouches:[mk({box[0]+100},{box[1]+5})],bubbles:true}}));}})()""")
-        await pg.wait_for_timeout(300); print(tag, "| swipe right ->", await pg.inner_text(".finlbl"))
+    y2 = await pg.evaluate("(()=>{const c=[...document.querySelectorAll('.fincap')].find(c=>c.textContent.startsWith('TH 2'));const box=document.getElementById('finPages');const before=box.scrollTop;c.scrollIntoView();return [before, box.scrollTop]})()")
+    await pg.wait_for_timeout(150); await pg.screenshot(path=SH+f"{tag}_fin2.png")
+    print(tag, "| scroll down to TH 2:", y2, "| applicant on TH 2:", await pg.evaluate("[...document.querySelectorAll('.ff')].filter(b=>b.getAttribute('aria-label')==='Applicant name').map(b=>b.textContent)"))
     await click('#topBar [data-mode="map"]' if mob else '#modeBar [data-mode="map"]')
     await pg.wait_for_timeout(200); print(tag, "| Map -> finalize view hidden:", await pg.is_hidden("#finView"))
     await pg.screenshot(path=SH+f"{tag}_map.png")
