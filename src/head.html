@@ -487,8 +487,18 @@ body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
   body:not([data-mode=map]) .mapnote{top:calc(max(8px,env(safe-area-inset-top)) + 58px)}
 }
 @media (pointer:coarse){#locate{display:none}}   /* phones/tablets: location is always on, no button (user) */
-@media (max-width:819px) and (max-height:500px){   /* phone turned sideways: everything a bit tighter so the buttons fit */
-  .topbar{padding:3px}.topbar button{min-height:34px}
+@media (max-width:819px) and (max-height:500px){   /* phone turned sideways: stage bar flush with the top edge and slim (user), everything a bit tighter */
+  .topbar{top:0;left:0;right:0;border-radius:0 0 12px 12px;padding:2px max(6px,env(safe-area-inset-right)) 2px max(6px,env(safe-area-inset-left));gap:2px;grid-template-columns:repeat(4,1fr) 40px}
+  .topbar button{min-height:28px;font-size:12.5px;border-radius:8px}.topbar button i{width:15px;height:15px;font-size:9.5px}.topbar .more{font-size:19px}
+  .search{top:38px!important}
+  body:not(.searching) .toolbar,body:not(.searching) .evalbar,body:not(.searching) .drawbar{top:38px}
+  body.searching .toolbar,body.searching .evalbar,body.searching .drawbar{top:96px}
+  body:not(.searching) .tools{top:108px}
+  body.searching .tools{top:166px}
+  body:not([data-mode=map]):not(.searching) .tools{top:40px}
+  body:not([data-mode=map]).searching .tools{top:98px}
+  .mapnote{top:108px}
+  body:not([data-mode=map]) .mapnote{top:40px}
   .tools{gap:5px}.tools button{width:36px;height:36px;border-radius:10px}.tools button svg{width:19px;height:19px}
 }
 .holepop{position:absolute;z-index:9;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);padding:8px;display:grid;gap:6px;min-width:170px}
@@ -496,20 +506,15 @@ body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 
-/* Finalize: the report pages themselves */
-.finv{position:fixed;left:0;right:0;bottom:0;top:0;z-index:9;background:#5b6068;display:grid;grid-template-rows:auto minmax(0,1fr)}
-.finhead{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:6px 8px;display:grid;gap:6px;position:relative;z-index:1}
-.finmodes{display:none}
-@media(min-width:820px){.finmodes{display:flex;gap:4px}.finmodes button{border:0;background:#f1ede8;border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;color:#3a2f25;cursor:pointer}
-  .finmodes button i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#d9d2c9;font-size:11px;margin-right:5px}
-  .finmodes button[aria-selected=true]{background:#2f2419;color:#fff}.finmodes button[aria-selected=true] i{background:#c9892b;color:#fff}}
-.finsum{display:flex;gap:10px;align-items:baseline;min-width:0}
-#finSum{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#finSum.bad{color:#a5401c}#finSum.ok{color:#2c7a3a}
-.finbar{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}.finbar::-webkit-scrollbar{display:none}
-.finbar .btn.sm{min-height:34px;padding:0 11px;font-size:13.5px;white-space:nowrap;flex:none}
-.finbar .zoom{display:inline-flex;flex:none;border:1px solid #d6cfc6;border-radius:9px;overflow:hidden}.finbar .zoom button{border:0;background:#fff;font:inherit;font-size:14px;font-weight:600;min-width:32px;height:32px;cursor:pointer}.finbar .zoom button+button{border-left:1px solid #d6cfc6}
-@media (max-height:500px){.finhead{padding:4px 8px;gap:4px}.finsum{display:none}.finbar .btn.sm{min-height:30px;font-size:13px}.finbar .zoom button{height:28px}}
-.finmsg{font-size:12.5px;background:#2f2419;color:#fff;border-radius:8px;padding:6px 10px}
+/* Review (mode "finalize"): one test hole report at a time, full width */
+.finv{position:fixed;left:0;right:0;bottom:0;top:0;z-index:9;background:#5b6068;display:grid;grid-template-rows:minmax(0,1fr)}
+.finarrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;border:0;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.35);border-radius:50%;width:40px;height:40px;font-size:26px;line-height:1;font-weight:700;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0 0 4px}
+.finarrow.l{left:6px}.finarrow.r{right:6px}.finarrow[hidden]{display:none}
+.finlbl{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:2;background:rgba(47,36,25,.88);color:#fff;border-radius:16px;padding:5px 12px;font-size:13px;white-space:nowrap;pointer-events:none}
+.finlbl span{opacity:.75}
+.finmsg{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:3;max-width:calc(100% - 24px);font-size:12.5px;background:#2f2419;color:#fff;border-radius:8px;padding:6px 10px}
+.finpages.slideL{animation:finL .18s ease-out}.finpages.slideR{animation:finR .18s ease-out}
+@keyframes finL{from{transform:translateX(40px);opacity:.4}}@keyframes finR{from{transform:translateX(-40px);opacity:.4}}
 .finpages{overflow:auto;overscroll-behavior:contain;padding:8px;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 .fincap{color:#fff;font-size:12.5px;margin:10px 2px 5px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.fincap:first-child{margin-top:2px}
 .fincap span{opacity:.85}.fincap .bad{color:#ffc9a8;opacity:1}.fincap .ok{color:#b9f0c2;opacity:1}
@@ -557,7 +562,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   </div>
 
   <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
@@ -609,7 +614,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Soil map</button>
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Soil map</button>
   </div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
@@ -667,15 +672,10 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   </div>
 </div>
 <div class="finv" id="finView" hidden>
-  <div class="finhead">
-    <div class="finmodes" id="finModes"><button type="button" data-mode="job"><i>1</i>Job info</button><button type="button" data-mode="evaluate"><i>2</i>Evaluate</button><button type="button" data-mode="finalize"><i>3</i>Finalize</button><button type="button" data-mode="map"><i>4</i>Soil map</button></div>
-    <div class="finsum"><span id="finSum"></span></div>
-    <div class="finbar"><button type="button" class="btn sm" id="finMiss">Next missing</button>
-      <span class="zoom"><button type="button" id="finOut" aria-label="Smaller">−</button><button type="button" id="finFitB">Fit</button><button type="button" id="finIn" aria-label="Bigger">+</button></span>
-      <button type="button" class="btn alt sm" id="finJob">Job info</button><button type="button" class="btn alt sm" id="finProf">Profile</button><button type="button" class="btn alt sm" id="finPdf">PDF</button><button type="button" class="btn sm" id="finNext">Soil map →</button></div>
-    <div class="finmsg" id="finMsg" hidden></div>
-  </div>
   <div class="finpages" id="finPages"></div>
+  <button type="button" class="finarrow l" id="finPrevH" aria-label="Previous test hole">‹</button><button type="button" class="finarrow r" id="finNextH" aria-label="Next test hole">›</button>
+  <div class="finlbl"><b id="finTitle"></b> <span id="finOf"></span></div>
+  <div class="finmsg" id="finMsg" hidden></div>
 </div>
 <div class="fined" id="finEd" hidden>
   <div class="fehead"><b id="feLbl"></b><button type="button" class="felink" id="feDelRow" hidden>Delete row</button></div>

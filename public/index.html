@@ -487,8 +487,18 @@ body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
   body:not([data-mode=map]) .mapnote{top:calc(max(8px,env(safe-area-inset-top)) + 58px)}
 }
 @media (pointer:coarse){#locate{display:none}}   /* phones/tablets: location is always on, no button (user) */
-@media (max-width:819px) and (max-height:500px){   /* phone turned sideways: everything a bit tighter so the buttons fit */
-  .topbar{padding:3px}.topbar button{min-height:34px}
+@media (max-width:819px) and (max-height:500px){   /* phone turned sideways: stage bar flush with the top edge and slim (user), everything a bit tighter */
+  .topbar{top:0;left:0;right:0;border-radius:0 0 12px 12px;padding:2px max(6px,env(safe-area-inset-right)) 2px max(6px,env(safe-area-inset-left));gap:2px;grid-template-columns:repeat(4,1fr) 40px}
+  .topbar button{min-height:28px;font-size:12.5px;border-radius:8px}.topbar button i{width:15px;height:15px;font-size:9.5px}.topbar .more{font-size:19px}
+  .search{top:38px!important}
+  body:not(.searching) .toolbar,body:not(.searching) .evalbar,body:not(.searching) .drawbar{top:38px}
+  body.searching .toolbar,body.searching .evalbar,body.searching .drawbar{top:96px}
+  body:not(.searching) .tools{top:108px}
+  body.searching .tools{top:166px}
+  body:not([data-mode=map]):not(.searching) .tools{top:40px}
+  body:not([data-mode=map]).searching .tools{top:98px}
+  .mapnote{top:108px}
+  body:not([data-mode=map]) .mapnote{top:40px}
   .tools{gap:5px}.tools button{width:36px;height:36px;border-radius:10px}.tools button svg{width:19px;height:19px}
 }
 .holepop{position:absolute;z-index:9;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);padding:8px;display:grid;gap:6px;min-width:170px}
@@ -496,20 +506,15 @@ body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 
-/* Finalize: the report pages themselves */
-.finv{position:fixed;left:0;right:0;bottom:0;top:0;z-index:9;background:#5b6068;display:grid;grid-template-rows:auto minmax(0,1fr)}
-.finhead{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:6px 8px;display:grid;gap:6px;position:relative;z-index:1}
-.finmodes{display:none}
-@media(min-width:820px){.finmodes{display:flex;gap:4px}.finmodes button{border:0;background:#f1ede8;border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;color:#3a2f25;cursor:pointer}
-  .finmodes button i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#d9d2c9;font-size:11px;margin-right:5px}
-  .finmodes button[aria-selected=true]{background:#2f2419;color:#fff}.finmodes button[aria-selected=true] i{background:#c9892b;color:#fff}}
-.finsum{display:flex;gap:10px;align-items:baseline;min-width:0}
-#finSum{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#finSum.bad{color:#a5401c}#finSum.ok{color:#2c7a3a}
-.finbar{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}.finbar::-webkit-scrollbar{display:none}
-.finbar .btn.sm{min-height:34px;padding:0 11px;font-size:13.5px;white-space:nowrap;flex:none}
-.finbar .zoom{display:inline-flex;flex:none;border:1px solid #d6cfc6;border-radius:9px;overflow:hidden}.finbar .zoom button{border:0;background:#fff;font:inherit;font-size:14px;font-weight:600;min-width:32px;height:32px;cursor:pointer}.finbar .zoom button+button{border-left:1px solid #d6cfc6}
-@media (max-height:500px){.finhead{padding:4px 8px;gap:4px}.finsum{display:none}.finbar .btn.sm{min-height:30px;font-size:13px}.finbar .zoom button{height:28px}}
-.finmsg{font-size:12.5px;background:#2f2419;color:#fff;border-radius:8px;padding:6px 10px}
+/* Review (mode "finalize"): one test hole report at a time, full width */
+.finv{position:fixed;left:0;right:0;bottom:0;top:0;z-index:9;background:#5b6068;display:grid;grid-template-rows:minmax(0,1fr)}
+.finarrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;border:0;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.35);border-radius:50%;width:40px;height:40px;font-size:26px;line-height:1;font-weight:700;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0 0 4px}
+.finarrow.l{left:6px}.finarrow.r{right:6px}.finarrow[hidden]{display:none}
+.finlbl{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:2;background:rgba(47,36,25,.88);color:#fff;border-radius:16px;padding:5px 12px;font-size:13px;white-space:nowrap;pointer-events:none}
+.finlbl span{opacity:.75}
+.finmsg{position:absolute;left:50%;transform:translateX(-50%);top:10px;z-index:3;max-width:calc(100% - 24px);font-size:12.5px;background:#2f2419;color:#fff;border-radius:8px;padding:6px 10px}
+.finpages.slideL{animation:finL .18s ease-out}.finpages.slideR{animation:finR .18s ease-out}
+@keyframes finL{from{transform:translateX(40px);opacity:.4}}@keyframes finR{from{transform:translateX(-40px);opacity:.4}}
 .finpages{overflow:auto;overscroll-behavior:contain;padding:8px;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 .fincap{color:#fff;font-size:12.5px;margin:10px 2px 5px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.fincap:first-child{margin-top:2px}
 .fincap span{opacity:.85}.fincap .bad{color:#ffc9a8;opacity:1}.fincap .ok{color:#b9f0c2;opacity:1}
@@ -557,7 +562,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   </div>
 
   <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
@@ -609,7 +614,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Soil map</button>
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Soil map</button>
   </div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
@@ -667,15 +672,10 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   </div>
 </div>
 <div class="finv" id="finView" hidden>
-  <div class="finhead">
-    <div class="finmodes" id="finModes"><button type="button" data-mode="job"><i>1</i>Job info</button><button type="button" data-mode="evaluate"><i>2</i>Evaluate</button><button type="button" data-mode="finalize"><i>3</i>Finalize</button><button type="button" data-mode="map"><i>4</i>Soil map</button></div>
-    <div class="finsum"><span id="finSum"></span></div>
-    <div class="finbar"><button type="button" class="btn sm" id="finMiss">Next missing</button>
-      <span class="zoom"><button type="button" id="finOut" aria-label="Smaller">−</button><button type="button" id="finFitB">Fit</button><button type="button" id="finIn" aria-label="Bigger">+</button></span>
-      <button type="button" class="btn alt sm" id="finJob">Job info</button><button type="button" class="btn alt sm" id="finProf">Profile</button><button type="button" class="btn alt sm" id="finPdf">PDF</button><button type="button" class="btn sm" id="finNext">Soil map →</button></div>
-    <div class="finmsg" id="finMsg" hidden></div>
-  </div>
   <div class="finpages" id="finPages"></div>
+  <button type="button" class="finarrow l" id="finPrevH" aria-label="Previous test hole">‹</button><button type="button" class="finarrow r" id="finNextH" aria-label="Next test hole">›</button>
+  <div class="finlbl"><b id="finTitle"></b> <span id="finOf"></span></div>
+  <div class="finmsg" id="finMsg" hidden></div>
 </div>
 <div class="fined" id="finEd" hidden>
   <div class="fehead"><b id="feLbl"></b><button type="button" class="felink" id="feDelRow" hidden>Delete row</button></div>
@@ -4660,13 +4660,12 @@ function fieldSummary(it){ const f = it.field; if(!f || !f.hz || !f.hz.length) r
   const p = limOf(f, "pswt"), r = limOf(f, "restrictive"), b = f.hz[f.hz.length - 1].bot;
   return `${f.hz.length} horizon${f.hz.length > 1 ? "s" : ""} to ${b}" · PSWT ${p.v} · restrictive ${r.v}`; }
 
-/* ============================ workflow modes: 1 Job → 2 Evaluate → 3 Finalize → 4 Soil map ============================ */
+/* ============================ workflow modes: 1 Job → 2 Evaluate → 3 Review ("finalize") → 4 Soil map ============================ */
 const MODES = ["job", "evaluate", "finalize", "map"];
 const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open in Soil map
 function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   for(const b of document.querySelectorAll("#modeBar button, #topBar button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
   $("evalBar").hidden = m !== "evaluate"; if(typeof schedule === "function") schedule();
-  for(const b of document.querySelectorAll("#finModes button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
   if(m !== "finalize" && !$("finView").hidden) closeFin();
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
@@ -4713,7 +4712,7 @@ $("obsBody").addEventListener("input", ev => { if(ev.target.id !== "obsNote") re
 $("obsDone").addEventListener("click", () => { $("obsDlg").hidden = true; obsId = null; touched(); });
 $("obsDel").addEventListener("click", () => { const id = obsId; $("obsDlg").hidden = true; obsId = null; if(id != null) deleteItem(id); });
 
-/* ---- 3 Finalize: the report itself, page by page, as big as the screen allows; tap anything on a page to change it ---- */
+/* ---- 3 Review (mode "finalize"; user renamed it): one test hole report at a time, full width, arrows/swipe for the next hole; no summary, map or data page here, as big as the screen allows; tap anything on a page to change it ---- */
 const NEED = [["hz","horizon"],["bot","depth"],["matrix","matrix color"],["tex","class"],["clay","% clay"],["frag","% fragments"],["grade","grade"],["size","size"],["type","type"],["cons","consistence"]];
 function missingFor(it){ const f = it.field || {hz: []}, out = [];
   if(!f.hz || !f.hz.length) return ["no horizons entered"];
@@ -4783,41 +4782,41 @@ function finFieldHTML(F, n){ const raw = F.get(), shown = F.text ? F.text() : F.
     inner = `<span class="t${F.align === "c" ? " c" : ""}${F.na && F.na() ? " na" : ""}" style="left:${F.tx - F.x}px;top:${F.base - F.y - sz*0.8}px;font-size:${sz}px">${esc(shown)}</span>`; }
   return `<button type="button" class="ff${miss ? " miss" : ""}${F.sug && F.sug() ? " sug" : ""}${F.ro ? " ro" : ""}${n === finAt ? " on" : ""}" data-n="${n}" style="left:${F.x}px;top:${F.y}px;width:${F.w}px;height:${F.h}px" aria-label="${esc(F.label)}">${inner}</button>`; }
 function finFit(){ const w = $("finPages").clientWidth - 16; return Math.max(0.3, w/792); }
+let finIdx = 0;   // which test hole's report is showing
 async function renderFin(keepScroll = true){
   const box = $("finPages"), st = [box.scrollLeft, box.scrollTop];
   if(finS == null) finS = finFit();
-  finFields = []; let h = "", nMiss = 0;
-  const jm = jobMissing(); nMiss += jm.length;
-  const hs = holes();
-  if(innerWidth < 620 && innerHeight > innerWidth) h += `<div class="fincap"><span>Turn the phone sideways for bigger pages · pinch to zoom · tap anything to change it</span></div>`;
-  else h += `<div class="fincap"><span>Tap anything on a page to change it${matchMedia("(pointer: coarse)").matches ? " · pinch to zoom" : ""}</span></div>`;
-  if(!hs.length) h += `<div class="fincard">No test holes yet — go back to <b>Evaluate</b> and shoot one.</div>`;
-  for(const it of hs){ const f = fieldOf(it), list = [...f.hz, null], pages = [];
+  const hs = holes(); finIdx = Math.max(0, Math.min(finIdx, hs.length - 1));
+  finFields = []; let h = "";
+  const it = hs[finIdx];
+  $("finTitle").textContent = it ? it.label || "Test hole" : "No test holes"; $("finOf").textContent = hs.length ? `${finIdx + 1} of ${hs.length}` : "";
+  $("finPrevH").hidden = finIdx <= 0; $("finNextH").hidden = finIdx >= hs.length - 1;
+  if(!it) h += `<div class="fincard">No test holes yet — go back to <b>Evaluate</b> and shoot one.</div>`;
+  else { const f = fieldOf(it), list = [...f.hz, null], pages = [];
     for(let i = 0; i < list.length; i += 7) pages.push([i, list.slice(i, i + 7)]);
-    const m = missingFor(it); nMiss += f.hz.length ? m.length : 1;
     pages.forEach(([start, rows], p) => {
+      if(pages.length > 1) h += `<div class="fincap"><span>page ${p + 1} of ${pages.length}</span></div>`;
       const Fs = finPageFields(it, rows, start, p > 0);
-      h += `<div class="fincap"><b>${esc(it.label || "Test hole")}</b>${pages.length > 1 ? ` · page ${p + 1} of ${pages.length}` : ""}<span class="${m.length ? "bad" : "ok"}">${p ? "" : m.length ? "Missing " + esc(m.slice(0, 2).join("; ")) + (m.length > 2 ? ` (+${m.length - 2} more)` : "") : "Complete"}</span></div>`;
       h += `<div class="fpg" style="width:${792*finS}px;height:${612*finS}px"><div class="fin" style="transform:scale(${finS})"><img src="odh-p1.png" alt="" draggable="false">`;
       for(const F of Fs){ const n = finFields.length; F.hole = it.id; finFields.push(F); h += finFieldHTML(F, n); }
       h += `</div></div>`; }); }
-  const obs = items.filter(i => i.type === "pin" && i.kind === "other");
-  if(obs.length) h += `<div class="fincard"><b>Observations</b> (not printed on the form)` + obs.map(o => `<div class="revrow"><b>${esc(o.label || "Observation")}</b><span class="st">${esc((o.obs && o.obs.note) || "")}</span><button type="button" class="btn alt sm" data-fo="${o.id}">Open</button></div>`).join("") + `</div>`;
-  const mp = typeof IDB !== "undefined" ? await IDB.get(mapKey(), Infinity).catch(() => null) : null;
-  if(mp){ if(renderFin.url) URL.revokeObjectURL(renderFin.url); renderFin.url = URL.createObjectURL(new Blob([mp.jpg], {type: "image/jpeg"}));
-    h += `<div class="fincap"><b>Soil map</b><span>to change it: Soil map → Create Map → Use in report</span></div><div class="fpg img" style="width:${792*finS}px"><img src="${renderFin.url}" alt="Soil map"></div>`; }
-  else h += `<div class="fincap"><b>Soil map</b><span class="bad">not made yet — Soil map → Create Map → Use in report</span></div>`;
-  h += `<div class="fincap"><b>ODH data page</b><span>printed as is</span></div><div class="fpg img" style="width:${792*finS}px"><img src="odh-p2.png" alt="ODH data page"></div>`;
   box.innerHTML = h;
-  $("finSum").textContent = nMiss ? `${nMiss} thing${nMiss > 1 ? "s" : ""} missing` + (jm.length ? ` · job: ${jm.join(", ")}` : "") : "Everything filled in";
-  $("finSum").className = nMiss ? "bad" : "ok"; $("finMiss").hidden = !nMiss; $("finMiss").textContent = `Next missing (${nMiss})`;
   if(keepScroll){ box.scrollLeft = st[0]; box.scrollTop = st[1]; } }
+// every blank required spot, in all holes' reports: [hole index, field index on that hole's report]
+function finMissing(){ const out = [], hs = holes();
+  hs.forEach((it, hi) => { const f = fieldOf(it), list = [...f.hz, null];
+    let n = 0; for(let i = 0; i < list.length; i += 7){ for(const F of finPageFields(it, list.slice(i, i + 7), i, i > 0)){ if(F.nav !== false && F.req && F.get() === "") out.push([hi, n]); n++; } } });
+  return out; }
+function finGo(i, dir){ const hs = holes(); if(i < 0 || i >= hs.length || i === finIdx) return Promise.resolve();
+  feClose(); finIdx = i; const box = $("finPages");
+  box.classList.remove("slideL", "slideR"); void box.offsetWidth; box.classList.add(dir > 0 ? "slideL" : "slideR");
+  return renderFin(false).then(() => { box.scrollTop = 0; box.scrollLeft = 0; }); }
 function finScale(s, ax, ay){   // zoom around a point of the page area (client coords)
   const box = $("finPages"), r = box.getBoundingClientRect(), old = finS; s = Math.max(0.3, Math.min(4, s)); if(Math.abs(s - old) < 1e-3) return;
   const px = (ax ?? r.left + r.width/2) - r.left, py = (ay ?? r.top + r.height/2) - r.top, cx = box.scrollLeft + px, cy = box.scrollTop + py;
   finS = s; for(const pg of box.querySelectorAll(".fpg")){ pg.style.width = 792*s + "px"; if(!pg.classList.contains("img")) pg.style.height = 612*s + "px"; const inr = pg.firstElementChild; if(inr.classList.contains("fin")) inr.style.transform = `scale(${s})`; }
   box.scrollLeft = cx*s/old - px; box.scrollTop = cy*s/old - py; }
-function openFin(){ finView().hidden = false; placeFin(); finS = null; finAt = -1; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
+function openFin(){ finView().hidden = false; placeFin(); finS = null; finAt = -1; finIdx = 0; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
 function closeFin(){ feClose(); finView().hidden = true; }
 function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia("(min-width: 820px)").matches;
   v.style.top = (!wideNow && tb && tb.offsetParent ? tb.getBoundingClientRect().bottom + 6 : 0) + "px";
@@ -4871,20 +4870,16 @@ $("feDone").addEventListener("click", () => { feSet(($("feTa").hidden ? $("feIn"
 $("feDelRow").addEventListener("click", () => { const F = finFields[finAt], it = F && items.find(i => i.id === F.hole); if(!it) return; const f = fieldOf(it), i = F.row;
   if(!confirm(`Delete row ${i + 1} of ${it.label || "this test hole"}?`)) return;
   f.hz.splice(i, 1); if(f.hz[i]) f.hz[i].top = i ? String(f.hz[i - 1].bot ?? "") : (f.hz[i].top || "0"); feClose(); saveLogSoon(); renderFin(); });
-$("finMiss").addEventListener("click", () => { let n = finFields.findIndex((F, k) => k > finAt && F.nav !== false && F.req && F.get() === "");
-  if(n < 0) n = finFields.findIndex(F => F.nav !== false && F.req && F.get() === "");
-  if(n >= 0) feOpen(n); else finMsg("Everything on the forms is filled in. Check the job info and your evaluator profile too."); });
-$("finIn").addEventListener("click", () => finScale(finS*1.25));
-$("finOut").addEventListener("click", () => finScale(finS/1.25));
-$("finFitB").addEventListener("click", () => { finScale(finFit()); $("finPages").scrollLeft = 0; });
-$("finPdf").addEventListener("click", () => fullReport());
-$("finJob").addEventListener("click", () => openJob(false));
-$("finProf").addEventListener("click", openProfile);
-$("finNext").addEventListener("click", () => setMode("map"));
-$("finModes").addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b) setMode(b.dataset.mode); });
+$("finPrevH").addEventListener("click", () => finGo(finIdx - 1, -1));
+$("finNextH").addEventListener("click", () => finGo(finIdx + 1, 1));
 // pinch to zoom the pages (two fingers); one finger scrolls as usual
 { let pz = null; const box = $("finPages"), d = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => [(t[0].clientX + t[1].clientX)/2, (t[0].clientY + t[1].clientY)/2];
-  box.addEventListener("touchstart", ev => { if(ev.touches.length === 2){ pz = {d: d(ev.touches), s: finS}; } }, {passive: true});
+  let sw = null;
+  box.addEventListener("touchstart", ev => { if(ev.touches.length === 2){ pz = {d: d(ev.touches), s: finS}; sw = null; } else if(ev.touches.length === 1) sw = {x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now(), sl: box.scrollLeft}; }, {passive: true});
+  box.addEventListener("touchend", ev => { if(!sw || ev.touches.length) return; const t = ev.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, s0 = sw; sw = null;
+    if(pz || Math.abs(dx) < 60 || Math.abs(dx) < 2*Math.abs(dy) || Date.now() - s0.t > 700) return;
+    const maxL = box.scrollWidth - box.clientWidth; if(maxL > 4 && ((dx < 0 && s0.sl < maxL - 2) || (dx > 0 && s0.sl > 2))) return;   // zoomed in: a swipe scrolls the page first
+    finGo(finIdx + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); });
   box.addEventListener("touchmove", ev => { if(pz && ev.touches.length === 2){ ev.preventDefault(); const [mx, my] = mid(ev.touches); finScale(pz.s*d(ev.touches)/pz.d, mx, my); } }, {passive: false});
   box.addEventListener("touchend", ev => { if(ev.touches.length < 2) pz = null; });
   box.addEventListener("wheel", ev => { if(ev.ctrlKey){ ev.preventDefault(); finScale(finS*Math.exp(-ev.deltaY/300), ev.clientX, ev.clientY); } }, {passive: false}); }

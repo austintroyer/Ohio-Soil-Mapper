@@ -855,13 +855,12 @@ function fieldSummary(it){ const f = it.field; if(!f || !f.hz || !f.hz.length) r
   const p = limOf(f, "pswt"), r = limOf(f, "restrictive"), b = f.hz[f.hz.length - 1].bot;
   return `${f.hz.length} horizon${f.hz.length > 1 ? "s" : ""} to ${b}" · PSWT ${p.v} · restrictive ${r.v}`; }
 
-/* ============================ workflow modes: 1 Job → 2 Evaluate → 3 Finalize → 4 Soil map ============================ */
+/* ============================ workflow modes: 1 Job → 2 Evaluate → 3 Review ("finalize") → 4 Soil map ============================ */
 const MODES = ["job", "evaluate", "finalize", "map"];
 const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open in Soil map
 function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   for(const b of document.querySelectorAll("#modeBar button, #topBar button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
   $("evalBar").hidden = m !== "evaluate"; if(typeof schedule === "function") schedule();
-  for(const b of document.querySelectorAll("#finModes button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
   if(m !== "finalize" && !$("finView").hidden) closeFin();
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
@@ -908,7 +907,7 @@ $("obsBody").addEventListener("input", ev => { if(ev.target.id !== "obsNote") re
 $("obsDone").addEventListener("click", () => { $("obsDlg").hidden = true; obsId = null; touched(); });
 $("obsDel").addEventListener("click", () => { const id = obsId; $("obsDlg").hidden = true; obsId = null; if(id != null) deleteItem(id); });
 
-/* ---- 3 Finalize: the report itself, page by page, as big as the screen allows; tap anything on a page to change it ---- */
+/* ---- 3 Review (mode "finalize"; user renamed it): one test hole report at a time, full width, arrows/swipe for the next hole; no summary, map or data page here, as big as the screen allows; tap anything on a page to change it ---- */
 const NEED = [["hz","horizon"],["bot","depth"],["matrix","matrix color"],["tex","class"],["clay","% clay"],["frag","% fragments"],["grade","grade"],["size","size"],["type","type"],["cons","consistence"]];
 function missingFor(it){ const f = it.field || {hz: []}, out = [];
   if(!f.hz || !f.hz.length) return ["no horizons entered"];
@@ -978,41 +977,41 @@ function finFieldHTML(F, n){ const raw = F.get(), shown = F.text ? F.text() : F.
     inner = `<span class="t${F.align === "c" ? " c" : ""}${F.na && F.na() ? " na" : ""}" style="left:${F.tx - F.x}px;top:${F.base - F.y - sz*0.8}px;font-size:${sz}px">${esc(shown)}</span>`; }
   return `<button type="button" class="ff${miss ? " miss" : ""}${F.sug && F.sug() ? " sug" : ""}${F.ro ? " ro" : ""}${n === finAt ? " on" : ""}" data-n="${n}" style="left:${F.x}px;top:${F.y}px;width:${F.w}px;height:${F.h}px" aria-label="${esc(F.label)}">${inner}</button>`; }
 function finFit(){ const w = $("finPages").clientWidth - 16; return Math.max(0.3, w/792); }
+let finIdx = 0;   // which test hole's report is showing
 async function renderFin(keepScroll = true){
   const box = $("finPages"), st = [box.scrollLeft, box.scrollTop];
   if(finS == null) finS = finFit();
-  finFields = []; let h = "", nMiss = 0;
-  const jm = jobMissing(); nMiss += jm.length;
-  const hs = holes();
-  if(innerWidth < 620 && innerHeight > innerWidth) h += `<div class="fincap"><span>Turn the phone sideways for bigger pages · pinch to zoom · tap anything to change it</span></div>`;
-  else h += `<div class="fincap"><span>Tap anything on a page to change it${matchMedia("(pointer: coarse)").matches ? " · pinch to zoom" : ""}</span></div>`;
-  if(!hs.length) h += `<div class="fincard">No test holes yet — go back to <b>Evaluate</b> and shoot one.</div>`;
-  for(const it of hs){ const f = fieldOf(it), list = [...f.hz, null], pages = [];
+  const hs = holes(); finIdx = Math.max(0, Math.min(finIdx, hs.length - 1));
+  finFields = []; let h = "";
+  const it = hs[finIdx];
+  $("finTitle").textContent = it ? it.label || "Test hole" : "No test holes"; $("finOf").textContent = hs.length ? `${finIdx + 1} of ${hs.length}` : "";
+  $("finPrevH").hidden = finIdx <= 0; $("finNextH").hidden = finIdx >= hs.length - 1;
+  if(!it) h += `<div class="fincard">No test holes yet — go back to <b>Evaluate</b> and shoot one.</div>`;
+  else { const f = fieldOf(it), list = [...f.hz, null], pages = [];
     for(let i = 0; i < list.length; i += 7) pages.push([i, list.slice(i, i + 7)]);
-    const m = missingFor(it); nMiss += f.hz.length ? m.length : 1;
     pages.forEach(([start, rows], p) => {
+      if(pages.length > 1) h += `<div class="fincap"><span>page ${p + 1} of ${pages.length}</span></div>`;
       const Fs = finPageFields(it, rows, start, p > 0);
-      h += `<div class="fincap"><b>${esc(it.label || "Test hole")}</b>${pages.length > 1 ? ` · page ${p + 1} of ${pages.length}` : ""}<span class="${m.length ? "bad" : "ok"}">${p ? "" : m.length ? "Missing " + esc(m.slice(0, 2).join("; ")) + (m.length > 2 ? ` (+${m.length - 2} more)` : "") : "Complete"}</span></div>`;
       h += `<div class="fpg" style="width:${792*finS}px;height:${612*finS}px"><div class="fin" style="transform:scale(${finS})"><img src="odh-p1.png" alt="" draggable="false">`;
       for(const F of Fs){ const n = finFields.length; F.hole = it.id; finFields.push(F); h += finFieldHTML(F, n); }
       h += `</div></div>`; }); }
-  const obs = items.filter(i => i.type === "pin" && i.kind === "other");
-  if(obs.length) h += `<div class="fincard"><b>Observations</b> (not printed on the form)` + obs.map(o => `<div class="revrow"><b>${esc(o.label || "Observation")}</b><span class="st">${esc((o.obs && o.obs.note) || "")}</span><button type="button" class="btn alt sm" data-fo="${o.id}">Open</button></div>`).join("") + `</div>`;
-  const mp = typeof IDB !== "undefined" ? await IDB.get(mapKey(), Infinity).catch(() => null) : null;
-  if(mp){ if(renderFin.url) URL.revokeObjectURL(renderFin.url); renderFin.url = URL.createObjectURL(new Blob([mp.jpg], {type: "image/jpeg"}));
-    h += `<div class="fincap"><b>Soil map</b><span>to change it: Soil map → Create Map → Use in report</span></div><div class="fpg img" style="width:${792*finS}px"><img src="${renderFin.url}" alt="Soil map"></div>`; }
-  else h += `<div class="fincap"><b>Soil map</b><span class="bad">not made yet — Soil map → Create Map → Use in report</span></div>`;
-  h += `<div class="fincap"><b>ODH data page</b><span>printed as is</span></div><div class="fpg img" style="width:${792*finS}px"><img src="odh-p2.png" alt="ODH data page"></div>`;
   box.innerHTML = h;
-  $("finSum").textContent = nMiss ? `${nMiss} thing${nMiss > 1 ? "s" : ""} missing` + (jm.length ? ` · job: ${jm.join(", ")}` : "") : "Everything filled in";
-  $("finSum").className = nMiss ? "bad" : "ok"; $("finMiss").hidden = !nMiss; $("finMiss").textContent = `Next missing (${nMiss})`;
   if(keepScroll){ box.scrollLeft = st[0]; box.scrollTop = st[1]; } }
+// every blank required spot, in all holes' reports: [hole index, field index on that hole's report]
+function finMissing(){ const out = [], hs = holes();
+  hs.forEach((it, hi) => { const f = fieldOf(it), list = [...f.hz, null];
+    let n = 0; for(let i = 0; i < list.length; i += 7){ for(const F of finPageFields(it, list.slice(i, i + 7), i, i > 0)){ if(F.nav !== false && F.req && F.get() === "") out.push([hi, n]); n++; } } });
+  return out; }
+function finGo(i, dir){ const hs = holes(); if(i < 0 || i >= hs.length || i === finIdx) return Promise.resolve();
+  feClose(); finIdx = i; const box = $("finPages");
+  box.classList.remove("slideL", "slideR"); void box.offsetWidth; box.classList.add(dir > 0 ? "slideL" : "slideR");
+  return renderFin(false).then(() => { box.scrollTop = 0; box.scrollLeft = 0; }); }
 function finScale(s, ax, ay){   // zoom around a point of the page area (client coords)
   const box = $("finPages"), r = box.getBoundingClientRect(), old = finS; s = Math.max(0.3, Math.min(4, s)); if(Math.abs(s - old) < 1e-3) return;
   const px = (ax ?? r.left + r.width/2) - r.left, py = (ay ?? r.top + r.height/2) - r.top, cx = box.scrollLeft + px, cy = box.scrollTop + py;
   finS = s; for(const pg of box.querySelectorAll(".fpg")){ pg.style.width = 792*s + "px"; if(!pg.classList.contains("img")) pg.style.height = 612*s + "px"; const inr = pg.firstElementChild; if(inr.classList.contains("fin")) inr.style.transform = `scale(${s})`; }
   box.scrollLeft = cx*s/old - px; box.scrollTop = cy*s/old - py; }
-function openFin(){ finView().hidden = false; placeFin(); finS = null; finAt = -1; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
+function openFin(){ finView().hidden = false; placeFin(); finS = null; finAt = -1; finIdx = 0; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
 function closeFin(){ feClose(); finView().hidden = true; }
 function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia("(min-width: 820px)").matches;
   v.style.top = (!wideNow && tb && tb.offsetParent ? tb.getBoundingClientRect().bottom + 6 : 0) + "px";
@@ -1066,20 +1065,16 @@ $("feDone").addEventListener("click", () => { feSet(($("feTa").hidden ? $("feIn"
 $("feDelRow").addEventListener("click", () => { const F = finFields[finAt], it = F && items.find(i => i.id === F.hole); if(!it) return; const f = fieldOf(it), i = F.row;
   if(!confirm(`Delete row ${i + 1} of ${it.label || "this test hole"}?`)) return;
   f.hz.splice(i, 1); if(f.hz[i]) f.hz[i].top = i ? String(f.hz[i - 1].bot ?? "") : (f.hz[i].top || "0"); feClose(); saveLogSoon(); renderFin(); });
-$("finMiss").addEventListener("click", () => { let n = finFields.findIndex((F, k) => k > finAt && F.nav !== false && F.req && F.get() === "");
-  if(n < 0) n = finFields.findIndex(F => F.nav !== false && F.req && F.get() === "");
-  if(n >= 0) feOpen(n); else finMsg("Everything on the forms is filled in. Check the job info and your evaluator profile too."); });
-$("finIn").addEventListener("click", () => finScale(finS*1.25));
-$("finOut").addEventListener("click", () => finScale(finS/1.25));
-$("finFitB").addEventListener("click", () => { finScale(finFit()); $("finPages").scrollLeft = 0; });
-$("finPdf").addEventListener("click", () => fullReport());
-$("finJob").addEventListener("click", () => openJob(false));
-$("finProf").addEventListener("click", openProfile);
-$("finNext").addEventListener("click", () => setMode("map"));
-$("finModes").addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b) setMode(b.dataset.mode); });
+$("finPrevH").addEventListener("click", () => finGo(finIdx - 1, -1));
+$("finNextH").addEventListener("click", () => finGo(finIdx + 1, 1));
 // pinch to zoom the pages (two fingers); one finger scrolls as usual
 { let pz = null; const box = $("finPages"), d = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => [(t[0].clientX + t[1].clientX)/2, (t[0].clientY + t[1].clientY)/2];
-  box.addEventListener("touchstart", ev => { if(ev.touches.length === 2){ pz = {d: d(ev.touches), s: finS}; } }, {passive: true});
+  let sw = null;
+  box.addEventListener("touchstart", ev => { if(ev.touches.length === 2){ pz = {d: d(ev.touches), s: finS}; sw = null; } else if(ev.touches.length === 1) sw = {x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now(), sl: box.scrollLeft}; }, {passive: true});
+  box.addEventListener("touchend", ev => { if(!sw || ev.touches.length) return; const t = ev.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, s0 = sw; sw = null;
+    if(pz || Math.abs(dx) < 60 || Math.abs(dx) < 2*Math.abs(dy) || Date.now() - s0.t > 700) return;
+    const maxL = box.scrollWidth - box.clientWidth; if(maxL > 4 && ((dx < 0 && s0.sl < maxL - 2) || (dx > 0 && s0.sl > 2))) return;   // zoomed in: a swipe scrolls the page first
+    finGo(finIdx + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); });
   box.addEventListener("touchmove", ev => { if(pz && ev.touches.length === 2){ ev.preventDefault(); const [mx, my] = mid(ev.touches); finScale(pz.s*d(ev.touches)/pz.d, mx, my); } }, {passive: false});
   box.addEventListener("touchend", ev => { if(ev.touches.length < 2) pz = null; });
   box.addEventListener("wheel", ev => { if(ev.ctrlKey){ ev.preventDefault(); finScale(finS*Math.exp(-ev.deltaY/300), ev.clientX, ev.clientY); } }, {passive: false}); }

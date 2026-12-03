@@ -23,8 +23,8 @@ async def run(b, w, h, mobile, name):
     await pg.click("#evObs"); await pg.wait_for_selector("#obsDlg:not([hidden])"); await pg.click('#obsBody button[data-v="Well"]'); await pg.fill("#obsNote", "dug well, 30 ft from house"); await pg.click("#obsDone")
     print("   items:", await pg.evaluate("__osm.items.map(i=>i.label+'/'+i.kind+(i.obs?'/'+i.obs.type+':'+i.obs.note:''))"))
     await pg.click('.modebar [data-mode="finalize"]:visible, #topBar [data-mode="finalize"]:visible'); await pg.wait_for_selector("#finView:not([hidden])"); await pg.wait_for_timeout(300)
-    print("   finalize:", await pg.inner_text("#finSum"), "| pages:", await pg.evaluate("document.querySelectorAll('.fpg').length"))
-    await pg.click('#finNext'); await pg.wait_for_timeout(150)
+    print("   review:", await pg.inner_text(".finlbl"), "| pages:", await pg.evaluate("document.querySelectorAll('.fpg').length"), "| orange (missing) spots:", await pg.evaluate("document.querySelectorAll('.ff.miss').length"))
+    await pg.click('.modebar [data-mode="map"]:visible, #topBar [data-mode="map"]:visible'); await pg.wait_for_timeout(150)
     print("   map mode -> toolbar shown:", await vis("#toolbar"), "| evaluate bar shown:", await vis("#evalBar"))
     if name == "desktop":
       await pg.click("#tbMap"); await pg.wait_for_timeout(800); await pg.click("#pvRep")
