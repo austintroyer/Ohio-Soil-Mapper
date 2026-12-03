@@ -8,7 +8,7 @@ async def phone(b, user):
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); return pg, errs
 async def names(pg): return sorted(r["name"] for r in await pg.evaluate("__osm.jobsAll()") if not r.get("deleted"))
 async def newjob(pg, client, holes):
-  await pg.evaluate("document.querySelector('#fileMenu [data-act=\"new\"]').click()"); await pg.wait_for_selector("#jobDlg:not([hidden])")
+  await pg.evaluate("document.getElementById('jobsNew').click()"); await pg.wait_for_selector("#jobDlg:not([hidden])")
   await pg.fill('#jobBody [data-j="client"]', client); await pg.tap("#jobDone"); await pg.wait_for_timeout(150)
   for _ in range(holes):
     await pg.tap("#evHole"); await pg.wait_for_selector("#hnDlg:not([hidden])"); await pg.tap("#hnAdd"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.tap("#logClose"); await pg.wait_for_timeout(120)
@@ -17,7 +17,7 @@ async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     A, ea = await phone(b, "u1"); B, eb = await phone(b, "u1"); C, ec = await phone(b, "u2")
-    print("signed in:", await A.evaluate("__osm.acc.user && __osm.acc.user.id"), "| account menu item:", await A.inner_text("#accItem"))
+    print("signed in:", await A.evaluate("__osm.acc.user && __osm.acc.user.id"), "| Jobs page sign-in button hidden:", await A.evaluate("document.getElementById('jobsAcc').hidden"))
     await newjob(A, "Smith Family", 2); await newjob(A, "Jones Farm", 1); await A.evaluate("__osm.syncNow()")
     await B.evaluate("__osm.syncNow()"); print("phone B gets A's jobs:", await names(B), "| other account sees:", await (C.evaluate("__osm.syncNow()")) or await names(C))
     # B opens Smith, adds a hole; A (which has Smith closed) gets it

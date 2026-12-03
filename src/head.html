@@ -563,9 +563,11 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .jempty{color:var(--muted);text-align:center;margin:40px 10px;font-size:15px}
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
-#accDlg,#jobDlg,#hnDlg{z-index:12}
+#profDlg,#jobDlg,#hnDlg,#libDlg{z-index:12}
 .jpmsg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:rgba(47,36,25,.94);color:#fff;border-radius:12px;padding:9px 14px;font-size:13.5px;max-width:calc(100% - 24px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
 @media (max-width:430px){.topbar button i{display:none}.topbar button{font-size:13px}}
+.setbody{display:grid;gap:8px;max-height:68dvh;overflow-y:auto}.setbody h4{margin:8px 0 0}.setbody h4:first-child{margin-top:0}.setbody p{margin:0}
+.jpgear{display:grid;place-items:center;width:38px;height:34px;padding:0}.jpgear svg{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -654,9 +656,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <input type="file" id="openFile" accept=".json,application/json" hidden>
 
 <div class="menu" id="fileMenu" role="menu" hidden>
-  <button type="button" role="menuitem" id="accItem" hidden>Sign in to back up jobs…</button>
   <button type="button" role="menuitem" data-act="jobs">My jobs…</button>
-  <button type="button" role="menuitem" data-act="new">New job</button>
   <button type="button" role="menuitem" data-act="job">Job info…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
@@ -664,12 +664,10 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <button type="button" role="menuitem" data-act="import">Import soil report…</button>
   <button type="button" role="menuitem" data-act="report">Full report PDF (forms + map + data page)</button>
   <button type="button" role="menuitem" data-act="form">Soil evaluation forms only (PDF)</button>
-  <button type="button" role="menuitem" data-act="profile">Evaluator profile…</button>
-  <button type="button" role="menuitem" data-act="simgps" id="simItem">Simulate GPS (testing)</button>
+  <button type="button" role="menuitem" data-act="settings">Settings…</button>
+  <button type="button" role="menuitem" data-act="simgps" id="simItem" hidden>Simulate GPS (testing)</button>
   <hr>
-  <button type="button" role="menuitem" data-act="install">Install app on this phone…</button>
   <hr>
-  <button type="button" role="menuitem" data-act="styles">Styles library…</button>
 </div>
 
 
@@ -711,16 +709,9 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <div class="ferow"><input class="inp" id="feIn" autocomplete="off" enterkeyhint="next"><textarea class="inp" id="feTa" rows="3" hidden></textarea><button type="button" class="btn alt sm" id="fePrev" aria-label="Previous">‹</button><button type="button" class="btn alt sm" id="feNext" aria-label="Next">›</button><button type="button" class="btn sm" id="feDone">Done</button></div>
   <div class="feopts" id="feOpts"></div>
 </div>
-<div class="dlg" id="accDlg" hidden>
-  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="accT">
-    <h3 id="accT">Account</h3>
-    <div id="accBody"></div>
-    <div class="row"><button type="button" class="btn alt" id="accOut">Sign out</button><button type="button" class="btn alt" id="accSync">Back up now</button><button type="button" class="btn" id="accClose">Close</button></div>
-  </div>
-</div>
 <div class="jobspage" id="jobsPage" hidden>
   <div class="jphead">
-    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc">Sign in</button></div>
+    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name or address" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
   </div>
@@ -736,8 +727,8 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 </div>
 <div class="dlg" id="profDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="profT">
-    <h3 id="profT">Evaluator profile</h3>
-    <div id="profBody" style="display:grid;gap:8px"></div>
+    <h3 id="profT">Settings</h3>
+    <div id="profBody" class="setbody"></div>
     <div class="row"><button type="button" class="btn" id="profClose">Done</button></div>
   </div>
 </div>

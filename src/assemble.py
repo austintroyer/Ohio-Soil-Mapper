@@ -1,4 +1,4 @@
-parts = ["core.js","report.js","engine.js","app.js","search.js","import.js","lib.js","export.js","pv.js","field.js","jobs.js","sync.js"]
+parts = ["core.js","report.js","engine.js","app.js","search.js","import.js","lib.js","export.js","pv.js","field.js","jobs.js","sync.js","settings.js"]
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "public", "index.html")

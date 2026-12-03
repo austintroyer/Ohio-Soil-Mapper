@@ -772,12 +772,7 @@ $("logDlg").addEventListener("keydown", ev => { if(ev.key === "Escape"){ if(pick
 
 /* ---- evaluator profile dialog ---- */
 const PF = [["company","Company"],["name","Evaluator name"],["addr1","Street address"],["addr2","City, state ZIP"],["phone","Phone"],["cert","Certification #"]];
-function openProfile(){
-  $("profBody").innerHTML = PF.map(([k, l]) => fld(l, `<input class="inp" data-p="${k}" value="${esc(profile[k] || "")}" autocomplete="off"${k === "phone" ? ' inputmode="tel"' : ""}>`)).join("") +
-    `<p class="hint">Saved on this device and printed on every soil evaluation form.</p>`;
-  $("profDlg").hidden = false; }
-$("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); } });
-$("profBody").addEventListener("change", ev => { if(ev.target.name === "pfNF"){ profile.notFound = ev.target.value; saveProfile(); if(logId) renderLog(); } });
+$("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); } });   // Settings screen (settings.js)
 $("profClose").addEventListener("click", () => { $("profDlg").hidden = true; if(logId) renderLog(); });
 
 /* ============================ ODH form PDF (vector, Helvetica) ============================ */

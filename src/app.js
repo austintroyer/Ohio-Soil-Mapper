@@ -1072,7 +1072,7 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "styles") openLibrary();
   if(a === "form") formPDF();
   if(a === "report") fullReport();
-  if(a === "profile") openProfile();
+  if(a === "settings") openSettings();
   if(a === "simgps") simSet(!simGps);
   if(a === "install" && window.__installApp) window.__installApp(); });
 function fileBase(){ const s = [meta.client, meta.address || meta.parcel].filter(Boolean).join(" ") || "soil-map"; return s.replace(/[^A-Za-z0-9 _.-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 60) || "soil-map"; }

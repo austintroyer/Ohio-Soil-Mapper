@@ -15,6 +15,7 @@ function ensureSchema(db){
     db.prepare(`CREATE TABLE IF NOT EXISTS job_versions (owner TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL,
       saved_at INTEGER NOT NULL, why TEXT, data TEXT)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS job_versions_job ON job_versions (owner, id, saved_at)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS settings (owner TEXT PRIMARY KEY, updated INTEGER NOT NULL, data TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS job_maps (owner TEXT NOT NULL, id TEXT NOT NULL, part INTEGER NOT NULL, updated INTEGER NOT NULL,
       meta TEXT, b64 TEXT NOT NULL, PRIMARY KEY (owner, id, part))`),
   ]).catch(e => { schemaReady = null; throw e; }));
@@ -66,6 +67,19 @@ async function api(req, env, path){
       (SELECT m.updated FROM job_maps m WHERE m.owner = j.owner AND m.id = j.id AND m.part = 0) AS map_at
       FROM jobs j WHERE j.owner = ? ORDER BY j.updated DESC`).bind(user).all();
     return json({jobs: results});
+  }
+  if(path === "/api/settings"){   // evaluator profile + preferences, one row per account; newest wins
+    if(req.method === "GET"){ const r = await db.prepare("SELECT updated, data FROM settings WHERE owner = ?").bind(user).first();
+      return json(r ? {updated: r.updated, data: JSON.parse(r.data || "{}")} : {updated: 0, data: null}); }
+    if(req.method === "PUT"){ const raw = await req.text(); if(raw.length > 400_000) return json({error: "Settings too big"}, 413);
+      let b; try { b = JSON.parse(raw); } catch(e){ return json({error: "Bad request"}, 400); }
+      const cur = await db.prepare("SELECT updated FROM settings WHERE owner = ?").bind(user).first(), updated = +b.updated || Date.now();
+      if(cur && cur.updated > updated){ const r = await db.prepare("SELECT updated, data FROM settings WHERE owner = ?").bind(user).first();
+        return json({conflict: true, updated: r.updated, data: JSON.parse(r.data || "{}")}, 409); }
+      await db.prepare("INSERT INTO settings (owner, updated, data) VALUES (?, ?, ?) ON CONFLICT (owner) DO UPDATE SET updated = excluded.updated, data = excluded.data")
+        .bind(user, updated, JSON.stringify(b.data || {})).run();
+      return json({updated}); }
+    return json({error: "Method not allowed"}, 405);
   }
   const mm = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})\/map$/.exec(path);
   if(mm) return mapRoute(req, db, user, mm[1]);

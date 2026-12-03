@@ -7,8 +7,8 @@ const ACC = {pk: "", user: null, ready: false, test: null};
 let syncing = false, syncT = 0, syncLast = 0, syncMsg = "";
 const syncSignedIn = () => !!ACC.user;
 function syncSoon(ms = 4000){ clearTimeout(syncT); syncT = setTimeout(syncNow, ms); }
-function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t; const a = $("accItem"); if(a) a.textContent = ACC.user ? `Account (${ACC.user.email || "signed in"})…` : "Sign in to back up jobs…";
-  const b = $("jobsAcc"); if(b){ b.textContent = ACC.user ? (ACC.user.email || "Account") : "Sign in"; b.hidden = !ACC.user && !ACC.ready && !ACC.pk; } }
+function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t;
+  const b = $("jobsAcc"); if(b) b.hidden = !!ACC.user || !(ACC.pk || ACC.test); }   // "Sign in" on the Jobs page only while signed out
 function syncBadge(r){ if(!ACC.user) return ""; if(r.owner && r.owner !== ACC.user.id) return " · other account"; return r.dirty ? " · not backed up yet" : " · backed up"; }
 async function accToken(){ if(ACC.test) return "test:" + ACC.test; try { return window.Clerk && Clerk.session ? await Clerk.session.getToken() : null; } catch(e){ return null; } }
 async function apiCall(method, path, body){
@@ -70,6 +70,7 @@ async function syncNow(){
       await IDB.put("rmap:" + s.id, {jpg: new Uint8Array(await res.arrayBuffer()), w: mm.w, h: mm.h, pw: mm.pw, ph: mm.ph});
       const now = await JOBS.get(s.id); if(now) await JOBS.put({...now, mapAt: s.map_at});
     }
+    try { await settingsSync(uid); } catch(e){}   // evaluator profile + preferences (settings.js)
     syncLast = Date.now(); syncSet("All jobs backed up");
     try { localStorage.setItem(KEY + "-syncuser", uid); } catch(e){}
   } catch(e){
@@ -85,8 +86,8 @@ async function accStart(){
   try { const r = await fetch("/api/config", {cache: "no-store"}); if(r.ok) ACC.pk = (await r.json()).clerk || ""; } catch(e){}
   if(!ACC.pk) try { const t = localStorage.getItem(KEY + "-testuser"); if(t) ACC.test = t; } catch(e){}   // local test server only (the real server rejects these)
   if(ACC.test && !ACC.pk){ ACC.user = {id: ACC.test, email: ACC.test + " (test)"}; ACC.ready = true; syncSet(""); syncSoon(300); return; }
-  if(!ACC.pk){ $("accItem").hidden = true; return; }   // accounts aren't switched on yet
-  $("accItem").hidden = false; syncSet("");
+  if(!ACC.pk){ syncSet(""); return; }   // accounts aren't switched on yet
+  syncSet("");
   const host = (() => { try { return atob(ACC.pk.split("_")[2]).replace(/\$$/, ""); } catch(e){ return ""; } })(); if(!host) return;
   // Clerk's current browser setup: the UI bundle first, then the SDK (with the publishable key), both from your Clerk app's address
   const add = (src, pk) => new Promise(res => { const el = document.createElement("script"); el.src = src; el.async = false; el.crossOrigin = "anonymous";
@@ -101,15 +102,7 @@ async function accStart(){
     if(ACC.user && ACC.user.id !== was) syncSoon(300); };
   Clerk.addListener(onUser); onUser();
 }
-function openAccount(){
-  if(ACC.user){ const b = $("accBody");
-    b.innerHTML = `<p>Signed in as <b>${esc(ACC.user.email)}</b></p><p class="hint">${esc(syncMsg || "")}${syncLast ? " · last backup " + new Date(syncLast).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""}</p>`;
-    $("accDlg").hidden = false; return; }
-  if(window.Clerk && ACC.ready){ if(typeof Clerk.openSignIn === "function") Clerk.openSignIn({}); else { $("accBody").innerHTML = '<div id="accMount"></div>'; $("accDlg").hidden = false; Clerk.mountSignIn($("accMount")); } }
+function openAccount(){   // signed in: Settings; signed out: Clerk's sign-in window
+  if(ACC.user){ openSettings(); return; }
+  if(window.Clerk && ACC.ready){ if(typeof Clerk.openSignIn === "function") Clerk.openSignIn({}); else { openSettings(); $("profBody").insertAdjacentHTML("afterbegin", '<div id="accMount"></div>'); Clerk.mountSignIn($("accMount")); } }
   else note(navigator.onLine ? "Sign-in isn't available right now — try again in a moment" : "Sign in needs a connection — your jobs are safe on this phone", 4000); }
-$("accItem").addEventListener("click", () => { closeMenu(); openAccount(); });
-$("accSync").addEventListener("click", () => { syncNow().then(() => openAccount()); });
-$("accOut").addEventListener("click", async () => { $("accDlg").hidden = true; await syncNow();
-  if(ACC.test){ try { localStorage.removeItem(KEY + "-testuser"); } catch(e){} ACC.test = null; ACC.user = null; syncSet(""); return; }
-  if(window.Clerk) await Clerk.signOut(); });
-$("accClose").addEventListener("click", () => { $("accDlg").hidden = true; });

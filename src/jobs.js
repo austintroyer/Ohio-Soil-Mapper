@@ -99,6 +99,6 @@ $("jobsBody").addEventListener("click", async ev => {
 $("jobsBody").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.matches("[data-jo]")) ev.target.click(); });
 $("jobsQ").addEventListener("input", renderJobs);
 $("jobsNew").addEventListener("click", async () => { await jobsSaveCurrent(); closeJobs(); startBlankJob(); openJob(true); });
-$("jobsAcc").addEventListener("click", () => { if(typeof openAccount === "function") openAccount(); });
+$("jobsAcc").addEventListener("click", () => openAccount());
 $("jobAll").addEventListener("click", () => { $("jobDlg").hidden = true; openJobs(); });
 for(const id of ["topJobs", "brandJobs"]) $(id).addEventListener("click", openJobs);

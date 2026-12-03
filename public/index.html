@@ -563,9 +563,11 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .jempty{color:var(--muted);text-align:center;margin:40px 10px;font-size:15px}
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
-#accDlg,#jobDlg,#hnDlg{z-index:12}
+#profDlg,#jobDlg,#hnDlg,#libDlg{z-index:12}
 .jpmsg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:rgba(47,36,25,.94);color:#fff;border-radius:12px;padding:9px 14px;font-size:13.5px;max-width:calc(100% - 24px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
 @media (max-width:430px){.topbar button i{display:none}.topbar button{font-size:13px}}
+.setbody{display:grid;gap:8px;max-height:68dvh;overflow-y:auto}.setbody h4{margin:8px 0 0}.setbody h4:first-child{margin-top:0}.setbody p{margin:0}
+.jpgear{display:grid;place-items:center;width:38px;height:34px;padding:0}.jpgear svg{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -654,9 +656,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <input type="file" id="openFile" accept=".json,application/json" hidden>
 
 <div class="menu" id="fileMenu" role="menu" hidden>
-  <button type="button" role="menuitem" id="accItem" hidden>Sign in to back up jobs…</button>
   <button type="button" role="menuitem" data-act="jobs">My jobs…</button>
-  <button type="button" role="menuitem" data-act="new">New job</button>
   <button type="button" role="menuitem" data-act="job">Job info…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
@@ -664,12 +664,10 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <button type="button" role="menuitem" data-act="import">Import soil report…</button>
   <button type="button" role="menuitem" data-act="report">Full report PDF (forms + map + data page)</button>
   <button type="button" role="menuitem" data-act="form">Soil evaluation forms only (PDF)</button>
-  <button type="button" role="menuitem" data-act="profile">Evaluator profile…</button>
-  <button type="button" role="menuitem" data-act="simgps" id="simItem">Simulate GPS (testing)</button>
+  <button type="button" role="menuitem" data-act="settings">Settings…</button>
+  <button type="button" role="menuitem" data-act="simgps" id="simItem" hidden>Simulate GPS (testing)</button>
   <hr>
-  <button type="button" role="menuitem" data-act="install">Install app on this phone…</button>
   <hr>
-  <button type="button" role="menuitem" data-act="styles">Styles library…</button>
 </div>
 
 
@@ -711,16 +709,9 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <div class="ferow"><input class="inp" id="feIn" autocomplete="off" enterkeyhint="next"><textarea class="inp" id="feTa" rows="3" hidden></textarea><button type="button" class="btn alt sm" id="fePrev" aria-label="Previous">‹</button><button type="button" class="btn alt sm" id="feNext" aria-label="Next">›</button><button type="button" class="btn sm" id="feDone">Done</button></div>
   <div class="feopts" id="feOpts"></div>
 </div>
-<div class="dlg" id="accDlg" hidden>
-  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="accT">
-    <h3 id="accT">Account</h3>
-    <div id="accBody"></div>
-    <div class="row"><button type="button" class="btn alt" id="accOut">Sign out</button><button type="button" class="btn alt" id="accSync">Back up now</button><button type="button" class="btn" id="accClose">Close</button></div>
-  </div>
-</div>
 <div class="jobspage" id="jobsPage" hidden>
   <div class="jphead">
-    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc">Sign in</button></div>
+    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name or address" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
   </div>
@@ -736,8 +727,8 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 </div>
 <div class="dlg" id="profDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="profT">
-    <h3 id="profT">Evaluator profile</h3>
-    <div id="profBody" style="display:grid;gap:8px"></div>
+    <h3 id="profT">Settings</h3>
+    <div id="profBody" class="setbody"></div>
     <div class="row"><button type="button" class="btn" id="profClose">Done</button></div>
   </div>
 </div>
@@ -2982,7 +2973,7 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "styles") openLibrary();
   if(a === "form") formPDF();
   if(a === "report") fullReport();
-  if(a === "profile") openProfile();
+  if(a === "settings") openSettings();
   if(a === "simgps") simSet(!simGps);
   if(a === "install" && window.__installApp) window.__installApp(); });
 function fileBase(){ const s = [meta.client, meta.address || meta.parcel].filter(Boolean).join(" ") || "soil-map"; return s.replace(/[^A-Za-z0-9 _.-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 60) || "soil-map"; }
@@ -4635,12 +4626,7 @@ $("logDlg").addEventListener("keydown", ev => { if(ev.key === "Escape"){ if(pick
 
 /* ---- evaluator profile dialog ---- */
 const PF = [["company","Company"],["name","Evaluator name"],["addr1","Street address"],["addr2","City, state ZIP"],["phone","Phone"],["cert","Certification #"]];
-function openProfile(){
-  $("profBody").innerHTML = PF.map(([k, l]) => fld(l, `<input class="inp" data-p="${k}" value="${esc(profile[k] || "")}" autocomplete="off"${k === "phone" ? ' inputmode="tel"' : ""}>`)).join("") +
-    `<p class="hint">Saved on this device and printed on every soil evaluation form.</p>`;
-  $("profDlg").hidden = false; }
-$("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); } });
-$("profBody").addEventListener("change", ev => { if(ev.target.name === "pfNF"){ profile.notFound = ev.target.value; saveProfile(); if(logId) renderLog(); } });
+$("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); } });   // Settings screen (settings.js)
 $("profClose").addEventListener("click", () => { $("profDlg").hidden = true; if(logId) renderLog(); });
 
 /* ============================ ODH form PDF (vector, Helvetica) ============================ */
@@ -5086,7 +5072,7 @@ $("jobsBody").addEventListener("click", async ev => {
 $("jobsBody").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.matches("[data-jo]")) ev.target.click(); });
 $("jobsQ").addEventListener("input", renderJobs);
 $("jobsNew").addEventListener("click", async () => { await jobsSaveCurrent(); closeJobs(); startBlankJob(); openJob(true); });
-$("jobsAcc").addEventListener("click", () => { if(typeof openAccount === "function") openAccount(); });
+$("jobsAcc").addEventListener("click", () => openAccount());
 $("jobAll").addEventListener("click", () => { $("jobDlg").hidden = true; openJobs(); });
 for(const id of ["topJobs", "brandJobs"]) $(id).addEventListener("click", openJobs);
 
@@ -5099,8 +5085,8 @@ const ACC = {pk: "", user: null, ready: false, test: null};
 let syncing = false, syncT = 0, syncLast = 0, syncMsg = "";
 const syncSignedIn = () => !!ACC.user;
 function syncSoon(ms = 4000){ clearTimeout(syncT); syncT = setTimeout(syncNow, ms); }
-function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t; const a = $("accItem"); if(a) a.textContent = ACC.user ? `Account (${ACC.user.email || "signed in"})…` : "Sign in to back up jobs…";
-  const b = $("jobsAcc"); if(b){ b.textContent = ACC.user ? (ACC.user.email || "Account") : "Sign in"; b.hidden = !ACC.user && !ACC.ready && !ACC.pk; } }
+function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t;
+  const b = $("jobsAcc"); if(b) b.hidden = !!ACC.user || !(ACC.pk || ACC.test); }   // "Sign in" on the Jobs page only while signed out
 function syncBadge(r){ if(!ACC.user) return ""; if(r.owner && r.owner !== ACC.user.id) return " · other account"; return r.dirty ? " · not backed up yet" : " · backed up"; }
 async function accToken(){ if(ACC.test) return "test:" + ACC.test; try { return window.Clerk && Clerk.session ? await Clerk.session.getToken() : null; } catch(e){ return null; } }
 async function apiCall(method, path, body){
@@ -5162,6 +5148,7 @@ async function syncNow(){
       await IDB.put("rmap:" + s.id, {jpg: new Uint8Array(await res.arrayBuffer()), w: mm.w, h: mm.h, pw: mm.pw, ph: mm.ph});
       const now = await JOBS.get(s.id); if(now) await JOBS.put({...now, mapAt: s.map_at});
     }
+    try { await settingsSync(uid); } catch(e){}   // evaluator profile + preferences (settings.js)
     syncLast = Date.now(); syncSet("All jobs backed up");
     try { localStorage.setItem(KEY + "-syncuser", uid); } catch(e){}
   } catch(e){
@@ -5177,8 +5164,8 @@ async function accStart(){
   try { const r = await fetch("/api/config", {cache: "no-store"}); if(r.ok) ACC.pk = (await r.json()).clerk || ""; } catch(e){}
   if(!ACC.pk) try { const t = localStorage.getItem(KEY + "-testuser"); if(t) ACC.test = t; } catch(e){}   // local test server only (the real server rejects these)
   if(ACC.test && !ACC.pk){ ACC.user = {id: ACC.test, email: ACC.test + " (test)"}; ACC.ready = true; syncSet(""); syncSoon(300); return; }
-  if(!ACC.pk){ $("accItem").hidden = true; return; }   // accounts aren't switched on yet
-  $("accItem").hidden = false; syncSet("");
+  if(!ACC.pk){ syncSet(""); return; }   // accounts aren't switched on yet
+  syncSet("");
   const host = (() => { try { return atob(ACC.pk.split("_")[2]).replace(/\$$/, ""); } catch(e){ return ""; } })(); if(!host) return;
   // Clerk's current browser setup: the UI bundle first, then the SDK (with the publishable key), both from your Clerk app's address
   const add = (src, pk) => new Promise(res => { const el = document.createElement("script"); el.src = src; el.async = false; el.crossOrigin = "anonymous";
@@ -5193,18 +5180,67 @@ async function accStart(){
     if(ACC.user && ACC.user.id !== was) syncSoon(300); };
   Clerk.addListener(onUser); onUser();
 }
-function openAccount(){
-  if(ACC.user){ const b = $("accBody");
-    b.innerHTML = `<p>Signed in as <b>${esc(ACC.user.email)}</b></p><p class="hint">${esc(syncMsg || "")}${syncLast ? " · last backup " + new Date(syncLast).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""}</p>`;
-    $("accDlg").hidden = false; return; }
-  if(window.Clerk && ACC.ready){ if(typeof Clerk.openSignIn === "function") Clerk.openSignIn({}); else { $("accBody").innerHTML = '<div id="accMount"></div>'; $("accDlg").hidden = false; Clerk.mountSignIn($("accMount")); } }
+function openAccount(){   // signed in: Settings; signed out: Clerk's sign-in window
+  if(ACC.user){ openSettings(); return; }
+  if(window.Clerk && ACC.ready){ if(typeof Clerk.openSignIn === "function") Clerk.openSignIn({}); else { openSettings(); $("profBody").insertAdjacentHTML("afterbegin", '<div id="accMount"></div>'); Clerk.mountSignIn($("accMount")); } }
   else note(navigator.onLine ? "Sign-in isn't available right now — try again in a moment" : "Sign in needs a connection — your jobs are safe on this phone", 4000); }
-$("accItem").addEventListener("click", () => { closeMenu(); openAccount(); });
-$("accSync").addEventListener("click", () => { syncNow().then(() => openAccount()); });
-$("accOut").addEventListener("click", async () => { $("accDlg").hidden = true; await syncNow();
-  if(ACC.test){ try { localStorage.removeItem(KEY + "-testuser"); } catch(e){} ACC.test = null; ACC.user = null; syncSet(""); return; }
-  if(window.Clerk) await Clerk.signOut(); });
-$("accClose").addEventListener("click", () => { $("accDlg").hidden = true; });
+
+/* ============================ Settings: account, evaluator profile, preferences (user, 2026-12-02) ============================
+   One screen (⋯ → Settings…, or the gear on the Jobs page). The evaluator profile and preferences are saved to the account
+   so every signed-in device gets them; device-only things (test GPS, install) stay on the device. */
+const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers"};
+function setSnapshot(){ const o = {}; for(const [k, ls] of Object.entries(SET_KEYS)){ try { const v = localStorage.getItem(ls); if(v != null) o[k] = v; } catch(e){} } return o; }
+function setApply(o){   // write account settings onto this device and into the running app
+  for(const [k, ls] of Object.entries(SET_KEYS)) if(o[k] != null) try { localStorage.setItem(ls, o[k]); } catch(e){}
+  const P = s => { try { return JSON.parse(s); } catch(e){ return null; } };
+  if(o.profile){ const p = P(o.profile); if(p){ for(const k of Object.keys(profile)) delete profile[k]; Object.assign(profile, p); } }
+  if(o.style2){ const s = P(o.style2); if(s){ for(const k of Object.keys(styleMem)) delete styleMem[k]; Object.assign(styleMem, s); } }
+  if(o.styles){ const s = P(o.styles); if(Array.isArray(s)) LIB = s.filter(x => x.group === "line"); }
+  if(o.activeStyle){ const a = P(o.activeStyle) || {}; for(const k in activeStyle) activeStyle[k] = a[k] && LIB.find(s => s.id === a[k]) ? a[k] : null; }
+  if(o.sheet){ const s = P(o.sheet) || {}; if(PAGES[s.page]) PV.page = s.page; }
+  if(o.dpi && $("pvDpi").querySelector(`option[value="${o.dpi}"]`)) $("pvDpi").value = o.dpi;
+  if(!$("profDlg").hidden) renderSettings(); }
+async function settingsSync(uid){
+  const ls = k => { try { return localStorage.getItem(KEY + k); } catch(e){ return null; } }, put = (k, v) => { try { localStorage.setItem(KEY + k, v); } catch(e){} };
+  const srv = await apiCall("GET", "/api/settings"), server = srv.data || null, local = setSnapshot();
+  const last = ls("-setuser") === uid ? JSON.parse(ls("-setlast") || "null") : null;   // what this device and the account last agreed on
+  let merged;
+  if(!last) merged = {...local, ...(server || {})};   // first time on this device: the account's settings win, anything it lacks comes from here
+  else { merged = {}; for(const k of new Set([...Object.keys(local), ...Object.keys(server || {})])){
+      const lc = local[k] !== last[k], sc = !!server && server[k] !== last[k];
+      merged[k] = lc && !sc ? local[k] : sc ? server[k] : local[k]; if(merged[k] == null) delete merged[k]; } }
+  const same = (a, b) => JSON.stringify(a, Object.keys(a || {}).sort()) === JSON.stringify(b, Object.keys(b || {}).sort());
+  if(!server || !same(merged, server)) await apiCall("PUT", "/api/settings", {updated: Date.now(), data: merged});
+  if(!same(merged, local)) setApply(merged);
+  put("-setlast", JSON.stringify(merged)); put("-setuser", uid);
+}
+/* ---- the Settings screen ---- */
+function openSettings(){ renderSettings(); $("profDlg").hidden = false; }
+const openProfile = openSettings;   // older call sites ("fill in your profile")
+function renderSettings(){
+  const signed = typeof ACC !== "undefined" && ACC.user, accOn = typeof ACC !== "undefined" && (ACC.pk || ACC.test);
+  let h = `<h4>Account</h4>`;
+  if(signed) h += `<p>Signed in as <b>${esc(ACC.user.email || "")}</b></p><p class="hint">${esc(syncMsg || "")}${syncLast ? " · last backup " + new Date(syncLast).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""}</p>` +
+      `<div class="row"><button type="button" class="btn alt sm" data-set="sync">Back up now</button><button type="button" class="btn alt sm" data-set="out">Sign out</button></div>`;
+  else if(accOn) h += `<p class="hint">Sign in to back up your jobs and keep your profile and preferences on every device.</p><div class="row"><button type="button" class="btn sm" data-set="in">Sign in</button></div>`;
+  else h += `<p class="hint">Accounts aren't available right now — everything is saved on this device.</p>`;
+  h += `<h4>Evaluator profile</h4>` + PF.map(([k, l]) => fld(l, `<input class="inp" data-p="${k}" value="${esc(profile[k] || "")}" autocomplete="off"${k === "phone" ? ' inputmode="tel"' : ""}>`)).join("") +
+    `<p class="hint">Printed on every soil evaluation form.${signed ? " Saved to your account." : " Saved on this device — sign in to keep it on every device."}</p>`;
+  h += `<h4>Preferences</h4><div class="row"><button type="button" class="btn alt sm" data-set="lib">Styles library…</button></div>` +
+    `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
+  h += `<h4>This device</h4><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
+    `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone…</button></div>`;
+  $("profBody").innerHTML = h; }
+$("profBody").addEventListener("click", async ev => { const b = ev.target.closest("button[data-set]"); if(!b) return; const a = b.dataset.set;
+  if(a === "sync"){ await syncNow(); renderSettings(); }
+  if(a === "in"){ $("profDlg").hidden = true; openAccount(); }
+  if(a === "out"){ $("profDlg").hidden = true; await syncNow();
+    if(ACC.test){ try { localStorage.removeItem(KEY + "-testuser"); } catch(e){} ACC.test = null; ACC.user = null; syncSet(""); }
+    else if(window.Clerk) await Clerk.signOut(); }
+  if(a === "lib"){ $("profDlg").hidden = true; openLibrary(); }
+  if(a === "install" && window.__installApp) window.__installApp(); });
+$("profBody").addEventListener("change", ev => { if(ev.target.dataset.set === "sim") simSet(ev.target.checked); });
+$("jobsSet").addEventListener("click", openSettings);
 
 /* ---------- install as an app ---------- */
 {
