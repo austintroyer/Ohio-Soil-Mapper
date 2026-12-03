@@ -11,7 +11,7 @@ async def run(b, w, h, mobile, name):
     print("   new job -> mode:", await pg.evaluate("document.body.dataset.mode"))
     await pg.fill('[data-j="address"]', "123 Test Rd"); await pg.fill('[data-j="client"]', "Test Applicant"); await pg.click("#jobDone"); await pg.wait_for_timeout(150)
     print("   after Job Done -> mode:", await pg.evaluate("document.body.dataset.mode"), "| drawing toolbar shown:", await vis("#toolbar"), "| evaluate bar shown:", await vis("#evalBar"))
-    await pg.click("#evHole"); await pg.wait_for_selector("#logDlg:not([hidden])")
+    await pg.click("#evHole"); await pg.wait_for_selector("#hnDlg:not([hidden])"); await pg.click("#hnAdd"); await pg.wait_for_selector("#logDlg:not([hidden])")
     for col,v in [(0,"A"),(1,"9"),(2,"10YR 4/3"),(3,"__none"),(4,"__none"),(5,"sil")]:
       sel=f'.fz tr[data-i="0"] [data-col="{col}"]'
       if await pg.evaluate(f"document.querySelector('{sel}').classList.contains('pk')"):

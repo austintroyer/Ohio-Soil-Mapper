@@ -34,7 +34,7 @@ tail = '''
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
 resize(); loadCounties(); applyMode(); if(curMode() === "finalize") openFin(); autoLocate(); touched(); layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
-window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), get selId(){ return selId; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
+window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), get selId(){ return selId; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
 '''
 html = open(os.path.join(HERE, "head.html")).read() + "<script>\n{\n" + js + tail + "\n}\n</script>\n</body>\n</html>\n"
 open(OUT,"w").write(html)

@@ -34,7 +34,7 @@ async def run(b, w, h, mobile, name):
     print("   limits:", await pg.evaluate("[...document.querySelectorAll('.flim [data-lv]')].map(b=>b.value||('('+b.placeholder+')')).join(' ')"), "| limits table height:", await pg.evaluate("Math.round(document.querySelector('.flim').getBoundingClientRect().height)"))
     await pg.evaluate("document.getElementById('logBody').scrollTop=0"); await pg.wait_for_timeout(80)
     await pg.click('.fz tr[data-i="1"] [data-col="6"]'); await pg.wait_for_timeout(100); await pg.screenshot(path=f"/home/claude/shots/pk_{name}.png")
-    async with pg.expect_download(timeout=20000) as d: await pg.keyboard.press("Escape"); await pg.click("#logPdf")
+    async with pg.expect_download(timeout=20000) as d: await pg.keyboard.press("Escape"); await pg.evaluate("__osm.formPDF()")
     await (await d.value).save_as(f"/home/claude/shots/pk_{name}.pdf"); print("   errors", errs); await ctx.close()
 async def main():
   async with async_playwright() as p:

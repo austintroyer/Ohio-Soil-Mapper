@@ -11,7 +11,7 @@ async def main():
     await pg.tap('#topBar [data-mode="evaluate"]'); await pg.wait_for_timeout(150)
     print("Evaluate -> bottom panel:", await vis("#sheet"), "| evaluate buttons:", await vis("#evalBar"))
     await pg.tap('#topMenu'); await pg.wait_for_timeout(100); print("⋯ menu opens:", await vis("#fileMenu")); await pg.tap('#fileMenu [data-act="simgps"]'); await pg.wait_for_timeout(150)
-    await pg.tap("#evHole"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.tap("#logClose"); await pg.wait_for_timeout(200)
+    await pg.tap("#evHole"); await pg.wait_for_selector("#hnDlg:not([hidden])"); await pg.tap("#hnAdd"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.tap("#logClose"); await pg.wait_for_timeout(200)
     pinxy = "(()=>{const it=__osm.items[0],v=__osm.view,r=2*Math.PI*6378137/256/Math.pow(2,v.z),b=document.getElementById('map').getBoundingClientRect();return [b.left+b.width/2+(it.pts[0][0]-v.cx)/r, b.top+b.height/2-(it.pts[0][1]-v.cy)/r-10]})()"
     x,y = await pg.evaluate(pinxy)
     await pg.mouse.click(x,y); await pg.wait_for_timeout(150)

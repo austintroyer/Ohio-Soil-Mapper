@@ -11,7 +11,7 @@ async def run(b, w, h, tag):
     await click(f'{bar} [data-mode="evaluate"]'); await pg.wait_for_timeout(150)
     await pg.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); await pg.wait_for_timeout(150)
     for k in range(2):
-        await click("#evHole"); await pg.wait_for_selector("#logDlg:not([hidden])"); await click("#logClose"); await pg.wait_for_timeout(200)
+        await click("#evHole"); await pg.wait_for_selector("#hnDlg:not([hidden])"); await click("#hnAdd"); await pg.wait_for_selector("#logDlg:not([hidden])"); await click("#logClose"); await pg.wait_for_timeout(200)
     await pg.evaluate("""(()=>{const H=__osm.items.filter(i=>i.type==='pin');const row=(hz,t,b,m,tex,cl)=>({hz,top:t,bot:b,matrix:m,conc:'',depl:'',tex,clay:cl,frag:'2',grade:'2',size:'m',type:'sbk',cons:'fr',other:'',sug:[]});
       H[0].field.hz=[row('Ap','0','9','10YR 4/3','sil','20'),row('Bt1','9','22','10YR 5/4','sicl','32'),row('Bt2','22','40','10YR 5/4','sicl','34')]; H[0].field.hz[2].depl='10YR 6/2'; H[0].field.hz[2].cons='';
       H[0].field.lim={pswt:{v:'22',note:'depletions',set:true}}; H[0].field.remarks='Seasonal water table at 22 in. on a gentle footslope; tile line reported near the road.';

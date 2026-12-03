@@ -14,6 +14,6 @@ async def main():
     print("PSWT typed 16:", await show())
     await pg.fill('.flim [data-lv="pswt"]', ""); await pg.wait_for_timeout(60)
     print("PSWT cleared:", await show())
-    async with pg.expect_download(timeout=20000) as d: await pg.click("#logPdf")
+    async with pg.expect_download(timeout=20000) as d: await pg.evaluate("__osm.formPDF()")
     await (await d.value).save_as("/home/claude/shots/na.pdf"); print("errors", errs); await b.close()
 asyncio.run(main())

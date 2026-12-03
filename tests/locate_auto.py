@@ -12,7 +12,7 @@ async def main():
             "| location on by itself:", await pg.evaluate("__osm.locating && !!__osm.me"), "| my dot at:", await pg.evaluate("__osm.me && [__osm.me.lat, __osm.me.lon]"))
       tap = (lambda s: pg.tap(s)) if mob else (lambda s: pg.click(s))
       await tap('#topBar [data-mode="evaluate"]' if mob else '#modeBar [data-mode="evaluate"]'); await pg.wait_for_timeout(150)
-      await tap("#evHole"); await pg.wait_for_selector("#logDlg:not([hidden])"); print(tag, "| Test hole button -> hole at:", await pg.evaluate("(()=>{const it=__osm.items[0];return it.label})()"), errs)
+      await tap("#evHole"); await pg.wait_for_selector("#hnDlg:not([hidden])"); await tap("#hnAdd"); await pg.wait_for_selector("#logDlg:not([hidden])"); print(tag, "| Test hole button -> hole at:", await pg.evaluate("(()=>{const it=__osm.items[0];return it.label})()"), errs)
       await ctx.close()
     await b.close()
 asyncio.run(main())
