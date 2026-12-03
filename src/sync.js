@@ -32,8 +32,9 @@ async function syncNow(){
     await jobsSaveCurrent();
     const uid = ACC.user.id, {jobs: remote = []} = await apiCall("GET", "/api/jobs");
     // 1) send this phone's changes up (jobs made while signed out join this account)
+    const sent = new Set();   // jobs sent up just now: the list fetched above is older than them, so step 2 leaves them alone
     for(const r of await JOBS.all()){
-      if(!r.dirty || (r.owner && r.owner !== uid)) continue;
+      if(!r.dirty || (r.owner && r.owner !== uid)) continue; sent.add(r.id);
       const res = await apiCall("PUT", "/api/jobs/" + encodeURIComponent(r.id), {base_rev: r.rev || 0, updated: r.updated, deleted: !!r.deleted, name: r.name, sub: r.sub, data: r.data});
       const now = await JOBS.get(r.id);
       if(res.conflict){ const s = res.job, rec = {...now, id: s.id, name: s.name, sub: s.sub, updated: s.updated, rev: s.rev, deleted: !!s.deleted, data: s.data, dirty: false, owner: uid};
@@ -71,10 +72,12 @@ async function syncNow(){
     }
     // 2) bring down what changed elsewhere
     for(const s of remote){
+      if(sent.has(s.id)) continue;   // (user: "why do I always have to delete jobs twice" — a just-deleted job came back from that older list)
       const l = await JOBS.get(s.id); if(l && (l.dirty || (l.owner && l.owner !== uid))) continue;
       if(l && (l.rev || 0) >= s.rev) continue;
       if(s.deleted){ if(l){ await JOBS.del(s.id); adoptOpen({...l, deleted: true}); } continue; }
       const full = await apiCall("GET", "/api/jobs/" + encodeURIComponent(s.id));
+      if(full.deleted || !full.data){ if(l){ await JOBS.del(s.id); adoptOpen({...l, deleted: true}); } continue; }   // deleted on the account meanwhile: never bring it back empty
       const rec = {...(l || {}), id: s.id, name: full.name, sub: full.sub, updated: full.updated, rev: full.rev, deleted: false, data: full.data, dirty: false, owner: uid};
       await JOBS.put(rec); adoptOpen(rec);
     }

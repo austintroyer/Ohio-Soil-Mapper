@@ -162,6 +162,9 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - **Computers:** the panel opens at the top centre of the map right under the top bar (fixed, centred between the item list and the right edge, ≤760 px, fields in 4 columns), and the **map search is moved inside it** (`startParcelPick` appends `.search` to `#ppSlot`; `endParcelPick` puts it back on the map); the separate Search button is hidden. Phones: same panel at the bottom as before.
 - Computers' empty item list now says to use Add pin (type Test hole) or Import report (no "Add test hole" there).
 
+## Fix: deleting a job took two deletes when signed in (user 2026-12-03; tests/delete_job.py)
+- Cause: `syncNow` fetches the account's job list first, then pushes this device's changes (a delete removes the job from the device once the account has it), then pulls anything newer from that **earlier** list — the just-deleted job was still on it, so it came back with no data. Fix: jobs pushed in this round (`sent`) are skipped when pulling, and a job the account says is deleted / has no data is removed here instead of brought back.
+
 ## Next up — decided with the user 2026-12-03 (plan doc: "Ohio Soil Mapper — product deep dive", https://claude.ai/artifact/VLBRK9B13vUouQyWPhiHnm, holds the user's answers)
 - **Who it's for:** soil evaluators — a complete program for them. **Built for one individual evaluator** (each sees only their own jobs; no team accounts/roles for now). Pricing later: per month / per year subscription.
 - **No billing** in the app for now.
