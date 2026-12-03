@@ -18,7 +18,7 @@ const SRC = {
   p: "https://services2.arcgis.com/MlJ0G8iWUyC7jAmu/arcgis/rest/services/OhioStatewidePacels_full_view/FeatureServer/0/query",
   o: "https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer/4/query",
   county: "https://maps.ohio.gov/arcgis/rest/services/Hosted/Ohio_County_Boundaries_Land_Only/FeatureServer/0/query"};
-const SHARD = 2500, DUP_CAP = 100, PER_PUT = 60;
+const SHARD = 2500, DUP_CAP = 100, PUT_BYTES = 450_000;   // small uploads: Cloudflare's free plan allows a Worker only a little CPU per request
 const cIdx = new Map(COUNTIES.map((c, i) => [c.toUpperCase(), i]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clean = s => String(s ?? "").replace(/[\t\r\n]+/g, " ").replace(/\s+/g, " ").trim();
@@ -37,9 +37,11 @@ async function site(path, body, type = "application/json"){
   for(let k = 0; ; k++){
     try { const r = await fetch(SITE + path, {method: "POST", headers: {authorization: "Bearer " + await token(), "content-type": type}, body: type === "application/json" ? JSON.stringify(body) : body});
       const txt = await r.text(); if(r.ok) return JSON.parse(txt || "{}");
-      if(r.status < 500 || k >= 5) throw new Error(`${path}: HTTP ${r.status} ${txt.slice(0, 300)}`); }
-    catch(e){ if(k >= 5 || /HTTP 4/.test(e.message)) throw e; }
-    await sleep(2000 * 2 ** k); } }
+      const why = (/<title>([^<]*)/i.exec(txt) || [])[1] || txt.slice(0, 300), cf = (/error code:? *(\d{3,4})/i.exec(txt) || [])[1];
+      const err = new Error(`${path.split("?")[0]}: HTTP ${r.status} ${why}${cf ? " (Cloudflare error " + cf + ")" : ""}`);
+      if(r.status < 500 || k >= 8) throw err; console.log("  retry " + (k + 1) + ": " + err.message); }
+    catch(e){ if(k >= 8 || /HTTP 4/.test(e.message)) throw e; }
+    await sleep(Math.min(60e3, 3000 * 2 ** k)); } }
 async function log(msg){ console.log(mins(), msg); try { await site("/api/idx/log", {msg}); } catch(e){ console.log("  (log upload failed: " + e.message + ")"); } }
 
 /* ---- downloading: OBJECTID ranges in parallel; a range that hits the server's record limit is split in two ---- */
@@ -76,12 +78,14 @@ function shards(lines){   // lines: "key\tdata…" → sorted, duplicates capped
     cur.push(l); if(cur.length >= SHARD) flush(); }
   flush(); return {gz: out, bounds}; }
 async function upload(v, t, {gz}){
-  let bytes = 0;
-  for(let i = 0; i < gz.length; i += PER_PUT){
-    const part = gz.slice(i, i + PER_PUT), head = Buffer.from(JSON.stringify(part.map((g, k) => ({t, i: i + k, n: g.length}))));
-    const len = Buffer.alloc(4); len.writeUInt32BE(head.length);
+  let bytes = 0, i = 0, sent = 0, next = 0.25;
+  while(i < gz.length){
+    const part = []; let size = 0;   // whole shards, ~450 KB a request
+    while(i + part.length < gz.length){ const g = gz[i + part.length]; if(part.length && size + g.length > PUT_BYTES) break; part.push(g); size += g.length; }
+    const head = Buffer.from(JSON.stringify(part.map((g, k) => ({t, i: i + k, n: g.length})))), len = Buffer.alloc(4); len.writeUInt32BE(head.length);
     const body = Buffer.concat([len, head, ...part]); bytes += body.length;
-    await site("/api/idx/put?v=" + v, body, "application/octet-stream"); }
+    await site("/api/idx/put?v=" + v, body, "application/octet-stream"); i += part.length; sent += part.length;
+    if(sent/gz.length >= next && i < gz.length){ next += 0.25; await log(`  uploading ${t}: ${Math.round(100*sent/gz.length)}% (${mins()})`); } }
   return bytes; }
 
 /* ---- made-up data for local tests (FAKE=1) ---- */
