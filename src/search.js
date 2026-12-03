@@ -50,6 +50,7 @@ $("locate").addEventListener("click", () => {
 });
 
 /* ---------- search: parcel #, address or coordinates ---------- */
+document.body.appendChild(document.querySelector(".search"));   // out of the map layer, so its list of suggestions opens over the side panel on computers (user: "nothing ever pops up")
 let rows = [], searchCtl = null;
 const looksLikeAddress = t => /[A-Za-z]{3,}/.test(t);
 const looksLikeCoords = t => /°/.test(t) || /^\s*-?\d{1,3}\.\d+\s*[,\s]\s*-?\d{1,3}\.\d+\s*$/.test(t);

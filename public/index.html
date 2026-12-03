@@ -36,7 +36,8 @@ button,input,select,textarea{font:inherit}
 #map.vtx{cursor:pointer}
 #map canvas{position:absolute;inset:0;width:100%;height:100%}
 /* search */
-.search{position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:8}
+/* the search box sits above everything, the side panel too (it is moved out of .mapwrap at start-up: .mapwrap is a fixed layer under the panel) */
+.search{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:9}
 .sbar{display:flex;align-items:center;gap:4px;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.32);padding:0 5px 0 12px;height:50px}
 .sbar svg{width:20px;height:20px;flex:none;color:var(--muted)}
 .sbar input{border:0;outline:0;background:transparent;color:var(--ink);height:48px;padding:0 6px;flex:1;font-size:16px}
@@ -3189,6 +3190,7 @@ $("locate").addEventListener("click", () => {
 });
 
 /* ---------- search: parcel #, address or coordinates ---------- */
+document.body.appendChild(document.querySelector(".search"));   // out of the map layer, so its list of suggestions opens over the side panel on computers (user: "nothing ever pops up")
 let rows = [], searchCtl = null;
 const looksLikeAddress = t => /[A-Za-z]{3,}/.test(t);
 const looksLikeCoords = t => /°/.test(t) || /^\s*-?\d{1,3}\.\d+\s*[,\s]\s*-?\d{1,3}\.\d+\s*$/.test(t);

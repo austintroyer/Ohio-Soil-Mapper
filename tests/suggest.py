@@ -24,6 +24,8 @@ async def main():
       async def typ(text, wait=900):
         await pg.evaluate("document.body.classList.contains('searching') || document.getElementById('searchBtn').click()"); await pg.wait_for_timeout(150)
         await pg.fill("#q", ""); await pg.type("#q", text, delay=25); await pg.wait_for_timeout(wait)
+        onTop = await pg.evaluate("(()=>{const li=document.querySelector('#results li'); if(!li) return true; const r=li.getBoundingClientRect(); const e=document.elementFromPoint(r.left+40, r.top+r.height/2); return !!(e && e.closest('#results'))})()")
+        assert onTop, f"suggestions for {text!r} are covered by something (not visible)"
         return await pg.evaluate("document.getElementById('sres').hidden ? 'hidden' : [document.getElementById('status').textContent || '(no header)', ...[...document.querySelectorAll('#results li')].slice(0,4).map(l=>l.innerText.replace(/\\n/g,' | '))]")
       for t in ["135 shif", "135 shifferly ro", "1234 state route", "04-0001", "troyer st", "steven troyer", "doe m"]:
         print(tag, f"| {t!r} ->", await typ(t))
