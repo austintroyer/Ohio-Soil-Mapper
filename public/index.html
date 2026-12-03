@@ -5309,9 +5309,12 @@ function sugMan(t){
 function sugShard(t, v, i){
   const k = t + "/" + v + "/" + i;
   if(!SUG.shard.has(k)){
-    SUG.shard.set(k, fetch(`/api/idx/s/${t}/${v}/${i}`).then(r => r.ok ? r.text() : Promise.reject()).then(x => x.split("\n")).catch(() => { SUG.shard.delete(k); return []; }));
+    SUG.shard.set(k, fetch(`/api/idx/z/${t}/${v}/${i}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(unpack).then(x => x.split("\n")).catch(() => { SUG.shard.delete(k); return []; }));
     if(SUG.shard.size > 80) SUG.shard.delete(SUG.shard.keys().next().value); }
   return SUG.shard.get(k); }
+async function unpack(buf){   // a shard is gzip text; unpack it here (also copes if something on the way already did)
+  const u = new Uint8Array(buf); if(!(u[0] === 0x1f && u[1] === 0x8b)) return new TextDecoder().decode(u);
+  return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
 async function sugFind(t, key, want, keep){   // the first `want` records whose key starts with `key` (keep = county filter)
   const m = await sugMan(t); if(!m || !key) return [];
   const b = m.b; let lo = 0, hi = b.length - 1, s = 0;
@@ -5331,7 +5334,7 @@ const sugPin = f => ({k: "Parcel", t: f[1], m: [cName(f[2]) && cName(f[2]) + " C
 const sugOwn = f => ({k: "Owner", t: f[1], m: [cName(f[2]), f[3], [addrCase(f[4]), addrCase(f[5])].filter(Boolean).join(", "), f[6] ? f[6] + " ac" : ""].filter(Boolean).join(" · "), go: () => pickPin({COUNTY: cName(f[2]), PIN: f[3]})});
 async function suggest(){
   const text = $("q").value, seq = ++SUG.seq, tt = text.trim();
-  if(tt.length < 2 || looksLikeCoords(tt)) return;
+  if(tt.length < 2 || looksLikeCoords(tt)){ if($("sres").classList.contains("sugs")) $("sres").hidden = true; return; }
   const county = $("county").value, ci = county ? String(COUNTIES.indexOf(county)) : "", inC = p => f => !ci || f[p] === ci;
   const jobs = [];
   if(/^\d+[A-Za-z]?\s+\S/.test(tt)){   // house number + street
@@ -5346,7 +5349,7 @@ async function suggest(){
     jobs.push(Promise.all([sugFind("o", k, 8, inC(2)), w.length > 1 ? sugFind("o", [w[w.length - 1], ...w.slice(0, -1)].join(" "), 6, inC(2)) : []]).then(r => r.flat().map(sugOwn))); }
   const got = (await Promise.all(jobs)).flat(); if(seq !== SUG.seq || $("q").value !== text) return;
   const seen = new Set(), list = got.filter(r => { const k = r.k + "|" + r.t + "|" + r.m; if(seen.has(k)) return false; seen.add(k); return true; }).slice(0, 12);
-  if(!list.length) return;
+  if(!list.length){ if($("sres").classList.contains("sugs")){ rows = []; $("results").textContent = ""; $("sres").hidden = true; } return; }   // nothing: don't leave the last list up
   rows = list; renderResults(tt); $("sres").hidden = false;
   status(county ? `In ${county} County` : ""); $("sres").classList.add("sugs"); }
 $("q").addEventListener("input", () => { clearTimeout(SUG.timer); SUG.timer = setTimeout(suggest, 120); });

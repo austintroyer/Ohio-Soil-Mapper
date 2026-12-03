@@ -57,12 +57,13 @@ export async function idxRoute(req, env, path, ctx){
     const b = await getMeta(env, "bounds:" + l.v + ":" + m[1]); if(!b) return json({error: "No index yet"}, 404);
     return json({v: l.v, built: l.built, b}, 200, "public, max-age=600"); }
   // public: one shard (gzip text). Versioned URL, so it can be cached for good.
-  m = /^\/api\/idx\/s\/([apo])\/([A-Za-z0-9]{1,20})\/(\d{1,6})$/.exec(path);
+  // (sent as plain gzip bytes that the app unpacks itself: a gzip "content-encoding" didn't survive Cloudflare's cache — the second fetch came back still packed)
+  m = /^\/api\/idx\/z\/([apo])\/([A-Za-z0-9]{1,20})\/(\d{1,6})$/.exec(path);
   if(m){ const cache = typeof caches !== "undefined" ? caches.default : null, hit = cache && await cache.match(req); if(hit) return hit;
     const r = await env[TYPES[m[1]]].prepare("SELECT body FROM idx WHERE v = ? AND i = ?").bind(m[2], +m[3]).first();
     if(!r) return json({error: "Not found"}, 404);
-    const res = new Response(new Uint8Array(r.body), {encodeBody: "manual", headers: {"content-type": "text/plain; charset=utf-8", "content-encoding": "gzip",
-      "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*"}});
+    const res = new Response(new Uint8Array(r.body), {headers: {"content-type": "application/octet-stream", "cache-control": "public, max-age=31536000, immutable",
+      "access-control-allow-origin": "*"}});
     if(cache && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(req, res.clone()));
     return res; }
 
