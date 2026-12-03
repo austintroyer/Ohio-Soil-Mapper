@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 async def run(b, w, h, mobile, name):
     ctx = await b.new_context(viewport={"width":w,"height":h}, is_mobile=mobile, has_touch=mobile, accept_downloads=True); pg = await ctx.new_page(); errs=[]
     pg.on("pageerror", lambda e: errs.append(str(e)+" @ "+(e.stack or "")[:160]))
-    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(500)
+    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(500)
     vis = lambda sel: pg.evaluate(f"(()=>{{const e=document.querySelector('{sel}');return !!e && getComputedStyle(e).display!=='none' && !e.hidden && e.offsetParent!==null}})()")
     print(name, "old map opens in:", await pg.evaluate("document.body.dataset.mode"))
     await pg.click("#fileBtn"); await pg.click("#simItem")

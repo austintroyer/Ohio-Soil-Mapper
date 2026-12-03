@@ -7,7 +7,8 @@ const ACC = {pk: "", user: null, ready: false, test: null};
 let syncing = false, syncT = 0, syncLast = 0, syncMsg = "";
 const syncSignedIn = () => !!ACC.user;
 function syncSoon(ms = 4000){ clearTimeout(syncT); syncT = setTimeout(syncNow, ms); }
-function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t; const a = $("accItem"); if(a) a.textContent = ACC.user ? `Account (${ACC.user.email || "signed in"})…` : "Sign in to back up jobs…"; }
+function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t; const a = $("accItem"); if(a) a.textContent = ACC.user ? `Account (${ACC.user.email || "signed in"})…` : "Sign in to back up jobs…";
+  const b = $("jobsAcc"); if(b){ b.textContent = ACC.user ? (ACC.user.email || "Account") : "Sign in"; b.hidden = !ACC.user && !ACC.ready && !ACC.pk; } }
 function syncBadge(r){ if(!ACC.user) return ""; if(r.owner && r.owner !== ACC.user.id) return " · other account"; return r.dirty ? " · not backed up yet" : " · backed up"; }
 async function accToken(){ if(ACC.test) return "test:" + ACC.test; try { return window.Clerk && Clerk.session ? await Clerk.session.getToken() : null; } catch(e){ return null; } }
 async function apiCall(method, path, body){
@@ -73,7 +74,7 @@ async function syncNow(){
     try { localStorage.setItem(KEY + "-syncuser", uid); } catch(e){}
   } catch(e){
     syncSet(e.status === 401 ? "Signed out — sign in to back up" : navigator.onLine ? "Couldn't back up just now — will try again" : "Offline — will back up when there's signal");
-  } finally { syncing = false; if(!$("jobsDlg").hidden) openJobs(); }
+  } finally { syncing = false; if(!$("jobsPage").hidden) openJobs(); }
 }
 addEventListener("online", () => syncSoon(500));
 document.addEventListener("visibilitychange", () => { if(!document.hidden) syncSoon(800); });

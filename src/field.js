@@ -875,7 +875,7 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
   if(m === "job") openJob(false);
-  if(m === "evaluate") note("Site evaluation: tap Test hole here at each hole, or Observation for anything else you see", 4000);
+  if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
   if(m === "map") note("Soil map: draw the map, then Create Map → Add map to report. ⋯ → Full report PDF puts it all together.", 5000); }
 for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });

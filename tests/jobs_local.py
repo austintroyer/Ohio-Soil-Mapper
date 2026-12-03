@@ -4,7 +4,7 @@ async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     ctx = await b.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); indexedDB.deleteDatabase('osm-jobs')"); await pg.reload(); await pg.wait_for_timeout(600)
+    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-nohome','1'); indexedDB.deleteDatabase('osm-jobs')"); await pg.reload(); await pg.wait_for_timeout(600)
     await pg.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); await pg.wait_for_timeout(100)
     async def newjob(client, holes):
       await pg.evaluate("document.querySelector('#fileMenu [data-act=\"new\"]').click()"); await pg.wait_for_selector("#jobDlg:not([hidden])")
@@ -13,7 +13,7 @@ async def main():
         await pg.tap("#evHole"); await pg.wait_for_selector("#hnDlg:not([hidden])"); await pg.tap("#hnAdd"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.tap("#logClose"); await pg.wait_for_timeout(150)
       await pg.wait_for_timeout(700)
     await newjob("Smith Family", 2); await newjob("Jones Farm", 1); await newjob("Brown Lot", 3)
-    await pg.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await pg.wait_for_selector("#jobsDlg:not([hidden])"); await pg.wait_for_timeout(200)
+    await pg.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await pg.wait_for_selector("#jobsPage:not([hidden])"); await pg.wait_for_timeout(200)
     rows = await pg.evaluate("[...document.querySelectorAll('#jobsBody .jobrow')].map(r=>r.innerText.replace(/\\n/g,' | '))")
     print("job list:"); [print("  ", r) for r in rows]
     await pg.screenshot(path="/home/claude/shots/jobs_list.png")
@@ -21,7 +21,7 @@ async def main():
     print("opened:", await pg.evaluate("__osm.meta.client"), "| holes:", await pg.evaluate("__osm.items.filter(i=>i.type==='pin').map(i=>i.label)"))
     await pg.reload(); await pg.wait_for_timeout(700)
     print("after reload still open:", await pg.evaluate("__osm.meta.client"))
-    await pg.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await pg.wait_for_selector("#jobsDlg:not([hidden])"); await pg.wait_for_timeout(150)
+    await pg.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await pg.wait_for_selector("#jobsPage:not([hidden])"); await pg.wait_for_timeout(150)
     pg.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
     await pg.tap('#jobsBody .jobrow.cur [data-jd]'); await pg.wait_for_timeout(500)
     rows = await pg.evaluate("[...document.querySelectorAll('#jobsBody .jobrow b')].map(r=>r.textContent)")

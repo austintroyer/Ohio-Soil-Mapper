@@ -4,7 +4,7 @@ async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     pg = await (await b.new_context(viewport={"width":1400,"height":900}, accept_downloads=True)).new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(500)
+    await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(500)
     await pg.click("#fileBtn"); await pg.click("#simItem"); await pg.evaluate("__osm.gpsStart()"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.wait_for_timeout(150)
     show = lambda: pg.evaluate("[...document.querySelectorAll('.flim [data-lv]')].map(b=>b.dataset.lv+'='+(b.value||('('+b.placeholder+' shown)'))).join('  ')")
     print("new hole:", await show())

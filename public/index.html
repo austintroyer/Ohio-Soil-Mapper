@@ -466,7 +466,7 @@ body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
 /* phones: the workflow bar sits at the very top; no bottom panel outside Soil map mode */
 .topbar{display:none}
 @media (max-width:819px){
-  .topbar{display:grid;grid-template-columns:repeat(4,1fr) 44px;gap:3px;position:absolute;z-index:9;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));background:#fff;border-radius:14px;padding:4px;box-shadow:0 3px 14px rgba(0,0,0,.3)}
+  .topbar{display:grid;grid-template-columns:40px repeat(4,1fr) 44px;gap:3px;position:absolute;z-index:9;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));background:#fff;border-radius:14px;padding:4px;box-shadow:0 3px 14px rgba(0,0,0,.3)}
   .topbar button{border:0;background:none;border-radius:10px;min-height:40px;font:700 13px Figtree,system-ui,sans-serif;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:4px;padding:0 2px;cursor:pointer;white-space:nowrap}
   .topbar button i{font-style:normal;width:17px;height:17px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:10.5px}
   .topbar button[aria-selected=true]{background:var(--soil);color:#fff}.topbar button[aria-selected=true] i{background:var(--ochre);color:#fff}
@@ -489,7 +489,7 @@ body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
 }
 @media (pointer:coarse){#locate{display:none}}   /* phones/tablets: location is always on, no button (user) */
 @media (max-width:819px) and (max-height:500px){   /* phone turned sideways: stage bar flush with the top edge and slim (user), everything a bit tighter */
-  .topbar{top:0;left:0;right:0;border-radius:0 0 12px 12px;padding:2px max(6px,env(safe-area-inset-right)) 2px max(6px,env(safe-area-inset-left));gap:2px;grid-template-columns:repeat(4,1fr) 40px}
+  .topbar{top:0;left:0;right:0;border-radius:0 0 12px 12px;padding:2px max(6px,env(safe-area-inset-right)) 2px max(6px,env(safe-area-inset-left));gap:2px;grid-template-columns:36px repeat(4,1fr) 40px}
   .topbar button{min-height:28px;font-size:12.5px;border-radius:8px}.topbar button i{width:15px;height:15px;font-size:9.5px}.topbar .more{font-size:19px}
   .search{top:38px!important}
   body:not(.searching) .toolbar,body:not(.searching) .evalbar,body:not(.searching) .drawbar{top:38px}
@@ -542,9 +542,30 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   .feopts button{padding:5px 9px}
   .ferow textarea.inp{min-height:36px;height:36px}
 }
-.jobrow{grid-template-columns:minmax(0,1fr) auto auto}.jobrow>div{display:grid;gap:2px;min-width:0}.jobrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.jobrow.cur{border-color:var(--ochre);background:#fdf7ee}.jobrow .jdel{color:var(--red)}
 .syncst{font-size:12.5px;color:var(--muted);margin-left:auto}
+/* Jobs home page */
+.jobspage{position:fixed;inset:0;z-index:10;background:var(--soft);display:grid;grid-template-rows:auto minmax(0,1fr)}
+.jphead{background:var(--soil);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));display:grid;gap:10px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.jptitle{display:flex;align-items:center;gap:10px;min-width:0}.jptitle img{width:30px;height:30px;border-radius:8px}.jptitle b{font-size:20px}
+.jphead .syncst{color:#e9dccb;opacity:.85;font-size:12px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.jpacc{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:9px;padding:6px 10px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis;flex:none}
+.jpbar{display:flex;gap:8px;max-width:900px;width:100%;margin:0 auto}.jpbar .btn{flex:none;white-space:nowrap;background:var(--ochre);border-color:var(--ochre)}
+.jptitle{max-width:900px;width:100%;margin:0 auto}
+.jpsearch{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border-radius:11px;padding:0 10px;min-width:0}.jpsearch svg{width:18px;height:18px;color:var(--muted);flex:none}
+.jpsearch input{border:0;outline:0;background:transparent;font-size:16px;height:44px;flex:1;min-width:0;color:var(--ink)}
+.jplist{overflow-y:auto;overscroll-behavior:contain;padding:12px max(12px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;gap:8px;align-content:start;max-width:924px;width:100%;margin:0 auto;box-sizing:border-box}
+.jobcard{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px 10px 14px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.jobcard:hover{border-color:#cdbfae}.jobcard.cur{border-color:var(--ochre);box-shadow:0 0 0 1px var(--ochre)}
+.jc{display:grid;gap:2px;min-width:0}.jc b{font-size:16.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jc span{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jc .jm{font-size:12.5px}.jc em{font-style:normal;color:var(--ochre);font-weight:700}
+.jbtn{width:44px;height:44px;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;color:var(--muted);cursor:pointer}.jbtn svg{width:21px;height:21px}
+.jbtn:hover{background:var(--soft);color:var(--ink)}.jbtn.del:hover{color:var(--red)}
+.jempty{color:var(--muted);text-align:center;margin:40px 10px;font-size:15px}
+.topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
+.brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
+#accDlg,#jobDlg,#hnDlg{z-index:12}
+.jpmsg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:rgba(47,36,25,.94);color:#fff;border-radius:12px;padding:9px 14px;font-size:13.5px;max-width:calc(100% - 24px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
+@media (max-width:430px){.topbar button i{display:none}.topbar button{font-size:13px}}
 </style>
 </head>
 <body>
@@ -562,7 +583,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   </div>
 
   <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
+    <button type="button" class="more jobsbtn" id="topJobs" aria-label="All jobs" title="All jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
@@ -613,7 +634,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 
 <section class="sheet" id="sheet" aria-label="Drawing tools and map items">
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
-  <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span></div>
+  <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs" id="brandJobs">All jobs</button></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
     <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Soil map</button>
   </div>
@@ -697,12 +718,14 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <div class="row"><button type="button" class="btn alt" id="accOut">Sign out</button><button type="button" class="btn alt" id="accSync">Back up now</button><button type="button" class="btn" id="accClose">Close</button></div>
   </div>
 </div>
-<div class="dlg" id="jobsDlg" hidden>
-  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobsT">
-    <div class="loghead"><h3 id="jobsT">My jobs</h3><span id="syncState" class="syncst"></span></div>
-    <div id="jobsBody" style="display:grid;gap:8px;max-height:60dvh;overflow-y:auto"></div>
-    <div class="row"><button type="button" class="btn alt" id="jobsClose">Close</button><button type="button" class="btn" id="jobsNew">+ New job</button></div>
+<div class="jobspage" id="jobsPage" hidden>
+  <div class="jphead">
+    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc">Sign in</button></div>
+    <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name or address" autocomplete="off" aria-label="Search jobs"></label>
+      <button type="button" class="btn" id="jobsNew">+ New job</button></div>
   </div>
+  <div class="jplist" id="jobsBody"></div>
+  <div class="jpmsg" id="jobsMsg" hidden></div>
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
@@ -4715,7 +4738,7 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
   if(m === "job") openJob(false);
-  if(m === "evaluate") note("Site evaluation: tap Test hole here at each hole, or Observation for anything else you see", 4000);
+  if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
   if(m === "map") note("Soil map: draw the map, then Create Map → Add map to report. ⋯ → Full report PDF puts it all together.", 5000); }
 for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
@@ -5012,26 +5035,60 @@ async function openJobRec(id){
   jobLastSaved = JSON.stringify({meta: r.data.meta, items: r.data.items, subject: r.data.subject});
   applyMode(); if(curMode() === "finalize") openFin();
   note(`Opened ${r.name}`, 2500); }
-/* ---- the job list (⋯ → My jobs…, or "All jobs" on the Job info screen) ---- */
+/* ---- the Jobs page: the app's home screen (user). Lists every job, search by name, New job, Duplicate, Delete.
+   Opens when the app starts (the job you were on is first, marked "open now"), and from the Jobs button / ⋯ → My jobs. ---- */
+let jobsList = [];
+const JICON = {dup: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'};
 async function openJobs(){
   await jobsSaveCurrent();
-  const list = (await JOBS.all()).filter(r => !r.deleted).sort((a, b) => b.updated - a.updated);
-  const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
-  $("jobsBody").innerHTML = list.length ? list.map(r => `<div class="revrow jobrow${r.id === meta.jobId ? " cur" : ""}"><div><b>${esc(r.name)}</b><span class="st">${esc(r.sub || "")} · ${when(r.updated)}${r.id === meta.jobId ? " · open now" : ""}${typeof syncBadge === "function" ? syncBadge(r) : ""}</span></div>` +
-      `<button type="button" class="btn sm" data-jo="${esc(r.id)}"${r.id === meta.jobId ? " disabled" : ""}>Open</button><button type="button" class="btn alt sm jdel" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}">Delete</button></div>`).join("")
-    : `<p class="hint">No jobs yet. Start one with New job.</p>`;
-  $("jobsDlg").hidden = false; }
-$("jobsBody").addEventListener("click", async ev => {
-  const o = ev.target.closest("[data-jo]"); if(o){ $("jobsDlg").hidden = true; await openJobRec(o.dataset.jo); return; }
-  const d = ev.target.closest("[data-jd]"); if(!d) return; const id = d.dataset.jd, r = await JOBS.get(id); if(!r) return;
+  jobsList = (await JOBS.all()).filter(r => !r.deleted && !(typeof ACC !== "undefined" && ACC.user && r.owner && r.owner !== ACC.user.id)).sort((a, b) => b.updated - a.updated);
+  const cur = jobsList.findIndex(r => r.id === meta.jobId); if(cur > 0) jobsList.unshift(jobsList.splice(cur, 1)[0]);   // the job you're on comes first
+  $("jobsPage").hidden = false; renderJobs();
+  if(typeof syncSet === "function") syncSet(syncMsg || ""); }
+function renderJobs(){
+  const q = $("jobsQ").value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+  const hay = r => [r.name, r.sub, r.data && r.data.meta && [r.data.meta.address, r.data.meta.address2, r.data.meta.client, r.data.meta.parcel, r.data.meta.county, r.data.meta.township].join(" ")].join(" ").toLowerCase();
+  const list = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
+  const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? "today " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
+  $("jobsBody").innerHTML = list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
+      const addr = [m.address, m.address2].filter(Boolean).join(", ");
+      return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">
+        <div class="jc"><b>${esc(r.name)}</b>${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
+        <button type="button" class="jbtn" data-jdup="${esc(r.id)}" aria-label="Duplicate ${esc(r.name)}" title="Duplicate">${JICON.dup}</button>
+        <button type="button" class="jbtn del" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}" title="Delete">${JICON.del}</button></div>`; }).join("")
+    : `<p class="jempty">${jobsList.length ? "No job matches “" + esc(q) + "”." : "No jobs yet — tap <b>+ New job</b> to start one."}</p>`;
+}
+function closeJobs(){ $("jobsPage").hidden = true; }
+async function dupJob(id){
+  await jobsSaveCurrent();
+  const r = await JOBS.get(id); if(!r || !r.data) return;
+  const nid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), data = JSON.parse(JSON.stringify(r.data)), m = data.meta = data.meta || {};
+  m.jobId = nid; if(m.client) m.client += " (copy)"; else if(m.address) m.address += " (copy)"; else m.title = (m.title || "Job") + " (copy)";
+  const map = await IDB.get("rmap:" + id, Infinity); if(map) await IDB.put("rmap:" + nid, map);
+  await JOBS.put({id: nid, name: jobName(m) === "Untitled job" ? "Untitled job (copy)" : jobName(m), sub: r.sub, updated: Date.now(), data, dirty: true, rev: 0, deleted: false,
+    ...(map ? {mapAt: Date.now(), mapDirty: true} : {})});
+  if(typeof syncSoon === "function") syncSoon();
+  await openJobs(); jobsToast("Duplicated — the copy is marked “(copy)”. Rename it on its Job info screen."); }
+function jobsToast(t){ const m = $("jobsMsg"); m.textContent = t; m.hidden = false; clearTimeout(jobsToast.t); jobsToast.t = setTimeout(() => { m.hidden = true; }, 4000); }
+async function delJob(id){
+  const r = await JOBS.get(id); if(!r) return;
   if(!confirm(`Delete the job "${r.name}" and its test holes?${typeof syncSignedIn === "function" && syncSignedIn() ? " It will be removed from your account too." : ""}`)) return;
   await JOBS.put({...r, deleted: true, dirty: true, updated: Date.now(), data: null});   // kept as a "deleted" marker until the account hears about it
   if(id === meta.jobId) startBlankJob();
   if(typeof syncSoon === "function") syncSoon();
-  openJobs(); });
-$("jobsNew").addEventListener("click", async () => { await jobsSaveCurrent(); $("jobsDlg").hidden = true; startBlankJob(); openJob(true); });
-$("jobsClose").addEventListener("click", () => { $("jobsDlg").hidden = true; });
+  openJobs(); }
+$("jobsBody").addEventListener("click", async ev => {
+  const dup = ev.target.closest("[data-jdup]"); if(dup){ ev.stopPropagation(); dupJob(dup.dataset.jdup); return; }
+  const d = ev.target.closest("[data-jd]"); if(d){ ev.stopPropagation(); delJob(d.dataset.jd); return; }
+  const o = ev.target.closest("[data-jo]"); if(!o) return;
+  closeJobs(); if(o.dataset.jo !== meta.jobId) await openJobRec(o.dataset.jo); });
+$("jobsBody").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.matches("[data-jo]")) ev.target.click(); });
+$("jobsQ").addEventListener("input", renderJobs);
+$("jobsNew").addEventListener("click", async () => { await jobsSaveCurrent(); closeJobs(); startBlankJob(); openJob(true); });
+$("jobsAcc").addEventListener("click", () => { if(typeof openAccount === "function") openAccount(); });
 $("jobAll").addEventListener("click", () => { $("jobDlg").hidden = true; openJobs(); });
+for(const id of ["topJobs", "brandJobs"]) $(id).addEventListener("click", openJobs);
 
 /* ============================ accounts + job sync (Clerk sign-in, Cloudflare D1 behind /api) ============================
    Offline first: the phone is the source of truth while you work. Whenever there's a connection and you're signed in,
@@ -5042,7 +5099,8 @@ const ACC = {pk: "", user: null, ready: false, test: null};
 let syncing = false, syncT = 0, syncLast = 0, syncMsg = "";
 const syncSignedIn = () => !!ACC.user;
 function syncSoon(ms = 4000){ clearTimeout(syncT); syncT = setTimeout(syncNow, ms); }
-function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t; const a = $("accItem"); if(a) a.textContent = ACC.user ? `Account (${ACC.user.email || "signed in"})…` : "Sign in to back up jobs…"; }
+function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t; const a = $("accItem"); if(a) a.textContent = ACC.user ? `Account (${ACC.user.email || "signed in"})…` : "Sign in to back up jobs…";
+  const b = $("jobsAcc"); if(b){ b.textContent = ACC.user ? (ACC.user.email || "Account") : "Sign in"; b.hidden = !ACC.user && !ACC.ready && !ACC.pk; } }
 function syncBadge(r){ if(!ACC.user) return ""; if(r.owner && r.owner !== ACC.user.id) return " · other account"; return r.dirty ? " · not backed up yet" : " · backed up"; }
 async function accToken(){ if(ACC.test) return "test:" + ACC.test; try { return window.Clerk && Clerk.session ? await Clerk.session.getToken() : null; } catch(e){ return null; } }
 async function apiCall(method, path, body){
@@ -5108,7 +5166,7 @@ async function syncNow(){
     try { localStorage.setItem(KEY + "-syncuser", uid); } catch(e){}
   } catch(e){
     syncSet(e.status === 401 ? "Signed out — sign in to back up" : navigator.onLine ? "Couldn't back up just now — will try again" : "Offline — will back up when there's signal");
-  } finally { syncing = false; if(!$("jobsDlg").hidden) openJobs(); }
+  } finally { syncing = false; if(!$("jobsPage").hidden) openJobs(); }
 }
 addEventListener("online", () => syncSoon(500));
 document.addEventListener("visibilitychange", () => { if(!document.hidden) syncSoon(800); });
@@ -5174,7 +5232,7 @@ $("accClose").addEventListener("click", () => { $("accDlg").hidden = true; });
 }
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
-resize(); loadCounties(); applyMode(); if(curMode() === "finalize") openFin(); autoLocate(); accStart(); touched(); layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
+resize(); loadCounties(); applyMode(); if(curMode() === "finalize") openFin(); autoLocate(); accStart(); touched(); try { if(localStorage.getItem(KEY + "-nohome") !== "1") openJobs(); } catch(e){ openJobs(); } layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
 window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), syncNow: () => syncNow(), jobsAll: () => JOBS.all(), get acc(){ return ACC; }, get selId(){ return selId; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
 
 }

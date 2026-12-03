@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 U = "http://localhost:8787/"
 async def phone(b, user):
   ctx = await b.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); localStorage.setItem('osm1-testuser','{user}')"); await pg.reload(); await pg.wait_for_timeout(800)
+  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); localStorage.setItem('osm1-nohome','1'); localStorage.setItem('osm1-testuser','{user}')"); await pg.reload(); await pg.wait_for_timeout(800)
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); return pg, errs
 async def names(pg): return sorted(r["name"] for r in await pg.evaluate("__osm.jobsAll()") if not r.get("deleted"))
 async def newjob(pg, client, holes):
@@ -21,15 +21,15 @@ async def main():
     await newjob(A, "Smith Family", 2); await newjob(A, "Jones Farm", 1); await A.evaluate("__osm.syncNow()")
     await B.evaluate("__osm.syncNow()"); print("phone B gets A's jobs:", await names(B), "| other account sees:", await (C.evaluate("__osm.syncNow()")) or await names(C))
     # B opens Smith, adds a hole; A (which has Smith closed) gets it
-    await B.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await B.wait_for_selector("#jobsDlg:not([hidden])"); await B.wait_for_timeout(200)
-    await B.evaluate("[...document.querySelectorAll('#jobsBody .jobrow')].find(r=>r.innerText.includes('Smith')).querySelector('[data-jo]').click()"); await B.wait_for_timeout(400)
+    await B.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await B.wait_for_selector("#jobsPage:not([hidden])"); await B.wait_for_timeout(200)
+    await B.evaluate("[...document.querySelectorAll('#jobsBody .jobrow')].find(r=>r.innerText.includes('Smith')).click()"); await B.wait_for_timeout(400)
     await B.tap("#evHole"); await B.wait_for_selector("#hnDlg:not([hidden])"); await B.tap("#hnAdd"); await B.wait_for_selector("#logDlg:not([hidden])"); await B.tap("#logClose"); await B.wait_for_timeout(600)
     await B.evaluate("__osm.syncNow()"); await A.evaluate("__osm.syncNow()")
     smithA = [r for r in await A.evaluate("__osm.jobsAll()") if r["name"] == "Smith Family"][0]
     print("phone A now has Smith with holes:", [i["label"] for i in smithA["data"]["items"] if i["type"] == "pin"])
     # A is open on Jones; B edits Jones -> A's open job updates on screen
     await B.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await B.wait_for_timeout(200)
-    await B.evaluate("[...document.querySelectorAll('#jobsBody .jobrow')].find(r=>r.innerText.includes('Jones')).querySelector('[data-jo]').click()"); await B.wait_for_timeout(400)
+    await B.evaluate("[...document.querySelectorAll('#jobsBody .jobrow')].find(r=>r.innerText.includes('Jones')).click()"); await B.wait_for_timeout(400)
     await B.evaluate("document.querySelector('#topBar [data-mode=\"job\"]').click()"); await B.wait_for_selector("#jobDlg:not([hidden])"); await B.fill('#jobBody [data-j="appPhone"]', "330-555-0100"); await B.tap("#jobDone"); await B.wait_for_timeout(600)
     await B.evaluate("__osm.syncNow()"); await A.evaluate("__osm.syncNow()")
     print("A's open job (Jones) phone after B's edit:", await A.evaluate("__osm.meta.appPhone"))

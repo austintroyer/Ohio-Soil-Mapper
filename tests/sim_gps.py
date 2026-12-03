@@ -5,7 +5,7 @@ async def main():
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     ctx = await b.new_context(viewport={"width":1400,"height":900}); pg = await ctx.new_page(); errs=[]
     pg.on("pageerror", lambda e: errs.append(str(e)))
-    await pg.goto("http://localhost:8765/"); await pg.wait_for_timeout(800)
+    await pg.goto("http://localhost:8765/"); await pg.wait_for_timeout(800); await pg.evaluate("localStorage.setItem('osm1-nohome','1'); document.getElementById('jobsPage').hidden=true")
     await pg.click("#fileBtn"); await pg.click("#simItem"); await pg.wait_for_timeout(200)
     print("menu now:", await pg.inner_text("#simItem"))
     box = await pg.evaluate("(()=>{const b=document.getElementById('map').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()")

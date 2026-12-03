@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 U = "http://localhost:8787/"
 async def device(b, user):
   ctx = await b.new_context(viewport={"width":1400,"height":900}, accept_downloads=True); pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); localStorage.setItem('osm1-testuser','{user}')"); await pg.reload(); await pg.wait_for_timeout(800)
+  await pg.goto(U); await pg.evaluate(f"localStorage.clear(); localStorage.setItem('osm1-nohome','1'); localStorage.setItem('osm1-testuser','{user}')"); await pg.reload(); await pg.wait_for_timeout(800)
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); return pg, errs
 async def main():
   async with async_playwright() as p:
@@ -25,7 +25,7 @@ async def main():
     recB = [r for r in await B.evaluate("__osm.jobsAll()") if r["name"] == "Map Test"][0]
     print("B got the job, map time:", recB.get("mapAt"))
     await B.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await B.wait_for_timeout(200)
-    await B.evaluate("[...document.querySelectorAll('#jobsBody .jobrow')].find(r=>r.innerText.includes('Map Test')).querySelector('[data-jo]').click()"); await B.wait_for_timeout(500)
+    await B.evaluate("[...document.querySelectorAll('#jobsBody .jobrow')].find(r=>r.innerText.includes('Map Test')).click()"); await B.wait_for_timeout(500)
     await B.evaluate("(()=>{const h=__osm.items.find(i=>i.type==='pin');h.field=h.field||{};h.field.hz=[{hz:'Ap',top:'0',bot:'9',matrix:'10YR 4/3',conc:'',depl:'',tex:'sil',clay:'20',frag:'2',grade:'2',size:'m',type:'sbk',cons:'fr',other:'',sug:[]}];h.field.lim={};})()")
     async with B.expect_download(timeout=20000) as d:
       B.once("dialog", lambda dl: asyncio.ensure_future(dl.dismiss()))   # "no map saved" question would mean it failed
