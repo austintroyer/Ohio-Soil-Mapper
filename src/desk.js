@@ -40,9 +40,15 @@ $("oMenu").addEventListener("click", openFileMenu);
 let jobsViewMode = (() => { try { return localStorage.getItem(KEY + "-jobsview") || "grid"; } catch(e){ return "grid"; } })();
 function jobsDeskOn(){ return document.body.classList.contains("office"); }
 $("jobsView").addEventListener("click", ev => { const b = ev.target.closest("button[data-v]"); if(!b) return; jobsViewMode = b.dataset.v; try { localStorage.setItem(KEY + "-jobsview", jobsViewMode); } catch(e){} renderJobs(); });
-$("jsAll").addEventListener("click", () => { $("jobsQ").value = ""; jobsFilter = "all"; renderJobs(); });
-$("jsCt").addEventListener("click", () => openContacts());
-$("jsSet").addEventListener("click", openSettings);
+/* the sidebar shows where you are (user): Settings or Contacts while that drawer is open, else All jobs; any item closes the open drawer first */
+function jsCloseDrawers(){ if(!$("ceDlg").hidden) $("ceX").click(); if(!$("ctDlg").hidden) $("ctX").click(); if(!$("profDlg").hidden) $("profClose").click();
+  for(const d of document.querySelectorAll(".dlg:not(.side)")) if(!d.hidden && d.id !== "jobDlg") d.hidden = true; }
+function jsNavSync(){ const at = !$("profDlg").hidden ? "jsSet" : !$("ctDlg").hidden || !$("ceDlg").hidden ? "jsCt" : "jsAll";
+  for(const id of ["jsAll", "jsCt", "jsSet"]){ $(id).classList.toggle("on", id === at); if(id === at) $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current"); } }
+$("jsAll").addEventListener("click", () => { jsCloseDrawers(); $("jobsQ").value = ""; jobsFilter = "all"; renderJobs(); });
+$("jsCt").addEventListener("click", () => { if(!$("ctDlg").hidden) return; jsCloseDrawers(); openContacts(); });
+$("jsSet").addEventListener("click", () => { if(!$("profDlg").hidden) return; jsCloseDrawers(); openSettings(); });
+{ const mo = new MutationObserver(jsNavSync); for(const id of ["profDlg", "ctDlg", "ceDlg"]) mo.observe($(id), {attributes: true, attributeFilter: ["hidden"]}); }
 $("jsAcc").addEventListener("click", ev => { if(ev.target.closest("button")) openAccount(); });
 function jsAccRender(){ const el = $("jsAcc"); if(!el) return; const u = typeof ACC !== "undefined" && ACC.user;
   el.innerHTML = u ? `<span class="jsav">${esc((u.email || "?").charAt(0).toUpperCase())}</span><div><b>${esc(profile.name || u.email || "")}</b><span>${esc(u.email || "")}</span><span>${esc(typeof syncMsg !== "undefined" ? syncMsg : "")}</span></div>`

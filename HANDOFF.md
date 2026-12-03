@@ -170,7 +170,7 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - **Office prep checklist removed** everywhere (Job info, code, styles).
 - **Computers, Job info tab:** the job's fields are a permanent left column (`#jobDlg`) while on that tab — no item list there (`body.office[data-mode=job] #sheet` hidden); its button is **Go to the map**; anything that covers it (Saved clients, Documents…) closing brings it back (`jobColumn`, a MutationObserver on dialogs, 120 ms delay so a replacing screen can open first; `openContacts` shows its screen before loading jobs). Leaving the tab or opening All jobs closes it (`openJobs` also ends parcel picking).
 - **Find-parcel panel on computers:** same width, ~184 px tall — search + Skip + Use parcel on one row, the 8 fields in two rows of four (long values cut with "…", full text on hover); the hint line is hidden there.
-- **All jobs page drawers** (Contacts, Settings…) open beside the sidebar at full height (`body.jobsopen`), and Contacts is a normal-width drawer.
+- **All jobs page drawers** (Contacts, Settings…) open beside the sidebar at full height (`body.jobsopen`), and Contacts is a normal-width drawer. The sidebar highlights what's open (Settings / Contacts, else All jobs; `jsNavSync`) and each sidebar item closes the open drawer first (`jsCloseDrawers`) — All jobs closes Settings etc. (user).
 - **Contact roles removed** by the user (no Role buttons, tags, or clients-first sorting); Saved clients lists all contacts.
 - **Contacts: one "Name / company" box** (user) — no separate Company box; an older contact with both shows as "Name (Company)" when edited and is saved that way.
 
