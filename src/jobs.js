@@ -112,8 +112,8 @@ var ppOn = false, jobFlowNew = false;
 function startParcelPick(){
   ppOn = true; document.body.classList.add("ppick"); $("jobDlg").hidden = true;
   if(!$("L_parcels").checked){ $("L_parcels").checked = true; $("L_parcels").dispatchEvent(new Event("change")); }
-  if(!$("county").value){ let c = ""; try { c = localStorage.getItem("osm1-county") || ""; } catch(e){} c = c || countyInView() || (meta.county || "").split(",")[0].trim();
-    if(c && COUNTIES.includes(c)){ $("county").value = c; markCounty(); } }
+  { let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}   // the county last searched ("" = all of Ohio); first time: all of Ohio
+    if(c !== null && (c === "" || COUNTIES.includes(c))){ $("county").value = c; markCounty(); } }
   if(meta.address && !$("q").value) $("q").value = meta.address;
   setTool("parcel"); $("ppJob").textContent = meta.name || ""; renderPP(); $("ppCard").hidden = false; openSearch(); }
 function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); $("ppCard").hidden = true; if(tool === "parcel") setTool("select"); closeSearch(); }
@@ -123,7 +123,7 @@ function renderPP(){ if(!ppOn) return; const fs = [...selected.values()], ul = $
     x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove parcel " + (f.a.LocalParcelID || "")); x.addEventListener("click", () => { const before = snap(); selected.delete(f.id); commit(before); });
     d.append(b, sp); li.append(d, x); ul.append(li); }
   $("ppDone").disabled = !fs.length; $("ppDone").textContent = fs.length > 1 ? `Use ${fs.length} parcels` : "Use parcel";
-  $("ppHow").textContent = fs.length ? "Tap another parcel on the map to add it, or tap one again to remove it." : "Search the address or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it."; }
+  $("ppHow").textContent = fs.length ? "Tap another parcel on the map to add it, or tap one again to remove it." : "Search the address, owner or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it."; }
 /* "817  SYLVAN SHORES DR  SOUTH VIENNA 45369" → street "817 Sylvan Shores Dr", line 2 "South Vienna, OH 45369" (the statewide layer has no separate city/ZIP fields) */
 const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV"]);
 const addrCase = t => titleCase(t).replace(/\b[A-Za-z]+\b/g, w => ADDR_UP.has(w.toUpperCase()) ? w.toUpperCase() : w);
@@ -156,7 +156,7 @@ async function ppDone(){ const fs = [...selected.values()]; if(!fs.length) retur
 $("ppDone").addEventListener("click", ppDone);
 $("ppSkip").addEventListener("click", () => { endParcelPick(); openJob(false); });
 $("ppSearch").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
-$("county").addEventListener("change", () => { try { if($("county").value) localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
+$("county").addEventListener("change", () => { try { localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
 $("jnGo").addEventListener("click", jnStart);
 $("jnX").addEventListener("click", () => { $("jnDlg").hidden = true; });
 $("jnIn").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); jnStart(); } else if(ev.key === "Escape") $("jnDlg").hidden = true; });

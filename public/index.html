@@ -444,6 +444,7 @@ details.job .grid2{margin-top:6px}
 .modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
 body:not([data-mode=map]) #toolbar{display:none!important}
 #jobBody h4{margin:6px 0 -2px}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
+#results .rk{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;background:var(--soft);color:var(--muted);border-radius:6px;padding:1px 5px;margin-right:6px;vertical-align:1px}
 /* New job step 2: find the parcel(s) */
 .ppcard{position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(460px,calc(100% - 20px));background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 3px 16px rgba(0,0,0,.35);display:grid;gap:8px}
 .ppcard .ppt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ppcard .ppt b{font-size:16.5px}.ppcard .ppt span{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -610,8 +611,8 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <div class="search">
     <form id="f" class="sbar" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input type="search" id="q" autocomplete="off" enterkeyhint="search" placeholder="Parcel #, address or lat, long" aria-label="Search parcel number, address or coordinates">
-      <select id="county" aria-label="County to search" class="empty"><option value="" disabled selected>County</option></select>
+      <input type="search" id="q" autocomplete="off" enterkeyhint="search" placeholder="Address, owner, parcel # or lat, long" aria-label="Search by address, owner name, parcel number or coordinates">
+      <select id="county" aria-label="County to search (or all of Ohio)"><option value="" selected>All Ohio</option></select>
       <button id="go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
     <div class="sres" id="sres" hidden><div id="status" role="status"></div><ul id="results"></ul></div>
@@ -624,7 +625,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
   <div class="ppcard" id="ppCard" hidden role="dialog" aria-labelledby="ppT">
     <div class="ppt"><b id="ppT">Find the parcel</b><span id="ppJob"></span></div>
-    <p class="hint" id="ppHow">Search the address or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it.</p>
+    <p class="hint" id="ppHow">Search the address, owner or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it.</p>
     <ul class="pplist" id="ppList"></ul>
     <div class="row"><button type="button" class="btn alt" id="ppSkip">Skip</button><button type="button" class="btn alt" id="ppSearch">Search</button><button type="button" class="btn" id="ppDone" disabled>Use parcel</button></div>
   </div>
@@ -1013,6 +1014,51 @@ async function search(text, mode, county, signal){
   res.rows.sort((a, b) => k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0);
   return res;
 }
+/* ---- statewide search (user: address or owner name anywhere in Ohio) ----
+   Addresses: Ohio's 911 address points (LBRS, maps.ohio.gov) — a statewide query takes ~3 s, the parcel layer's own address field can't be searched statewide (times out).
+   Owners: ODNR's statewide parcels (OWNER1/OWNER2, PIN, COUNTY; county copies from 2023, Franklin 2024; no owners for Summit). Name prefix queries are fast (~0.2 s),
+   "contains" queries take ~3–9 s, so both name orders are tried as prefixes first. PINs match the statewide parcel layer's LocalParcelID, so a result maps to its parcel. */
+const ODNR_PARCELS = "https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer/4/query";
+const ADDR_PTS = "https://maps.ohio.gov/arcgis/rest/services/Hosted/Ohio_Statewide_LBRS_Address_Points/FeatureServer/0/query";
+const ODNR_F = "OBJECTID,OWNER1,OWNER2,PIN,COUNTY,ASSR_ACRES,CurrentTo";
+const DIRS = new Set(["N","S","E","W","NE","NW","SE","SW","NORTH","SOUTH","EAST","WEST"]);
+const STYPES = new Set(["RD","ROAD","ST","STREET","AVE","AV","AVENUE","DR","DRIVE","LN","LANE","CT","COURT","BLVD","BOULEVARD","PIKE","PK","HWY","HIGHWAY","CIR","CIRCLE","PL","PLACE","TRL","TRAIL","WAY","PKWY","TER","TERRACE","RUN","OH","OHIO"]);
+async function addressSearch(text, signal){   // "817 Sylvan Shores Dr South Vienna" → address points [{lat, lon, label, sub}]
+  const w = text.toUpperCase().replace(/[.,#]/g, " ").split(/\s+/).filter(Boolean), m = (w[0] || "").match(/^(\d+)([A-Z]?)$/);
+  if(!m || w.length < 2) return null;
+  const rest = w.slice(1), routeNo = rest.find(x => /^\d+[A-Z]?$/.test(x) && !/^\d{5}$/.test(x)), word = rest.find(x => /^[A-Z]{2,}/.test(x) && !DIRS.has(x) && !STYPES.has(x) && !/^(SR|CR|TR|US|TWP|COUNTY|STATE|TOWNSHIP|ROUTE)$/.test(x));
+  const c = [`addr_num = ${Number(m[1])}`]; if(routeNo) c.push(`str_name LIKE '%${sq(routeNo)}%'`); else if(word) c.push(`UPPER(str_name) LIKE '${sq(word)}%'`); else return null;
+  const j = await post(ADDR_PTS, {where: c.join(" AND "), outFields: "addr_num,addnum_suf,str_pre,str_name,str_type,str_suffix,unit_num,usps_city,zip", returnGeometry: "true", outSR: 4326, resultRecordCount: 100}, signal);
+  const out = (j.features || []).filter(f => f.geometry).map(f => { const a = f.attributes;
+    const v = k => clean(a[k]), label = addrCase([v("addr_num") + v("addnum_suf"), v("str_pre"), v("str_name"), v("str_type"), v("str_suffix"), v("unit_num") ? "#" + v("unit_num") : ""].filter(Boolean).join(" "));
+    const sub = [addrCase(v("usps_city")), v("zip")].filter(Boolean).join(" ");
+    const hay = (label + " " + sub).toUpperCase(), score = rest.filter(x => hay.includes(x)).length;
+    return {lat: f.geometry.y, lon: f.geometry.x, label, sub, score}; });
+  out.sort((a, b) => b.score - a.score || (a.label + a.sub < b.label + b.sub ? -1 : 1));
+  const top = out.length ? out[0].score : 0; return out.filter(r => r.score >= Math.min(top, rest.length - 1)); }
+async function ownerSearch(text, county, signal){   // "Steven Troyer" or "Troyer Steven" → owner rows
+  const w = text.toUpperCase().replace(/[^A-Z0-9&'\- ]/g, " ").split(/\s+/).filter(Boolean); if(!w.length) return [];
+  const cty = county ? ` AND COUNTY = '${sq(county)}'` : "", q = where => post(ODNR_PARCELS, {where: where + cty, outFields: ODNR_F, returnGeometry: "false", resultRecordCount: 150}, signal).then(j => j.features || [], () => []);
+  const orders = [...new Set([w.join(" "), w.length > 1 ? [w[w.length - 1], ...w.slice(0, -1)].join(" ") : ""].filter(Boolean))];
+  let fs = (await Promise.all(orders.flatMap(o => [q(`OWNER1 LIKE '${sq(o)}%'`), q(`OWNER2 LIKE '${sq(o)}%'`)]))).flat();
+  if(!fs.length && w.length > 1){   // slower: last name first, other words anywhere ("Troyer" … "Steven")
+    const others = (a, b) => b.map(x => `OWNER1 LIKE '%${sq(x)}%'`).join(" AND ");
+    fs = (await Promise.all([q(`OWNER1 LIKE '${sq(w[w.length - 1])}%' AND ` + others(0, w.slice(0, -1))), q(`OWNER1 LIKE '${sq(w[0])}%' AND ` + others(0, w.slice(1)))])).flat(); }
+  const seen = new Set(), rows = [];
+  for(const f of fs){ const a = f.attributes, k = a.COUNTY + "|" + a.PIN; if(seen.has(k)) continue; seen.add(k); rows.push(a); }
+  rows.sort((a, b) => (a.OWNER1 || "") < (b.OWNER1 || "") ? -1 : (a.OWNER1 || "") > (b.OWNER1 || "") ? 1 : (a.COUNTY + a.PIN < b.COUNTY + b.PIN ? -1 : 1));
+  return rows; }
+async function pinSearch(text, signal){   // a parcel # with no county: every county's parcels that start with it
+  const raw = sq(text.trim().toUpperCase().replace(/\s+/g, ""));
+  const j = await post(ODNR_PARCELS, {where: `PIN = '${raw}' OR PIN LIKE '${raw}%'`, outFields: ODNR_F, returnGeometry: "false", resultRecordCount: 150}, signal);
+  return (j.features || []).map(f => f.attributes); }
+async function ownerParcels(rows, signal){   // ODNR rows → the statewide parcel layer's records (for the address and to pick it), by county + parcel #
+  const by = new Map(); for(const r of rows.slice(0, 80)) (by.get(r.COUNTY) || by.set(r.COUNTY, []).get(r.COUNTY)).push(r.PIN);
+  const got = new Map();
+  await Promise.all([...by].map(async ([c, pins]) => { try {
+    const j = await post(PARCELS, {where: `County = '${sq(c)}' AND LocalParcelID IN (${pins.map(p => `'${sq(String(p))}'`).join(",")})`, outFields: FIELDS.join(","), returnGeometry: "false"}, signal);
+    for(const f of j.features || []) got.set(f.attributes.County + "|" + f.attributes.LocalParcelID, f.attributes); } catch(e){ if(e.name === "AbortError") throw e; } }));
+  return got; }
 const polys = j => (j.features||[]).filter(f => f.geometry && f.geometry.rings && f.geometry.rings.length)
   .map(f => ({attributes: f.attributes, rings: f.geometry.rings.map(r => r.map(p => [p[0], p[1]]))}));
 async function fetchParcels(ids, wkid){
@@ -3134,38 +3180,69 @@ $("f").addEventListener("submit", async ev => {
   ev.preventDefault(); $("q").blur();
   const text = $("q").value.trim(); if(!text) return;
   if(searchCtl) searchCtl.abort();
-  const ctl = searchCtl = new AbortController(), t0 = Date.now();
+  const ctl = searchCtl = new AbortController(), t0 = Date.now(), county = $("county").value;
   $("sres").hidden = false; $("results").textContent = ""; rows = [];
-  let where = "";
+  let where = county ? ` ${county} County` : " all of Ohio";
   const tick = setInterval(() => status(`Searching${where}… ${Math.round((Date.now()-t0)/1000)}s`), 500);
   status("Searching…");
+  const stale = () => ctl !== searchCtl;
   try {
     if(looksLikeCoords(text)){
       const {lat, lon} = parseLatLon(text); marker = toMerc(lon, lat);
       view = {cx: marker[0], cy: marker[1], z: 18.5}; changed();
-      const {rows: r, near} = await searchPoint(lat, lon, ctl.signal); if(ctl !== searchCtl) return;
+      const {rows: r, near} = await searchPoint(lat, lon, ctl.signal); if(stale()) return;
       if(r.length && !near){ await pick(r[0], false); status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)} — picked the parcel there.`); setTimeout(() => $("sres").hidden = true, 1800); }
       else status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)}.` + (r.length ? " No parcel right at the point — tap one to pick it." : ""));
       return;
     }
-    const picked = $("county").value;
-    if(!picked){ status("Pick a county first, then search.", true); $("f").classList.add("need"); $("county").focus(); try { $("county").showPicker(); } catch(e){} return; }
-    const first = looksLikeAddress(text) ? "address" : "parcel", second = first === "address" ? "parcel" : "address";
-    const plan = [[first, picked], [second, picked]];
-    let r = [], more = false, used = null;
-    for(const [mode, county] of plan){
-      if(mode === "address" && !/[A-Za-z]/.test(text)) continue;
-      where = county ? ` ${county} County` : " all of Ohio";
-      ({rows: r, more} = await search(text, mode, county, ctl.signal)); if(ctl !== searchCtl) return;
-      if(r.length){ used = [mode, county]; break; }
+    const hasLetters = /[A-Za-z]{2,}/.test(text), startsNum = /^\d+[A-Za-z]?\s+\S/.test(text), isPin = !/\s/.test(text.trim()) && /\d/.test(text) || !hasLetters;
+    let out = [], more = false;
+    if(isPin){
+      if(county){ const r = await search(text, "parcel", county, ctl.signal); if(stale()) return; out = r.rows.map(parcelRow); more = r.more; }
+      else { where = " every county's parcel numbers"; const r = await pinSearch(text, ctl.signal); if(stale()) return; out = await ownerRows(r, ctl); if(stale()) return; }
+    } else if(startsNum){
+      where = " Ohio addresses"; const r = await addressSearch(text, ctl.signal); if(stale()) return;
+      out = (r || []).map(addrRow);
+      if(!out.length && county){ where = ` ${county} County parcels`; const p = await search(text, "address", county, ctl.signal); if(stale()) return; out = p.rows.map(parcelRow); more = p.more; }
+    } else {
+      where = county ? ` owners in ${county} County` : " owners in all of Ohio";
+      const [own, adr] = await Promise.all([ownerSearch(text, county, ctl.signal), county ? search(text, "address", county, ctl.signal).catch(e => { if(e.name === "AbortError") throw e; return {rows: []}; }) : {rows: []}]);
+      if(stale()) return; out = [...await ownerRows(own, ctl), ...adr.rows.map(parcelRow)]; if(stale()) return;
     }
-    rows = r; renderResults();
-    if(!r.length) status(`No matches in ${picked} County. Try fewer words, part of the number, or check the county.`, true);
-    else { status(`${r.length} match${r.length > 1 ? "es" : ""} ${used[1] ? "in " + used[1] + " County" : "in Ohio"}${more ? ` (first ${MAX})` : ""} — tap to pick`);
-      if(r.length === 1){ await pick(r[0], true); $("sres").hidden = true; } }
-  } catch(err){ if(err.name !== "AbortError") status(/fetch/i.test(err.message) ? "Couldn't reach the parcel service — check your signal." : err.message, true); }
+    rows = out; renderResults();
+    if(!out.length) status(isPin ? `No parcel # like that${county ? " in " + county + " County" : " in Ohio"}.` :
+      startsNum ? `No address found${county ? "" : " — check the number and street, or pick the county to search its parcel records"}.` :
+      `No owner found${county ? " in " + county + " County" : ""} — type the last name first (e.g. Troyer Steven), or fewer words.`, true);
+    else { status(`${out.length} match${out.length > 1 ? "es" : ""}${more || out.length >= 150 ? " (first " + out.length + " — add more words or pick a county)" : ""} — tap to pick`);
+      if(out.length === 1){ await out[0].go(); if(!stale() && !$("status").classList.contains("err")) $("sres").hidden = true; } }
+  } catch(err){ if(err.name !== "AbortError") status(/fetch/i.test(err.message) ? "Couldn't reach the search service — check your signal." : err.message, true); }
   finally { clearInterval(tick); }
 });
+/* result rows: {t: title, m: details, k: kind, go: pick it} */
+const niceAddr = raw => { const sp = situsParts(raw); return [sp.street, sp.line2.replace(/, OH\b/, "")].filter(Boolean).join(", "); };
+const parcelRow = a => ({k: "Parcel", t: a.LocalParcelID || "(no ID)", m: [titleCase(a.County), niceAddr(a.SitusAddressAll), a.LandArea != null ? Number(a.LandArea).toFixed(2) + " ac" : ""].filter(Boolean).join(" · "), go: () => pick(a, true)});
+const addrRow = r => ({k: "Address", t: r.label, m: r.sub, go: () => pickAt(r.lat, r.lon, r.label)});
+async function ownerRows(list, ctl){
+  if(!list.length) return [];
+  const got = await ownerParcels(list, ctl.signal).catch(e => { if(e.name === "AbortError") throw e; return new Map(); });
+  return list.map(o => { const a = got.get(o.COUNTY + "|" + o.PIN), yr = o.CurrentTo ? new Date(o.CurrentTo).getFullYear() : "";
+    return {k: "Owner", t: [o.OWNER1, o.OWNER2].filter(Boolean).map(clean).join(" / ") || "(no owner name)",
+      m: [o.COUNTY, o.PIN, a ? niceAddr(a.SitusAddressAll) : "", o.ASSR_ACRES ? Number(o.ASSR_ACRES).toFixed(2) + " ac" : "", yr ? `owner as of ${yr}` : ""].filter(Boolean).join(" · "),
+      go: () => a ? pick(a, true) : pickPin(o)}; }); }
+async function pickAt(lat, lon, label){   // an address point → the parcel it sits on
+  marker = toMerc(lon, lat); view = {cx: marker[0], cy: marker[1], z: Math.max(view.z, 18.5)}; changed();
+  status(`Finding the parcel at ${label}…`);
+  const {rows: r, near} = await searchPoint(lat, lon);
+  if(r.length && !near){ await pick(r[0], true); status(`Picked the parcel at ${label}.`); return; }
+  rows = r.map(parcelRow); renderResults(); $("sres").hidden = false;
+  status(r.length ? `${label} isn't inside a parcel — tap the nearest one below, or tap it on the map.` : `No parcel found at ${label} — tap it on the map.`, true); }
+async function pickPin(o){   // owner/parcel # result whose parcel wasn't matched yet
+  const j = await post(PARCELS, {where: `County = '${sq(o.COUNTY)}' AND LocalParcelID = '${sq(String(o.PIN))}'`, outFields: FIELDS.join(","), returnGeometry: "false"});
+  const a = ((j.features || [])[0] || {}).attributes; if(a){ await pick(a, true); return; }
+  const g = await post(ODNR_PARCELS, {objectIds: o.OBJECTID, returnGeometry: "true", outSR: 4326, outFields: "OBJECTID"});
+  const ring = (((g.features || [])[0] || {}).geometry || {}).rings; if(!ring){ status("Couldn't find that parcel's outline", true); return; }
+  const pts = ring[0], lon = pts.reduce((s, p) => s + p[0], 0)/pts.length, lat = pts.reduce((s, p) => s + p[1], 0)/pts.length;
+  await pickAt(lat, lon, o.PIN); }
 const markCounty = () => $("county").classList.toggle("empty", !$("county").value);
 markCounty();
 $("county").addEventListener("change", () => { markCounty(); $("f").classList.remove("need"); if($("status").classList.contains("err") && $("q").value.trim()) $("f").requestSubmit(); });
@@ -3179,10 +3256,11 @@ $("q").addEventListener("focus", () => { if(rows.length) $("sres").hidden = fals
 document.addEventListener("keydown", ev => { if(ev.key === "Escape") $("sres").hidden = true; });
 function renderResults(){
   const ul = $("results"); ul.textContent = "";
-  rows.forEach(a => { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
-    const p = document.createElement("div"); p.className = "pid"; p.textContent = a.LocalParcelID || "(no ID)";
-    const m = document.createElement("div"); m.className = "meta"; m.textContent = [titleCase(a.County), clean(a.SitusAddressAll), a.LandArea != null ? Number(a.LandArea).toFixed(2) + " ac" : ""].filter(Boolean).join(" · ");
-    b.append(p, m); b.addEventListener("click", () => { pick(a, true); $("sres").hidden = true; }); li.append(b); ul.append(li); });
+  rows.forEach(r => { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
+    const p = document.createElement("div"); p.className = "pid"; p.textContent = r.t;
+    if(r.k !== "Parcel"){ const k = document.createElement("span"); k.className = "rk"; k.textContent = r.k; p.prepend(k); }
+    const m = document.createElement("div"); m.className = "meta"; m.textContent = r.m;
+    b.append(p, m); b.addEventListener("click", async () => { $("sres").hidden = true; try { await r.go(); } catch(e){ status(e.message, true); $("sres").hidden = false; } }); li.append(b); ul.append(li); });
 }
 function fitParcels(fs){ const b = bbox(fs.flatMap(f => f.rings)), p = Math.max(b[2]-b[0], b[3]-b[1])*0.35 + 40; fit([b[0]-p, b[1]-p, b[2]+p, b[3]+p], 19.5); }
 async function pick(a, zoom){
@@ -5137,8 +5215,8 @@ var ppOn = false, jobFlowNew = false;
 function startParcelPick(){
   ppOn = true; document.body.classList.add("ppick"); $("jobDlg").hidden = true;
   if(!$("L_parcels").checked){ $("L_parcels").checked = true; $("L_parcels").dispatchEvent(new Event("change")); }
-  if(!$("county").value){ let c = ""; try { c = localStorage.getItem("osm1-county") || ""; } catch(e){} c = c || countyInView() || (meta.county || "").split(",")[0].trim();
-    if(c && COUNTIES.includes(c)){ $("county").value = c; markCounty(); } }
+  { let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}   // the county last searched ("" = all of Ohio); first time: all of Ohio
+    if(c !== null && (c === "" || COUNTIES.includes(c))){ $("county").value = c; markCounty(); } }
   if(meta.address && !$("q").value) $("q").value = meta.address;
   setTool("parcel"); $("ppJob").textContent = meta.name || ""; renderPP(); $("ppCard").hidden = false; openSearch(); }
 function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); $("ppCard").hidden = true; if(tool === "parcel") setTool("select"); closeSearch(); }
@@ -5148,7 +5226,7 @@ function renderPP(){ if(!ppOn) return; const fs = [...selected.values()], ul = $
     x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove parcel " + (f.a.LocalParcelID || "")); x.addEventListener("click", () => { const before = snap(); selected.delete(f.id); commit(before); });
     d.append(b, sp); li.append(d, x); ul.append(li); }
   $("ppDone").disabled = !fs.length; $("ppDone").textContent = fs.length > 1 ? `Use ${fs.length} parcels` : "Use parcel";
-  $("ppHow").textContent = fs.length ? "Tap another parcel on the map to add it, or tap one again to remove it." : "Search the address or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it."; }
+  $("ppHow").textContent = fs.length ? "Tap another parcel on the map to add it, or tap one again to remove it." : "Search the address, owner or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it."; }
 /* "817  SYLVAN SHORES DR  SOUTH VIENNA 45369" → street "817 Sylvan Shores Dr", line 2 "South Vienna, OH 45369" (the statewide layer has no separate city/ZIP fields) */
 const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV"]);
 const addrCase = t => titleCase(t).replace(/\b[A-Za-z]+\b/g, w => ADDR_UP.has(w.toUpperCase()) ? w.toUpperCase() : w);
@@ -5181,7 +5259,7 @@ async function ppDone(){ const fs = [...selected.values()]; if(!fs.length) retur
 $("ppDone").addEventListener("click", ppDone);
 $("ppSkip").addEventListener("click", () => { endParcelPick(); openJob(false); });
 $("ppSearch").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
-$("county").addEventListener("change", () => { try { if($("county").value) localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
+$("county").addEventListener("change", () => { try { localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
 $("jnGo").addEventListener("click", jnStart);
 $("jnX").addEventListener("click", () => { $("jnDlg").hidden = true; });
 $("jnIn").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); jnStart(); } else if(ev.key === "Escape") $("jnDlg").hidden = true; });

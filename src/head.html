@@ -444,6 +444,7 @@ details.job .grid2{margin-top:6px}
 .modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
 body:not([data-mode=map]) #toolbar{display:none!important}
 #jobBody h4{margin:6px 0 -2px}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
+#results .rk{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;background:var(--soft);color:var(--muted);border-radius:6px;padding:1px 5px;margin-right:6px;vertical-align:1px}
 /* New job step 2: find the parcel(s) */
 .ppcard{position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(460px,calc(100% - 20px));background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 3px 16px rgba(0,0,0,.35);display:grid;gap:8px}
 .ppcard .ppt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ppcard .ppt b{font-size:16.5px}.ppcard .ppt span{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -610,8 +611,8 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <div class="search">
     <form id="f" class="sbar" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input type="search" id="q" autocomplete="off" enterkeyhint="search" placeholder="Parcel #, address or lat, long" aria-label="Search parcel number, address or coordinates">
-      <select id="county" aria-label="County to search" class="empty"><option value="" disabled selected>County</option></select>
+      <input type="search" id="q" autocomplete="off" enterkeyhint="search" placeholder="Address, owner, parcel # or lat, long" aria-label="Search by address, owner name, parcel number or coordinates">
+      <select id="county" aria-label="County to search (or all of Ohio)"><option value="" selected>All Ohio</option></select>
       <button id="go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
     <div class="sres" id="sres" hidden><div id="status" role="status"></div><ul id="results"></ul></div>
@@ -624,7 +625,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
   <div class="ppcard" id="ppCard" hidden role="dialog" aria-labelledby="ppT">
     <div class="ppt"><b id="ppT">Find the parcel</b><span id="ppJob"></span></div>
-    <p class="hint" id="ppHow">Search the address or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it.</p>
+    <p class="hint" id="ppHow">Search the address, owner or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it.</p>
     <ul class="pplist" id="ppList"></ul>
     <div class="row"><button type="button" class="btn alt" id="ppSkip">Skip</button><button type="button" class="btn alt" id="ppSearch">Search</button><button type="button" class="btn" id="ppDone" disabled>Use parcel</button></div>
   </div>

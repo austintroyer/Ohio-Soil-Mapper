@@ -119,6 +119,51 @@ async function search(text, mode, county, signal){
   res.rows.sort((a, b) => k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0);
   return res;
 }
+/* ---- statewide search (user: address or owner name anywhere in Ohio) ----
+   Addresses: Ohio's 911 address points (LBRS, maps.ohio.gov) — a statewide query takes ~3 s, the parcel layer's own address field can't be searched statewide (times out).
+   Owners: ODNR's statewide parcels (OWNER1/OWNER2, PIN, COUNTY; county copies from 2023, Franklin 2024; no owners for Summit). Name prefix queries are fast (~0.2 s),
+   "contains" queries take ~3–9 s, so both name orders are tried as prefixes first. PINs match the statewide parcel layer's LocalParcelID, so a result maps to its parcel. */
+const ODNR_PARCELS = "https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer/4/query";
+const ADDR_PTS = "https://maps.ohio.gov/arcgis/rest/services/Hosted/Ohio_Statewide_LBRS_Address_Points/FeatureServer/0/query";
+const ODNR_F = "OBJECTID,OWNER1,OWNER2,PIN,COUNTY,ASSR_ACRES,CurrentTo";
+const DIRS = new Set(["N","S","E","W","NE","NW","SE","SW","NORTH","SOUTH","EAST","WEST"]);
+const STYPES = new Set(["RD","ROAD","ST","STREET","AVE","AV","AVENUE","DR","DRIVE","LN","LANE","CT","COURT","BLVD","BOULEVARD","PIKE","PK","HWY","HIGHWAY","CIR","CIRCLE","PL","PLACE","TRL","TRAIL","WAY","PKWY","TER","TERRACE","RUN","OH","OHIO"]);
+async function addressSearch(text, signal){   // "817 Sylvan Shores Dr South Vienna" → address points [{lat, lon, label, sub}]
+  const w = text.toUpperCase().replace(/[.,#]/g, " ").split(/\s+/).filter(Boolean), m = (w[0] || "").match(/^(\d+)([A-Z]?)$/);
+  if(!m || w.length < 2) return null;
+  const rest = w.slice(1), routeNo = rest.find(x => /^\d+[A-Z]?$/.test(x) && !/^\d{5}$/.test(x)), word = rest.find(x => /^[A-Z]{2,}/.test(x) && !DIRS.has(x) && !STYPES.has(x) && !/^(SR|CR|TR|US|TWP|COUNTY|STATE|TOWNSHIP|ROUTE)$/.test(x));
+  const c = [`addr_num = ${Number(m[1])}`]; if(routeNo) c.push(`str_name LIKE '%${sq(routeNo)}%'`); else if(word) c.push(`UPPER(str_name) LIKE '${sq(word)}%'`); else return null;
+  const j = await post(ADDR_PTS, {where: c.join(" AND "), outFields: "addr_num,addnum_suf,str_pre,str_name,str_type,str_suffix,unit_num,usps_city,zip", returnGeometry: "true", outSR: 4326, resultRecordCount: 100}, signal);
+  const out = (j.features || []).filter(f => f.geometry).map(f => { const a = f.attributes;
+    const v = k => clean(a[k]), label = addrCase([v("addr_num") + v("addnum_suf"), v("str_pre"), v("str_name"), v("str_type"), v("str_suffix"), v("unit_num") ? "#" + v("unit_num") : ""].filter(Boolean).join(" "));
+    const sub = [addrCase(v("usps_city")), v("zip")].filter(Boolean).join(" ");
+    const hay = (label + " " + sub).toUpperCase(), score = rest.filter(x => hay.includes(x)).length;
+    return {lat: f.geometry.y, lon: f.geometry.x, label, sub, score}; });
+  out.sort((a, b) => b.score - a.score || (a.label + a.sub < b.label + b.sub ? -1 : 1));
+  const top = out.length ? out[0].score : 0; return out.filter(r => r.score >= Math.min(top, rest.length - 1)); }
+async function ownerSearch(text, county, signal){   // "Steven Troyer" or "Troyer Steven" → owner rows
+  const w = text.toUpperCase().replace(/[^A-Z0-9&'\- ]/g, " ").split(/\s+/).filter(Boolean); if(!w.length) return [];
+  const cty = county ? ` AND COUNTY = '${sq(county)}'` : "", q = where => post(ODNR_PARCELS, {where: where + cty, outFields: ODNR_F, returnGeometry: "false", resultRecordCount: 150}, signal).then(j => j.features || [], () => []);
+  const orders = [...new Set([w.join(" "), w.length > 1 ? [w[w.length - 1], ...w.slice(0, -1)].join(" ") : ""].filter(Boolean))];
+  let fs = (await Promise.all(orders.flatMap(o => [q(`OWNER1 LIKE '${sq(o)}%'`), q(`OWNER2 LIKE '${sq(o)}%'`)]))).flat();
+  if(!fs.length && w.length > 1){   // slower: last name first, other words anywhere ("Troyer" … "Steven")
+    const others = (a, b) => b.map(x => `OWNER1 LIKE '%${sq(x)}%'`).join(" AND ");
+    fs = (await Promise.all([q(`OWNER1 LIKE '${sq(w[w.length - 1])}%' AND ` + others(0, w.slice(0, -1))), q(`OWNER1 LIKE '${sq(w[0])}%' AND ` + others(0, w.slice(1)))])).flat(); }
+  const seen = new Set(), rows = [];
+  for(const f of fs){ const a = f.attributes, k = a.COUNTY + "|" + a.PIN; if(seen.has(k)) continue; seen.add(k); rows.push(a); }
+  rows.sort((a, b) => (a.OWNER1 || "") < (b.OWNER1 || "") ? -1 : (a.OWNER1 || "") > (b.OWNER1 || "") ? 1 : (a.COUNTY + a.PIN < b.COUNTY + b.PIN ? -1 : 1));
+  return rows; }
+async function pinSearch(text, signal){   // a parcel # with no county: every county's parcels that start with it
+  const raw = sq(text.trim().toUpperCase().replace(/\s+/g, ""));
+  const j = await post(ODNR_PARCELS, {where: `PIN = '${raw}' OR PIN LIKE '${raw}%'`, outFields: ODNR_F, returnGeometry: "false", resultRecordCount: 150}, signal);
+  return (j.features || []).map(f => f.attributes); }
+async function ownerParcels(rows, signal){   // ODNR rows → the statewide parcel layer's records (for the address and to pick it), by county + parcel #
+  const by = new Map(); for(const r of rows.slice(0, 80)) (by.get(r.COUNTY) || by.set(r.COUNTY, []).get(r.COUNTY)).push(r.PIN);
+  const got = new Map();
+  await Promise.all([...by].map(async ([c, pins]) => { try {
+    const j = await post(PARCELS, {where: `County = '${sq(c)}' AND LocalParcelID IN (${pins.map(p => `'${sq(String(p))}'`).join(",")})`, outFields: FIELDS.join(","), returnGeometry: "false"}, signal);
+    for(const f of j.features || []) got.set(f.attributes.County + "|" + f.attributes.LocalParcelID, f.attributes); } catch(e){ if(e.name === "AbortError") throw e; } }));
+  return got; }
 const polys = j => (j.features||[]).filter(f => f.geometry && f.geometry.rings && f.geometry.rings.length)
   .map(f => ({attributes: f.attributes, rings: f.geometry.rings.map(r => r.map(p => [p[0], p[1]]))}));
 async function fetchParcels(ids, wkid){
