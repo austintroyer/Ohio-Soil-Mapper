@@ -598,7 +598,13 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#repDlg,#sendDlg{z-index:11}#revDlg{z-index:12}
+#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg{z-index:11}
+.qjbtn{display:flex;align-items:center;gap:6px;background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important;padding:0 12px}.qjbtn svg{width:18px;height:18px;flex:none}
+@media (max-width:430px){.qjbtn span{display:none}.qjbtn{padding:0 11px}}
+.qjbody .fld{display:grid;gap:4px}.qjbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}.qjbody #qjPaste{justify-self:start}
+.dic{flex:none;width:40px;height:40px;border-radius:9px;background:var(--soft);color:var(--muted);display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.03em}
+.dic.pdf{background:#fde4e1;color:#a3261d}.dic.img{background:#e3eefc;color:#1d58b0}
+.replist .dname{overflow-wrap:anywhere}.replist .jbtn{width:40px;height:40px}#revDlg{z-index:12}
 .sendbody .fld{display:grid;gap:4px}.sendbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}
 .sendbody .seg label{flex:1;text-align:center;padding:8px 6px;font-weight:600;font-size:14px;cursor:pointer}.sendbody .seg input{position:absolute;opacity:0;pointer-events:none}
 .sendbody textarea{font-size:15px;line-height:1.4}
@@ -606,7 +612,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 /* job status (user): In progress / Completed with the report number */
 .jt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}.jt b{min-width:0;max-width:100%}
 .jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fdf1de;color:#8a5a12;white-space:nowrap}
-.jst.done{background:#dff3e3;color:#1d6b33}
+.jst.done{background:#dff3e3;color:#1d6b33}.jst.qk{background:#e3eefc;color:#1d58b0}.jtel{color:var(--blue);font-weight:600;text-decoration:none}
 .jpfilt{display:flex;gap:6px;max-width:900px;width:100%;margin:0 auto;overflow-x:auto;scrollbar-width:none}
 .jpfilt button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;min-height:34px;padding:0 12px;font:600 13.5px Figtree,system-ui,sans-serif;cursor:pointer}
 .jpfilt button span{opacity:.75;font-weight:500;margin-left:3px}
@@ -763,6 +769,7 @@ h4.bad{color:var(--red)}
 <div class="menu" id="fileMenu" role="menu" hidden>
   <button type="button" role="menuitem" data-act="jobs">My jobs…</button>
   <button type="button" role="menuitem" data-act="job">Job info…</button>
+  <button type="button" role="menuitem" data-act="docs">Documents…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
@@ -842,6 +849,29 @@ h4.bad{color:var(--red)}
   </div>
 </div>
 <input type="file" id="imgFile" accept="image/*" hidden>
+<input type="file" id="docFile" multiple hidden>
+<div class="dlg" id="qjDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="qjT">
+    <h3 id="qjT">Quick job</h3>
+    <div class="setbody qjbody">
+      <p class="hint">For a call on the road — just enough to call back. The parcel and the rest get filled in at the office (open the job → Job info → Find parcel).</p>
+      <label class="fld"><span>Caller's name</span><input class="inp" id="qjName" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
+      <label class="fld"><span>Phone</span><input class="inp" id="qjPhone" type="tel" inputmode="tel" autocomplete="off" enterkeyhint="next"></label>
+      <label class="fld"><span>Property address</span><input class="inp" id="qjAddr" autocomplete="off" enterkeyhint="next" placeholder="e.g. 1234 County Rd 12, Wooster"></label>
+      <label class="fld"><span>Note</span><textarea class="inp" id="qjNote" rows="2" placeholder="e.g. new house, wants it before spring"></textarea></label>
+      <button type="button" class="btn alt sm" id="qjPaste">Paste from a text message</button>
+      <p class="hint" id="qjMsg" hidden></p>
+    </div>
+    <div class="row"><button type="button" class="btn alt" id="qjX">Cancel</button><button type="button" class="btn" id="qjGo">Save job</button></div>
+  </div>
+</div>
+<div class="dlg" id="docDlg" hidden>
+  <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="docT">
+    <h3 id="docT">Documents</h3>
+    <div id="docBody" class="setbody"></div>
+    <div class="row"><button type="button" class="btn" id="docX">Done</button></div>
+  </div>
+</div>
 <div class="dlg" id="sendDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="sendT">
     <h3 id="sendT">Send report</h3>
@@ -868,6 +898,7 @@ h4.bad{color:var(--red)}
   <div class="jphead">
     <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
+      <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
     <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button></div>
   </div>
@@ -876,7 +907,7 @@ h4.bad{color:var(--red)}
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
-    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
+    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobDocs">Documents</button><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
     <div class="row"><button type="button" class="btn alt" id="jobFind">Find parcel</button><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>
@@ -3198,6 +3229,7 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "new"){ jobsSaveCurrent().then(() => { startBlankJob(); openJob(true); }); }   // the old job stays in My jobs
   if(a === "jobs") openJobs();
   if(a === "job") openJob(false);
+  if(a === "docs") openDocs();
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
   if(a === "import") $("importFile").click();
@@ -4336,7 +4368,8 @@ function openJob(isNew, msg){
     fld("Parcel # (PPN)", inp("parcel")) + `<div class="g2">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` +
     `<h4>Applicant</h4>` + fld("Name", inp("client")) + fld("Address", inp("appAddr")) + fld("City, state ZIP", inp("appAddr2")) +
     fld("Phone", inp("appPhone", ' inputmode="tel"')) +
-    `<label class="chk"><input type="checkbox" id="jobSame"${meta.client && meta.appAddr && meta.appAddr === meta.address ? " checked" : ""}> Applicant lives at the property</label>`;
+    `<label class="chk"><input type="checkbox" id="jobSame"${meta.client && meta.appAddr && meta.appAddr === meta.address ? " checked" : ""}> Applicant lives at the property</label>` +
+    `<h4>Notes</h4>` + fld("Notes (not printed)", `<textarea class="inp" data-j="note" rows="2">${esc(meta.note || "")}</textarea>`);
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll("input")) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
   $("jobFind").disabled = reportLocked();
@@ -5332,7 +5365,7 @@ let jobsFilter = (() => { try { return localStorage.getItem(KEY + "-jobsfilter")
 const recMeta = r => (r.data && r.data.meta) || {};
 function renderJobs(){
   const q = $("jobsQ").value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
-  const hay = r => { const m = recMeta(r), rp = m.report; return [r.name, r.sub, m.name, m.address, m.address2, m.client, m.parcel, m.county, m.township, rp ? rp.no + " " + repName(rp) : ""].join(" ").toLowerCase(); };
+  const hay = r => { const m = recMeta(r), rp = m.report; return [r.name, r.sub, m.name, m.address, m.address2, m.client, m.parcel, m.county, m.township, m.appPhone, String(m.appPhone || "").replace(/\D/g, ""), m.note, m.designerName, rp ? rp.no + " " + repName(rp) : ""].join(" ").toLowerCase(); };
   const found = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
   const nDone = found.filter(r => jobStatus(recMeta(r)).done).length;
   for(const b of $("jobsFilt").querySelectorAll("button")){ const f = b.dataset.f; b.setAttribute("aria-pressed", f === jobsFilter);
@@ -5340,10 +5373,10 @@ function renderJobs(){
   const list = jobsFilter === "all" ? found : found.filter(r => jobStatus(recMeta(r)).done === (jobsFilter === "done"));
   const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? "today " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
   $("jobsBody").innerHTML = list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
-      const addr = [m.address, m.address2].filter(Boolean).join(", ");
+      const addr = [m.address, m.address2].filter(Boolean).join(", "), phone = m.quick && m.appPhone ? m.appPhone : "";
       const st = jobStatus(m);
       return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">
-        <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></div>${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
+        <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i>${m.quick && !m.parcel ? `<i class="jst qk">from a call</i>` : ""}</div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
         <button type="button" class="jbtn" data-jdup="${esc(r.id)}" aria-label="Duplicate ${esc(r.name)}" title="Duplicate">${JICON.dup}</button>
         <button type="button" class="jbtn del" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}" title="Delete">${JICON.del}</button></div>`; }).join("")
     : `<p class="jempty">${!jobsList.length ? "No jobs yet — tap <b>+ New job</b> to start one." : words.length && !found.length ? "No job matches “" + esc(q) + "”." : jobsFilter === "done" ? "No completed jobs" + (words.length ? " match “" + esc(q) + "”" : " yet — a job is completed once its report is signed") + "." : "No jobs in progress" + (words.length ? " match “" + esc(q) + "”" : "") + "."}</p>`;
@@ -5355,7 +5388,7 @@ async function dupJob(id){
   await jobsSaveCurrent();
   const r = await JOBS.get(id); if(!r || !r.data) return;
   const nid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), data = JSON.parse(JSON.stringify(r.data)), m = data.meta = data.meta || {};
-  m.jobId = nid; delete m.report;   // the copy is a new, unsigned job
+  m.jobId = nid; delete m.report; delete m.sent; delete m.docs;   // the copy is a new, unsigned job (its files stay with the original)
   if(m.name) m.name += " (copy)"; else if(m.client) m.client += " (copy)"; else if(m.address) m.address += " (copy)"; else m.name = "Untitled job (copy)";
   const map = await IDB.get("rmap:" + id, Infinity); if(map) await IDB.put("rmap:" + nid, map);
   await JOBS.put({id: nid, name: jobName(m) === "Untitled job" ? "Untitled job (copy)" : jobName(m), sub: r.sub, updated: Date.now(), data, dirty: true, rev: 0, deleted: false,
@@ -5368,17 +5401,48 @@ async function delJob(id){
   const rp = r.data && r.data.meta && r.data.meta.report;
   if(!confirm(`Delete the job "${r.name}" and its test holes?${rp ? `\n\nIts signed report${rp.rev > 1 ? "s" : ""} (${rp.no}${rp.rev > 1 ? ", all " + rp.rev + " versions" : ""}) will be deleted too and can't be recovered.` : ""}${typeof syncSignedIn === "function" && syncSignedIn() ? " It will be removed from your account too." : ""}`)) return;
   if(rp) for(let v = 1; v <= rp.rev + 1; v++) IDB.del(`rpt:${id}:${v}`);
+  for(const d of (r.data && r.data.meta && r.data.meta.docs) || []) IDB.del(`doc:${id}:${d.id}`);
   await JOBS.put({...r, deleted: true, dirty: true, updated: Date.now(), data: null});   // kept as a "deleted" marker until the account hears about it
   if(id === meta.jobId) startBlankJob();
   if(typeof syncSoon === "function") syncSoon();
   openJobs(); }
 $("jobsBody").addEventListener("click", async ev => {
+  if(ev.target.closest("a[href]")) return;   // tap-to-call on a card
   const dup = ev.target.closest("[data-jdup]"); if(dup){ ev.stopPropagation(); dupJob(dup.dataset.jdup); return; }
   const d = ev.target.closest("[data-jd]"); if(d){ ev.stopPropagation(); delJob(d.dataset.jd); return; }
   const o = ev.target.closest("[data-jo]"); if(!o) return;
   closeJobs(); if(o.dataset.jo !== meta.jobId) await openJobRec(o.dataset.jo); });
 $("jobsBody").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.matches("[data-jo]")) ev.target.click(); });
 $("jobsQ").addEventListener("input", renderJobs);
+/* Quick job (user): a call on the road — name, phone, address, note; saved straight to the list without opening it */
+function qjOpen(){ for(const id of ["qjName", "qjPhone", "qjAddr", "qjNote"]) $(id).value = ""; $("qjMsg").hidden = true; $("qjDlg").hidden = false; setTimeout(() => $("qjName").focus(), 30); }
+function qjParse(t){   // a pasted text message: pull out a phone number and an address line; the rest goes in the note
+  const out = {}, lines = String(t || "").split(/\n+/).map(s => s.trim()).filter(Boolean), rest = [];
+  for(const l of lines){ const ph = l.match(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/);
+    if(ph && !out.phone){ out.phone = ph[0].trim(); const left = l.replace(ph[0], "").replace(/^[\s,:;-]+|[\s,:;-]+$/g, ""); if(left) rest.push(left); continue; }
+    const ad = l.match(/\b\d{1,6}\s+[A-Za-z0-9 .'-]+?\b(rd|road|st|street|ave|avenue|dr|drive|ln|lane|pike|hwy|highway|ct|court|blvd|way|cir|circle|twp|tr|cr|sr|us|route|pl|place|pkwy|run|trl|trail)\b[^\n]*/i);
+    if(ad && !out.addr){ out.addr = ad[0].trim(); const left = l.replace(ad[0], "").replace(/^[\s,:;-]+|[\s,:;-]+$/g, ""); if(left) rest.push(left); continue; }
+    rest.push(l); }
+  if(rest.length) out.note = rest.join(" "); return out; }
+$("qjPaste").addEventListener("click", async () => { let t = ""; try { t = await navigator.clipboard.readText(); } catch(e){}
+  if(!t){ $("qjMsg").hidden = false; $("qjMsg").textContent = "Nothing to paste — copy the text message first (or long-press a box and Paste)."; return; }
+  const p = qjParse(t); if(p.phone && !$("qjPhone").value) $("qjPhone").value = p.phone; if(p.addr && !$("qjAddr").value) $("qjAddr").value = p.addr;
+  if(p.note) $("qjNote").value = [$("qjNote").value, p.note].filter(Boolean).join(" ");
+  $("qjMsg").hidden = false; $("qjMsg").textContent = p.phone || p.addr ? "Filled in from the text — check it." : "Couldn't find a phone number or address in it — it went in the note."; });
+async function qjSave(){
+  const name = $("qjName").value.trim(), phone = $("qjPhone").value.trim(), addr = $("qjAddr").value.trim(), note = $("qjNote").value.trim();
+  if(!name && !phone && !addr){ $("qjMsg").hidden = false; $("qjMsg").textContent = "Put in at least a name, phone or address."; return; }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), [lon, lat] = toLL(view.cx, view.cy);
+  const m = {title: "Soil Evaluation Map", jobId: id, mode: "job", quick: true, client: name, appPhone: phone, address: addr, note, name: [name, addr].filter(Boolean).join(" – ") || phone};
+  const data = {app: "ohio-soil-mapper", version: 1, saved: new Date().toISOString(), meta: m, view: {center: [+lon.toFixed(8), +lat.toFixed(8)], zoom: +view.z.toFixed(2)}, subject: [], items: []};
+  await JOBS.put({id, name: jobName(m), sub: jobSub(m, []), updated: Date.now(), data, dirty: true, rev: 0, deleted: false});
+  $("qjDlg").hidden = true; if(typeof syncSoon === "function") syncSoon(1500);
+  await openJobs(); jobsToast(`Saved “${jobName(m)}”. At the office: open it → Job info → Find parcel.`); }
+$("jobsQuick").addEventListener("click", qjOpen);
+$("qjGo").addEventListener("click", qjSave);
+$("qjX").addEventListener("click", () => { $("qjDlg").hidden = true; });
+for(const [a, b] of [["qjName", "qjPhone"], ["qjPhone", "qjAddr"], ["qjAddr", "qjNote"]]) $(a).addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); $(b).focus(); } });
+
 /* New job (user): just the job name, then Start job drops you into the job (Evaluate); the report details go on Job info whenever */
 $("jobsNew").addEventListener("click", () => { $("jnIn").value = ""; $("jnDlg").hidden = false; setTimeout(() => $("jnIn").focus(), 30); });
 async function jnStart(){ const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
@@ -5569,6 +5633,15 @@ async function syncNow(){
             headers: {authorization: "Bearer " + t, "content-type": "application/pdf", "x-report-at": String(p.at || Date.now()), "x-report-meta": encodeURIComponent(JSON.stringify({no: p.no, file: p.file, reason: p.reason || "", at: p.at}))}});
           ok = res.ok; }
         if(ok){ const now = await JOBS.get(r.id); if(now) await JOBS.put({...now, repDirty: (now.repDirty || []).filter(x => x !== v)}); } }
+    }
+    // 1d) files added in a job's Documents area (and ones deleted here)
+    for(const r of await JOBS.all()){
+      if(r.deleted || !r.rev || (r.owner && r.owner !== uid) || !((r.docDirty || []).length || (r.docGone || []).length)) continue;
+      const t = await accToken(), base = `/api/jobs/${encodeURIComponent(r.id)}/docs/`, done = [], gone = [];
+      for(const d of r.docDirty || []){ const f = await IDB.get(`doc:${r.id}:${d}`, Infinity); if(!f){ done.push(d); continue; }
+        const res = await fetch(base + encodeURIComponent(d), {method: "PUT", body: f.bytes, headers: {authorization: "Bearer " + t, "content-type": "application/octet-stream"}}); if(res.ok) done.push(d); }
+      for(const d of r.docGone || []){ const res = await fetch(base + encodeURIComponent(d), {method: "DELETE", headers: {authorization: "Bearer " + t}}); if(res.ok) gone.push(d); }
+      const now = await JOBS.get(r.id); if(now) await JOBS.put({...now, docDirty: (now.docDirty || []).filter(x => !done.includes(x)), docGone: (now.docGone || []).filter(x => !gone.includes(x))});
     }
     // 2) bring down what changed elsewhere
     for(const s of remote){
@@ -5801,7 +5874,7 @@ function signedOverlayHTML(){ const rp = meta.report, L = sigLayout(profile.sigI
 async function nextReportNo(){ const r = await apiCall("POST", "/api/report-number", {year: new Date().getFullYear()}); if(!r || !r.no) throw new Error("The account didn't give a report number — try again"); return r.no; }
 
 /* ---- Review: the bar at the top (signed / revision) and the Sign button ---- */
-function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent"]) delete m[k];
+function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent", "docs"]) delete m[k];
   const s = JSON.stringify({m, items: p.items, sub: p.subject}); let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report;
   if(rp && rp.state === "signed"){ bar.hidden = false; fab.hidden = true;
@@ -6038,6 +6111,69 @@ $("sendDlg").addEventListener("change", ev => { if(ev.target.name !== "sdHow") r
   if(!sendSt.edited) sendFill(); else sendButtons(); sendOut(""); if(sendSt.how === "link") sendLink(); });
 $("sdMsg").addEventListener("input", () => { sendSt.edited = true; });
 $("sendX").addEventListener("click", () => { $("sendDlg").hidden = true; });
+
+/* ============================ the job's Documents area (user, 2026-12-03) ============================
+   One place per job for everything that goes with it: the signed reports (every version), the soil map picture, files added to
+   the job (site plan, permit application, anything the designer or client sends — photo, PDF, any file) and the list of who the
+   report was sent to. Files: the list lives in the job (meta.docs = [{id, name, type, size, at}], so it syncs with the job);
+   the bytes are kept on the device (IndexedDB doc:<jobId>:<docId>) and backed up to the account (job record docDirty →
+   sync PUT /api/jobs/:id/docs/:doc; deletes queued in docGone). Another device fetches a file when it's opened. */
+const DOC_MAX = 10e6;
+const fmtSize = n => n >= 1e6 ? (n/1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n/1e3)) + " KB";
+const DOC_ICON = t => /pdf/.test(t) ? "PDF" : /^image\//.test(t) ? "IMG" : /sheet|excel|csv/.test(t) ? "XLS" : /word|document/.test(t) ? "DOC" : "FILE";
+async function docMark(field, id){ const r = await JOBS.get(meta.jobId); if(!r) return;
+  const other = field === "docDirty" ? "docGone" : "docDirty";
+  await JOBS.put({...r, [field]: [...new Set([...(r[field] || []), id])], [other]: (r[other] || []).filter(x => x !== id)}); if(typeof syncSoon === "function") syncSoon(1500); }
+async function docBytes(d, jobId = meta.jobId){
+  const key = `doc:${jobId}:${d.id}`; const have = await IDB.get(key, Infinity); if(have) return have.bytes;
+  if(typeof ACC !== "undefined" && ACC.user && navigator.onLine) try {
+    const t = await accToken(), res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}/docs/${encodeURIComponent(d.id)}`, {headers: {authorization: "Bearer " + t}});
+    if(res.ok){ const bytes = new Uint8Array(await res.arrayBuffer()); await IDB.put(key, {bytes}); return bytes; } } catch(e){}
+  return null; }
+async function openDocs(){
+  if(!meta.jobId){ meta.jobId = Date.now().toString(36); touched(); }
+  await jobsSaveCurrent(); $("docDlg").hidden = false; $("docT").textContent = "Documents — " + jobName(meta); renderDocs(); }
+async function renderDocs(){
+  const rp = meta.report, docs = [...(meta.docs || [])].reverse(), map = await IDB.get(mapKey(), Infinity), signedIn = typeof ACC !== "undefined" && ACC.user;
+  const rec = await JOBS.get(meta.jobId), dirty = new Set((rec && rec.docDirty) || []);
+  let h = `<h4>Signed reports</h4>`;
+  if(rp && (rp.versions || []).length) h += `<ul class="replist">${[...rp.versions].reverse().map((v, i) => `<li><span class="dic pdf">PDF</span><div><div class="rlt"><b>${esc(rp.no)}${v.rev > 1 ? " Rev. " + v.rev : ""}</b>${i === 0 ? (rp.state === "signed" ? `<i class="jst done">current</i>` : `<i class="jst">revision ${rp.rev + 1} in progress</i>`) : `<i class="jst">replaced</i>`}</div>` +
+      `<span>Signed ${fmtDate(v.at)}${v.reason ? " · " + esc(v.reason) : ""}</span></div><button type="button" class="btn alt sm" data-rdl="${v.rev}">Download</button>${i === 0 && rp.state === "signed" ? `<button type="button" class="btn sm" data-dsend="1">Send</button>` : ""}</li>`).join("")}</ul>`;
+  else h += `<p class="hint">Not signed yet — Review → Sign &amp; finalize. Every signed version is kept here.</p>`;
+  h += `<h4>Soil map</h4>` + (map ? `<ul class="replist"><li><span class="dic img">MAP</span><div><b>Soil map picture</b><span>${meta.mapSaved ? "Added " + esc(meta.mapSaved) + " · " : ""}${fmtSize(map.jpg.length)} · goes in the report after the forms</span></div><button type="button" class="btn alt sm" data-mapdl="1">Download</button></li></ul>`
+    : `<p class="hint">No soil map added yet — Map → Create Map → Add map to report.</p>`);
+  h += `<h4>Files</h4><p class="hint">Site plan, permit application, anything the designer or client sends — a photo, a PDF or any file (10 MB most each). ${signedIn ? "Kept on this device and backed up to your account." : "Kept on this device — sign in to back them up."}</p>`;
+  h += docs.length ? `<ul class="replist">${docs.map(d => `<li><span class="dic ${DOC_ICON(d.type || "").toLowerCase()}">${DOC_ICON(d.type || "")}</span><div><b class="dname">${esc(d.name)}</b><span>${fmtSize(d.size || 0)} · added ${fmtDate(d.at)}${signedIn ? (dirty.has(d.id) ? " · not backed up yet" : " · backed up") : ""}</span></div>` +
+      `<button type="button" class="btn alt sm" data-dopen="${esc(d.id)}">Open</button><button type="button" class="jbtn del" data-ddel="${esc(d.id)}" aria-label="Delete ${esc(d.name)}" title="Delete">${JICON.del}</button></li>`).join("")}</ul>` : "";
+  h += `<div class="row"><button type="button" class="btn alt" data-dadd="1">+ Add files…</button></div><p class="hint" id="docMsg" hidden></p>`;
+  const sent = [...(meta.sent || [])].reverse();
+  if(sent.length) h += `<h4>Sent</h4><ul class="replist">${sent.map(s => `<li><div><b>${esc(s.to || "(address typed in the mail app)")}</b><span>${fmtDate(s.at)} · ${esc(rp ? rp.no : "")}${s.rev > 1 ? " Rev. " + s.rev : ""} · ${s.how === "link" ? (s.off ? "link (turned off)" : "link") : "PDF attached"}</span></div></li>`).join("")}</ul>`;
+  $("docBody").innerHTML = h; }
+function docMsg(t, bad){ const m = $("docMsg"); if(!m) return; m.hidden = !t; m.textContent = t || ""; m.classList.toggle("bad", !!bad); }
+async function addDocs(files){
+  const big = [], added = [];
+  for(const f of files){ if(f.size > DOC_MAX){ big.push(f.name); continue; }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), bytes = new Uint8Array(await f.arrayBuffer());
+    if(await IDB.put(`doc:${meta.jobId}:${id}`, {bytes}) === false){ big.push(f.name); continue; }
+    meta.docs = [...(meta.docs || []), {id, name: f.name, type: f.type || "", size: f.size, at: Date.now()}]; added.push(id); }
+  touched(); jobLastSaved = ""; await jobsSaveCurrent(); for(const id of added) await docMark("docDirty", id);
+  await renderDocs();
+  docMsg(big.length ? `Not added (over 10 MB or couldn't be saved): ${big.join(", ")}` : added.length ? `Added ${added.length} file${added.length > 1 ? "s" : ""}.` : "", !!big.length); }
+$("docBody").addEventListener("click", async ev => {
+  const t = ev.target.closest("button"); if(!t) return;
+  if(t.dataset.dadd){ $("docFile").value = ""; $("docFile").click(); }
+  if(t.dataset.rdl) downloadSigned(+t.dataset.rdl);
+  if(t.dataset.dsend){ $("docDlg").hidden = true; openSend(); }
+  if(t.dataset.mapdl){ const m = await IDB.get(mapKey(), Infinity); if(m) save(new Blob([m.jpg], {type: "image/jpeg"}), fileBase() + "_soil_map.jpg", "image/jpeg"); }
+  if(t.dataset.dopen){ const d = (meta.docs || []).find(x => x.id === t.dataset.dopen); if(!d) return;
+    docMsg("Opening…"); const b = await docBytes(d);
+    if(!b){ docMsg(typeof ACC !== "undefined" && ACC.user ? "That file isn't on this device yet and couldn't be fetched — try again with signal." : "That file isn't on this device — sign in to get it from your account.", true); return; }
+    docMsg(""); save(new Blob([b], {type: d.type || "application/octet-stream"}), d.name, d.type); }
+  if(t.dataset.ddel){ const d = (meta.docs || []).find(x => x.id === t.dataset.ddel); if(!d || !confirm(`Delete “${d.name}” from this job?`)) return;
+    meta.docs = meta.docs.filter(x => x.id !== d.id); IDB.del(`doc:${meta.jobId}:${d.id}`); touched(); jobLastSaved = ""; await jobsSaveCurrent(); await docMark("docGone", d.id); renderDocs(); } });
+$("docFile").addEventListener("change", () => { const fs = [...$("docFile").files]; if(fs.length) addDocs(fs); });
+$("docX").addEventListener("click", () => { $("docDlg").hidden = true; });
+$("jobDocs").addEventListener("click", () => { $("jobDlg").hidden = true; openDocs(); });
 
 /* ---------- install as an app ---------- */
 {

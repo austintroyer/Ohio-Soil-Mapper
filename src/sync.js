@@ -60,6 +60,15 @@ async function syncNow(){
           ok = res.ok; }
         if(ok){ const now = await JOBS.get(r.id); if(now) await JOBS.put({...now, repDirty: (now.repDirty || []).filter(x => x !== v)}); } }
     }
+    // 1d) files added in a job's Documents area (and ones deleted here)
+    for(const r of await JOBS.all()){
+      if(r.deleted || !r.rev || (r.owner && r.owner !== uid) || !((r.docDirty || []).length || (r.docGone || []).length)) continue;
+      const t = await accToken(), base = `/api/jobs/${encodeURIComponent(r.id)}/docs/`, done = [], gone = [];
+      for(const d of r.docDirty || []){ const f = await IDB.get(`doc:${r.id}:${d}`, Infinity); if(!f){ done.push(d); continue; }
+        const res = await fetch(base + encodeURIComponent(d), {method: "PUT", body: f.bytes, headers: {authorization: "Bearer " + t, "content-type": "application/octet-stream"}}); if(res.ok) done.push(d); }
+      for(const d of r.docGone || []){ const res = await fetch(base + encodeURIComponent(d), {method: "DELETE", headers: {authorization: "Bearer " + t}}); if(res.ok) gone.push(d); }
+      const now = await JOBS.get(r.id); if(now) await JOBS.put({...now, docDirty: (now.docDirty || []).filter(x => !done.includes(x)), docGone: (now.docGone || []).filter(x => !gone.includes(x))});
+    }
     // 2) bring down what changed elsewhere
     for(const s of remote){
       const l = await JOBS.get(s.id); if(l && (l.dirty || (l.owner && l.owner !== uid))) continue;

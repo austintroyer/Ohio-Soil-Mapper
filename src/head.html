@@ -598,7 +598,13 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#repDlg,#sendDlg{z-index:11}#revDlg{z-index:12}
+#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg{z-index:11}
+.qjbtn{display:flex;align-items:center;gap:6px;background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important;padding:0 12px}.qjbtn svg{width:18px;height:18px;flex:none}
+@media (max-width:430px){.qjbtn span{display:none}.qjbtn{padding:0 11px}}
+.qjbody .fld{display:grid;gap:4px}.qjbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}.qjbody #qjPaste{justify-self:start}
+.dic{flex:none;width:40px;height:40px;border-radius:9px;background:var(--soft);color:var(--muted);display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.03em}
+.dic.pdf{background:#fde4e1;color:#a3261d}.dic.img{background:#e3eefc;color:#1d58b0}
+.replist .dname{overflow-wrap:anywhere}.replist .jbtn{width:40px;height:40px}#revDlg{z-index:12}
 .sendbody .fld{display:grid;gap:4px}.sendbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}
 .sendbody .seg label{flex:1;text-align:center;padding:8px 6px;font-weight:600;font-size:14px;cursor:pointer}.sendbody .seg input{position:absolute;opacity:0;pointer-events:none}
 .sendbody textarea{font-size:15px;line-height:1.4}
@@ -606,7 +612,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 /* job status (user): In progress / Completed with the report number */
 .jt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}.jt b{min-width:0;max-width:100%}
 .jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fdf1de;color:#8a5a12;white-space:nowrap}
-.jst.done{background:#dff3e3;color:#1d6b33}
+.jst.done{background:#dff3e3;color:#1d6b33}.jst.qk{background:#e3eefc;color:#1d58b0}.jtel{color:var(--blue);font-weight:600;text-decoration:none}
 .jpfilt{display:flex;gap:6px;max-width:900px;width:100%;margin:0 auto;overflow-x:auto;scrollbar-width:none}
 .jpfilt button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;min-height:34px;padding:0 12px;font:600 13.5px Figtree,system-ui,sans-serif;cursor:pointer}
 .jpfilt button span{opacity:.75;font-weight:500;margin-left:3px}
@@ -763,6 +769,7 @@ h4.bad{color:var(--red)}
 <div class="menu" id="fileMenu" role="menu" hidden>
   <button type="button" role="menuitem" data-act="jobs">My jobs…</button>
   <button type="button" role="menuitem" data-act="job">Job info…</button>
+  <button type="button" role="menuitem" data-act="docs">Documents…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
@@ -842,6 +849,29 @@ h4.bad{color:var(--red)}
   </div>
 </div>
 <input type="file" id="imgFile" accept="image/*" hidden>
+<input type="file" id="docFile" multiple hidden>
+<div class="dlg" id="qjDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="qjT">
+    <h3 id="qjT">Quick job</h3>
+    <div class="setbody qjbody">
+      <p class="hint">For a call on the road — just enough to call back. The parcel and the rest get filled in at the office (open the job → Job info → Find parcel).</p>
+      <label class="fld"><span>Caller's name</span><input class="inp" id="qjName" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
+      <label class="fld"><span>Phone</span><input class="inp" id="qjPhone" type="tel" inputmode="tel" autocomplete="off" enterkeyhint="next"></label>
+      <label class="fld"><span>Property address</span><input class="inp" id="qjAddr" autocomplete="off" enterkeyhint="next" placeholder="e.g. 1234 County Rd 12, Wooster"></label>
+      <label class="fld"><span>Note</span><textarea class="inp" id="qjNote" rows="2" placeholder="e.g. new house, wants it before spring"></textarea></label>
+      <button type="button" class="btn alt sm" id="qjPaste">Paste from a text message</button>
+      <p class="hint" id="qjMsg" hidden></p>
+    </div>
+    <div class="row"><button type="button" class="btn alt" id="qjX">Cancel</button><button type="button" class="btn" id="qjGo">Save job</button></div>
+  </div>
+</div>
+<div class="dlg" id="docDlg" hidden>
+  <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="docT">
+    <h3 id="docT">Documents</h3>
+    <div id="docBody" class="setbody"></div>
+    <div class="row"><button type="button" class="btn" id="docX">Done</button></div>
+  </div>
+</div>
 <div class="dlg" id="sendDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="sendT">
     <h3 id="sendT">Send report</h3>
@@ -868,6 +898,7 @@ h4.bad{color:var(--red)}
   <div class="jphead">
     <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
+      <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
     <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button></div>
   </div>
@@ -876,7 +907,7 @@ h4.bad{color:var(--red)}
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
-    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
+    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm" id="jobDocs">Documents</button><button type="button" class="btn alt sm" id="jobAll">All jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
     <div class="row"><button type="button" class="btn alt" id="jobFind">Find parcel</button><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>

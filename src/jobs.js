@@ -64,7 +64,7 @@ let jobsFilter = (() => { try { return localStorage.getItem(KEY + "-jobsfilter")
 const recMeta = r => (r.data && r.data.meta) || {};
 function renderJobs(){
   const q = $("jobsQ").value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
-  const hay = r => { const m = recMeta(r), rp = m.report; return [r.name, r.sub, m.name, m.address, m.address2, m.client, m.parcel, m.county, m.township, rp ? rp.no + " " + repName(rp) : ""].join(" ").toLowerCase(); };
+  const hay = r => { const m = recMeta(r), rp = m.report; return [r.name, r.sub, m.name, m.address, m.address2, m.client, m.parcel, m.county, m.township, m.appPhone, String(m.appPhone || "").replace(/\D/g, ""), m.note, m.designerName, rp ? rp.no + " " + repName(rp) : ""].join(" ").toLowerCase(); };
   const found = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
   const nDone = found.filter(r => jobStatus(recMeta(r)).done).length;
   for(const b of $("jobsFilt").querySelectorAll("button")){ const f = b.dataset.f; b.setAttribute("aria-pressed", f === jobsFilter);
@@ -72,10 +72,10 @@ function renderJobs(){
   const list = jobsFilter === "all" ? found : found.filter(r => jobStatus(recMeta(r)).done === (jobsFilter === "done"));
   const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? "today " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
   $("jobsBody").innerHTML = list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
-      const addr = [m.address, m.address2].filter(Boolean).join(", ");
+      const addr = [m.address, m.address2].filter(Boolean).join(", "), phone = m.quick && m.appPhone ? m.appPhone : "";
       const st = jobStatus(m);
       return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">
-        <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></div>${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
+        <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i>${m.quick && !m.parcel ? `<i class="jst qk">from a call</i>` : ""}</div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
         <button type="button" class="jbtn" data-jdup="${esc(r.id)}" aria-label="Duplicate ${esc(r.name)}" title="Duplicate">${JICON.dup}</button>
         <button type="button" class="jbtn del" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}" title="Delete">${JICON.del}</button></div>`; }).join("")
     : `<p class="jempty">${!jobsList.length ? "No jobs yet — tap <b>+ New job</b> to start one." : words.length && !found.length ? "No job matches “" + esc(q) + "”." : jobsFilter === "done" ? "No completed jobs" + (words.length ? " match “" + esc(q) + "”" : " yet — a job is completed once its report is signed") + "." : "No jobs in progress" + (words.length ? " match “" + esc(q) + "”" : "") + "."}</p>`;
@@ -87,7 +87,7 @@ async function dupJob(id){
   await jobsSaveCurrent();
   const r = await JOBS.get(id); if(!r || !r.data) return;
   const nid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), data = JSON.parse(JSON.stringify(r.data)), m = data.meta = data.meta || {};
-  m.jobId = nid; delete m.report;   // the copy is a new, unsigned job
+  m.jobId = nid; delete m.report; delete m.sent; delete m.docs;   // the copy is a new, unsigned job (its files stay with the original)
   if(m.name) m.name += " (copy)"; else if(m.client) m.client += " (copy)"; else if(m.address) m.address += " (copy)"; else m.name = "Untitled job (copy)";
   const map = await IDB.get("rmap:" + id, Infinity); if(map) await IDB.put("rmap:" + nid, map);
   await JOBS.put({id: nid, name: jobName(m) === "Untitled job" ? "Untitled job (copy)" : jobName(m), sub: r.sub, updated: Date.now(), data, dirty: true, rev: 0, deleted: false,
@@ -100,17 +100,48 @@ async function delJob(id){
   const rp = r.data && r.data.meta && r.data.meta.report;
   if(!confirm(`Delete the job "${r.name}" and its test holes?${rp ? `\n\nIts signed report${rp.rev > 1 ? "s" : ""} (${rp.no}${rp.rev > 1 ? ", all " + rp.rev + " versions" : ""}) will be deleted too and can't be recovered.` : ""}${typeof syncSignedIn === "function" && syncSignedIn() ? " It will be removed from your account too." : ""}`)) return;
   if(rp) for(let v = 1; v <= rp.rev + 1; v++) IDB.del(`rpt:${id}:${v}`);
+  for(const d of (r.data && r.data.meta && r.data.meta.docs) || []) IDB.del(`doc:${id}:${d.id}`);
   await JOBS.put({...r, deleted: true, dirty: true, updated: Date.now(), data: null});   // kept as a "deleted" marker until the account hears about it
   if(id === meta.jobId) startBlankJob();
   if(typeof syncSoon === "function") syncSoon();
   openJobs(); }
 $("jobsBody").addEventListener("click", async ev => {
+  if(ev.target.closest("a[href]")) return;   // tap-to-call on a card
   const dup = ev.target.closest("[data-jdup]"); if(dup){ ev.stopPropagation(); dupJob(dup.dataset.jdup); return; }
   const d = ev.target.closest("[data-jd]"); if(d){ ev.stopPropagation(); delJob(d.dataset.jd); return; }
   const o = ev.target.closest("[data-jo]"); if(!o) return;
   closeJobs(); if(o.dataset.jo !== meta.jobId) await openJobRec(o.dataset.jo); });
 $("jobsBody").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.matches("[data-jo]")) ev.target.click(); });
 $("jobsQ").addEventListener("input", renderJobs);
+/* Quick job (user): a call on the road — name, phone, address, note; saved straight to the list without opening it */
+function qjOpen(){ for(const id of ["qjName", "qjPhone", "qjAddr", "qjNote"]) $(id).value = ""; $("qjMsg").hidden = true; $("qjDlg").hidden = false; setTimeout(() => $("qjName").focus(), 30); }
+function qjParse(t){   // a pasted text message: pull out a phone number and an address line; the rest goes in the note
+  const out = {}, lines = String(t || "").split(/\n+/).map(s => s.trim()).filter(Boolean), rest = [];
+  for(const l of lines){ const ph = l.match(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/);
+    if(ph && !out.phone){ out.phone = ph[0].trim(); const left = l.replace(ph[0], "").replace(/^[\s,:;-]+|[\s,:;-]+$/g, ""); if(left) rest.push(left); continue; }
+    const ad = l.match(/\b\d{1,6}\s+[A-Za-z0-9 .'-]+?\b(rd|road|st|street|ave|avenue|dr|drive|ln|lane|pike|hwy|highway|ct|court|blvd|way|cir|circle|twp|tr|cr|sr|us|route|pl|place|pkwy|run|trl|trail)\b[^\n]*/i);
+    if(ad && !out.addr){ out.addr = ad[0].trim(); const left = l.replace(ad[0], "").replace(/^[\s,:;-]+|[\s,:;-]+$/g, ""); if(left) rest.push(left); continue; }
+    rest.push(l); }
+  if(rest.length) out.note = rest.join(" "); return out; }
+$("qjPaste").addEventListener("click", async () => { let t = ""; try { t = await navigator.clipboard.readText(); } catch(e){}
+  if(!t){ $("qjMsg").hidden = false; $("qjMsg").textContent = "Nothing to paste — copy the text message first (or long-press a box and Paste)."; return; }
+  const p = qjParse(t); if(p.phone && !$("qjPhone").value) $("qjPhone").value = p.phone; if(p.addr && !$("qjAddr").value) $("qjAddr").value = p.addr;
+  if(p.note) $("qjNote").value = [$("qjNote").value, p.note].filter(Boolean).join(" ");
+  $("qjMsg").hidden = false; $("qjMsg").textContent = p.phone || p.addr ? "Filled in from the text — check it." : "Couldn't find a phone number or address in it — it went in the note."; });
+async function qjSave(){
+  const name = $("qjName").value.trim(), phone = $("qjPhone").value.trim(), addr = $("qjAddr").value.trim(), note = $("qjNote").value.trim();
+  if(!name && !phone && !addr){ $("qjMsg").hidden = false; $("qjMsg").textContent = "Put in at least a name, phone or address."; return; }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), [lon, lat] = toLL(view.cx, view.cy);
+  const m = {title: "Soil Evaluation Map", jobId: id, mode: "job", quick: true, client: name, appPhone: phone, address: addr, note, name: [name, addr].filter(Boolean).join(" – ") || phone};
+  const data = {app: "ohio-soil-mapper", version: 1, saved: new Date().toISOString(), meta: m, view: {center: [+lon.toFixed(8), +lat.toFixed(8)], zoom: +view.z.toFixed(2)}, subject: [], items: []};
+  await JOBS.put({id, name: jobName(m), sub: jobSub(m, []), updated: Date.now(), data, dirty: true, rev: 0, deleted: false});
+  $("qjDlg").hidden = true; if(typeof syncSoon === "function") syncSoon(1500);
+  await openJobs(); jobsToast(`Saved “${jobName(m)}”. At the office: open it → Job info → Find parcel.`); }
+$("jobsQuick").addEventListener("click", qjOpen);
+$("qjGo").addEventListener("click", qjSave);
+$("qjX").addEventListener("click", () => { $("qjDlg").hidden = true; });
+for(const [a, b] of [["qjName", "qjPhone"], ["qjPhone", "qjAddr"], ["qjAddr", "qjNote"]]) $(a).addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); $(b).focus(); } });
+
 /* New job (user): just the job name, then Start job drops you into the job (Evaluate); the report details go on Job info whenever */
 $("jobsNew").addEventListener("click", () => { $("jnIn").value = ""; $("jnDlg").hidden = false; setTimeout(() => $("jnIn").focus(), 30); });
 async function jnStart(){ const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();

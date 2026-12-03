@@ -106,7 +106,7 @@ function signedOverlayHTML(){ const rp = meta.report, L = sigLayout(profile.sigI
 async function nextReportNo(){ const r = await apiCall("POST", "/api/report-number", {year: new Date().getFullYear()}); if(!r || !r.no) throw new Error("The account didn't give a report number — try again"); return r.no; }
 
 /* ---- Review: the bar at the top (signed / revision) and the Sign button ---- */
-function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent"]) delete m[k];
+function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent", "docs"]) delete m[k];
   const s = JSON.stringify({m, items: p.items, sub: p.subject}); let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report;
   if(rp && rp.state === "signed"){ bar.hidden = false; fab.hidden = true;
