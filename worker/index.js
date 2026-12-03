@@ -26,6 +26,9 @@ function ensureSchema(db){
     // every signed PDF of a job (rev 1, 2, …), kept until the job is deleted; base64 pieces like the map picture
     db.prepare(`CREATE TABLE IF NOT EXISTS job_reports (owner TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, part INTEGER NOT NULL,
       at INTEGER NOT NULL, meta TEXT, b64 TEXT NOT NULL, PRIMARY KEY (owner, id, rev, part))`),
+    // "send a link" (user): a private link to one signed PDF; the evaluator can turn it off
+    db.prepare(`CREATE TABLE IF NOT EXISTS report_links (token TEXT PRIMARY KEY, owner TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL,
+      created INTEGER NOT NULL, off INTEGER NOT NULL DEFAULT 0)`),
   ]).catch(e => { schemaReady = null; throw e; }));
 }
 
@@ -91,6 +94,15 @@ async function api(req, env, path){
     return json({error: "Method not allowed"}, 405);
   }
   if(path === "/api/report-number") return reportNumber(req, db, user);
+  const rl = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})\/reports\/(\d{1,4})\/link$/.exec(path);
+  if(rl && req.method === "POST"){   // a new link to this signed PDF (it has to be backed up first)
+    const have = await db.prepare("SELECT at FROM job_reports WHERE owner = ? AND id = ? AND rev = ? AND part = 0").bind(user, rl[1], +rl[2]).first();
+    if(!have) return json({error: "Back up the signed report first"}, 409);
+    const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(22)), token = Array.from(r, b => abc[b % abc.length]).join("");
+    await db.prepare("INSERT INTO report_links (token, owner, id, rev, created) VALUES (?, ?, ?, ?, ?)").bind(token, user, rl[1], +rl[2], Date.now()).run();
+    return json({token, url: new URL(req.url).origin + "/r/" + token}); }
+  const lk = /^\/api\/links\/([A-Za-z0-9]{10,40})$/.exec(path);
+  if(lk && req.method === "DELETE"){ await db.prepare("UPDATE report_links SET off = 1 WHERE token = ? AND owner = ?").bind(lk[1], user).run(); return json({ok: true}); }
   const rr = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})\/reports\/(\d{1,4})$/.exec(path);
   if(rr) return reportRoute(req, db, user, rr[1], +rr[2]);
   const mm = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})\/map$/.exec(path);
@@ -117,7 +129,7 @@ async function api(req, env, path){
     }
     const rev = (cur ? cur.rev : 0) + 1, steps = [];
     if(cur && cur.data) steps.push(keep(cur, deleted ? "deleted" : "replaced"));
-    if(deleted) steps.push(db.prepare("DELETE FROM job_maps WHERE owner = ? AND id = ?").bind(user, id), db.prepare("DELETE FROM job_reports WHERE owner = ? AND id = ?").bind(user, id));
+    if(deleted) steps.push(db.prepare("DELETE FROM job_maps WHERE owner = ? AND id = ?").bind(user, id), db.prepare("DELETE FROM job_reports WHERE owner = ? AND id = ?").bind(user, id), db.prepare("DELETE FROM report_links WHERE owner = ? AND id = ?").bind(user, id));
     steps.push(db.prepare(`INSERT INTO jobs (owner, id, rev, updated, deleted, name, sub, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (owner, id) DO UPDATE SET rev = excluded.rev, updated = excluded.updated, deleted = excluded.deleted, name = excluded.name, sub = excluded.sub, data = excluded.data`)
       .bind(user, id, rev, updated, deleted, String(b.name || "").slice(0, 200), String(b.sub || "").slice(0, 300), data));
@@ -203,12 +215,34 @@ async function reportRoute(req, db, user, id, rev){
   return json({error: "Method not allowed"}, 405);
 }
 
+/* ---- the public side of a link: /r/<token> opens the signed PDF (no sign-in); a link that was turned off says so ---- */
+const page = (title, msg, status) => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#f5f2ee;color:#16130f}main{max-width:420px;padding:24px;text-align:center}h1{font-size:20px}</style></head>
+<body><main><h1>${title}</h1><p>${msg}</p></main></body></html>`, {status, headers: {"content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex"}});
+async function linkRoute(req, env, token){
+  if(!env.DB || !/^[A-Za-z0-9]{10,40}$/.test(token)) return page("Report not found", "Check the link in your email — it may have been copied incompletely.", 404);
+  await ensureSchema(env.DB);
+  const l = await env.DB.prepare("SELECT owner, id, rev, off FROM report_links WHERE token = ?").bind(token).first();
+  if(!l) return page("Report not found", "Check the link in your email — it may have been copied incompletely.", 404);
+  if(l.off) return page("This link was turned off", "The evaluator turned this link off. Ask them to send the report again.", 410);
+  const {results} = await env.DB.prepare("SELECT part, meta, b64 FROM job_reports WHERE owner = ? AND id = ? AND rev = ? ORDER BY part").bind(l.owner, l.id, l.rev).all();
+  if(!results.length) return page("Report no longer available", "The evaluator has removed this report. Ask them to send it again.", 410);
+  let m = {}; try { m = JSON.parse(decodeURIComponent(results[0].meta || "%7B%7D")); } catch(e){}
+  const bin = atob(results.map(r => r.b64).join("")), out = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  const file = String(m.file || "soil-report.pdf").replace(/[^A-Za-z0-9 _.-]/g, "");
+  return new Response(out, {headers: {"content-type": "application/pdf", "content-disposition": `inline; filename="${file}"`, "cache-control": "private, no-store", "x-robots-tag": "noindex"}});
+}
+
 export default {
   async fetch(req, env, ctx){
     const url = new URL(req.url);
     if(url.pathname.startsWith("/api/idx/")){   // type-ahead search index (worker/idx.js)
       try { return await idxRoute(req, env, url.pathname, ctx); }
       catch(e){ return json({error: "Search index error", detail: String(e && e.message || e)}, 500); }
+    }
+    if(url.pathname.startsWith("/r/")){   // a report link from an email
+      try { return await linkRoute(req, env, url.pathname.slice(3)); }
+      catch(e){ return page("Something went wrong", "Please try the link again in a minute.", 500); }
     }
     if(url.pathname.startsWith("/api/")){
       try { return await api(req, env, url.pathname); }

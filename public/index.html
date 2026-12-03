@@ -598,7 +598,11 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#repDlg{z-index:11}#revDlg{z-index:12}
+#signDlg,#repDlg,#sendDlg{z-index:11}#revDlg{z-index:12}
+.sendbody .fld{display:grid;gap:4px}.sendbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}
+.sendbody .seg label{flex:1;text-align:center;padding:8px 6px;font-weight:600;font-size:14px;cursor:pointer}.sendbody .seg input{position:absolute;opacity:0;pointer-events:none}
+.sendbody textarea{font-size:15px;line-height:1.4}
+.sdgo{display:flex;gap:8px;flex-wrap:wrap}.sdgo .btn{flex:1 1 180px}
 /* job status (user): In progress / Completed with the report number */
 .jt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}.jt b{min-width:0;max-width:100%}
 .jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fdf1de;color:#8a5a12;white-space:nowrap}
@@ -838,6 +842,23 @@ h4.bad{color:var(--red)}
   </div>
 </div>
 <input type="file" id="imgFile" accept="image/*" hidden>
+<div class="dlg" id="sendDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="sendT">
+    <h3 id="sendT">Send report</h3>
+    <div class="setbody sendbody">
+      <label class="fld"><span>To</span><input class="inp" id="sdTo" type="email" inputmode="email" autocomplete="email" list="sdList" placeholder="designer@example.com"></label>
+      <datalist id="sdList"></datalist>
+      <div class="seg" role="radiogroup" aria-label="How to send"><label><input type="radio" name="sdHow" value="pdf" checked>Attach the PDF</label><label><input type="radio" name="sdHow" value="link">Send a link</label></div>
+      <label class="fld"><span>Subject</span><input class="inp" id="sdSub" autocomplete="off"></label>
+      <label class="fld"><span>Message</span><textarea class="inp" id="sdMsg" rows="7"></textarea></label>
+      <p class="hint" id="sdHint"></p>
+      <div class="sdgo" id="sdGo"></div>
+      <p class="sgmsg" id="sdOut" hidden></p>
+      <div id="sdSent"></div>
+    </div>
+    <div class="row"><button type="button" class="btn alt" id="sendX">Done</button></div>
+  </div>
+</div>
 <div class="fined" id="finEd" hidden>
   <div class="fehead"><b id="feLbl"></b><button type="button" class="felink" id="feDelRow" hidden>Delete row</button></div>
   <div class="ferow"><input class="inp" id="feIn" autocomplete="off" enterkeyhint="next"><textarea class="inp" id="feTa" rows="3" hidden></textarea><button type="button" class="btn alt sm" id="fePrev" aria-label="Previous">‹</button><button type="button" class="btn alt sm" id="feNext" aria-label="Next">›</button><button type="button" class="btn sm" id="feDone">Done</button></div>
@@ -5780,18 +5801,20 @@ function signedOverlayHTML(){ const rp = meta.report, L = sigLayout(profile.sigI
 async function nextReportNo(){ const r = await apiCall("POST", "/api/report-number", {year: new Date().getFullYear()}); if(!r || !r.no) throw new Error("The account didn't give a report number — try again"); return r.no; }
 
 /* ---- Review: the bar at the top (signed / revision) and the Sign button ---- */
-function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved"]) delete m[k];
+function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent"]) delete m[k];
   const s = JSON.stringify({m, items: p.items, sub: p.subject}); let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report;
   if(rp && rp.state === "signed"){ bar.hidden = false; fab.hidden = true;
-    bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed — report ${esc(repName(rp))}</b><span class="fbd">${fmtDate(rp.at)}</span><span class="fbsp"></span>` +
-      `<button type="button" class="btn alt sm" data-sb="list">Signed reports${(rp.versions || []).length > 1 ? " (" + rp.versions.length + ")" : ""}</button><button type="button" class="btn alt sm" data-sb="rev">Start revision</button>`; }
+    const sent = (meta.sent || []).filter(s => s.rev === rp.rev).slice(-1)[0];
+    bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed — report ${esc(repName(rp))}</b><span class="fbd">${fmtDate(rp.at)}${sent ? " · sent" + (sent.to ? " to " + esc(sent.to) : "") : ""}</span><span class="fbsp"></span>` +
+      `<button type="button" class="btn sm" data-sb="send">Send report</button><button type="button" class="btn alt sm" data-sb="list">Signed reports${(rp.versions || []).length > 1 ? " (" + rp.versions.length + ")" : ""}</button><button type="button" class="btn alt sm" data-sb="rev">Start revision</button>`; }
   else if(rp && rp.state === "revising"){ bar.hidden = false; fab.hidden = false; fab.textContent = `Sign revision ${rp.rev + 1}`;
     bar.innerHTML = `<b>Revision ${rp.rev + 1} of report ${esc(rp.no)}</b><span class="fbd">${esc(rp.reason || "")}</span><span class="fbsp"></span><button type="button" class="btn alt sm" data-sb="list">Signed reports</button>` +
       (rp.base && rp.base === contentHash() ? `<button type="button" class="btn alt sm" data-sb="cancel">Cancel revision</button>` : ""); }
   else { bar.hidden = true; bar.textContent = ""; fab.hidden = false; fab.textContent = "Sign & finalize"; } }
 $("finBar").addEventListener("click", ev => { const b = ev.target.closest("[data-sb]"); if(!b) return; const a = b.dataset.sb;
   if(a === "list") openReports();
+  if(a === "send") openSend();
   if(a === "rev"){ $("revIn").value = ""; $("revT").textContent = `Start revision ${meta.report.rev + 1} of report ${meta.report.no}`; $("revDlg").hidden = false; setTimeout(() => $("revIn").focus(), 30); }
   if(a === "cancel"){ const rp = meta.report; meta.report = {no: rp.no, rev: rp.rev, at: rp.at, state: "signed", versions: rp.versions}; touched(); renderFin(); finMsg(`Revision cancelled — report ${repName(meta.report)} is signed and locked again`); } });
 function revStart(){ const why = $("revIn").value.trim(); if(!why){ $("revIn").focus(); $("revHint").classList.add("bad"); return; }
@@ -5867,12 +5890,12 @@ async function doSign(){
     $("signT").textContent = "Signed";
     $("signBody").innerHTML = `<p class="sgok">✓ Report <b>${esc(repName(meta.report))}</b> is signed and locked.</p>` +
       `<p class="hint">The signed PDF is kept with this job (Review → Signed reports) and backed up to your account. The job now shows as <b>Completed</b>.</p>` +
-      `<div class="row"><button type="button" class="btn alt" id="signDl">Download the PDF</button></div>`;
+      `<div class="row"><button type="button" class="btn" id="signSend">Send report…</button><button type="button" class="btn alt" id="signDl">Download the PDF</button></div>`;
     $("signGo").hidden = true; $("signX").textContent = "Done";
   } catch(e){ signMsg(e.status === 401 ? "You're signed out — sign in, then try again." : (e.message || "Couldn't sign the report") + (navigator.onLine ? "" : " (no signal)"), true); btn.disabled = false; } }
 $("signGo").addEventListener("click", doSign);
 $("signX").addEventListener("click", () => { $("signDlg").hidden = true; });
-$("signBody").addEventListener("click", ev => { if(ev.target.id === "signDl") downloadSigned(meta.report.rev); });
+$("signBody").addEventListener("click", ev => { if(ev.target.id === "signDl") downloadSigned(meta.report.rev); if(ev.target.id === "signSend"){ $("signDlg").hidden = true; openSend(); } });
 $("signFab").addEventListener("click", openSign);
 
 /* ---- the job's signed reports: every version, newest first ---- */
@@ -5930,6 +5953,91 @@ $("imgFile").addEventListener("change", async () => { const f = $("imgFile").fil
   try { const im = await inkImage(f, imgKind); profile[imgKind === "sig" ? "sigImg" : "stampImg"] = im; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings();
     const m2 = $("imgMsg"); if(m2){ m2.hidden = false; m2.textContent = `${imgKind === "sig" ? "Signature" : "Stamp"} saved${typeof ACC !== "undefined" && ACC.user ? " to your account" : " on this device"}. Check the preview — if paper or shadows still show, try a brighter photo.`; } }
   catch(e){ if(m){ m.hidden = false; m.classList.add("bad"); m.textContent = e.message || "Couldn't use that picture"; } } });
+
+/* ============================ Send the report from the evaluator's own email (user, 2026-12-03) ============================
+   Phone/tablet: the phone's share sheet with the signed PDF attached (pick Mail or Gmail). Computer: the PDF downloads and an
+   email draft opens (the email app or Gmail) with the address, subject and message filled in — attach the downloaded file.
+   Or "Send a link": a private link to the signed PDF in the account (/r/<token>, can be turned off) goes in the message instead.
+   The job keeps a list of who it went to and when (meta.sent). Recorded when the email/share is opened — the app can't see the send. */
+const LINK_PH = "[link]";
+let sendSt = null;
+function sendTexts(how, link){ const rp = meta.report, where = [meta.address, meta.address2].filter(Boolean).join(", ");
+  const subj = `Soil evaluation report ${rp.no}${rp.rev > 1 ? " (Revision " + rp.rev + ")" : ""}${where ? " – " + where : ""}`;
+  const me = [profile.name, profile.company, profile.phone].filter(Boolean).join("\n");
+  const body = how === "link" ? `Hello,\n\nHere is the soil evaluation report ${repName(rp)}${where ? " for " + where : ""}:\n${link || LINK_PH}\n\nThe link opens the signed PDF.\n\n${me}`
+    : `Hello,\n\nAttached is the soil evaluation report ${repName(rp)}${where ? " for " + where : ""}.\n\n${me}`;
+  return {subj, body}; }
+const canShareFiles = () => { try { return matchMedia("(pointer: coarse)").matches && !!navigator.canShare && navigator.canShare({files: [new File(["x"], "x.pdf", {type: "application/pdf"})]}); } catch(e){ return false; } };
+const sendList = () => { try { return JSON.parse(localStorage.getItem(KEY + "-sendto") || "[]"); } catch(e){ return []; } };
+async function openSend(){
+  const rp = meta.report; if(!rp || rp.state !== "signed") return;
+  const last = (meta.sent || []).slice(-1)[0], how = (last && last.how) || "pdf";
+  sendSt = {rev: rp.rev, how, pdf: null, link: null, edited: false, share: canShareFiles()};
+  $("sendT").textContent = `Send report ${repName(rp)}`;
+  $("sdList").innerHTML = sendList().map(a => `<option value="${esc(a)}">`).join("");
+  $("sdTo").value = last ? last.to || "" : ""; for(const r of document.querySelectorAll('input[name="sdHow"]')) r.checked = r.value === how;
+  sendFill(); sendOut(""); renderSent(); $("sendDlg").hidden = false;
+  sendSt.pdf = await signedPDF(rp.rev);   // ready before any tap: the share sheet must open straight from the tap
+  if(!sendSt.pdf) sendOut("The signed PDF isn't on this device yet — sign in with signal to fetch it from your account.", true);
+  if(how === "link") sendLink(); }
+function sendFill(){ const t = sendTexts(sendSt.how, sendSt.link && sendSt.link.url); $("sdSub").value = t.subj; $("sdMsg").value = t.body; sendSt.edited = false; sendButtons(); }
+function sendButtons(){ const pdf = sendSt.how === "pdf", share = pdf && sendSt.share;
+  $("sdGo").innerHTML = share ? `<button type="button" class="btn" data-send="share">Share PDF…</button><button type="button" class="btn alt" data-send="copy">Copy address</button>`
+    : `<button type="button" class="btn" data-send="email">${pdf ? "Download PDF + open email" : "Open email"}</button><button type="button" class="btn alt" data-send="gmail">${pdf ? "Download PDF + open Gmail" : "Open in Gmail"}</button>`;
+  $("sdHint").textContent = share ? "Pick Mail or Gmail on the next screen — the PDF is already attached. Then put in the address (Copy address helps) and send."
+    : pdf ? "The PDF downloads, then a draft opens in your own email with the address, subject and message filled in — attach the downloaded file and send."
+    : "A draft opens in your own email with the link in the message. The link opens the signed PDF — no attachment needed."; }
+function sendOut(t, bad){ const o = $("sdOut"); o.hidden = !t; o.textContent = t || ""; o.classList.toggle("bad", !!bad); }
+async function sendLink(){   // make (once) the private link to this signed PDF; it has to be backed up first
+  if(sendSt.link) return sendSt.link;
+  if(!(typeof ACC !== "undefined" && ACC.user)){ sendOut("Sending a link needs your account — sign in first, or attach the PDF instead.", true); return null; }
+  if(!navigator.onLine){ sendOut("Making a link needs signal — or attach the PDF instead.", true); return null; }
+  sendOut("Making the link…");
+  try {
+    const rec = await JOBS.get(meta.jobId);
+    if(!rec || !rec.rev || (rec.repDirty || []).includes(sendSt.rev)){ for(let i = 0; i < 40 && syncing; i++) await new Promise(r => setTimeout(r, 300)); await syncNow(); }
+    const r = await apiCall("POST", `/api/jobs/${encodeURIComponent(meta.jobId)}/reports/${sendSt.rev}/link`);
+    if(r.conflict || !r.url) throw new Error("The signed report isn't backed up yet — try again in a moment");
+    sendSt.link = r; const m = $("sdMsg");
+    if(m.value.includes(LINK_PH)) m.value = m.value.replace(LINK_PH, r.url); else if(!sendSt.edited) sendFill();
+    sendOut(""); return r;
+  } catch(e){ sendOut(e.message || "Couldn't make the link just now", true); return null; } }
+function renderSent(){ const list = [...(meta.sent || [])].reverse();
+  $("sdSent").innerHTML = list.length ? `<h4>Sent</h4><ul class="replist">${list.map((s, i) => `<li><div><b>${esc(s.to || "(address typed in the mail app)")}</b>` +
+      `<span>${new Date(s.at).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"})} · ${esc(meta.report.no)}${s.rev > 1 ? " Rev. " + s.rev : ""} · ${s.how === "link" ? (s.off ? "link (turned off)" : "link") : "PDF attached"} · ${{share: "share sheet", email: "email app", gmail: "Gmail"}[s.via] || ""}</span></div>` +
+      `${s.how === "link" && s.token && !s.off ? `<button type="button" class="btn alt sm" data-lnoff="${list.length - 1 - i}">Turn off link</button>` : ""}</li>`).join("")}</ul>` +
+      `<p class="hint">Noted when the email or share opens — the app can't see whether it was actually sent.</p>` : ""; }
+async function sendDo(via){
+  const to = $("sdTo").value.trim(), how = sendSt.how, subj = $("sdSub").value.trim(); let body = $("sdMsg").value;
+  if(via === "copy"){ if(!to){ sendOut("Type the address first.", true); return; } try { await navigator.clipboard.writeText(to); sendOut("Address copied — paste it into the To line."); } catch(e){ sendOut("Couldn't copy — select the address and copy it.", true); } return; }
+  if(to && !/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(to)){ sendOut("That email address doesn't look right.", true); $("sdTo").focus(); return; }
+  if(!to && via !== "share"){ sendOut("Type the email address first.", true); $("sdTo").focus(); return; }
+  const P = sendSt.pdf;
+  if(how === "pdf" && !P){ sendOut("The signed PDF isn't on this device — sign in with signal to fetch it.", true); return; }
+  let win = null;
+  if(via === "gmail") win = window.open("", "_blank");   // opened right away, so it isn't blocked as a pop-up
+  if(how === "link"){ const L = sendSt.link || await sendLink(); if(!L){ if(win) win.close(); return; }
+    body = body.includes(LINK_PH) ? body.replace(LINK_PH, L.url) : body.includes(L.url) ? body : body + "\n\n" + L.url; }
+  if(via === "share"){
+    try { await navigator.share({files: [new File([P.pdf], P.file || repFile(meta.report.no, sendSt.rev), {type: "application/pdf"})], title: subj, text: body}); }
+    catch(e){ if(e && e.name === "AbortError"){ sendOut("Not sent — the share was closed."); return; } sendOut("This phone couldn't open the share sheet — use Download PDF + open email instead.", true); sendSt.share = false; sendButtons(); return; } }
+  else {
+    if(how === "pdf") save(P.pdf, P.file || repFile(meta.report.no, sendSt.rev), "application/pdf");
+    const q = s => encodeURIComponent(s);
+    if(via === "email"){ const a = document.createElement("a"); a.href = `mailto:${q(to)}?subject=${q(subj)}&body=${q(body)}`; document.body.append(a); a.click(); a.remove(); }
+    if(via === "gmail"){ const u = `https://mail.google.com/mail/?view=cm&fs=1&to=${q(to)}&su=${q(subj)}&body=${q(body)}`; if(win) win.location.href = u; else window.open(u, "_blank"); } }
+  meta.sent = [...(meta.sent || []), {at: Date.now(), to, how, rev: sendSt.rev, via, ...(how === "link" ? {token: sendSt.link.token} : {})}];
+  if(to){ const l = [to, ...sendList().filter(a => a.toLowerCase() !== to.toLowerCase())].slice(0, 30); try { localStorage.setItem(KEY + "-sendto", JSON.stringify(l)); } catch(e){} }
+  touched(); renderSent(); if(finOpen()) renderSignBar();
+  sendOut(via === "share" ? "Done — finish sending in your mail app." : how === "pdf" ? `${P.file || "The PDF"} downloaded — attach it to the email that just opened, then send.` : "The email is ready with the link — check it and send."); }
+$("sendDlg").addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-send]"); if(b){ sendDo(b.dataset.send); return; }
+  const o = ev.target.closest("[data-lnoff]"); if(o){ const s = meta.sent[+o.dataset.lnoff]; if(!s || !confirm("Turn off this link? Anyone who opens it will see “This link was turned off”.")) return;
+    try { await apiCall("DELETE", "/api/links/" + s.token); s.off = true; touched(); renderSent(); sendOut("Link turned off."); } catch(e){ sendOut("Couldn't turn it off just now — try again with signal.", true); } } });
+$("sendDlg").addEventListener("change", ev => { if(ev.target.name !== "sdHow") return; sendSt.how = ev.target.value;
+  if(!sendSt.edited) sendFill(); else sendButtons(); sendOut(""); if(sendSt.how === "link") sendLink(); });
+$("sdMsg").addEventListener("input", () => { sendSt.edited = true; });
+$("sendX").addEventListener("click", () => { $("sendDlg").hidden = true; });
 
 /* ---------- install as an app ---------- */
 {

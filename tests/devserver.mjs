@@ -31,6 +31,6 @@ http.createServer(async (req, res) => {
   if(env.OFFLINE && req.url.startsWith("/api/")){ res.writeHead(503); res.end(); return; }
   if(req.url === "/__offline" || req.url === "/__online"){ env.OFFLINE = req.url === "/__offline"; res.end("ok"); return; }
   const r = new Request(url, {method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks)});
-  const out = new URL(url).pathname.startsWith("/api/") ? await worker.fetch(r, env) : await ASSETS.fetch(r);
+  const out = /^\/(api|r)\//.test(new URL(url).pathname) ? await worker.fetch(r, env) : await ASSETS.fetch(r);   // /r/<token> = report links
   res.writeHead(out.status, Object.fromEntries(out.headers)); res.end(Buffer.from(await out.arrayBuffer()));
 }).listen(port, () => console.log("test server on", port));
