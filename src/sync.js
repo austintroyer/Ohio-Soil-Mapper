@@ -2,7 +2,7 @@
    Offline first: the phone is the source of truth while you work. Whenever there's a connection and you're signed in,
    changed jobs go up and jobs changed on another device come down. The newest edit wins; the server keeps the
    version it replaced. Sign-in is optional — without it everything still works on this phone only. */
-const CLERK_JS = "@clerk/clerk-js@5";   // loaded from your Clerk app's own address
+const CLERK_JS = "@clerk/clerk-js@6", CLERK_UI = "@clerk/ui@1";   // loaded from your Clerk app's own address
 const ACC = {pk: "", user: null, ready: false, test: null};
 let syncing = false, syncT = 0, syncLast = 0, syncMsg = "";
 const syncSignedIn = () => !!ACC.user;
@@ -68,10 +68,12 @@ async function accStart(){
   if(!ACC.pk){ $("accItem").hidden = true; return; }   // accounts aren't switched on yet
   $("accItem").hidden = false; syncSet("");
   const host = (() => { try { return atob(ACC.pk.split("_")[2]).replace(/\$$/, ""); } catch(e){ return ""; } })(); if(!host) return;
-  await new Promise(res => { const s = document.createElement("script"); s.src = `https://${host}/npm/${CLERK_JS}/dist/clerk.browser.js`; s.async = true; s.crossOrigin = "anonymous";
-    s.dataset.clerkPublishableKey = ACC.pk; s.onload = res; s.onerror = res; document.head.appendChild(s); });
+  // Clerk's current browser setup: the UI bundle first, then the SDK (with the publishable key), both from your Clerk app's address
+  const add = (src, pk) => new Promise(res => { const el = document.createElement("script"); el.src = src; el.async = false; el.crossOrigin = "anonymous";
+    if(pk) el.dataset.clerkPublishableKey = pk; el.onload = () => res(true); el.onerror = () => res(false); document.head.appendChild(el); });
+  await add(`https://${host}/npm/${CLERK_UI}/dist/ui.browser.js`); await add(`https://${host}/npm/${CLERK_JS}/dist/clerk.browser.js`, ACC.pk);
   if(!window.Clerk) return;
-  try { await Clerk.load(); } catch(e){ return; }
+  try { await Clerk.load({ui: {ClerkUI: window.__internal_ClerkUICtor}}); } catch(e){ return; }
   ACC.ready = true;
   const onUser = () => { const u = Clerk.user; const was = ACC.user && ACC.user.id;
     ACC.user = u ? {id: u.id, email: (u.primaryEmailAddress && u.primaryEmailAddress.emailAddress) || u.username || ""} : null;
@@ -83,7 +85,7 @@ function openAccount(){
   if(ACC.user){ const b = $("accBody");
     b.innerHTML = `<p>Signed in as <b>${esc(ACC.user.email)}</b></p><p class="hint">${esc(syncMsg || "")}${syncLast ? " · last backup " + new Date(syncLast).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""}</p>`;
     $("accDlg").hidden = false; return; }
-  if(window.Clerk && ACC.ready) Clerk.openSignIn({});
+  if(window.Clerk && ACC.ready){ if(typeof Clerk.openSignIn === "function") Clerk.openSignIn({}); else { $("accBody").innerHTML = '<div id="accMount"></div>'; $("accDlg").hidden = false; Clerk.mountSignIn($("accMount")); } }
   else note(navigator.onLine ? "Sign-in isn't available right now — try again in a moment" : "Sign in needs a connection — your jobs are safe on this phone", 4000); }
 $("accItem").addEventListener("click", () => { closeMenu(); openAccount(); });
 $("accSync").addEventListener("click", () => { syncNow().then(() => openAccount()); });

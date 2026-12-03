@@ -8,7 +8,7 @@
   "d1_databases": [ { "binding": "DB", "database_name": "soil-mapper-jobs" } ],
   "vars": {
     // Clerk publishable key (public, safe to keep here). Empty = accounts switched off, the app works on the phone only.
-    "CLERK_PK": "",
+    "CLERK_PK": "pk_test_Y2VudHJhbC1zb2xlLTM4MTEuY2xlcmsuYWNjb3VudHMuZGV2JA==",
     "APP_ORIGINS": "https://fragrant-king-2f22.saltcreekseptic.workers.dev"
   }
 }
