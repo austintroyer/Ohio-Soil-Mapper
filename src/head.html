@@ -435,6 +435,20 @@ details.job .grid2{margin-top:6px}
 .fz td .pk.picking,.flim td .pk.picking{background:#dbe8fc;outline:2px solid var(--blue);outline-offset:-2px}
 .fz td .pk:focus,.flim td .pk:focus{outline:2px solid var(--blue);outline-offset:-2px;background:#eef5ff}
 .hzt.flim td{height:24px!important;padding:0}.hzt.flim td .c,.hzt.flim td .pk,.hzt.flim td input.c{height:24px!important;min-height:24px;font:13px "Times New Roman",Times,serif!important}.flim td.lname{font-size:12.5px;line-height:1.1}.flim th{padding:1px 2px}
+
+/* workflow modes */
+.modebar{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--soft);border-radius:11px;padding:3px;margin:6px 0 4px}
+.modebar button{border:0;background:none;border-radius:9px;min-height:38px;font:700 13px Figtree,system-ui,sans-serif;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px}
+.modebar button i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:11px}
+.modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
+body:not([data-mode=map]) #toolbar{display:none!important}
+.evalbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:flex;gap:8px;background:#fff;border-radius:16px;padding:6px;box-shadow:0 3px 14px rgba(0,0,0,.3)}
+.evalbar .btn{display:flex;align-items:center;gap:6px;min-height:50px;font-size:16px;white-space:nowrap}.evalbar svg{width:22px;height:22px}
+@media (min-width:820px){.evalbar{left:calc(424px + (100% - 424px)/2);top:12px}}
+.revrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.revrow b{font-size:16px}.revrow .st{font-size:13px;color:var(--muted)}.revrow .st.ok{color:#2f7d32}.revrow .st.bad{color:var(--red)}
+.revsec{display:grid;gap:6px}.revsec h4{margin:6px 0 0}
+.fz td.miss{background:#fde9e7!important}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 </style>
@@ -453,6 +467,10 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <div class="sres" id="sres" hidden><div id="status" role="status"></div><ul id="results"></ul></div>
   </div>
 
+  <div class="evalbar" id="evalBar" hidden>
+    <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Test hole here</button>
+    <button type="button" class="btn alt" id="evObs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Observation</button>
+  </div>
   <div class="toolbar" id="toolbar" role="toolbar" aria-label="Drawing tools">
     <button class="tb" data-tool="select" aria-pressed="true" title="Select and move (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Select</span></button>
     <button class="tb" data-tool="pin" aria-pressed="false" title="Add pin (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg><span>Add Pin</span></button>
@@ -496,6 +514,9 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <section class="sheet" id="sheet" aria-label="Drawing tools and map items">
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span></div>
+  <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Soil map</button>
+  </div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
     <button class="btn alt sm" id="jobBtn" type="button">Job</button>
@@ -517,7 +538,8 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
-  <button type="button" role="menuitem" data-act="form">Soil evaluation form (PDF)</button>
+  <button type="button" role="menuitem" data-act="report">Full report PDF (forms + map + data page)</button>
+  <button type="button" role="menuitem" data-act="form">Soil evaluation forms only (PDF)</button>
   <button type="button" role="menuitem" data-act="profile">Evaluator profile…</button>
   <button type="button" role="menuitem" data-act="simgps" id="simItem">Simulate GPS (testing)</button>
   <hr>
@@ -542,6 +564,19 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <datalist id="hzNames"><option value="A"><option value="Ap"><option value="AB"><option value="BE"><option value="B"><option value="Bt"><option value="Bt1"><option value="Bt2"><option value="Bt3"><option value="Btg"><option value="Bx"><option value="Btx"><option value="BC"><option value="BCt"><option value="BCx"><option value="C"><option value="Cd"><option value="R"></datalist>
 <datalist id="luList"><option value="hay field"><option value="corn field"><option value="soybean stubble"><option value="pasture"><option value="mowed grass"><option value="lawn"><option value="woods"><option value="brush"><option value="crop field"></datalist>
 <div class="pickpop" id="pickPop" role="listbox" hidden></div>
+<div class="dlg" id="obsDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="obsT">
+    <h3 id="obsT">Observation</h3>
+    <div id="obsBody" style="display:grid;gap:8px"></div>
+    <div class="row"><button type="button" class="btn alt" id="obsDel">Delete</button><button type="button" class="btn" id="obsDone">Done</button></div>
+  </div>
+</div>
+<div class="dlg log" id="revDlg" hidden>
+  <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="revT">
+    <div class="loghead"><h3 id="revT">Finalize report</h3><button type="button" class="btn alt sm" id="revJob">Job info</button><button type="button" class="btn alt sm" id="revProf">Profile</button><button type="button" class="btn sm" id="revClose">Done</button></div>
+    <div class="logbody" id="revBody"></div>
+  </div>
+</div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
     <h3 id="jobT">Job</h3>
@@ -650,7 +685,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <p class="ro" id="pvScaleNow" hidden></p>
     <div class="grid2" id="pvFields"></div>
     <p class="hint" id="pvMsg"></p>
-    <div class="row"><button class="btn alt" id="pvPng" type="button">Save PNG</button><button class="btn ochre" id="pvPdf" type="button">Save PDF</button></div>
+    <div class="row"><button class="btn alt" id="pvPng" type="button">Save PNG</button><button class="btn alt" id="pvRep" type="button">Use in report</button><button class="btn ochre" id="pvPdf" type="button">Save PDF</button></div>
   </aside>
 </div>
 

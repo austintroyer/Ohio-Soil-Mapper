@@ -86,14 +86,14 @@ function checks(f){
 
 /* ---- GPS test hole: placed at the first fix (or right away if My location is already on) ---- */
 let gps = null;
-function gpsStart(){
+function gpsStart(onFix = gpsPlace){
   if(!navigator.geolocation){ note("Location isn't available in this browser"); return; }
   if(gps) return;
-  if(typeof me !== "undefined" && me && me.lat != null){ gpsPlace({lat: me.lat, lon: me.lon, acc: me.acc}); return; }
+  if(typeof me !== "undefined" && me && me.lat != null){ onFix({lat: me.lat, lon: me.lon, acc: me.acc}); return; }
   gps = {cancelled: false}; const g = gps;
   const t = setTimeout(() => { if(gps === g){ $("gpsbar").hidden = false; $("gpsT").textContent = "Getting location…"; $("gpsS").textContent = ""; } }, 300);
   navigator.geolocation.getCurrentPosition(p => { clearTimeout(t); if(g.cancelled) return; gpsStop();
-      gpsPlace({lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0}); },
+      onFix({lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0}); },
     err => { clearTimeout(t); if(g.cancelled) return; gpsStop(); note(err.code === 1 ? "Location permission was denied — allow it in your browser settings" : "Couldn't get your location"); },
     {enableHighAccuracy: true, maximumAge: 5000, timeout: 20000});
 }
@@ -104,7 +104,7 @@ function gpsPlace(fix){
   selId = it.id; selVtx = -1; if(tool !== "select") setTool("select");
   { const [sx, sy] = S(p, ext(), resAt(view.z)); if(view.z < 17 || sx < 40 || sy < 40 || sx > W - 40 || sy > H - 40){ view.cx = p[0]; view.cy = p[1]; view.z = Math.max(view.z, 19); } } changed(); commit(before);
   note(`${it.label} placed — GPS ±${it.gps.acc} ft. Drag the pin if it's off.`, 4000); openLog(it.id); }
-$("gpsHole").addEventListener("click", gpsStart);
+$("gpsHole").addEventListener("click", () => gpsStart());
 $("gpsX").addEventListener("click", gpsStop);
 
 
@@ -793,6 +793,9 @@ function pdfBytes(pages){   // pages: {w,h,ops} drawn in their own (landscape) c
   if(pages.some(p => p.tmpl != null)) for(const o of ODH.objs) add(o.stream != null ? `${fix(o.head)}\nstream\n${atob(o.stream)}\nendstream` : fix(o.head));
   const stream = t => add(`<< /Length ${t.length} >>\nstream\n${t}\nendstream`), kids = [];
   for(const p of pages){
+    if(p.img){ const im = add(`<< /Type /XObject /Subtype /Image /Width ${p.img.w} /Height ${p.img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.img.bin.length} >>\nstream\n${p.img.bin}\nendstream`);
+      const c = stream(`q ${p.w} 0 0 ${p.h} 0 0 cm /Im1 Do Q`);
+      kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.w} ${p.h}] /Resources << /XObject << /Im1 ${im} 0 R >> >> /Contents ${c} 0 R >>`)); continue; }
     const T = p.tmpl != null ? ODH.pages[p.tmpl] : null, rot = T ? T.rotate : 0;
     const body = p.ops.join("\n"), over = rot === 90 ? `q 0 1 -1 0 ${T.mediabox[2]} 0 cm\n0 G 0 g\n${body}\nQ` : `q 0 G 0 g\n${body}\nQ`;
     let contents, mb, res;
@@ -852,3 +855,94 @@ function formPDF(onlyId){
 function fieldSummary(it){ const f = it.field; if(!f || !f.hz || !f.hz.length) return "No horizons logged yet";
   const p = limOf(f, "pswt"), r = limOf(f, "restrictive"), b = f.hz[f.hz.length - 1].bot;
   return `${f.hz.length} horizon${f.hz.length > 1 ? "s" : ""} to ${b}" · PSWT ${p.v} · restrictive ${r.v}`; }
+
+/* ============================ workflow modes: 1 Job → 2 Evaluate → 3 Finalize → 4 Soil map ============================ */
+const MODES = ["job", "evaluate", "finalize", "map"];
+const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open in Soil map
+function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
+  for(const b of $("modeBar").querySelectorAll("button")) b.setAttribute("aria-selected", b.dataset.mode === m);
+  $("evalBar").hidden = m !== "evaluate";
+  if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
+function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
+  if(m === "job") openJob(false);
+  if(m === "evaluate") note("Site evaluation: tap Test hole here at each hole, or Observation for anything else you see", 4000);
+  if(m === "finalize") openReview();
+  if(m === "map") note("Soil map: draw the map, then Create Map → Use in report (or Save PDF). ⋯ → Full report PDF puts it all together.", 5000); }
+$("modeBar").addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b) setMode(b.dataset.mode); });
+$("evHole").addEventListener("click", () => gpsStart());
+$("evObs").addEventListener("click", () => gpsStart(obsPlace));
+let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form
+function modePanelHook(){ applyMode(); const m = curMode(); if(m === "map" || selId == null || selId === lastAutoOpen){ if(selId == null) lastAutoOpen = null; return; }
+  const it = items.find(i => i.id === selId); lastAutoOpen = selId; if(!it || it.type !== "pin") return;
+  if((it.kind || "hole") === "hole"){ if($("logDlg").hidden) setTimeout(() => openLog(it.id), 0); } else if($("obsDlg").hidden) setTimeout(() => openObs(it.id), 0); }
+// job screen: Done moves a new job on to the site evaluation
+$("jobDone").addEventListener("click", () => { if(meta.mode === "job") setMode("evaluate"); });
+
+/* ---- observations (anything else seen on site): GPS point + type + note ---- */
+const OBS_TYPES = ["Well", "Spring", "Tile outlet", "Ditch / swale", "Wet area", "Rock outcrop", "Drainage way", "Other"];
+let obsId = null;
+function obsPlace(fix){ const before = snap(), p = toMerc(fix.lon, fix.lat), it = addPin(p, "Observation", "other", {color: "#0a84ff"});
+  it.gps = {acc: Math.round(fix.acc*3.28)}; it.obs = {type: "", note: ""}; selId = it.id; lastAutoOpen = it.id; commit(before); changed(); openObs(it.id); }
+function openObs(id){ obsId = id; const it = items.find(i => i.id === id); if(!it) return; it.obs = it.obs || {type: "", note: ""};
+  $("obsBody").innerHTML = `<p class="hint">${it.gps ? "GPS ±" + it.gps.acc + " ft · " : ""}${llOf(it.pts[0]).map(v => v.toFixed(6)).join(", ")}</p>` +
+    `<div class="chips" data-chip="obs">${OBS_TYPES.map(t => `<button type="button" data-v="${esc(t)}" aria-pressed="${it.obs.type === t}">${esc(t)}</button>`).join("")}</div>` +
+    fld("Note", `<input class="inp" id="obsNote" value="${esc(it.obs.note || "")}" placeholder="e.g. tile outlet into ditch, flowing" autocomplete="off">`);
+  $("obsDlg").hidden = false; }
+$("obsBody").addEventListener("click", ev => { const b = ev.target.closest("[data-chip=obs] button"); if(!b) return; const it = items.find(i => i.id === obsId); if(!it) return;
+  it.obs.type = b.dataset.v; it.label = b.dataset.v === "Other" ? "Observation" : b.dataset.v; for(const x of b.parentElement.children) x.setAttribute("aria-pressed", x === b); touched(); });
+$("obsBody").addEventListener("input", ev => { if(ev.target.id !== "obsNote") return; const it = items.find(i => i.id === obsId); if(it){ it.obs.note = ev.target.value; it.legend = ""; saveLogSoon(); } });
+$("obsDone").addEventListener("click", () => { $("obsDlg").hidden = true; obsId = null; touched(); });
+$("obsDel").addEventListener("click", () => { const id = obsId; $("obsDlg").hidden = true; obsId = null; if(id != null) deleteItem(id); });
+
+/* ---- 3 Finalize: review every test hole's form and the job for missing information ---- */
+const NEED = [["hz","horizon"],["bot","depth"],["matrix","matrix color"],["tex","class"],["clay","% clay"],["frag","% fragments"],["grade","grade"],["size","size"],["type","type"],["cons","consistence"]];
+function missingFor(it){ const f = it.field || {hz: []}, out = [];
+  if(!f.hz || !f.hz.length) return ["no horizons entered"];
+  f.hz.forEach((z, i) => { const miss = NEED.filter(([k]) => z[k] === "" || z[k] == null).map(([, l]) => l); if(miss.length) out.push(`row ${i + 1}: ${miss.join(", ")}`); });
+  return out; }
+function jobMissing(){ const out = [], need = [["address","property address"],["client","applicant name"],["county","county"],["township","township"],["parcel","lot / parcel #"]];
+  for(const [k, l] of need) if(!meta[k]) out.push(l);
+  for(const [k, l] of [["name","evaluator name"],["cert","certification #"]]) if(!profile[k]) out.push(l);
+  return out; }
+function openReview(){ renderReview(); $("revDlg").hidden = false; }
+function renderReview(){
+  const hs = holes(), jm = jobMissing();
+  let h = `<div class="revsec"><h4>Job</h4><div class="revrow"><b>${esc(meta.client || "Applicant?")}</b><span class="st ${jm.length ? "bad" : "ok"}">${jm.length ? "Missing: " + esc(jm.join(", ")) : "Complete"}</span><button type="button" class="btn alt sm" data-rv="job">Edit</button></div></div>`;
+  h += `<div class="revsec"><h4>Test holes (${hs.length})</h4>`;
+  if(!hs.length) h += `<p class="hint">No test holes yet — go back to Evaluate.</p>`;
+  for(const it of hs){ const m = missingFor(it), f = it.field || {hz: []};
+    h += `<div class="revrow"><b>${esc(it.label || "Test hole")}</b><span class="st ${m.length ? "bad" : "ok"}">${f.hz && f.hz.length ? f.hz.length + " horizon" + (f.hz.length > 1 ? "s" : "") + " to " + esc(f.hz[f.hz.length - 1].bot) + '" · ' : ""}${m.length ? "Missing " + esc(m.slice(0, 3).join("; ")) + (m.length > 3 ? ` (+${m.length - 3} more)` : "") : "Complete"}</span><button type="button" class="btn sm" data-rv="${it.id}">Open</button></div>`; }
+  const obs = items.filter(i => i.type === "pin" && i.kind === "other");
+  if(obs.length) h += `<h4>Observations (${obs.length})</h4>` + obs.map(o => `<div class="revrow"><b>${esc(o.label || "Observation")}</b><span class="st">${esc((o.obs && o.obs.note) || "")}</span><button type="button" class="btn alt sm" data-rv="o${o.id}">Open</button></div>`).join("");
+  h += `</div><div class="row"><button type="button" class="btn alt" data-rv="forms">Forms PDF</button><button type="button" class="btn" data-rv="map">Next: Soil map →</button></div>`;
+  $("revBody").innerHTML = h; }
+$("revBody").addEventListener("click", ev => { const b = ev.target.closest("[data-rv]"); if(!b) return; const v = b.dataset.rv;
+  if(v === "job") openJob(false); else if(v === "forms") formPDF(); else if(v === "map"){ $("revDlg").hidden = true; setMode("map"); }
+  else if(v[0] === "o") openObs(+v.slice(1)); else openLog(+v); });
+$("revClose").addEventListener("click", () => { $("revDlg").hidden = true; });
+$("revJob").addEventListener("click", () => openJob(false));
+$("revProf").addEventListener("click", openProfile);
+// coming back from a hole's form or the job screen refreshes the review list
+for(const id of ["logClose", "jobDone", "profClose"]) $(id).addEventListener("click", () => { if(!$("revDlg").hidden) setTimeout(renderReview, 0); });
+
+/* ---- 4 Soil map: keep the finished map with the job, then one report = forms, map, ODH data page ---- */
+const mapKey = () => "rmap:" + (meta.jobId || "job");
+async function keepMapForReport(canvas, L){
+  const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)), jpg = new Uint8Array(await blob.arrayBuffer());
+  await IDB.put(mapKey(), {jpg, w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72}); meta.mapSaved = new Date().toLocaleString(); touched(); }
+$("pvRep").addEventListener("click", async () => { const b = $("pvRep"); b.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
+  try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m); await keepMapForReport(canvas, L);
+    $("pvMsg").innerHTML = `<span class="ok">Map saved into this job's report. ⋯ → Full report PDF puts it together.</span>`; }
+  catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = false; } });
+async function fullReport(){
+  const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
+  if(!list.length){ note("No test hole has horizons yet", 3500); return; }
+  const m = await IDB.get(mapKey(), Infinity);
+  if(!m && !confirm("No soil map has been saved for this job yet (Soil map → Create Map → Use in report). Make the report without the map?")) return;
+  const pages = [];
+  for(const h of list){ const hz = h.field.hz; for(let i = 0; i < hz.length; i += 7) pages.push(formPage(h, hz.slice(i, i + 7), i > 0)); }
+  if(m){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));
+    pages.push({w: Math.round(m.pw), h: Math.round(m.ph), ops: [], img: {bin, w: m.w, h: m.h}}); }
+  pages.push(refPage());
+  save(pdfBytes(pages), fileBase() + "_soil_report.pdf", "application/pdf");
+  note(`Report saved: ${list.length} test hole form${list.length > 1 ? "s" : ""}${m ? ", soil map" : ""}, data page`, 4000); }

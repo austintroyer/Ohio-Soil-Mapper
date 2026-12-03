@@ -435,6 +435,20 @@ details.job .grid2{margin-top:6px}
 .fz td .pk.picking,.flim td .pk.picking{background:#dbe8fc;outline:2px solid var(--blue);outline-offset:-2px}
 .fz td .pk:focus,.flim td .pk:focus{outline:2px solid var(--blue);outline-offset:-2px;background:#eef5ff}
 .hzt.flim td{height:24px!important;padding:0}.hzt.flim td .c,.hzt.flim td .pk,.hzt.flim td input.c{height:24px!important;min-height:24px;font:13px "Times New Roman",Times,serif!important}.flim td.lname{font-size:12.5px;line-height:1.1}.flim th{padding:1px 2px}
+
+/* workflow modes */
+.modebar{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--soft);border-radius:11px;padding:3px;margin:6px 0 4px}
+.modebar button{border:0;background:none;border-radius:9px;min-height:38px;font:700 13px Figtree,system-ui,sans-serif;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px}
+.modebar button i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:11px}
+.modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
+body:not([data-mode=map]) #toolbar{display:none!important}
+.evalbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:flex;gap:8px;background:#fff;border-radius:16px;padding:6px;box-shadow:0 3px 14px rgba(0,0,0,.3)}
+.evalbar .btn{display:flex;align-items:center;gap:6px;min-height:50px;font-size:16px;white-space:nowrap}.evalbar svg{width:22px;height:22px}
+@media (min-width:820px){.evalbar{left:calc(424px + (100% - 424px)/2);top:12px}}
+.revrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.revrow b{font-size:16px}.revrow .st{font-size:13px;color:var(--muted)}.revrow .st.ok{color:#2f7d32}.revrow .st.bad{color:var(--red)}
+.revsec{display:grid;gap:6px}.revsec h4{margin:6px 0 0}
+.fz td.miss{background:#fde9e7!important}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 </style>
@@ -453,6 +467,10 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <div class="sres" id="sres" hidden><div id="status" role="status"></div><ul id="results"></ul></div>
   </div>
 
+  <div class="evalbar" id="evalBar" hidden>
+    <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Test hole here</button>
+    <button type="button" class="btn alt" id="evObs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Observation</button>
+  </div>
   <div class="toolbar" id="toolbar" role="toolbar" aria-label="Drawing tools">
     <button class="tb" data-tool="select" aria-pressed="true" title="Select and move (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Select</span></button>
     <button class="tb" data-tool="pin" aria-pressed="false" title="Add pin (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg><span>Add Pin</span></button>
@@ -496,6 +514,9 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <section class="sheet" id="sheet" aria-label="Drawing tools and map items">
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span></div>
+  <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Soil map</button>
+  </div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
     <button class="btn alt sm" id="jobBtn" type="button">Job</button>
@@ -517,7 +538,8 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
-  <button type="button" role="menuitem" data-act="form">Soil evaluation form (PDF)</button>
+  <button type="button" role="menuitem" data-act="report">Full report PDF (forms + map + data page)</button>
+  <button type="button" role="menuitem" data-act="form">Soil evaluation forms only (PDF)</button>
   <button type="button" role="menuitem" data-act="profile">Evaluator profile…</button>
   <button type="button" role="menuitem" data-act="simgps" id="simItem">Simulate GPS (testing)</button>
   <hr>
@@ -542,6 +564,19 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <datalist id="hzNames"><option value="A"><option value="Ap"><option value="AB"><option value="BE"><option value="B"><option value="Bt"><option value="Bt1"><option value="Bt2"><option value="Bt3"><option value="Btg"><option value="Bx"><option value="Btx"><option value="BC"><option value="BCt"><option value="BCx"><option value="C"><option value="Cd"><option value="R"></datalist>
 <datalist id="luList"><option value="hay field"><option value="corn field"><option value="soybean stubble"><option value="pasture"><option value="mowed grass"><option value="lawn"><option value="woods"><option value="brush"><option value="crop field"></datalist>
 <div class="pickpop" id="pickPop" role="listbox" hidden></div>
+<div class="dlg" id="obsDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="obsT">
+    <h3 id="obsT">Observation</h3>
+    <div id="obsBody" style="display:grid;gap:8px"></div>
+    <div class="row"><button type="button" class="btn alt" id="obsDel">Delete</button><button type="button" class="btn" id="obsDone">Done</button></div>
+  </div>
+</div>
+<div class="dlg log" id="revDlg" hidden>
+  <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="revT">
+    <div class="loghead"><h3 id="revT">Finalize report</h3><button type="button" class="btn alt sm" id="revJob">Job info</button><button type="button" class="btn alt sm" id="revProf">Profile</button><button type="button" class="btn sm" id="revClose">Done</button></div>
+    <div class="logbody" id="revBody"></div>
+  </div>
+</div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
     <h3 id="jobT">Job</h3>
@@ -650,7 +685,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <p class="ro" id="pvScaleNow" hidden></p>
     <div class="grid2" id="pvFields"></div>
     <p class="hint" id="pvMsg"></p>
-    <div class="row"><button class="btn alt" id="pvPng" type="button">Save PNG</button><button class="btn ochre" id="pvPdf" type="button">Save PDF</button></div>
+    <div class="row"><button class="btn alt" id="pvPng" type="button">Save PNG</button><button class="btn alt" id="pvRep" type="button">Use in report</button><button class="btn ochre" id="pvPdf" type="button">Save PDF</button></div>
   </aside>
 </div>
 
@@ -2526,7 +2561,7 @@ function renderPanel(){
   $("sumT").textContent = parts.length ? parts.slice(0, 3).join(" · ") : "Nothing drawn yet";
   $("sumS").textContent = [meta.address || meta.parcel || "", selected.size ? "subject parcel set" : ""].filter(Boolean).join(" · ") || (parts.length ? (parts.length > 3 ? parts.slice(3).join(" · ") : "Tap an item to edit it") : "Import a soil report or start drawing");
   const L = $("ilist"); L.textContent = "";
-  if(!items.length){ L.innerHTML = `<p class="empty">Import a soil report to drop its test holes on the map, or pick a tool above and draw.</p>`; }
+  if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : "Tap <b>Test hole here</b> at each test hole, or <b>Observation</b> for anything else you see on the site."}</p>`; }
   const groups = [["pin", "Test holes and points"], ["well", "Wells"], ["area", "Soil areas"], ["line", "Lines"], ["dim", "Dimensions"], ["text", "Labels"]];
   for(const [g, title] of groups){
     const list = items.filter(i => g === "area" ? closedType(i.type) : i.type === g); if(!list.length) continue;
@@ -2547,7 +2582,7 @@ function renderPanel(){
       const z = document.createElement("button"); z.type = "button"; z.innerHTML = ICON_ZOOM; z.title = "Zoom to parcel"; z.setAttribute("aria-label", "Zoom to parcel"); z.addEventListener("click", ev => { ev.stopPropagation(); fitParcels([f]); });
       const x = document.createElement("button"); x.type = "button"; x.innerHTML = ICON_TRASH; x.className = "del"; x.title = "Remove subject parcel"; x.setAttribute("aria-label", "Remove subject parcel"); x.addEventListener("click", ev => { ev.stopPropagation(); const b = snap(); selected.delete(f.id); commit(b); });
       row.append(z, x); L.append(row); } }
-  renderProps(); positionProps();
+  renderProps(); positionProps(); modePanelHook();
 }
 function positionProps(){
   const box = $("props"); if(box.hidden) return;
@@ -2768,13 +2803,14 @@ $("fileBtn").addEventListener("click", ev => { ev.stopPropagation(); const m = $
 document.addEventListener("click", ev => { if(!$("fileMenu").contains(ev.target)) closeMenu(); });
 $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && ev.target.dataset.act; if(!a) return; closeMenu();
   if(a === "new"){ if(items.length && !confirm("Start a new map? Save this one first if you need it — this clears the drawing.")) return;
-    const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k]; meta.title = "Soil Evaluation Map"; selId = null; commit(before); openJob(true); }
+    const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k]; meta.title = "Soil Evaluation Map"; selId = null; meta.mode = "job"; meta.jobId = Date.now().toString(36); commit(before); applyMode(); openJob(true); }
   if(a === "job") openJob(false);
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
   if(a === "import") $("importFile").click();
   if(a === "styles") openLibrary();
   if(a === "form") formPDF();
+  if(a === "report") fullReport();
   if(a === "profile") openProfile();
   if(a === "simgps") simSet(!simGps);
   if(a === "install" && window.__installApp) window.__installApp(); });
@@ -3624,6 +3660,7 @@ async function pvSave(kind){
     if(kind === "png"){ const blob = await new Promise(r => canvas.toBlob(r, "image/png")); saved = await writeOut(handle, blob, name, "image/png"); }
     else { const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)); const jpg = new Uint8Array(await blob.arrayBuffer());
       saved = await writeOut(handle, jpegPDF(jpg, canvas.width, canvas.height, L.pw*72, L.ph*72), name, "application/pdf"); }
+    try { if(!meta.jobId) meta.jobId = Date.now().toString(36); await keepMapForReport(canvas, L); } catch(e){}   // the finished map also goes into the job's report
     $("pvMsg").innerHTML = `<span class="ok">Saved ${esc(saved)}.</span>` + (notes.length ? ` <span class="bad">Note: ${esc(notes.join("; "))}.</span>` : "");
   } catch(e){ console.error(e); $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; }
   finally { exporting = false; btns.forEach(b => b.disabled = false); }
@@ -3720,14 +3757,14 @@ function checks(f){
 
 /* ---- GPS test hole: placed at the first fix (or right away if My location is already on) ---- */
 let gps = null;
-function gpsStart(){
+function gpsStart(onFix = gpsPlace){
   if(!navigator.geolocation){ note("Location isn't available in this browser"); return; }
   if(gps) return;
-  if(typeof me !== "undefined" && me && me.lat != null){ gpsPlace({lat: me.lat, lon: me.lon, acc: me.acc}); return; }
+  if(typeof me !== "undefined" && me && me.lat != null){ onFix({lat: me.lat, lon: me.lon, acc: me.acc}); return; }
   gps = {cancelled: false}; const g = gps;
   const t = setTimeout(() => { if(gps === g){ $("gpsbar").hidden = false; $("gpsT").textContent = "Getting location…"; $("gpsS").textContent = ""; } }, 300);
   navigator.geolocation.getCurrentPosition(p => { clearTimeout(t); if(g.cancelled) return; gpsStop();
-      gpsPlace({lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0}); },
+      onFix({lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0}); },
     err => { clearTimeout(t); if(g.cancelled) return; gpsStop(); note(err.code === 1 ? "Location permission was denied — allow it in your browser settings" : "Couldn't get your location"); },
     {enableHighAccuracy: true, maximumAge: 5000, timeout: 20000});
 }
@@ -3738,7 +3775,7 @@ function gpsPlace(fix){
   selId = it.id; selVtx = -1; if(tool !== "select") setTool("select");
   { const [sx, sy] = S(p, ext(), resAt(view.z)); if(view.z < 17 || sx < 40 || sy < 40 || sx > W - 40 || sy > H - 40){ view.cx = p[0]; view.cy = p[1]; view.z = Math.max(view.z, 19); } } changed(); commit(before);
   note(`${it.label} placed — GPS ±${it.gps.acc} ft. Drag the pin if it's off.`, 4000); openLog(it.id); }
-$("gpsHole").addEventListener("click", gpsStart);
+$("gpsHole").addEventListener("click", () => gpsStart());
 $("gpsX").addEventListener("click", gpsStop);
 
 
@@ -4427,6 +4464,9 @@ function pdfBytes(pages){   // pages: {w,h,ops} drawn in their own (landscape) c
   if(pages.some(p => p.tmpl != null)) for(const o of ODH.objs) add(o.stream != null ? `${fix(o.head)}\nstream\n${atob(o.stream)}\nendstream` : fix(o.head));
   const stream = t => add(`<< /Length ${t.length} >>\nstream\n${t}\nendstream`), kids = [];
   for(const p of pages){
+    if(p.img){ const im = add(`<< /Type /XObject /Subtype /Image /Width ${p.img.w} /Height ${p.img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.img.bin.length} >>\nstream\n${p.img.bin}\nendstream`);
+      const c = stream(`q ${p.w} 0 0 ${p.h} 0 0 cm /Im1 Do Q`);
+      kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.w} ${p.h}] /Resources << /XObject << /Im1 ${im} 0 R >> >> /Contents ${c} 0 R >>`)); continue; }
     const T = p.tmpl != null ? ODH.pages[p.tmpl] : null, rot = T ? T.rotate : 0;
     const body = p.ops.join("\n"), over = rot === 90 ? `q 0 1 -1 0 ${T.mediabox[2]} 0 cm\n0 G 0 g\n${body}\nQ` : `q 0 G 0 g\n${body}\nQ`;
     let contents, mb, res;
@@ -4487,6 +4527,97 @@ function fieldSummary(it){ const f = it.field; if(!f || !f.hz || !f.hz.length) r
   const p = limOf(f, "pswt"), r = limOf(f, "restrictive"), b = f.hz[f.hz.length - 1].bot;
   return `${f.hz.length} horizon${f.hz.length > 1 ? "s" : ""} to ${b}" · PSWT ${p.v} · restrictive ${r.v}`; }
 
+/* ============================ workflow modes: 1 Job → 2 Evaluate → 3 Finalize → 4 Soil map ============================ */
+const MODES = ["job", "evaluate", "finalize", "map"];
+const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open in Soil map
+function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
+  for(const b of $("modeBar").querySelectorAll("button")) b.setAttribute("aria-selected", b.dataset.mode === m);
+  $("evalBar").hidden = m !== "evaluate";
+  if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
+function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
+  if(m === "job") openJob(false);
+  if(m === "evaluate") note("Site evaluation: tap Test hole here at each hole, or Observation for anything else you see", 4000);
+  if(m === "finalize") openReview();
+  if(m === "map") note("Soil map: draw the map, then Create Map → Use in report (or Save PDF). ⋯ → Full report PDF puts it all together.", 5000); }
+$("modeBar").addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b) setMode(b.dataset.mode); });
+$("evHole").addEventListener("click", () => gpsStart());
+$("evObs").addEventListener("click", () => gpsStart(obsPlace));
+let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form
+function modePanelHook(){ applyMode(); const m = curMode(); if(m === "map" || selId == null || selId === lastAutoOpen){ if(selId == null) lastAutoOpen = null; return; }
+  const it = items.find(i => i.id === selId); lastAutoOpen = selId; if(!it || it.type !== "pin") return;
+  if((it.kind || "hole") === "hole"){ if($("logDlg").hidden) setTimeout(() => openLog(it.id), 0); } else if($("obsDlg").hidden) setTimeout(() => openObs(it.id), 0); }
+// job screen: Done moves a new job on to the site evaluation
+$("jobDone").addEventListener("click", () => { if(meta.mode === "job") setMode("evaluate"); });
+
+/* ---- observations (anything else seen on site): GPS point + type + note ---- */
+const OBS_TYPES = ["Well", "Spring", "Tile outlet", "Ditch / swale", "Wet area", "Rock outcrop", "Drainage way", "Other"];
+let obsId = null;
+function obsPlace(fix){ const before = snap(), p = toMerc(fix.lon, fix.lat), it = addPin(p, "Observation", "other", {color: "#0a84ff"});
+  it.gps = {acc: Math.round(fix.acc*3.28)}; it.obs = {type: "", note: ""}; selId = it.id; lastAutoOpen = it.id; commit(before); changed(); openObs(it.id); }
+function openObs(id){ obsId = id; const it = items.find(i => i.id === id); if(!it) return; it.obs = it.obs || {type: "", note: ""};
+  $("obsBody").innerHTML = `<p class="hint">${it.gps ? "GPS ±" + it.gps.acc + " ft · " : ""}${llOf(it.pts[0]).map(v => v.toFixed(6)).join(", ")}</p>` +
+    `<div class="chips" data-chip="obs">${OBS_TYPES.map(t => `<button type="button" data-v="${esc(t)}" aria-pressed="${it.obs.type === t}">${esc(t)}</button>`).join("")}</div>` +
+    fld("Note", `<input class="inp" id="obsNote" value="${esc(it.obs.note || "")}" placeholder="e.g. tile outlet into ditch, flowing" autocomplete="off">`);
+  $("obsDlg").hidden = false; }
+$("obsBody").addEventListener("click", ev => { const b = ev.target.closest("[data-chip=obs] button"); if(!b) return; const it = items.find(i => i.id === obsId); if(!it) return;
+  it.obs.type = b.dataset.v; it.label = b.dataset.v === "Other" ? "Observation" : b.dataset.v; for(const x of b.parentElement.children) x.setAttribute("aria-pressed", x === b); touched(); });
+$("obsBody").addEventListener("input", ev => { if(ev.target.id !== "obsNote") return; const it = items.find(i => i.id === obsId); if(it){ it.obs.note = ev.target.value; it.legend = ""; saveLogSoon(); } });
+$("obsDone").addEventListener("click", () => { $("obsDlg").hidden = true; obsId = null; touched(); });
+$("obsDel").addEventListener("click", () => { const id = obsId; $("obsDlg").hidden = true; obsId = null; if(id != null) deleteItem(id); });
+
+/* ---- 3 Finalize: review every test hole's form and the job for missing information ---- */
+const NEED = [["hz","horizon"],["bot","depth"],["matrix","matrix color"],["tex","class"],["clay","% clay"],["frag","% fragments"],["grade","grade"],["size","size"],["type","type"],["cons","consistence"]];
+function missingFor(it){ const f = it.field || {hz: []}, out = [];
+  if(!f.hz || !f.hz.length) return ["no horizons entered"];
+  f.hz.forEach((z, i) => { const miss = NEED.filter(([k]) => z[k] === "" || z[k] == null).map(([, l]) => l); if(miss.length) out.push(`row ${i + 1}: ${miss.join(", ")}`); });
+  return out; }
+function jobMissing(){ const out = [], need = [["address","property address"],["client","applicant name"],["county","county"],["township","township"],["parcel","lot / parcel #"]];
+  for(const [k, l] of need) if(!meta[k]) out.push(l);
+  for(const [k, l] of [["name","evaluator name"],["cert","certification #"]]) if(!profile[k]) out.push(l);
+  return out; }
+function openReview(){ renderReview(); $("revDlg").hidden = false; }
+function renderReview(){
+  const hs = holes(), jm = jobMissing();
+  let h = `<div class="revsec"><h4>Job</h4><div class="revrow"><b>${esc(meta.client || "Applicant?")}</b><span class="st ${jm.length ? "bad" : "ok"}">${jm.length ? "Missing: " + esc(jm.join(", ")) : "Complete"}</span><button type="button" class="btn alt sm" data-rv="job">Edit</button></div></div>`;
+  h += `<div class="revsec"><h4>Test holes (${hs.length})</h4>`;
+  if(!hs.length) h += `<p class="hint">No test holes yet — go back to Evaluate.</p>`;
+  for(const it of hs){ const m = missingFor(it), f = it.field || {hz: []};
+    h += `<div class="revrow"><b>${esc(it.label || "Test hole")}</b><span class="st ${m.length ? "bad" : "ok"}">${f.hz && f.hz.length ? f.hz.length + " horizon" + (f.hz.length > 1 ? "s" : "") + " to " + esc(f.hz[f.hz.length - 1].bot) + '" · ' : ""}${m.length ? "Missing " + esc(m.slice(0, 3).join("; ")) + (m.length > 3 ? ` (+${m.length - 3} more)` : "") : "Complete"}</span><button type="button" class="btn sm" data-rv="${it.id}">Open</button></div>`; }
+  const obs = items.filter(i => i.type === "pin" && i.kind === "other");
+  if(obs.length) h += `<h4>Observations (${obs.length})</h4>` + obs.map(o => `<div class="revrow"><b>${esc(o.label || "Observation")}</b><span class="st">${esc((o.obs && o.obs.note) || "")}</span><button type="button" class="btn alt sm" data-rv="o${o.id}">Open</button></div>`).join("");
+  h += `</div><div class="row"><button type="button" class="btn alt" data-rv="forms">Forms PDF</button><button type="button" class="btn" data-rv="map">Next: Soil map →</button></div>`;
+  $("revBody").innerHTML = h; }
+$("revBody").addEventListener("click", ev => { const b = ev.target.closest("[data-rv]"); if(!b) return; const v = b.dataset.rv;
+  if(v === "job") openJob(false); else if(v === "forms") formPDF(); else if(v === "map"){ $("revDlg").hidden = true; setMode("map"); }
+  else if(v[0] === "o") openObs(+v.slice(1)); else openLog(+v); });
+$("revClose").addEventListener("click", () => { $("revDlg").hidden = true; });
+$("revJob").addEventListener("click", () => openJob(false));
+$("revProf").addEventListener("click", openProfile);
+// coming back from a hole's form or the job screen refreshes the review list
+for(const id of ["logClose", "jobDone", "profClose"]) $(id).addEventListener("click", () => { if(!$("revDlg").hidden) setTimeout(renderReview, 0); });
+
+/* ---- 4 Soil map: keep the finished map with the job, then one report = forms, map, ODH data page ---- */
+const mapKey = () => "rmap:" + (meta.jobId || "job");
+async function keepMapForReport(canvas, L){
+  const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)), jpg = new Uint8Array(await blob.arrayBuffer());
+  await IDB.put(mapKey(), {jpg, w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72}); meta.mapSaved = new Date().toLocaleString(); touched(); }
+$("pvRep").addEventListener("click", async () => { const b = $("pvRep"); b.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
+  try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m); await keepMapForReport(canvas, L);
+    $("pvMsg").innerHTML = `<span class="ok">Map saved into this job's report. ⋯ → Full report PDF puts it together.</span>`; }
+  catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = false; } });
+async function fullReport(){
+  const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
+  if(!list.length){ note("No test hole has horizons yet", 3500); return; }
+  const m = await IDB.get(mapKey(), Infinity);
+  if(!m && !confirm("No soil map has been saved for this job yet (Soil map → Create Map → Use in report). Make the report without the map?")) return;
+  const pages = [];
+  for(const h of list){ const hz = h.field.hz; for(let i = 0; i < hz.length; i += 7) pages.push(formPage(h, hz.slice(i, i + 7), i > 0)); }
+  if(m){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));
+    pages.push({w: Math.round(m.pw), h: Math.round(m.ph), ops: [], img: {bin, w: m.w, h: m.h}}); }
+  pages.push(refPage());
+  save(pdfBytes(pages), fileBase() + "_soil_report.pdf", "application/pdf");
+  note(`Report saved: ${list.length} test hole form${list.length > 1 ? "s" : ""}${m ? ", soil map" : ""}, data page`, 4000); }
+
 /* ---------- install as an app ---------- */
 {
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -4513,7 +4644,7 @@ function fieldSummary(it){ const f = it.field; if(!f || !f.hz || !f.hz.length) r
 }
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
-resize(); loadCounties(); touched(); layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
+resize(); loadCounties(); applyMode(); touched(); layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
 window.__osm = {get items(){ return items; }, get me(){ return me; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
 
 }

@@ -803,7 +803,7 @@ function renderPanel(){
   $("sumT").textContent = parts.length ? parts.slice(0, 3).join(" · ") : "Nothing drawn yet";
   $("sumS").textContent = [meta.address || meta.parcel || "", selected.size ? "subject parcel set" : ""].filter(Boolean).join(" · ") || (parts.length ? (parts.length > 3 ? parts.slice(3).join(" · ") : "Tap an item to edit it") : "Import a soil report or start drawing");
   const L = $("ilist"); L.textContent = "";
-  if(!items.length){ L.innerHTML = `<p class="empty">Import a soil report to drop its test holes on the map, or pick a tool above and draw.</p>`; }
+  if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : "Tap <b>Test hole here</b> at each test hole, or <b>Observation</b> for anything else you see on the site."}</p>`; }
   const groups = [["pin", "Test holes and points"], ["well", "Wells"], ["area", "Soil areas"], ["line", "Lines"], ["dim", "Dimensions"], ["text", "Labels"]];
   for(const [g, title] of groups){
     const list = items.filter(i => g === "area" ? closedType(i.type) : i.type === g); if(!list.length) continue;
@@ -824,7 +824,7 @@ function renderPanel(){
       const z = document.createElement("button"); z.type = "button"; z.innerHTML = ICON_ZOOM; z.title = "Zoom to parcel"; z.setAttribute("aria-label", "Zoom to parcel"); z.addEventListener("click", ev => { ev.stopPropagation(); fitParcels([f]); });
       const x = document.createElement("button"); x.type = "button"; x.innerHTML = ICON_TRASH; x.className = "del"; x.title = "Remove subject parcel"; x.setAttribute("aria-label", "Remove subject parcel"); x.addEventListener("click", ev => { ev.stopPropagation(); const b = snap(); selected.delete(f.id); commit(b); });
       row.append(z, x); L.append(row); } }
-  renderProps(); positionProps();
+  renderProps(); positionProps(); modePanelHook();
 }
 function positionProps(){
   const box = $("props"); if(box.hidden) return;
@@ -1045,13 +1045,14 @@ $("fileBtn").addEventListener("click", ev => { ev.stopPropagation(); const m = $
 document.addEventListener("click", ev => { if(!$("fileMenu").contains(ev.target)) closeMenu(); });
 $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && ev.target.dataset.act; if(!a) return; closeMenu();
   if(a === "new"){ if(items.length && !confirm("Start a new map? Save this one first if you need it — this clears the drawing.")) return;
-    const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k]; meta.title = "Soil Evaluation Map"; selId = null; commit(before); openJob(true); }
+    const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k]; meta.title = "Soil Evaluation Map"; selId = null; meta.mode = "job"; meta.jobId = Date.now().toString(36); commit(before); applyMode(); openJob(true); }
   if(a === "job") openJob(false);
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
   if(a === "import") $("importFile").click();
   if(a === "styles") openLibrary();
   if(a === "form") formPDF();
+  if(a === "report") fullReport();
   if(a === "profile") openProfile();
   if(a === "simgps") simSet(!simGps);
   if(a === "install" && window.__installApp) window.__installApp(); });
