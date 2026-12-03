@@ -199,8 +199,9 @@ async function autoSite(it){
 /* ---- job: what can't be filled in from the map, entered before the site visit ---- */
 const JOB_F = [["address","Property address"],["address2","City, state ZIP"],["client","Applicant name"],["appAddr","Applicant address"],["appAddr2","City, state ZIP"],["appPhone","Applicant phone"]];
 function openJob(isNew){
-  $("jobT").textContent = isNew ? "New job" : "Job";
-  $("jobBody").innerHTML = `<p class="hint">Fill this in before the site visit. County, township, parcel #, test holes, coordinates, slope and date fill in at the site.</p>` +
+  $("jobT").textContent = isNew ? "New job" : "Job info";
+  $("jobBody").innerHTML = fld("Job name", `<input class="inp" data-j="name" value="${esc(meta.name || "")}" autocomplete="off" placeholder="e.g. Smith – 12 Oak Rd">`) +
+    `<p class="hint">The rest is for the report: fill it in before or after the site visit. County, township, parcel #, test holes, coordinates, slope and date fill in at the site.</p>` +
     fld("Property address", `<input class="inp" data-j="address" value="${esc(meta.address || "")}" autocomplete="off">`) +
     fld("City, state ZIP", `<input class="inp" data-j="address2" value="${esc(meta.address2 || "")}" autocomplete="off">`) +
     `<h4>Applicant</h4>` + fld("Name", `<input class="inp" data-j="client" value="${esc(meta.client || "")}" autocomplete="off">`) +

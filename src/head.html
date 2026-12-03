@@ -563,7 +563,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .jempty{color:var(--muted);text-align:center;margin:40px 10px;font-size:15px}
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
-#profDlg,#jobDlg,#hnDlg,#libDlg{z-index:12}
+#profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
 .jpmsg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:rgba(47,36,25,.94);color:#fff;border-radius:12px;padding:9px 14px;font-size:13.5px;max-width:calc(100% - 24px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
 @media (max-width:430px){.topbar button i{display:none}.topbar button{font-size:13px}}
 .setbody{display:grid;gap:8px;max-height:68dvh;overflow-y:auto}.setbody h4{margin:8px 0 0}.setbody h4:first-child{margin-top:0}.setbody p{margin:0}
@@ -706,6 +706,13 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <datalist id="hzNames"><option value="A"><option value="Ap"><option value="AB"><option value="BE"><option value="B"><option value="Bt"><option value="Bt1"><option value="Bt2"><option value="Bt3"><option value="Btg"><option value="Bx"><option value="Btx"><option value="BC"><option value="BCt"><option value="BCx"><option value="C"><option value="Cd"><option value="R"></datalist>
 <datalist id="luList"><option value="hay field"><option value="corn field"><option value="soybean stubble"><option value="pasture"><option value="mowed grass"><option value="lawn"><option value="woods"><option value="brush"><option value="crop field"></datalist>
 <div class="pickpop" id="pickPop" role="listbox" hidden></div>
+<div class="dlg small" id="jnDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jnT">
+    <h3 id="jnT">New job</h3>
+    <input class="inp" id="jnIn" autocomplete="off" enterkeyhint="go" placeholder="Job name, e.g. Smith – 12 Oak Rd" aria-label="Job name">
+    <div class="row"><button type="button" class="btn alt" id="jnX">Cancel</button><button type="button" class="btn" id="jnGo">Start job</button></div>
+  </div>
+</div>
 <div class="dlg small" id="hnDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="hnT">
     <h3 id="hnT">Test hole name</h3>

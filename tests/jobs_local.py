@@ -7,8 +7,8 @@ async def main():
     await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-nohome','1'); indexedDB.deleteDatabase('osm-jobs')"); await pg.reload(); await pg.wait_for_timeout(600)
     await pg.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); await pg.wait_for_timeout(100)
     async def newjob(client, holes):
-      await pg.evaluate("document.getElementById('jobsNew').click()"); await pg.wait_for_selector("#jobDlg:not([hidden])")
-      await pg.fill('#jobBody [data-j="client"]', client); await pg.fill('#jobBody [data-j="address"]', client.split()[0] + " Rd"); await pg.tap("#jobDone"); await pg.wait_for_timeout(200)
+      await pg.evaluate("document.getElementById('jobsNew').click(); document.getElementById('jnGo').click()"); await pg.wait_for_timeout(300); await pg.evaluate("document.querySelector('#fileMenu [data-act=\"job\"]').click()"); await pg.wait_for_selector("#jobDlg:not([hidden])")
+      await pg.fill('#jobBody [data-j="client"]', client); await pg.fill('#jobBody [data-j="name"]', client); await pg.fill('#jobBody [data-j="address"]', client.split()[0] + " Rd"); await pg.tap("#jobDone"); await pg.wait_for_timeout(200)
       for _ in range(holes):
         await pg.tap("#evHole"); await pg.wait_for_selector("#hnDlg:not([hidden])"); await pg.tap("#hnAdd"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.tap("#logClose"); await pg.wait_for_timeout(150)
       await pg.wait_for_timeout(700)

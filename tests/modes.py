@@ -7,7 +7,7 @@ async def run(b, w, h, mobile, name):
     vis = lambda sel: pg.evaluate(f"(()=>{{const e=document.querySelector('{sel}');return !!e && getComputedStyle(e).display!=='none' && !e.hidden && e.offsetParent!==null}})()")
     print(name, "old map opens in:", await pg.evaluate("document.body.dataset.mode"))
     await pg.evaluate("document.getElementById('simItem').click()")
-    await pg.evaluate("document.getElementById('jobsNew').click()"); await pg.wait_for_selector("#jobDlg:not([hidden])")
+    await pg.evaluate("document.getElementById('jobsNew').click(); document.getElementById('jnGo').click()"); await pg.wait_for_timeout(300); await pg.evaluate("document.querySelector('#fileMenu [data-act=\"job\"]').click()"); await pg.wait_for_selector("#jobDlg:not([hidden])")
     print("   new job -> mode:", await pg.evaluate("document.body.dataset.mode"))
     await pg.fill('[data-j="address"]', "123 Test Rd"); await pg.fill('[data-j="client"]', "Test Applicant"); await pg.click("#jobDone"); await pg.wait_for_timeout(150)
     print("   after Job Done -> mode:", await pg.evaluate("document.body.dataset.mode"), "| drawing toolbar shown:", await vis("#toolbar"), "| evaluate bar shown:", await vis("#evalBar"))

@@ -563,7 +563,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .jempty{color:var(--muted);text-align:center;margin:40px 10px;font-size:15px}
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
-#profDlg,#jobDlg,#hnDlg,#libDlg{z-index:12}
+#profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
 .jpmsg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:rgba(47,36,25,.94);color:#fff;border-radius:12px;padding:9px 14px;font-size:13.5px;max-width:calc(100% - 24px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
 @media (max-width:430px){.topbar button i{display:none}.topbar button{font-size:13px}}
 .setbody{display:grid;gap:8px;max-height:68dvh;overflow-y:auto}.setbody h4{margin:8px 0 0}.setbody h4:first-child{margin-top:0}.setbody p{margin:0}
@@ -706,6 +706,13 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <datalist id="hzNames"><option value="A"><option value="Ap"><option value="AB"><option value="BE"><option value="B"><option value="Bt"><option value="Bt1"><option value="Bt2"><option value="Bt3"><option value="Btg"><option value="Bx"><option value="Btx"><option value="BC"><option value="BCt"><option value="BCx"><option value="C"><option value="Cd"><option value="R"></datalist>
 <datalist id="luList"><option value="hay field"><option value="corn field"><option value="soybean stubble"><option value="pasture"><option value="mowed grass"><option value="lawn"><option value="woods"><option value="brush"><option value="crop field"></datalist>
 <div class="pickpop" id="pickPop" role="listbox" hidden></div>
+<div class="dlg small" id="jnDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jnT">
+    <h3 id="jnT">New job</h3>
+    <input class="inp" id="jnIn" autocomplete="off" enterkeyhint="go" placeholder="Job name, e.g. Smith – 12 Oak Rd" aria-label="Job name">
+    <div class="row"><button type="button" class="btn alt" id="jnX">Cancel</button><button type="button" class="btn" id="jnGo">Start job</button></div>
+  </div>
+</div>
 <div class="dlg small" id="hnDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="hnT">
     <h3 id="hnT">Test hole name</h3>
@@ -4073,8 +4080,9 @@ async function autoSite(it){
 /* ---- job: what can't be filled in from the map, entered before the site visit ---- */
 const JOB_F = [["address","Property address"],["address2","City, state ZIP"],["client","Applicant name"],["appAddr","Applicant address"],["appAddr2","City, state ZIP"],["appPhone","Applicant phone"]];
 function openJob(isNew){
-  $("jobT").textContent = isNew ? "New job" : "Job";
-  $("jobBody").innerHTML = `<p class="hint">Fill this in before the site visit. County, township, parcel #, test holes, coordinates, slope and date fill in at the site.</p>` +
+  $("jobT").textContent = isNew ? "New job" : "Job info";
+  $("jobBody").innerHTML = fld("Job name", `<input class="inp" data-j="name" value="${esc(meta.name || "")}" autocomplete="off" placeholder="e.g. Smith – 12 Oak Rd">`) +
+    `<p class="hint">The rest is for the report: fill it in before or after the site visit. County, township, parcel #, test holes, coordinates, slope and date fill in at the site.</p>` +
     fld("Property address", `<input class="inp" data-j="address" value="${esc(meta.address || "")}" autocomplete="off">`) +
     fld("City, state ZIP", `<input class="inp" data-j="address2" value="${esc(meta.address2 || "")}" autocomplete="off">`) +
     `<h4>Applicant</h4>` + fld("Name", `<input class="inp" data-j="client" value="${esc(meta.client || "")}" autocomplete="off">`) +
@@ -5011,11 +5019,11 @@ const JOBS = (() => {
     del: id => tx("readwrite", s => { s.delete(id); return null; }),
   };
 })();
-const jobName = m => m.client || m.address || "Untitled job";
+const jobName = m => m.name || m.client || m.address || "Untitled job";
 const jobSub = (m, its) => { const n = (its || []).filter(i => i.type === "pin" && (i.kind || "hole") === "hole").length;
-  return [m.address && m.client ? m.address : "", n ? `${n} test hole${n > 1 ? "s" : ""}` : "no test holes yet"].filter(Boolean).join(" · "); };
+  return [m.address && (m.client || m.name) ? m.address : "", n ? `${n} test hole${n > 1 ? "s" : ""}` : "no test holes yet"].filter(Boolean).join(" · "); };
 let jobLastSaved = "";   // what was last written for the open job, so selecting things doesn't count as an edit
-function hasContent(){ return items.length || ["client", "address", "appPhone", "parcel"].some(k => meta[k]); }
+function hasContent(){ return items.length || ["name", "client", "address", "appPhone", "parcel"].some(k => meta[k]); }
 async function jobsSaveCurrent(){
   if(!hasContent()) return;
   if(!meta.jobId) meta.jobId = Date.now().toString(36);
@@ -5054,7 +5062,7 @@ async function openJobs(){
   if(typeof syncSet === "function") syncSet(syncMsg || ""); }
 function renderJobs(){
   const q = $("jobsQ").value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
-  const hay = r => [r.name, r.sub, r.data && r.data.meta && [r.data.meta.address, r.data.meta.address2, r.data.meta.client, r.data.meta.parcel, r.data.meta.county, r.data.meta.township].join(" ")].join(" ").toLowerCase();
+  const hay = r => [r.name, r.sub, r.data && r.data.meta && [r.data.meta.name, r.data.meta.address, r.data.meta.address2, r.data.meta.client, r.data.meta.parcel, r.data.meta.county, r.data.meta.township].join(" ")].join(" ").toLowerCase();
   const list = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
   const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? "today " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
   $("jobsBody").innerHTML = list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
@@ -5070,7 +5078,7 @@ async function dupJob(id){
   await jobsSaveCurrent();
   const r = await JOBS.get(id); if(!r || !r.data) return;
   const nid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), data = JSON.parse(JSON.stringify(r.data)), m = data.meta = data.meta || {};
-  m.jobId = nid; if(m.client) m.client += " (copy)"; else if(m.address) m.address += " (copy)"; else m.title = (m.title || "Job") + " (copy)";
+  m.jobId = nid; if(m.name) m.name += " (copy)"; else if(m.client) m.client += " (copy)"; else if(m.address) m.address += " (copy)"; else m.name = "Untitled job (copy)";
   const map = await IDB.get("rmap:" + id, Infinity); if(map) await IDB.put("rmap:" + nid, map);
   await JOBS.put({id: nid, name: jobName(m) === "Untitled job" ? "Untitled job (copy)" : jobName(m), sub: r.sub, updated: Date.now(), data, dirty: true, rev: 0, deleted: false,
     ...(map ? {mapAt: Date.now(), mapDirty: true} : {})});
@@ -5091,7 +5099,14 @@ $("jobsBody").addEventListener("click", async ev => {
   closeJobs(); if(o.dataset.jo !== meta.jobId) await openJobRec(o.dataset.jo); });
 $("jobsBody").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.matches("[data-jo]")) ev.target.click(); });
 $("jobsQ").addEventListener("input", renderJobs);
-$("jobsNew").addEventListener("click", async () => { await jobsSaveCurrent(); closeJobs(); startBlankJob(); openJob(true); });
+/* New job (user): just the job name, then Start job drops you into the job (Evaluate); the report details go on Job info whenever */
+$("jobsNew").addEventListener("click", () => { $("jnIn").value = ""; $("jnDlg").hidden = false; setTimeout(() => $("jnIn").focus(), 30); });
+async function jnStart(){ const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
+  $("jnDlg").hidden = true; await jobsSaveCurrent(); closeJobs(); startBlankJob(); meta.name = name; meta.mode = "evaluate"; jobLastSaved = "";
+  applyMode(); touched(); await jobsSaveCurrent(); note(`Started ${name} — Add test hole at each hole; Job info has the report details`, 4500); }
+$("jnGo").addEventListener("click", jnStart);
+$("jnX").addEventListener("click", () => { $("jnDlg").hidden = true; });
+$("jnIn").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); jnStart(); } else if(ev.key === "Escape") $("jnDlg").hidden = true; });
 $("jobsAcc").addEventListener("click", () => openAccount());
 $("jobAll").addEventListener("click", () => { $("jobDlg").hidden = true; openJobs(); });
 for(const id of ["topJobs", "brandJobs"]) $(id).addEventListener("click", openJobs);

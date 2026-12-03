@@ -10,8 +10,8 @@ async def main():
       print(tag, "| opens on Jobs page:", await pg.is_visible("#jobsPage"), "|", (await pg.inner_text("#jobsBody")).strip()[:50])
       await pg.screenshot(path=f"/home/claude/shots/jobs_page_empty_{tag}.png")
       for client, addr in [("Smith Family", "12 Oak Rd"), ("Jones Farm", "88 Mill St"), ("Brown Lot", "5 Pine Ave")]:
-        await click("#jobsNew"); await pg.wait_for_selector("#jobDlg:not([hidden])")
-        await pg.fill('#jobBody [data-j="client"]', client); await pg.fill('#jobBody [data-j="address"]', addr); await click("#jobDone"); await pg.wait_for_timeout(700)
+        await click("#jobsNew"); await pg.wait_for_selector("#jnDlg:not([hidden])"); await pg.fill("#jnIn", client); await click("#jnGo"); await pg.wait_for_timeout(300); await pg.evaluate("document.querySelector('#fileMenu [data-act=\"job\"]').click()"); await pg.wait_for_selector("#jobDlg:not([hidden])")
+        await pg.fill('#jobBody [data-j="client"]', client); await pg.fill('#jobBody [data-j="name"]', client); await pg.fill('#jobBody [data-j="address"]', addr); await click("#jobDone"); await pg.wait_for_timeout(700)
         await click("#topJobs" if mob else "#brandJobs"); await pg.wait_for_selector("#jobsPage:not([hidden])"); await pg.wait_for_timeout(200)
       names = lambda: pg.evaluate("[...document.querySelectorAll('#jobsBody .jobcard b')].map(b=>b.textContent)")
       print(tag, "| list:", await names())

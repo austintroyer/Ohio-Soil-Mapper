@@ -18,11 +18,11 @@ const JOBS = (() => {
     del: id => tx("readwrite", s => { s.delete(id); return null; }),
   };
 })();
-const jobName = m => m.client || m.address || "Untitled job";
+const jobName = m => m.name || m.client || m.address || "Untitled job";
 const jobSub = (m, its) => { const n = (its || []).filter(i => i.type === "pin" && (i.kind || "hole") === "hole").length;
-  return [m.address && m.client ? m.address : "", n ? `${n} test hole${n > 1 ? "s" : ""}` : "no test holes yet"].filter(Boolean).join(" · "); };
+  return [m.address && (m.client || m.name) ? m.address : "", n ? `${n} test hole${n > 1 ? "s" : ""}` : "no test holes yet"].filter(Boolean).join(" · "); };
 let jobLastSaved = "";   // what was last written for the open job, so selecting things doesn't count as an edit
-function hasContent(){ return items.length || ["client", "address", "appPhone", "parcel"].some(k => meta[k]); }
+function hasContent(){ return items.length || ["name", "client", "address", "appPhone", "parcel"].some(k => meta[k]); }
 async function jobsSaveCurrent(){
   if(!hasContent()) return;
   if(!meta.jobId) meta.jobId = Date.now().toString(36);
@@ -61,7 +61,7 @@ async function openJobs(){
   if(typeof syncSet === "function") syncSet(syncMsg || ""); }
 function renderJobs(){
   const q = $("jobsQ").value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
-  const hay = r => [r.name, r.sub, r.data && r.data.meta && [r.data.meta.address, r.data.meta.address2, r.data.meta.client, r.data.meta.parcel, r.data.meta.county, r.data.meta.township].join(" ")].join(" ").toLowerCase();
+  const hay = r => [r.name, r.sub, r.data && r.data.meta && [r.data.meta.name, r.data.meta.address, r.data.meta.address2, r.data.meta.client, r.data.meta.parcel, r.data.meta.county, r.data.meta.township].join(" ")].join(" ").toLowerCase();
   const list = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
   const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? "today " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
   $("jobsBody").innerHTML = list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
@@ -77,7 +77,7 @@ async function dupJob(id){
   await jobsSaveCurrent();
   const r = await JOBS.get(id); if(!r || !r.data) return;
   const nid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), data = JSON.parse(JSON.stringify(r.data)), m = data.meta = data.meta || {};
-  m.jobId = nid; if(m.client) m.client += " (copy)"; else if(m.address) m.address += " (copy)"; else m.title = (m.title || "Job") + " (copy)";
+  m.jobId = nid; if(m.name) m.name += " (copy)"; else if(m.client) m.client += " (copy)"; else if(m.address) m.address += " (copy)"; else m.name = "Untitled job (copy)";
   const map = await IDB.get("rmap:" + id, Infinity); if(map) await IDB.put("rmap:" + nid, map);
   await JOBS.put({id: nid, name: jobName(m) === "Untitled job" ? "Untitled job (copy)" : jobName(m), sub: r.sub, updated: Date.now(), data, dirty: true, rev: 0, deleted: false,
     ...(map ? {mapAt: Date.now(), mapDirty: true} : {})});
@@ -98,7 +98,14 @@ $("jobsBody").addEventListener("click", async ev => {
   closeJobs(); if(o.dataset.jo !== meta.jobId) await openJobRec(o.dataset.jo); });
 $("jobsBody").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.matches("[data-jo]")) ev.target.click(); });
 $("jobsQ").addEventListener("input", renderJobs);
-$("jobsNew").addEventListener("click", async () => { await jobsSaveCurrent(); closeJobs(); startBlankJob(); openJob(true); });
+/* New job (user): just the job name, then Start job drops you into the job (Evaluate); the report details go on Job info whenever */
+$("jobsNew").addEventListener("click", () => { $("jnIn").value = ""; $("jnDlg").hidden = false; setTimeout(() => $("jnIn").focus(), 30); });
+async function jnStart(){ const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
+  $("jnDlg").hidden = true; await jobsSaveCurrent(); closeJobs(); startBlankJob(); meta.name = name; meta.mode = "evaluate"; jobLastSaved = "";
+  applyMode(); touched(); await jobsSaveCurrent(); note(`Started ${name} — Add test hole at each hole; Job info has the report details`, 4500); }
+$("jnGo").addEventListener("click", jnStart);
+$("jnX").addEventListener("click", () => { $("jnDlg").hidden = true; });
+$("jnIn").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); jnStart(); } else if(ev.key === "Escape") $("jnDlg").hidden = true; });
 $("jobsAcc").addEventListener("click", () => openAccount());
 $("jobAll").addEventListener("click", () => { $("jobDlg").hidden = true; openJobs(); });
 for(const id of ["topJobs", "brandJobs"]) $(id).addEventListener("click", openJobs);
