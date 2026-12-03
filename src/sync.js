@@ -98,7 +98,7 @@ async function syncNow(){
         const now = await JOBS.get(s.id); if(now) await JOBS.put({...now, reps: [...new Set([...(now.reps || []), v])]}); }
     }
     try { await settingsSync(uid); } catch(e){}   // evaluator profile + preferences (settings.js)
-    syncLast = Date.now(); syncSet("All jobs backed up");
+    syncLast = Date.now(); syncSet("All jobs backed up"); if(typeof refreshPast === "function") refreshPast();
     try { localStorage.setItem(KEY + "-syncuser", uid); } catch(e){}
   } catch(e){
     syncSet(e.status === 401 ? "Signed out — sign in to back up" : navigator.onLine ? "Couldn't back up just now — will try again" : "Offline — will back up when there's signal");

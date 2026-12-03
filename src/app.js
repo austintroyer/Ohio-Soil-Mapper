@@ -368,6 +368,7 @@ function placePinLabels(e, r){
   }
 }
 function drawItems(e, r){
+  if(!EXP && typeof drawPast === "function") drawPast(e, r);   // your past test holes from other jobs (nearby.js) — screen only, under this job's items
   SZ = EXP ? 1 : annoScale();
   placePinLabels(e, r);
   const order = {poly: 0, rect: 0, line: 1, dim: 2, well: 3, pin: 3, text: 4};
@@ -705,7 +706,8 @@ const up = ev => {
     else if(d.kind === "vtx"){ selVtx = d.i; renderPanel(); }
     else if(d.kind === "body"){ selId = d.item.id; renderPanel(); if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
     schedule(); return; }
-  if(moved < 6) clickMap(p[0], p[1], ev);
+  if(moved < 6){ const ph = tool === "select" && !meas && typeof pastAt === "function" ? pastAt(p[0], p[1]) : null;   // a past test hole from another job
+    if(ph){ showPast(ph, ev.clientX, ev.clientY); return; } clickMap(p[0], p[1], ev); }
 };
 mapEl.addEventListener("pointerup", up); mapEl.addEventListener("pointercancel", up);
 mapEl.addEventListener("pointerleave", () => { if(!ptrs.size){ $("coords").textContent = ""; if(draft && !draft.touch){ hover = null; schedule(); } } });
@@ -1077,6 +1079,7 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "jobs") openJobs();
   if(a === "job") openJob(false);
   if(a === "docs") openDocs();
+  if(a === "contacts") openContacts();
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
   if(a === "import") $("importFile").click();
@@ -1099,7 +1102,7 @@ function save(bytes, name, type){
 $("layersBtn").addEventListener("click", () => { $("layDlg").hidden = !$("layDlg").hidden; });
 $("layClose").addEventListener("click", () => $("layDlg").hidden = true);
 $("layDlg").addEventListener("click", ev => { if(ev.target === $("layDlg")) $("layDlg").hidden = true; });
-const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","T_ppn","T_roads","T_contours","cint"];
+const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","L_past","T_ppn","T_roads","T_contours","cint"];
 try { const s = JSON.parse(localStorage.getItem(KEY + "-layers") || "{}");
   for(const k of LAYER_IDS) if(s[k] != null){ if($(k).type === "checkbox") $(k).checked = s[k]; else $(k).value = s[k]; }
   if(s.basemap){ const el = document.querySelector(`input[name=basemap][value=${s.basemap}]`); if(el) el.checked = true; } } catch(e){}

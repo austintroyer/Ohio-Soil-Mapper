@@ -279,8 +279,10 @@ async function openSend(){
   const last = (meta.sent || []).slice(-1)[0], how = (last && last.how) || "pdf";
   sendSt = {rev: rp.rev, how, pdf: null, link: null, edited: false, share: canShareFiles()};
   $("sendT").textContent = `Send report ${repName(rp)}`;
-  $("sdList").innerHTML = sendList().map(a => `<option value="${esc(a)}">`).join("");
-  $("sdTo").value = last ? last.to || "" : ""; for(const r of document.querySelectorAll('input[name="sdHow"]')) r.checked = r.value === how;
+  const cts = contacts().filter(c => c.email), seen = new Set(cts.map(c => c.email.toLowerCase()));
+  $("sdList").innerHTML = cts.map(c => `<option value="${esc(c.email)}">${esc(ctLabel(c))}</option>`).join("") + sendList().filter(a => !seen.has(a.toLowerCase())).map(a => `<option value="${esc(a)}">`).join("");
+  const rg = meta.designerId && ctById(meta.designerId);
+  $("sdTo").value = last ? last.to || "" : rg && rg.email ? rg.email : ""; for(const r of document.querySelectorAll('input[name="sdHow"]')) r.checked = r.value === how;
   sendFill(); sendOut(""); renderSent(); $("sendDlg").hidden = false;
   sendSt.pdf = await signedPDF(rp.rev);   // ready before any tap: the share sheet must open straight from the tap
   if(!sendSt.pdf) sendOut("The signed PDF isn't on this device yet — sign in with signal to fetch it from your account.", true);

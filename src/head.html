@@ -535,6 +535,7 @@ body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
   body:not([data-mode=map]) .mapnote{top:40px}
   .tools{gap:5px}.tools button{width:36px;height:36px;border-radius:10px}.tools button svg{width:19px;height:19px}
 }
+.pastpop{max-width:min(320px,calc(100vw - 16px))}.pastpop span{font-size:12.5px;color:var(--muted)}.pastpop .pph{color:var(--ink)}.pastpop .row{display:flex;gap:6px}
 .holepop{position:absolute;z-index:9;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);padding:8px;display:grid;gap:6px;min-width:170px}
 .holepop b{font-size:15px}.holepop span{font-size:12px;color:var(--muted)}.holepop .btn{min-height:40px}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
@@ -598,7 +599,18 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg{z-index:11}
+#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}#ceDlg{z-index:13}
+.ctbar{display:flex;gap:8px;align-items:center}.ctsearch{border:1px solid var(--line)}.ctbar .btn{flex:none;white-space:nowrap}
+.ctlist{display:grid;gap:8px;align-content:start}
+.ctcard{border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.ctcard.open{border-color:var(--ochre)}.ctcard>.btn{margin-right:10px}
+.cthead{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;min-width:0}
+.ctav{flex:none;width:36px;height:36px;border-radius:50%;background:var(--soil);color:#fff;display:grid;place-items:center;font-weight:800}
+.ctn{display:grid;min-width:0;flex:1}.ctn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctn span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctmore{grid-column:1/-1;display:grid;gap:8px;padding:0 12px 12px}
+.ctacts{display:flex;gap:6px;flex-wrap:wrap}.ctacts .btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;min-height:38px}.ctacts svg{width:17px;height:17px}
+.ctjobs{list-style:none;margin:0;padding:0;display:grid;gap:4px}.ctjobs button{all:unset;box-sizing:border-box;width:100%;display:flex;gap:8px;align-items:baseline;padding:7px 10px;border-radius:8px;background:var(--soft);cursor:pointer}.ctjobs span{font-size:12.5px;color:var(--muted);margin-left:auto}
+.rgrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rgname{display:grid;flex:1;min-width:0}.rgname span{font-size:12.5px;color:var(--muted)}
 .qjbtn{display:flex;align-items:center;gap:6px;background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important;padding:0 12px}.qjbtn svg{width:18px;height:18px;flex:none}
 @media (max-width:430px){.qjbtn span{display:none}.qjbtn{padding:0 11px}}
 .qjbody .fld{display:grid;gap:4px}.qjbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}.qjbody #qjPaste{justify-self:start}
@@ -693,6 +705,7 @@ h4.bad{color:var(--red)}
     <button type="button" class="more jobsbtn" id="topJobs" aria-label="All jobs" title="All jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
+  <div class="holepop pastpop" id="pastPop" hidden role="dialog" aria-label="Past test hole"></div>
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
   <div class="ppcard" id="ppCard" hidden role="dialog" aria-labelledby="ppT">
     <div class="ppt"><b id="ppT">Find the parcel</b><span id="ppJob"></span></div>
@@ -770,6 +783,7 @@ h4.bad{color:var(--red)}
   <button type="button" role="menuitem" data-act="jobs">My jobs…</button>
   <button type="button" role="menuitem" data-act="job">Job info…</button>
   <button type="button" role="menuitem" data-act="docs">Documents…</button>
+  <button type="button" role="menuitem" data-act="contacts">Contacts…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
@@ -865,6 +879,29 @@ h4.bad{color:var(--red)}
     <div class="row"><button type="button" class="btn alt" id="qjX">Cancel</button><button type="button" class="btn" id="qjGo">Save job</button></div>
   </div>
 </div>
+<div class="dlg" id="ctDlg" hidden>
+  <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="ctT">
+    <h3 id="ctT">Contacts</h3>
+    <div class="ctbar"><label class="jpsearch ctsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="ctQ" type="search" placeholder="Search name, company, email, phone" autocomplete="off" aria-label="Search contacts"></label><button type="button" class="btn" id="ctNew">+ New contact</button></div>
+    <div id="ctBody" class="ctlist"></div>
+    <div class="row"><button type="button" class="btn alt" id="ctX">Done</button></div>
+  </div>
+</div>
+<div class="dlg" id="ceDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ceT">
+    <h3 id="ceT">New contact</h3>
+    <div class="setbody qjbody">
+      <label class="fld"><span>Name</span><input class="inp" id="ce_name" autocomplete="off" autocapitalize="words"></label>
+      <label class="fld"><span>Company</span><input class="inp" id="ce_company" autocomplete="off" autocapitalize="words"></label>
+      <div class="fld"><span>Role</span><div class="chips" id="ceRoles"></div></div>
+      <label class="fld"><span>Email</span><input class="inp" id="ce_email" type="email" inputmode="email" autocomplete="off"></label>
+      <label class="fld"><span>Phone</span><input class="inp" id="ce_phone" type="tel" inputmode="tel" autocomplete="off"></label>
+      <label class="fld"><span>Note</span><textarea class="inp" id="ce_note" rows="2"></textarea></label>
+      <p class="hint bad" id="ceMsg" hidden></p>
+    </div>
+    <div class="row"><button type="button" class="btn alt" id="ceDel" hidden>Delete</button><button type="button" class="btn alt" id="ceX">Cancel</button><button type="button" class="btn" id="ceGo">Save</button></div>
+  </div>
+</div>
 <div class="dlg" id="docDlg" hidden>
   <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="docT">
     <h3 id="docT">Documents</h3>
@@ -896,7 +933,7 @@ h4.bad{color:var(--red)}
 </div>
 <div class="jobspage" id="jobsPage" hidden>
   <div class="jphead">
-    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsCt" aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
@@ -991,6 +1028,7 @@ h4.bad{color:var(--red)}
     <label class="opt"><input type="checkbox" id="L_soils"> Soil survey (NRCS)</label>
     <label class="opt"><input type="checkbox" id="L_townships"> Township lines</label>
     <label class="opt"><input type="checkbox" id="L_counties" checked> County lines</label>
+    <label class="opt"><input type="checkbox" id="L_past" checked> Your past test holes <span class="hint">(other jobs; not on the Soil map)</span></label>
     <p class="hint" style="margin-top:8px">Labels</p>
     <label class="opt"><input type="checkbox" id="T_ppn"> Parcel numbers</label>
     <label class="opt"><input type="checkbox" id="T_roads" checked> Road names</label>

@@ -210,7 +210,7 @@ function openJob(isNew, msg){
     `<h4>Applicant</h4>` + fld("Name", inp("client")) + fld("Address", inp("appAddr")) + fld("City, state ZIP", inp("appAddr2")) +
     fld("Phone", inp("appPhone", ' inputmode="tel"')) +
     `<label class="chk"><input type="checkbox" id="jobSame"${meta.client && meta.appAddr && meta.appAddr === meta.address ? " checked" : ""}> Applicant lives at the property</label>` +
-    `<h4>Notes</h4>` + fld("Notes (not printed)", `<textarea class="inp" data-j="note" rows="2">${esc(meta.note || "")}</textarea>`);
+    rgHTML() + `<h4>Notes</h4>` + fld("Notes (not printed)", `<textarea class="inp" data-j="note" rows="2">${esc(meta.note || "")}</textarea>`);
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll("input")) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
   $("jobFind").disabled = reportLocked();

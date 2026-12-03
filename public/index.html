@@ -535,6 +535,7 @@ body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
   body:not([data-mode=map]) .mapnote{top:40px}
   .tools{gap:5px}.tools button{width:36px;height:36px;border-radius:10px}.tools button svg{width:19px;height:19px}
 }
+.pastpop{max-width:min(320px,calc(100vw - 16px))}.pastpop span{font-size:12.5px;color:var(--muted)}.pastpop .pph{color:var(--ink)}.pastpop .row{display:flex;gap:6px}
 .holepop{position:absolute;z-index:9;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);padding:8px;display:grid;gap:6px;min-width:170px}
 .holepop b{font-size:15px}.holepop span{font-size:12px;color:var(--muted)}.holepop .btn{min-height:40px}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
@@ -598,7 +599,18 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg{z-index:11}
+#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}#ceDlg{z-index:13}
+.ctbar{display:flex;gap:8px;align-items:center}.ctsearch{border:1px solid var(--line)}.ctbar .btn{flex:none;white-space:nowrap}
+.ctlist{display:grid;gap:8px;align-content:start}
+.ctcard{border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.ctcard.open{border-color:var(--ochre)}.ctcard>.btn{margin-right:10px}
+.cthead{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;min-width:0}
+.ctav{flex:none;width:36px;height:36px;border-radius:50%;background:var(--soil);color:#fff;display:grid;place-items:center;font-weight:800}
+.ctn{display:grid;min-width:0;flex:1}.ctn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctn span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctmore{grid-column:1/-1;display:grid;gap:8px;padding:0 12px 12px}
+.ctacts{display:flex;gap:6px;flex-wrap:wrap}.ctacts .btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;min-height:38px}.ctacts svg{width:17px;height:17px}
+.ctjobs{list-style:none;margin:0;padding:0;display:grid;gap:4px}.ctjobs button{all:unset;box-sizing:border-box;width:100%;display:flex;gap:8px;align-items:baseline;padding:7px 10px;border-radius:8px;background:var(--soft);cursor:pointer}.ctjobs span{font-size:12.5px;color:var(--muted);margin-left:auto}
+.rgrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rgname{display:grid;flex:1;min-width:0}.rgname span{font-size:12.5px;color:var(--muted)}
 .qjbtn{display:flex;align-items:center;gap:6px;background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important;padding:0 12px}.qjbtn svg{width:18px;height:18px;flex:none}
 @media (max-width:430px){.qjbtn span{display:none}.qjbtn{padding:0 11px}}
 .qjbody .fld{display:grid;gap:4px}.qjbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}.qjbody #qjPaste{justify-self:start}
@@ -693,6 +705,7 @@ h4.bad{color:var(--red)}
     <button type="button" class="more jobsbtn" id="topJobs" aria-label="All jobs" title="All jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
+  <div class="holepop pastpop" id="pastPop" hidden role="dialog" aria-label="Past test hole"></div>
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
   <div class="ppcard" id="ppCard" hidden role="dialog" aria-labelledby="ppT">
     <div class="ppt"><b id="ppT">Find the parcel</b><span id="ppJob"></span></div>
@@ -770,6 +783,7 @@ h4.bad{color:var(--red)}
   <button type="button" role="menuitem" data-act="jobs">My jobs…</button>
   <button type="button" role="menuitem" data-act="job">Job info…</button>
   <button type="button" role="menuitem" data-act="docs">Documents…</button>
+  <button type="button" role="menuitem" data-act="contacts">Contacts…</button>
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
@@ -865,6 +879,29 @@ h4.bad{color:var(--red)}
     <div class="row"><button type="button" class="btn alt" id="qjX">Cancel</button><button type="button" class="btn" id="qjGo">Save job</button></div>
   </div>
 </div>
+<div class="dlg" id="ctDlg" hidden>
+  <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="ctT">
+    <h3 id="ctT">Contacts</h3>
+    <div class="ctbar"><label class="jpsearch ctsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="ctQ" type="search" placeholder="Search name, company, email, phone" autocomplete="off" aria-label="Search contacts"></label><button type="button" class="btn" id="ctNew">+ New contact</button></div>
+    <div id="ctBody" class="ctlist"></div>
+    <div class="row"><button type="button" class="btn alt" id="ctX">Done</button></div>
+  </div>
+</div>
+<div class="dlg" id="ceDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ceT">
+    <h3 id="ceT">New contact</h3>
+    <div class="setbody qjbody">
+      <label class="fld"><span>Name</span><input class="inp" id="ce_name" autocomplete="off" autocapitalize="words"></label>
+      <label class="fld"><span>Company</span><input class="inp" id="ce_company" autocomplete="off" autocapitalize="words"></label>
+      <div class="fld"><span>Role</span><div class="chips" id="ceRoles"></div></div>
+      <label class="fld"><span>Email</span><input class="inp" id="ce_email" type="email" inputmode="email" autocomplete="off"></label>
+      <label class="fld"><span>Phone</span><input class="inp" id="ce_phone" type="tel" inputmode="tel" autocomplete="off"></label>
+      <label class="fld"><span>Note</span><textarea class="inp" id="ce_note" rows="2"></textarea></label>
+      <p class="hint bad" id="ceMsg" hidden></p>
+    </div>
+    <div class="row"><button type="button" class="btn alt" id="ceDel" hidden>Delete</button><button type="button" class="btn alt" id="ceX">Cancel</button><button type="button" class="btn" id="ceGo">Save</button></div>
+  </div>
+</div>
 <div class="dlg" id="docDlg" hidden>
   <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="docT">
     <h3 id="docT">Documents</h3>
@@ -896,7 +933,7 @@ h4.bad{color:var(--red)}
 </div>
 <div class="jobspage" id="jobsPage" hidden>
   <div class="jphead">
-    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsCt" aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
@@ -991,6 +1028,7 @@ h4.bad{color:var(--red)}
     <label class="opt"><input type="checkbox" id="L_soils"> Soil survey (NRCS)</label>
     <label class="opt"><input type="checkbox" id="L_townships"> Township lines</label>
     <label class="opt"><input type="checkbox" id="L_counties" checked> County lines</label>
+    <label class="opt"><input type="checkbox" id="L_past" checked> Your past test holes <span class="hint">(other jobs; not on the Soil map)</span></label>
     <p class="hint" style="margin-top:8px">Labels</p>
     <label class="opt"><input type="checkbox" id="T_ppn"> Parcel numbers</label>
     <label class="opt"><input type="checkbox" id="T_roads" checked> Road names</label>
@@ -2521,6 +2559,7 @@ function placePinLabels(e, r){
   }
 }
 function drawItems(e, r){
+  if(!EXP && typeof drawPast === "function") drawPast(e, r);   // your past test holes from other jobs (nearby.js) — screen only, under this job's items
   SZ = EXP ? 1 : annoScale();
   placePinLabels(e, r);
   const order = {poly: 0, rect: 0, line: 1, dim: 2, well: 3, pin: 3, text: 4};
@@ -2858,7 +2897,8 @@ const up = ev => {
     else if(d.kind === "vtx"){ selVtx = d.i; renderPanel(); }
     else if(d.kind === "body"){ selId = d.item.id; renderPanel(); if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
     schedule(); return; }
-  if(moved < 6) clickMap(p[0], p[1], ev);
+  if(moved < 6){ const ph = tool === "select" && !meas && typeof pastAt === "function" ? pastAt(p[0], p[1]) : null;   // a past test hole from another job
+    if(ph){ showPast(ph, ev.clientX, ev.clientY); return; } clickMap(p[0], p[1], ev); }
 };
 mapEl.addEventListener("pointerup", up); mapEl.addEventListener("pointercancel", up);
 mapEl.addEventListener("pointerleave", () => { if(!ptrs.size){ $("coords").textContent = ""; if(draft && !draft.touch){ hover = null; schedule(); } } });
@@ -3230,6 +3270,7 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "jobs") openJobs();
   if(a === "job") openJob(false);
   if(a === "docs") openDocs();
+  if(a === "contacts") openContacts();
   if(a === "open") $("openFile").click();
   if(a === "save") saveFile();
   if(a === "import") $("importFile").click();
@@ -3252,7 +3293,7 @@ function save(bytes, name, type){
 $("layersBtn").addEventListener("click", () => { $("layDlg").hidden = !$("layDlg").hidden; });
 $("layClose").addEventListener("click", () => $("layDlg").hidden = true);
 $("layDlg").addEventListener("click", ev => { if(ev.target === $("layDlg")) $("layDlg").hidden = true; });
-const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","T_ppn","T_roads","T_contours","cint"];
+const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","L_past","T_ppn","T_roads","T_contours","cint"];
 try { const s = JSON.parse(localStorage.getItem(KEY + "-layers") || "{}");
   for(const k of LAYER_IDS) if(s[k] != null){ if($(k).type === "checkbox") $(k).checked = s[k]; else $(k).value = s[k]; }
   if(s.basemap){ const el = document.querySelector(`input[name=basemap][value=${s.basemap}]`); if(el) el.checked = true; } } catch(e){}
@@ -4369,7 +4410,7 @@ function openJob(isNew, msg){
     `<h4>Applicant</h4>` + fld("Name", inp("client")) + fld("Address", inp("appAddr")) + fld("City, state ZIP", inp("appAddr2")) +
     fld("Phone", inp("appPhone", ' inputmode="tel"')) +
     `<label class="chk"><input type="checkbox" id="jobSame"${meta.client && meta.appAddr && meta.appAddr === meta.address ? " checked" : ""}> Applicant lives at the property</label>` +
-    `<h4>Notes</h4>` + fld("Notes (not printed)", `<textarea class="inp" data-j="note" rows="2">${esc(meta.note || "")}</textarea>`);
+    rgHTML() + `<h4>Notes</h4>` + fld("Notes (not printed)", `<textarea class="inp" data-j="note" rows="2">${esc(meta.note || "")}</textarea>`);
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll("input")) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
   $("jobFind").disabled = reportLocked();
@@ -5672,7 +5713,7 @@ async function syncNow(){
         const now = await JOBS.get(s.id); if(now) await JOBS.put({...now, reps: [...new Set([...(now.reps || []), v])]}); }
     }
     try { await settingsSync(uid); } catch(e){}   // evaluator profile + preferences (settings.js)
-    syncLast = Date.now(); syncSet("All jobs backed up");
+    syncLast = Date.now(); syncSet("All jobs backed up"); if(typeof refreshPast === "function") refreshPast();
     try { localStorage.setItem(KEY + "-syncuser", uid); } catch(e){}
   } catch(e){
     syncSet(e.status === 401 ? "Signed out — sign in to back up" : navigator.onLine ? "Couldn't back up just now — will try again" : "Offline — will back up when there's signal");
@@ -5711,7 +5752,7 @@ function openAccount(){   // signed in: Settings; signed out: Clerk's sign-in wi
 /* ============================ Settings: account, evaluator profile, preferences (user, 2026-12-02) ============================
    One screen (⋯ → Settings…, or the gear on the Jobs page). The evaluator profile and preferences are saved to the account
    so every signed-in device gets them; device-only things (test GPS, install) stay on the device. */
-const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers"};
+const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts"};
 function setSnapshot(){ const o = {}; for(const [k, ls] of Object.entries(SET_KEYS)){ try { const v = localStorage.getItem(ls); if(v != null) o[k] = v; } catch(e){} } return o; }
 function setApply(o){   // write account settings onto this device and into the running app
   for(const [k, ls] of Object.entries(SET_KEYS)) if(o[k] != null) try { localStorage.setItem(ls, o[k]); } catch(e){}
@@ -6047,8 +6088,10 @@ async function openSend(){
   const last = (meta.sent || []).slice(-1)[0], how = (last && last.how) || "pdf";
   sendSt = {rev: rp.rev, how, pdf: null, link: null, edited: false, share: canShareFiles()};
   $("sendT").textContent = `Send report ${repName(rp)}`;
-  $("sdList").innerHTML = sendList().map(a => `<option value="${esc(a)}">`).join("");
-  $("sdTo").value = last ? last.to || "" : ""; for(const r of document.querySelectorAll('input[name="sdHow"]')) r.checked = r.value === how;
+  const cts = contacts().filter(c => c.email), seen = new Set(cts.map(c => c.email.toLowerCase()));
+  $("sdList").innerHTML = cts.map(c => `<option value="${esc(c.email)}">${esc(ctLabel(c))}</option>`).join("") + sendList().filter(a => !seen.has(a.toLowerCase())).map(a => `<option value="${esc(a)}">`).join("");
+  const rg = meta.designerId && ctById(meta.designerId);
+  $("sdTo").value = last ? last.to || "" : rg && rg.email ? rg.email : ""; for(const r of document.querySelectorAll('input[name="sdHow"]')) r.checked = r.value === how;
   sendFill(); sendOut(""); renderSent(); $("sendDlg").hidden = false;
   sendSt.pdf = await signedPDF(rp.rev);   // ready before any tap: the share sheet must open straight from the tap
   if(!sendSt.pdf) sendOut("The signed PDF isn't on this device yet — sign in with signal to fetch it from your account.", true);
@@ -6175,6 +6218,118 @@ $("docFile").addEventListener("change", () => { const fs = [...$("docFile").file
 $("docX").addEventListener("click", () => { $("docDlg").hidden = true; });
 $("jobDocs").addEventListener("click", () => { $("jobDlg").hidden = true; openDocs(); });
 
+/* ============================ Contacts (user, 2026-12-03) ============================
+   Designers, contractors, clients, health-department staff… Repeat designers and installers are most of the business.
+   Kept with the evaluator's settings (localStorage osm1-contacts, synced to the account like the profile). Tap to call, text or
+   email; each contact shows their jobs (jobs where they're the "Report goes to" contact, or that were sent to their email).
+   Job info → "Report goes to" picks one (meta.designerId / designerName); the Send screen starts with their email. */
+const CT_KEY = KEY + "-contacts";
+const CT_ROLES = ["Designer", "Contractor", "Client", "Realtor", "Health dept", "Other"];
+function contacts(){ try { const a = JSON.parse(localStorage.getItem(CT_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+function saveContacts(a){ try { localStorage.setItem(CT_KEY, JSON.stringify(a)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); }
+const ctById = id => contacts().find(c => c.id === id);
+const ctLabel = c => [c.name, c.company].filter(Boolean).join(" · ") || c.email || c.phone || "Contact";
+const ICON_PH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const ICON_TX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const ICON_EM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+let ctOpenId = null, ctPick = null;   // ctPick = callback when choosing a contact for a job
+async function openContacts(pick){ ctPick = pick || null; ctOpenId = null; $("ctQ").value = ""; $("ctT").textContent = pick ? "Pick a contact" : "Contacts";
+  ctJobs = (await JOBS.all()).filter(r => !r.deleted && r.data); $("ctDlg").hidden = false; renderContacts(); }
+let ctJobs = [];
+function jobsOf(c){ const em = String(c.email || "").toLowerCase();
+  return ctJobs.filter(r => { const m = r.data.meta || {}; return m.designerId === c.id || (em && (m.sent || []).some(s => String(s.to || "").toLowerCase() === em)); }); }
+function renderContacts(){
+  const q = $("ctQ").value.trim().toLowerCase(), all = contacts().sort((a, b) => ctLabel(a).localeCompare(ctLabel(b)));
+  const list = q ? all.filter(c => [c.name, c.company, c.role, c.email, c.phone, String(c.phone || "").replace(/\D/g, ""), c.note].join(" ").toLowerCase().includes(q)) : all;
+  $("ctBody").innerHTML = list.length ? list.map(c => { const open = c.id === ctOpenId, tel = String(c.phone || "").replace(/[^\d+]/g, ""), js = open ? jobsOf(c) : [];
+      return `<div class="ctcard${open ? " open" : ""}" data-ct="${esc(c.id)}"><button type="button" class="cthead" data-cto="${esc(c.id)}"><span class="ctav">${esc((c.name || c.company || "?").trim().charAt(0).toUpperCase())}</span>` +
+        `<span class="ctn"><b>${esc(c.name || c.company || c.email || "Contact")}</b><span>${esc([c.name ? c.company : "", c.email || c.phone].filter(Boolean).join(" · "))}</span></span>${c.role ? `<i class="jst">${esc(c.role)}</i>` : ""}</button>` +
+        (ctPick ? `<button type="button" class="btn sm" data-ctpick="${esc(c.id)}">Pick</button>` : "") +
+        (open ? `<div class="ctmore"><div class="ctacts">${tel ? `<a class="btn alt sm" href="tel:${esc(tel)}">${ICON_PH}Call</a><a class="btn alt sm" href="sms:${esc(tel)}">${ICON_TX}Text</a>` : ""}${c.email ? `<a class="btn alt sm" href="mailto:${esc(c.email)}">${ICON_EM}Email</a>` : ""}<button type="button" class="btn alt sm" data-cted="${esc(c.id)}">Edit</button></div>` +
+          `${c.note ? `<p class="hint">${esc(c.note)}</p>` : ""}<p class="hint"><b>Jobs</b> — ${js.length ? "" : "none yet (pick them as “Report goes to” on a job, or send them a report)"}</p>` +
+          (js.length ? `<ul class="ctjobs">${js.map(r => `<li><button type="button" data-ctjob="${esc(r.id)}"><b>${esc(r.name)}</b><span>${esc(jobStatus(r.data.meta).label)}</span></button></li>`).join("")}</ul>` : "") + `</div>` : "") + `</div>`; }).join("")
+    : `<p class="jempty">${all.length ? "No contact matches “" + esc(q) + "”." : "No contacts yet — tap <b>+ New contact</b>. Add the designers and contractors you send reports to."}</p>`; }
+function ctEdit(c){ c = c || {}; $("ceT").textContent = c.id ? "Edit contact" : "New contact"; $("ceDel").hidden = !c.id; $("ceDlg").dataset.id = c.id || "";
+  for(const k of ["name", "company", "email", "phone", "note"]) $("ce_" + k).value = c[k] || "";
+  $("ceRoles").innerHTML = CT_ROLES.map(r => `<button type="button" data-v="${r}" aria-pressed="${c.role === r}">${r}</button>`).join("");
+  $("ceMsg").hidden = true; $("ceDlg").hidden = false; setTimeout(() => $("ce_name").focus(), 30); }
+function ctSave(){ const id = $("ceDlg").dataset.id, v = k => $("ce_" + k).value.trim(), role = ($("ceRoles").querySelector('[aria-pressed="true"]') || {}).dataset;
+  const c = {id: id || Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: v("name"), company: v("company"), email: v("email"), phone: v("phone"), note: v("note"), role: role ? role.v : ""};
+  if(!c.name && !c.company && !c.email && !c.phone){ $("ceMsg").hidden = false; $("ceMsg").textContent = "Put in at least a name, company, email or phone."; return; }
+  if(c.email && !/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(c.email)){ $("ceMsg").hidden = false; $("ceMsg").textContent = "That email address doesn't look right."; return; }
+  const all = contacts(), i = all.findIndex(x => x.id === c.id); if(i >= 0) all[i] = c; else all.push(c); saveContacts(all);
+  if(meta.designerId === c.id){ meta.designerName = ctLabel(c); touched(); }
+  $("ceDlg").hidden = true; ctOpenId = c.id; if(!$("ctDlg").hidden) renderContacts(); if(ceDone){ const f = ceDone; ceDone = null; f(c); } }
+let ceDone = null;
+$("ctBody").addEventListener("click", async ev => { const b = ev.target.closest("[data-cto],[data-cted],[data-ctjob],[data-ctpick]"); if(!b) return;
+  if(b.dataset.ctpick){ const c = ctById(b.dataset.ctpick), f = ctPick; $("ctDlg").hidden = true; ctPick = null; if(f && c) f(c); return; }
+  if(b.dataset.cto){ ctOpenId = ctOpenId === b.dataset.cto ? null : b.dataset.cto; renderContacts(); }
+  if(b.dataset.cted) ctEdit(ctById(b.dataset.cted));
+  if(b.dataset.ctjob){ $("ctDlg").hidden = true; closeJobs(); if(b.dataset.ctjob !== meta.jobId) await openJobRec(b.dataset.ctjob); } });
+$("ctQ").addEventListener("input", renderContacts);
+$("ctNew").addEventListener("click", () => ctEdit({}));
+$("ctX").addEventListener("click", () => { $("ctDlg").hidden = true; ctPick = null; });
+$("ceRoles").addEventListener("click", ev => { const b = ev.target.closest("button[data-v]"); if(!b) return; const on = b.getAttribute("aria-pressed") !== "true"; for(const x of $("ceRoles").children) x.setAttribute("aria-pressed", x === b && on); });
+$("ceGo").addEventListener("click", ctSave);
+$("ceX").addEventListener("click", () => { $("ceDlg").hidden = true; ceDone = null; });
+$("ceDel").addEventListener("click", () => { const id = $("ceDlg").dataset.id, c = ctById(id); if(!c || !confirm(`Delete ${ctLabel(c)} from your contacts? Jobs keep their name.`)) return;
+  saveContacts(contacts().filter(x => x.id !== id)); $("ceDlg").hidden = true; ctOpenId = null; renderContacts(); });
+$("jobsCt").addEventListener("click", () => openContacts());
+/* Job info: who the report goes to */
+function rgHTML(){ const c = meta.designerId && ctById(meta.designerId);
+  return `<h4>Report goes to</h4><div class="rgrow">${meta.designerId ? `<span class="rgname"><b>${esc(c ? ctLabel(c) : meta.designerName || "Contact")}</b>${c && c.email ? `<span>${esc(c.email)}</span>` : ""}</span><button type="button" class="btn alt sm" data-rg="pick">Change</button><button type="button" class="btn alt sm" data-rg="clear">Remove</button>`
+    : `<span class="hint" style="flex:1">The designer or contractor who gets the report.</span><button type="button" class="btn alt sm" data-rg="pick">Pick contact</button><button type="button" class="btn alt sm" data-rg="new">+ New</button>`}</div>`; }
+function rgSet(c){ meta.designerId = c ? c.id : ""; meta.designerName = c ? ctLabel(c) : ""; touched(); jobsSaveCurrent(); openJob(false); }
+$("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[data-rg]"); if(!b) return; const a = b.dataset.rg;
+  if(a === "clear") rgSet(null);
+  if(a === "pick"){ $("jobDlg").hidden = true; openContacts(c => rgSet(c)); }
+  if(a === "new"){ ceDone = c => rgSet(c); ctEdit({role: "Designer"}); } });
+
+/* ============================ your past test holes on the map (user, 2026-12-03 — "past evaluations nearby") ============================
+   Every test hole with horizons from the evaluator's OTHER jobs (the jobs on this device / in their account) is drawn as a small
+   grey dot with its name, in Job info / Evaluate / Review (not on the Soil map, never in a printed map). Tap one: its job, date,
+   horizons and limits, and Open job. Layers → "Your past test holes" turns it off. Job info's prep checklist counts the ones
+   within a mile. */
+let pastHoles = [], pastFor = null;
+async function refreshPast(){
+  const recs = await JOBS.all(), me = typeof ACC !== "undefined" && ACC.user ? ACC.user.id : null, out = [];
+  for(const r of recs){ if(r.deleted || !r.data || r.id === meta.jobId || (me && r.owner && r.owner !== me)) continue;
+    const m = r.data.meta || {};
+    for(const it of r.data.items || []){ if(it.type !== "pin" || (it.kind || "hole") !== "hole" || !it.field || !(it.field.hz || []).length) continue;
+      const [lon, lat] = it.pts[0], p = toMerc(lon, lat);
+      out.push({job: r.id, jobName: r.name, label: it.label || "Test hole", lon, lat, p, f: it.field, date: it.field.date || "", no: m.report ? repName(m.report) : "", county: m.county || ""}); } }
+  pastHoles = out; pastFor = meta.jobId; if(typeof schedule === "function") schedule(); }
+function pastOn(){ return $("L_past").checked && curMode() !== "map"; }
+function drawPast(e, r){
+  if(pastFor !== meta.jobId){ pastFor = meta.jobId; refreshPast(); }   // another job opened: whose holes are "past" changes
+  if(!pastOn() || !pastHoles.length || view.z < 12) return;
+  ctx.save(); ctx.font = "700 11.5px Figtree, system-ui, sans-serif"; ctx.textBaseline = "middle";
+  for(const h of pastHoles){ const x = (h.p[0] - e[0])/r, y = (e[3] - h.p[1])/r; if(x < -60 || y < -20 || x > W + 60 || y > H + 20) continue;
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI*2); ctx.fillStyle = "#5b6068"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI*2); ctx.fillStyle = "#fff"; ctx.fill();
+    if(view.z >= 16.5){ const t = `${h.label} · ${h.jobName}`.slice(0, 40), w = ctx.measureText(t).width;
+      ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.fillRect(x + 9, y - 8, w + 8, 16); ctx.fillStyle = "#3a3f46"; ctx.fillText(t, x + 13, y); } }
+  ctx.restore(); }
+function pastAt(px, py){ if(!pastOn() || view.z < 12) return null; const e = ext(), r = resAt(view.z); let best = null, bd = 16;
+  for(const h of pastHoles){ const d = Math.hypot((h.p[0] - e[0])/r - px, (e[3] - h.p[1])/r - py); if(d < bd){ bd = d; best = h; } } return best; }
+function pastSummary(f){ const up = s => String(s || "").toUpperCase();
+  const hz = (f.hz || []).map(z => `${z.hz || "?"} ${z.top}-${z.bot}" ${up(z.tex)}`).join(" · ");
+  const lim = ["pswt", "restrictive"].map(k => { try { const l = limOf(f, k); return l.v && !l.blank ? `${k === "pswt" ? "PSWT" : "Restrictive"} ${l.v}` : ""; } catch(e){ return ""; } }).filter(Boolean).join(" · ");
+  return {hz, lim}; }
+function showPast(h, px, py){ const pop = $("pastPop"), s = pastSummary(h.f); pop.dataset.job = h.job;
+  pop.innerHTML = `<b>${esc(h.label)} — ${esc(h.jobName)}</b><span>${esc([h.date, h.county ? h.county + " Co." : "", h.no ? "report " + h.no : ""].filter(Boolean).join(" · "))}</span>` +
+    `<span class="pph">${esc(s.hz)}</span>${s.lim ? `<span>${esc(s.lim)}</span>` : ""}<div class="row"><button type="button" class="btn sm" data-pjob="1">Open job</button><button type="button" class="btn alt sm" data-px="1">Close</button></div>`;
+  pop.hidden = false; const w = pop.offsetWidth, hg = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, px - w/2)) + "px"; pop.style.top = (py + 14 + hg < innerHeight - 8 ? py + 14 : Math.max(8, py - 20 - hg)) + "px"; }
+$("pastPop").addEventListener("click", async ev => { const pop = $("pastPop");
+  if(ev.target.closest("[data-px]")) pop.hidden = true;
+  if(ev.target.closest("[data-pjob]")){ pop.hidden = true; const id = pop.dataset.job; if(confirm("Open that job? This one is saved.")) await openJobRec(id); } });
+$("map").addEventListener("pointerdown", () => { $("pastPop").hidden = true; });
+$("L_past").addEventListener("change", () => { rememberLayers(); schedule(); });
+function pastWithin(miles){ const anchor = holes()[0] ? toLL(...holes()[0].pts[0]) : selected.size ? toLL(...[...selected.values()][0].c) : null; if(!anchor) return null;
+  const [lo, la] = anchor, R = 3958.8, rad = Math.PI/180;
+  return pastHoles.filter(h => 2*R*Math.asin(Math.sqrt(Math.sin((h.lat - la)*rad/2)**2 + Math.cos(la*rad)*Math.cos(h.lat*rad)*Math.sin((h.lon - lo)*rad/2)**2)) <= miles); }
+
 /* ---------- install as an app ---------- */
 {
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -6202,7 +6357,7 @@ $("jobDocs").addEventListener("click", () => { $("jobDlg").hidden = true; openDo
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
 resize(); loadCounties(); applyMode(); if(curMode() === "finalize") openFin(); autoLocate(); accStart(); touched(); try { if(localStorage.getItem(KEY + "-nohome") !== "1") openJobs(); } catch(e){ openJobs(); } layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
-window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), syncNow: () => syncNow(), jobsAll: () => JOBS.all(), get acc(){ return ACC; }, get selId(){ return selId; }, get tool(){ return tool; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
+window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), syncNow: () => syncNow(), jobsAll: () => JOBS.all(), get acc(){ return ACC; }, get past(){ return pastHoles; }, refreshPast: () => refreshPast(), get selId(){ return selId; }, get tool(){ return tool; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
 
 }
 </script>
