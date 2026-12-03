@@ -40,10 +40,10 @@ function renderSettings(){
   h += `<h4>Evaluator profile</h4>` + PF.map(([k, l]) => fld(l, `<input class="inp" data-p="${k}" value="${esc(profile[k] || "")}" autocomplete="off"${k === "phone" ? ' inputmode="tel"' : ""}>`)).join("") +
     `<p class="hint">Printed on every soil evaluation form.${signed ? " Saved to your account." : " Saved on this device — sign in to keep it on every device."}</p>`;
   h += sigSettingsHTML();
-  h += `<h4>Preferences</h4><div class="row"><button type="button" class="btn alt sm" data-set="lib">Styles library…</button></div>` +
+  h += `<h4>Preferences</h4><div class="row"><button type="button" class="btn alt sm" data-set="lib">Styles library</button></div>` +
     `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
   h += `<h4>This device</h4><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
-    `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone…</button></div>`;
+    `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone</button></div>`;
   $("profBody").innerHTML = h; rnRender(); }
 $("profBody").addEventListener("click", async ev => { const b = ev.target.closest("button[data-set]"); if(!b) return; const a = b.dataset.set;
   if(a === "sync"){ await syncNow(); renderSettings(); }

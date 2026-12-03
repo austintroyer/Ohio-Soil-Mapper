@@ -69,7 +69,7 @@ function drawTile(src, tz, tx, ty, sx, sy, sz, fb){
   if(t.fail && fb && tz <= fb.max) drawTile(fb, tz, tx, ty, sx, sy, sz, null);
 }
 function drawTiles(src, e, r, fb){
-  // the Create Map preview draws at the screen's full pixel density, so it asks for sharper (higher-zoom) photo tiles
+  // the Create map preview draws at the screen's full pixel density, so it asks for sharper (higher-zoom) photo tiles
   const boost = EXP && EXP.live ? Math.log2(Math.max(1, DPR)) + 0.25 : 0;
   const tz = Math.max(0, Math.min(src.max, Math.round(view.z + boost))), n = 2**tz, ts = 2*O/n;
   const x0 = Math.max(0, Math.floor((e[0]+O)/ts)), x1 = Math.min(n-1, Math.floor((e[2]+O)/ts));

@@ -183,7 +183,7 @@ input[type=range]{accent-color:var(--soil)}
   #props .seg,#props .inp{background:#fff}
 }
 /* item list */
-.ilist h4{margin:6px 0 2px;font-size:12.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.ilist h4{margin:8px 0 2px;font-size:13px;color:var(--muted);font-weight:700}
 .irow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
 .irow.sel{background:#e4f6fb;border-radius:8px}
 .irow .sw{width:18px;height:18px;border-radius:5px;flex:none;border:1px solid rgba(0,0,0,.25)}
@@ -270,8 +270,8 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 
 .brand{display:none;flex:none;margin:0 0 10px;height:44px;background:var(--soil);color:#fff;border-radius:11px;align-items:center;gap:10px;padding:0 12px}
 .brand img{width:28px;height:28px;border-radius:7px}
-.brand b{font-size:16.5px;letter-spacing:.01em}
-.brand span{font-size:12.5px;opacity:.75;margin-left:auto}
+.brand b{font-size:16.5px;letter-spacing:.01em;white-space:nowrap}
+.brand span{display:none}.brand .brandjobs{margin-left:auto;white-space:nowrap}   /* the backup status lives on the Jobs page */
 /* add pin box */
 .llrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
 .pickwide{width:100%;justify-content:center}
@@ -491,7 +491,7 @@ body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
   body .tools{top:12px}
   body[data-mode=map] .tools{top:74px}
   .evalbar,body:not(.searching) .evalbar{top:12px;left:calc(816px + (100% - 886px)/2)}
-  .busy{left:816px;top:22px}
+  .busy{left:424px;top:auto;bottom:14px}   /* computers: loading / warnings at the bottom of the map, clear of the search bar, toolbar and Evaluate buttons */
 }
 @media (min-width:820px) and (max-width:1300px){ .evalbar,body:not(.searching) .evalbar{left:424px;transform:none;top:72px} }
 @media (min-width:820px) and (max-width:1259px){ body[data-mode=map] .tools{top:136px} }
@@ -623,9 +623,9 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .sdgo{display:flex;gap:8px;flex-wrap:wrap}.sdgo .btn{flex:1 1 180px}
 /* job status (user): In progress / Completed with the report number */
 .jt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}.jt b{min-width:0;max-width:100%}
-.jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fdf1de;color:#8a5a12;white-space:nowrap}
-.jst.done{background:#dff3e3;color:#1d6b33}.jst.qk{background:#e3eefc;color:#1d58b0}.jst.vis{background:#efe6fb;color:#5b2d9c}
-.jtoday{all:unset;box-sizing:border-box;display:block;width:100%;background:#efe6fb;color:#3d1d6e;border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer}
+.jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:#f1ece6;color:#5e5144;white-space:nowrap;letter-spacing:.01em}
+.jst.done{background:#e2f2e6;color:#1d6b33}.jst.qk{background:transparent;color:#5e5144;box-shadow:inset 0 0 0 1px #d9cfc3}.jst.vis{background:#e6eefb;color:#1f4f9a}
+.jtoday{all:unset;box-sizing:border-box;display:block;width:100%;background:#e6eefb;color:#173f7c;border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer}
 .prep{border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft)}.prep summary{display:flex;gap:8px;align-items:baseline;padding:10px 0;cursor:pointer;list-style:none}.prep summary::-webkit-details-marker{display:none}
 .prep summary::before{content:"›";display:inline-block;transition:transform .15s;font-weight:800}.prep[open] summary::before{transform:rotate(90deg)}.prep summary span{color:var(--muted);font-size:13px;margin-left:auto}
 .preplist{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}.preplist li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:8px 10px}
@@ -639,7 +639,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .jpfilt button[aria-pressed=true]{background:#fff;color:var(--soil);border-color:#fff}.jpfilt button[aria-pressed=true] span{opacity:.7}
 /* Review: signed bar, Sign button, signed overlays */
 .finbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:#fff;padding:7px 10px;border-bottom:1px solid var(--line);font-size:13.5px;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:2}
-.finbar b{font-size:14px}.finbar .fbd{color:var(--muted);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46ch}.finbar .fbsp{flex:1}
+.finbar b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.finbar .fbacts{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}.finbar .fbd{color:var(--muted);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46ch}.finbar .fbsp{flex:1}
 .finbar .fbok{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1d8a3e;color:#fff;font-weight:800;font-size:13px}
 .finbar .btn.sm{min-height:34px;padding:0 10px;font-size:13.5px}
 @media (min-width:820px){.finbar{padding-left:calc(var(--sbw,380px) + 22px);min-height:64px}}   /* computers: the search bar sits over the bar's left end */
@@ -671,7 +671,7 @@ h4.bad{color:var(--red)}
 .lockmsg{background:#dff3e3;color:#1d6b33;border-radius:9px;padding:8px 10px}
 .jpmsg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:rgba(47,36,25,.94);color:#fff;border-radius:12px;padding:9px 14px;font-size:13.5px;max-width:calc(100% - 24px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
 @media (max-width:430px){.topbar button i{display:none}.topbar button{font-size:13px}}
-.setbody{display:grid;gap:8px;max-height:68dvh;overflow-y:auto}.setbody h4{margin:8px 0 0}.setbody h4:first-child{margin-top:0}.setbody p{margin:0}
+.setbody{display:grid;gap:8px;max-height:68dvh;overflow-y:auto}.setbody h4{margin:10px 0 0;font-size:15px}.setbody h4:first-child{margin-top:0}.setbody p{margin:0}
 .jpgear{display:grid;place-items:center;width:38px;height:34px;padding:0}.jpgear svg{width:20px;height:20px}
 /* Screens like Emlid Flow (user): on phones every screen is a full page with a title bar and the buttons pinned at the bottom;
    on computers it's a full-height panel docked on the left over the side panel, with the map still usable on the right. */
@@ -727,7 +727,7 @@ h4.bad{color:var(--red)}
   </div>
   <div class="toolbar" id="toolbar" role="toolbar" aria-label="Drawing tools">
     <button class="tb" data-tool="select" aria-pressed="true" title="Select and move (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Select</span></button>
-    <button class="tb" data-tool="pin" aria-pressed="false" title="Add pin (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg><span>Add Pin</span></button>
+    <button class="tb" data-tool="pin" aria-pressed="false" title="Add pin (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg><span>Add pin</span></button>
         <button class="tb" data-tool="well" aria-pressed="false" title="Well — click the map to place it (W)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.4"/><path d="M9 9l6 6M15 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Well</span></button>
     <div class="tsep"></div>
     <button class="tb" data-tool="polyline" aria-pressed="false" title="Polyline — click the first point to close it into an area (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l6-9 5 6 7-10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Polyline</span></button>
@@ -738,7 +738,7 @@ h4.bad{color:var(--red)}
     <button class="tb sm" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg><span>Undo</span></button>
     <button class="tb sm" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg><span>Redo</span></button>
     <div class="tsep"></div>
-    <button class="tb tbgo" id="tbMap" type="button" title="Create the soil map PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg><span>Create Map</span></button>
+    <button class="tb tbgo" id="tbMap" type="button" title="Create the soil map PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg><span>Create map</span></button>
   </div>
 
   <div class="tools">
@@ -770,12 +770,12 @@ h4.bad{color:var(--red)}
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs" id="brandJobs">All jobs</button></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Soil map</button>
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
   </div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
-    <button class="btn alt sm" id="jobBtn" type="button">Job</button>
-    <button class="btn sm" id="importBtn" type="button">Import<span class="long"> report</span></button>
+    <button class="btn alt sm" id="jobBtn" type="button">Job info</button>
+    <button class="btn alt sm" id="importBtn" type="button">Import<span class="long"> report</span></button>
     <button class="btn alt sm" id="fileBtn" type="button" aria-label="File menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="more" id="more">
@@ -788,22 +788,22 @@ h4.bad{color:var(--red)}
 <input type="file" id="openFile" accept=".json,application/json" hidden>
 
 <div class="menu" id="fileMenu" role="menu" hidden>
-  <button type="button" role="menuitem" data-act="jobs">My jobs…</button>
-  <button type="button" role="menuitem" data-act="job">Job info…</button>
-  <button type="button" role="menuitem" data-act="docs">Documents…</button>
-  <button type="button" role="menuitem" data-act="contacts">Contacts…</button>
-  <button type="button" role="menuitem" data-act="offline">Save this job for offline…</button>
-  <button type="button" role="menuitem" data-act="export">Export for the designer (DXF / CSV)…</button>
-  <button type="button" role="menuitem" data-act="open">Open saved map…</button>
+  <button type="button" role="menuitem" data-act="jobs">All jobs</button>
+  <button type="button" role="menuitem" data-act="job">Job info</button>
+  <button type="button" role="menuitem" data-act="docs">Documents</button>
+  <button type="button" role="menuitem" data-act="contacts">Contacts</button>
+  <hr>
+  <button type="button" role="menuitem" data-act="report">Full report PDF</button>
+  <button type="button" role="menuitem" data-act="form">Soil evaluation forms PDF</button>
+  <button type="button" role="menuitem" data-act="export">Export for the designer</button>
+  <hr>
+  <button type="button" role="menuitem" data-act="offline">Save job for offline</button>
+  <button type="button" role="menuitem" data-act="import">Import soil report</button>
+  <button type="button" role="menuitem" data-act="open">Open map file</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
-  <button type="button" role="menuitem" data-act="import">Import soil report…</button>
-  <button type="button" role="menuitem" data-act="report">Full report PDF (forms + map + data page)</button>
-  <button type="button" role="menuitem" data-act="form">Soil evaluation forms only (PDF)</button>
-  <button type="button" role="menuitem" data-act="settings">Settings…</button>
+  <button type="button" role="menuitem" data-act="settings">Settings</button>
   <button type="button" role="menuitem" data-act="simgps" id="simItem" hidden>Simulate GPS (testing)</button>
-  <hr>
-  <hr>
 </div>
 
 
@@ -894,7 +894,7 @@ h4.bad{color:var(--red)}
     <h3 id="ctT">Contacts</h3>
     <div class="ctbar"><label class="jpsearch ctsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="ctQ" type="search" placeholder="Search name, company, email, phone" autocomplete="off" aria-label="Search contacts"></label><button type="button" class="btn" id="ctNew">+ New contact</button></div>
     <div id="ctBody" class="ctlist"></div>
-    <div class="row"><button type="button" class="btn alt" id="ctX">Done</button></div>
+    <div class="row"><button type="button" class="btn" id="ctX">Done</button></div>
   </div>
 </div>
 <div class="dlg" id="ceDlg" hidden>
@@ -929,7 +929,7 @@ h4.bad{color:var(--red)}
     <div class="row"><button type="button" class="btn alt" data-exp="csv">Points CSV (Emlid Flow / GIS)</button></div>
     <p class="hint">Test holes, observations and wells with longitude/latitude and State Plane feet.</p>
     <p class="hint" id="expMsg" hidden></p>
-    <div class="row"><button type="button" class="btn alt" data-exp="x">Close</button></div>
+    <div class="row"><button type="button" class="btn" data-exp="x">Done</button></div>
   </div>
 </div>
 <div class="dlg" id="docDlg" hidden>
@@ -953,7 +953,7 @@ h4.bad{color:var(--red)}
       <p class="sgmsg" id="sdOut" hidden></p>
       <div id="sdSent"></div>
     </div>
-    <div class="row"><button type="button" class="btn alt" id="sendX">Done</button></div>
+    <div class="row"><button type="button" class="btn" id="sendX">Done</button></div>
   </div>
 </div>
 <div class="fined" id="finEd" hidden>
@@ -1058,7 +1058,7 @@ h4.bad{color:var(--red)}
     <label class="opt"><input type="checkbox" id="L_soils"> Soil survey (NRCS)</label>
     <label class="opt"><input type="checkbox" id="L_townships"> Township lines</label>
     <label class="opt"><input type="checkbox" id="L_counties" checked> County lines</label>
-    <label class="opt"><input type="checkbox" id="L_past" checked> Your past test holes <span class="hint">(other jobs; not on the Soil map)</span></label>
+    <label class="opt"><input type="checkbox" id="L_past" checked> Your test holes from other jobs</label>
     <p class="hint" style="margin-top:8px">Labels</p>
     <label class="opt"><input type="checkbox" id="T_ppn"> Parcel numbers</label>
     <label class="opt"><input type="checkbox" id="T_roads" checked> Road names</label>

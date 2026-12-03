@@ -65,7 +65,7 @@ function showFound(multi){
   const n = impFound.length, ocr = impFound.some(f => f.ocr);
   $("impSum").innerHTML = n ? `Found <b>${n} location${n > 1 ? "s" : ""}</b>. Check the numbers, untick anything you don't want, then place them.` +
       (ocr ? ` <span class="bad">Some came from a scanned page — text recognition can misread digits, so compare them with the report.</span>` : "")
-    : `<span class="bad">No latitude/longitude found in this report.</span> You can still add test holes by hand with <b>Add Pin</b>.`;
+    : `<span class="bad">No latitude/longitude found in this report.</span> You can still add test holes by hand with <b>Add pin</b>.`;
   const tb = $("impRows"); tb.textContent = "";
   impFound.forEach((f, i) => { const tr = document.createElement("tr");
     const warn = [f.kind === "well" ? "places a well" : "", f.ocr ? "scanned — verify" : "", f.far ? `${(f.far/5280).toFixed(1)} mi from the others` : ""].filter(Boolean).join(" · ");

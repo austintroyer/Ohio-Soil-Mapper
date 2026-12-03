@@ -45,7 +45,7 @@ async def main():
     info = await A.evaluate("({sub:document.getElementById('sdSub').value,msg:document.getElementById('sdMsg').value,btns:[...document.querySelectorAll('#sdGo button')].map(b=>b.textContent)})")
     print("  phone:", info["sub"], "|", info["btns"])
     check("Soil evaluation report" in info["sub"] and "2 Example Ln" in info["sub"] and "Test Evaluator" in info["msg"], "subject and message filled in (number, address, evaluator)")
-    check(info["btns"][0] == "Share PDF…", "phone: Share PDF button")
+    check(info["btns"][0] == "Share PDF", "phone: Share PDF button")
     await A.fill("#sdTo", "designer@example.com")
     await A.screenshot(path=SH+"send_phone.png")
     check(await A.evaluate(topmost('[data-send="share"]')), "phone: Share PDF button visible")

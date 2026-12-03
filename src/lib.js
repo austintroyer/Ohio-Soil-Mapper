@@ -38,7 +38,7 @@ function swatchSVG(st, group){
   return `<svg class="sws" viewBox="0 0 26 16" aria-hidden="true">${pat}<rect x="2" y="2.5" width="22" height="11" rx="1" ${fill} stroke="${c}" stroke-width="${Math.min(3.2, Math.max(1.2, (st.width || 2)*0.8))}" ${dash}/>${flow}</svg>`;
 }
 
-/* ---- the little drop-down under Polyline / Rectangle / Add Pin ---- */
+/* ---- the little drop-down under Polyline / Rectangle / Add pin ---- */
 let menuFor = null;
 function openToolMenu(btn, t){
   const m = $("toolMenu");
@@ -49,7 +49,7 @@ function openToolMenu(btn, t){
   const row = (id, name, st) => `<button type="button" role="menuitemradio" aria-checked="${String(cur === id)}" data-sid="${id || ""}">${swatchSVG(st, g)}<span>${esc(name)}</span>${cur === id ? '<b class="chkm">✓</b>' : ""}</button>`;
   m.innerHTML = `<div class="mh">${t === "pin" ? "Add pin" : t === "rect" ? "Rectangle" : "Polyline"} — choose a style</div>` +
     (list.length ? list.map(s => row(s.id, s.name, s)).join("") : `<p class="mempty">No saved styles yet.</p>`) +
-    `<hr><button type="button" role="menuitem" data-manage="1">Manage styles…</button>`;
+    `<hr><button type="button" role="menuitem" data-manage="1">Manage styles</button>`;
   m.hidden = false;
   const b = btn.getBoundingClientRect(), mw = m.offsetWidth;
   m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, b.left + b.width/2 - mw/2)) + "px"; m.style.top = (b.bottom + 6) + "px";

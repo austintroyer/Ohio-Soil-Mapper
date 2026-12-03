@@ -17,7 +17,7 @@ async function saveOffline(){
   if(!navigator.onLine){ note("Saving for offline needs signal — do it at the office before you go", 4000); return; }
   if(!("caches" in window)){ note("This browser can't keep map pictures offline", 4000); return; }
   const {box, guess} = offArea(); offStop = false;
-  $("jobDlg").hidden = true; $("offDlg").hidden = false; $("offX").textContent = "Stop"; offMsg(guess ? "No test hole or parcel yet — saving the area on screen…" : "Saving the map around the site…", 0);
+  $("jobDlg").hidden = true; $("offDlg").hidden = false; $("offX").textContent = "Stop"; $("offX").classList.add("alt"); offMsg(guess ? "No test hole or parcel yet — saving the area on screen…" : "Saving the map around the site…", 0);
   const src = BASEMAPS[basemap()] && basemap() !== "none" ? BASEMAPS[basemap()] : BASEMAPS.current;
   const list = []; for(let z = 14; z <= Math.min(19, src.max); z++) list.push(...tilesIn(z < 17 ? [box[0] - (box[2] - box[0]), box[1] - (box[3] - box[1]), box[2] + (box[2] - box[0]), box[3] + (box[3] - box[1])] : box, z));
   const cache = await caches.open(OFF_CACHE); let done = 0, fail = 0;
@@ -33,5 +33,5 @@ async function saveOffline(){
   view = was; changed();
   meta.offlineAt = Date.now(); touched(); jobLastSaved = ""; await jobsSaveCurrent();
   offMsg(`Saved for offline${fail ? ` (${fail} map pictures couldn't be saved)` : ""}. On site without signal the map, parcels and contours still show. On iPhone, use the app from the Home Screen so it isn't cleared.`, 1);
-  $("offX").textContent = "Done"; }
+  $("offX").textContent = "Done"; $("offX").classList.remove("alt"); }
 $("offX").addEventListener("click", () => { if($("offX").textContent === "Stop"){ offStop = true; return; } $("offDlg").hidden = true; openJob(false); });

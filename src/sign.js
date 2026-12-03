@@ -111,11 +111,11 @@ function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of
 function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report;
   if(rp && rp.state === "signed"){ bar.hidden = false; fab.hidden = true;
     const sent = (meta.sent || []).filter(s => s.rev === rp.rev).slice(-1)[0];
-    bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed — report ${esc(repName(rp))}</b><span class="fbd">${fmtDate(rp.at)}${sent ? " · sent" + (sent.to ? " to " + esc(sent.to) : "") : ""}</span><span class="fbsp"></span>` +
-      `<button type="button" class="btn sm" data-sb="send">Send report</button><button type="button" class="btn alt sm" data-sb="list">Signed reports${(rp.versions || []).length > 1 ? " (" + rp.versions.length + ")" : ""}</button><button type="button" class="btn alt sm" data-sb="rev">Start revision</button>`; }
+    bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed — report ${esc(repName(rp))}</b><span class="fbd">${fmtDate(rp.at)}${sent ? " · sent" + (sent.to ? " to " + esc(sent.to) : "") : ""}</span>` +
+      `<span class="fbacts"><button type="button" class="btn sm" data-sb="send">Send report</button><button type="button" class="btn alt sm" data-sb="list">Signed reports${(rp.versions || []).length > 1 ? " (" + rp.versions.length + ")" : ""}</button><button type="button" class="btn alt sm" data-sb="rev">Start revision</button></span>`; }
   else if(rp && rp.state === "revising"){ bar.hidden = false; fab.hidden = false; fab.textContent = `Sign revision ${rp.rev + 1}`;
-    bar.innerHTML = `<b>Revision ${rp.rev + 1} of report ${esc(rp.no)}</b><span class="fbd">${esc(rp.reason || "")}</span><span class="fbsp"></span><button type="button" class="btn alt sm" data-sb="list">Signed reports</button>` +
-      (rp.base && rp.base === contentHash() ? `<button type="button" class="btn alt sm" data-sb="cancel">Cancel revision</button>` : ""); }
+    bar.innerHTML = `<b>Revision ${rp.rev + 1} of report ${esc(rp.no)}</b><span class="fbd">${esc(rp.reason || "")}</span><span class="fbacts"><button type="button" class="btn alt sm" data-sb="list">Signed reports</button>` +
+      (rp.base && rp.base === contentHash() ? `<button type="button" class="btn alt sm" data-sb="cancel">Cancel revision</button>` : "") + `</span>`; }
   else { bar.hidden = true; bar.textContent = ""; fab.hidden = false; fab.textContent = "Sign & finalize"; } }
 $("finBar").addEventListener("click", ev => { const b = ev.target.closest("[data-sb]"); if(!b) return; const a = b.dataset.sb;
   if(a === "list") openReports();
@@ -148,11 +148,11 @@ async function signCheck(){
     if(!f || !f.hz || !f.hz.length){ warn.push([`${h.label || "Test hole"} has no horizons — it won't be in the report`, "review"]); continue; }
     const miss = missingFor(h); if(miss.length) warn.push([`${h.label || "Test hole"} — ${miss.slice(0, 2).join("; ")}${miss.length > 2 ? ` (+${miss.length - 2} more rows)` : ""}`, "review"]);
     for(const c of holeChecks(h).slice(0, 4)) warn.push([`${h.label || "Test hole"} — ${c}`, "review"]); }
-  if(!await IDB.get(mapKey(), Infinity)) warn.push(["No soil map added — Map → Create Map → Add map to report", "map"]);
+  if(!await IDB.get(mapKey(), Infinity)) warn.push(["No soil map added — Map → Create map → Add map to report", "map"]);
   return {block, warn}; }
 async function openSign(){
   if(reportLocked()){ lockedNote(); return; }
-  feClose(); $("signDlg").hidden = false; $("signBody").innerHTML = `<p class="hint">Checking the report…</p>`; $("signGo").hidden = false; $("signGo").disabled = true; $("signX").textContent = "Cancel";
+  feClose(); $("signDlg").hidden = false; $("signBody").innerHTML = `<p class="hint">Checking the report…</p>`; $("signGo").hidden = false; $("signGo").disabled = true; $("signX").textContent = "Cancel"; $("signX").classList.add("alt");
   const rp = meta.report, revising = !!(rp && rp.state === "revising");
   $("signT").textContent = revising ? `Sign revision ${rp.rev + 1}` : "Sign & finalize";
   const {block, warn} = await signCheck(); signState = {block, warn, revising};
@@ -196,8 +196,8 @@ async function doSign(){
     $("signT").textContent = "Signed";
     $("signBody").innerHTML = `<p class="sgok">✓ Report <b>${esc(repName(meta.report))}</b> is signed and locked.</p>` +
       `<p class="hint">The signed PDF is kept with this job (Review → Signed reports) and backed up to your account. The job now shows as <b>Completed</b>.</p>` +
-      `<div class="row"><button type="button" class="btn" id="signSend">Send report…</button><button type="button" class="btn alt" id="signDl">Download the PDF</button></div>`;
-    $("signGo").hidden = true; $("signX").textContent = "Done";
+      `<div class="row"><button type="button" class="btn" id="signSend">Send report</button><button type="button" class="btn alt" id="signDl">Download the PDF</button></div>`;
+    $("signGo").hidden = true; $("signX").textContent = "Done"; $("signX").classList.remove("alt");
   } catch(e){ signMsg(e.status === 401 ? "You're signed out — sign in, then try again." : (e.message || "Couldn't sign the report") + (navigator.onLine ? "" : " (no signal)"), true); btn.disabled = false; } }
 $("signGo").addEventListener("click", doSign);
 $("signX").addEventListener("click", () => { $("signDlg").hidden = true; });
@@ -230,7 +230,7 @@ $("repX").addEventListener("click", () => { $("repDlg").hidden = true; });
 function sigSettingsHTML(){
   const slot = (k, key, title, none) => { const im = profile[key];
     return `<div class="imgslot"><b>${title}</b><div class="imgprev${im ? "" : " none"}">${im ? `<img alt="${title}" src="${im.src}">` : none}</div>` +
-      `<div class="row"><button type="button" class="btn alt sm" data-img="${k}">${im ? "Replace…" : "Add image…"}</button>${im ? `<button type="button" class="btn alt sm" data-imgx="${k}">Remove</button>` : ""}</div></div>`; };
+      `<div class="row"><button type="button" class="btn alt sm" data-img="${k}">${im ? "Replace" : "Add image"}</button>${im ? `<button type="button" class="btn alt sm" data-imgx="${k}">Remove</button>` : ""}</div></div>`; };
   return `<h4>Signature &amp; stamp</h4><p class="hint">Both are required to sign reports. Take a photo of your signature and your stamp on plain white paper, or pick a picture file — the paper is taken out so only the ink prints.</p>` +
     `<div class="imgslots">${slot("sig", "sigImg", "Signature", "No signature yet")}${slot("stamp", "stampImg", "Stamp / seal", "No stamp yet")}</div><p class="hint" id="imgMsg" hidden></p>` +
     fld("Wording next to the stamp", `<textarea class="inp" data-p="stampText" rows="2" placeholder="e.g. Certified Soil Evaluator · SE-1234">${esc(profile.stampText || "")}</textarea>`) +
@@ -290,7 +290,7 @@ async function openSend(){
   if(how === "link") sendLink(); }
 function sendFill(){ const t = sendTexts(sendSt.how, sendSt.link && sendSt.link.url); $("sdSub").value = t.subj; $("sdMsg").value = t.body; sendSt.edited = false; sendButtons(); }
 function sendButtons(){ const pdf = sendSt.how === "pdf", share = pdf && sendSt.share;
-  $("sdGo").innerHTML = share ? `<button type="button" class="btn" data-send="share">Share PDF…</button><button type="button" class="btn alt" data-send="copy">Copy address</button>`
+  $("sdGo").innerHTML = share ? `<button type="button" class="btn" data-send="share">Share PDF</button><button type="button" class="btn alt" data-send="copy">Copy address</button>`
     : `<button type="button" class="btn" data-send="email">${pdf ? "Download PDF + open email" : "Open email"}</button><button type="button" class="btn alt" data-send="gmail">${pdf ? "Download PDF + open Gmail" : "Open in Gmail"}</button>`;
   $("sdHint").textContent = share ? "Pick Mail or Gmail on the next screen — the PDF is already attached. Then put in the address (Copy address helps) and send."
     : pdf ? "The PDF downloads, then a draft opens in your own email with the address, subject and message filled in — attach the downloaded file and send."

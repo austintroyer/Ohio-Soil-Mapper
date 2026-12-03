@@ -122,7 +122,7 @@ $("gpsX").addEventListener("click", gpsStop);
 let simGps = (() => { try { return localStorage.getItem(KEY + "-simgps") === "1"; } catch(e){ return false; } })(), simDrag = null;
 function simPlace(p){ p = p || [view.cx, view.cy]; const [lat, lon] = llOf(p); me = {x: p[0], y: p[1], acc: 3, lat, lon, fake: true}; schedule(); }
 function simSet(on){ simGps = on; try { localStorage.setItem(KEY + "-simgps", on ? "1" : "0"); } catch(e){}
-  if(on){ if(watchId !== null){ navigator.geolocation.clearWatch(watchId); watchId = null; } simPlace(); note("Simulated GPS on — drag the blue TEST GPS dot, then tap Test hole here", 5000); }
+  if(on){ if(watchId !== null){ navigator.geolocation.clearWatch(watchId); watchId = null; } simPlace(); note("Simulated GPS on — drag the blue TEST GPS dot, then tap Add test hole", 5000); }
   else { me = null; follow = false; setLocBtn(); schedule(); note("Simulated GPS off — using the real GPS again"); autoLocate(); }
   $("simItem").textContent = (on ? "✓ " : "") + "Simulate GPS (testing)"; }
 $("simItem").textContent = (simGps ? "✓ " : "") + "Simulate GPS (testing)";
@@ -888,7 +888,7 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
-  if(m === "map") note("Soil map: draw the map, then Create Map → Add map to report. ⋯ → Full report PDF puts it all together.", 5000); }
+  if(m === "map") note("Soil map: draw the map, then Create map → Add map to report. ⋯ → Full report PDF puts it all together.", 5000); }
 for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", askHoleName);   // asks for the name first (pre-filled with the next number), then drops it at the GPS spot
@@ -1136,7 +1136,7 @@ async function fullReport(){
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet", 3500); return; }
   const m = await IDB.get(mapKey(), Infinity);
-  if(!m && !confirm("No soil map has been saved for this job yet (Map → Create Map → Add map to report). Make the report without the map?")) return;
+  if(!m && !confirm("No soil map has been saved for this job yet (Map → Create map → Add map to report). Make the report without the map?")) return;
   const r = await reportPages();
   save(pdfBytes(r.pages), fileBase() + "_soil_report.pdf", "application/pdf");
   note(`Report saved (not signed yet): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.map ? ", soil map" : ""}, data page`, 4000); }

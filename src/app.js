@@ -208,10 +208,10 @@ function editLens(sp, closed){   // while a line/area is selected: every side's 
       {size: 13*k, color: "#fff", angle: an, haloColor: "rgba(0,0,0,.85)"}); }
 }
 /* items are drawn at their printed size: on screen everything is scaled by SZ so a pin, line or label
-   looks the same size relative to the ground as it will on the PDF at the Create Map scale */
+   looks the same size relative to the ground as it will on the PDF at the Create map scale */
 let SZ = 1;
 const Sz = (p, e, r) => { const q = S(p, e, r); return [q[0]/SZ, q[1]/SZ]; };
-/* same on-screen size as the Create Map preview: the preview shows the page scaled to fit the window
+/* same on-screen size as the Create map preview: the preview shows the page scaled to fit the window
    (P screen px per printed inch); items are drawn in printed units of 1/96 inch, so the factor is P/96 */
 function annoScale(){
   const L = pageLayout(PV.page), w = wide();
@@ -823,13 +823,13 @@ function itemMeta(it){
 }
 function renderPanel(){
   const counts = {}; for(const i of items) counts[i.type] = (counts[i.type] || 0) + 1;
-  const holes = items.filter(i => i.type === "pin").length, areas = (counts.poly || 0) + (counts.rect || 0);
-  const parts = [holes && `${holes} pin${holes > 1 ? "s" : ""}`, areas && `${areas} area${areas > 1 ? "s" : ""}`, counts.line && `${counts.line} line${counts.line > 1 ? "s" : ""}`,
+  const nHole = items.filter(i => i.type === "pin" && (i.kind || "hole") === "hole").length, nPt = items.filter(i => i.type === "pin").length - nHole, areas = (counts.poly || 0) + (counts.rect || 0);
+  const parts = [nHole && `${nHole} test hole${nHole > 1 ? "s" : ""}`, nPt && `${nPt} point${nPt > 1 ? "s" : ""}`, areas && `${areas} area${areas > 1 ? "s" : ""}`, counts.line && `${counts.line} line${counts.line > 1 ? "s" : ""}`,
     counts.dim && `${counts.dim} dimension${counts.dim > 1 ? "s" : ""}`, counts.text && `${counts.text} label${counts.text > 1 ? "s" : ""}`].filter(Boolean);
-  $("sumT").textContent = parts.length ? parts.slice(0, 3).join(" · ") : "Nothing drawn yet";
-  $("sumS").textContent = [meta.address || meta.parcel || "", selected.size ? "subject parcel set" : ""].filter(Boolean).join(" · ") || (parts.length ? (parts.length > 3 ? parts.slice(3).join(" · ") : "Tap an item to edit it") : "Import a soil report or start drawing");
+  $("sumT").textContent = parts.length ? parts.slice(0, 3).join(" · ") : curMode() === "map" ? "Nothing drawn yet" : jobName(meta);
+  $("sumS").textContent = [meta.address || meta.parcel || "", selected.size ? "subject parcel set" : ""].filter(Boolean).join(" · ") || (parts.length ? (parts.length > 3 ? parts.slice(3).join(" · ") : "Tap an item to edit it") : (curMode() === "map" ? "Import a soil report or start drawing" : "No test holes yet"));
   const L = $("ilist"); L.textContent = "";
-  if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : "Tap <b>Test hole here</b> at each test hole, or <b>Observation</b> for anything else you see on the site."}</p>`; }
+  if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : "Tap <b>Add test hole</b> at each test hole, or <b>Add observation</b> for anything else you see on the site."}</p>`; }
   const groups = [["pin", "Test holes and points"], ["well", "Wells"], ["area", "Soil areas"], ["line", "Lines"], ["dim", "Dimensions"], ["text", "Labels"]];
   for(const [g, title] of groups){
     const list = items.filter(i => g === "area" ? closedType(i.type) : i.type === g); if(!list.length) continue;
@@ -1092,7 +1092,7 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "simgps") simSet(!simGps);
   if(a === "install" && window.__installApp) window.__installApp(); });
 function fileBase(){ const s = [meta.client, meta.address || meta.parcel].filter(Boolean).join(" ") || "soil-map"; return s.replace(/[^A-Za-z0-9 _.-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 60) || "soil-map"; }
-function saveFile(){ save(new TextEncoder().encode(JSON.stringify(projectJSON(), null, 1)), fileBase() + ".soilmap.json", "application/json"); note("Map file saved — open it later from ⋯ → Open saved map"); }
+function saveFile(){ save(new TextEncoder().encode(JSON.stringify(projectJSON(), null, 1)), fileBase() + ".soilmap.json", "application/json"); note("Map file saved — open it later from ⋯ → Open map file"); }
 $("openFile").addEventListener("change", async () => { const f = $("openFile").files[0]; $("openFile").value = ""; if(!f) return;
   try { const before = snap(); loadProject(JSON.parse(await f.text())); undo.push(before); touched(); fitItems(); note("Opened " + f.name); } catch(e){ alert(e.message || "Couldn't open that file."); } });
 function save(bytes, name, type){

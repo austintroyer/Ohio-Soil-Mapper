@@ -1,5 +1,5 @@
 
-/* ============================ Create Map: live sheet preview → PDF ============================ */
+/* ============================ Create map: live sheet preview → PDF ============================ */
 const scaleText = s => { const r = Math.round(s); return Math.abs(s - r) < 0.05 ? String(r) : s.toFixed(1); };
 const PV = {open: false, dirty: false, page: "L-l", c: null, scale: 70, frame: null, raf: 0};
 try { const s = JSON.parse(localStorage.getItem(KEY + "-sheet") || "{}"); if(PAGES[s.page]) PV.page = s.page; } catch(e){}
