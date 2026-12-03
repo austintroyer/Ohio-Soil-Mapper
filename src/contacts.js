@@ -30,11 +30,12 @@ function renderContacts(){
           (js.length ? `<ul class="ctjobs">${js.map(r => `<li><button type="button" data-ctjob="${esc(r.id)}"><b>${esc(r.name)}</b><span>${esc(jobStatus(r.data.meta).label)}</span></button></li>`).join("")}</ul>` : "") + `</div>` : "") + `</div>`; }).join("")
     : `<p class="jempty">${all.length ? "No contact matches “" + esc(q) + "”." : "No contacts yet — tap <b>+ New contact</b>. Add the designers and contractors you send reports to."}</p>`; }
 function ctEdit(c){ c = c || {}; $("ceT").textContent = c.id ? "Edit contact" : "New contact"; $("ceDel").hidden = !c.id; $("ceDlg").dataset.id = c.id || "";
-  for(const k of ["name", "company", "email", "phone", "addr", "addr2", "note"]) $("ce_" + k).value = c[k] || "";
+  for(const k of ["email", "phone", "addr", "addr2", "note"]) $("ce_" + k).value = c[k] || "";
+  $("ce_name").value = c.name && c.company ? `${c.name} (${c.company})` : c.name || c.company || "";   // one Name / company box (user); older contacts' company folds in
   $("ceMsg").hidden = true; $("ceDlg").hidden = false; setTimeout(() => $("ce_name").focus(), 30); }
 function ctSave(){ const id = $("ceDlg").dataset.id, v = k => $("ce_" + k).value.trim();
-  const c = {id: id || Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: v("name"), company: v("company"), email: v("email"), phone: v("phone"), addr: v("addr"), addr2: v("addr2"), note: v("note")};
-  if(!c.name && !c.company && !c.email && !c.phone){ $("ceMsg").hidden = false; $("ceMsg").textContent = "Put in at least a name, company, email or phone."; return; }
+  const c = {id: id || Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: v("name"), email: v("email"), phone: v("phone"), addr: v("addr"), addr2: v("addr2"), note: v("note")};
+  if(!c.name && !c.email && !c.phone){ $("ceMsg").hidden = false; $("ceMsg").textContent = "Put in at least a name or company, an email or a phone."; return; }
   if(c.email && !/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(c.email)){ $("ceMsg").hidden = false; $("ceMsg").textContent = "That email address doesn't look right."; return; }
   const all = contacts(), i = all.findIndex(x => x.id === c.id); if(i >= 0) all[i] = c; else all.push(c); saveContacts(all);
   if(meta.designerId === c.id){ meta.designerName = ctLabel(c); touched(); }

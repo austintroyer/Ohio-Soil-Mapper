@@ -40,7 +40,7 @@ async def tour(b, tag, mob):
   await pg.evaluate("document.querySelector('[data-sb=\"send\"]').click()"); await pg.wait_for_selector("#sendDlg:not([hidden])"); await shot(pg, f"{tag}_17_send"); await tap("#sendX")
   await pg.evaluate("document.querySelector('[data-sb=\"list\"]').click()"); await shot(pg, f"{tag}_18_signedreports"); await tap("#repX")
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"docs\"]').click()"); await shot(pg, f"{tag}_19_documents"); await tap("#docX")
-  await pg.evaluate("document.querySelector('#fileMenu [data-act=\"contacts\"]').click()"); await tap("#ctNew"); await pg.fill("#ce_name", "Pat Example"); await pg.fill("#ce_company", "Example Design"); await pg.fill("#ce_email", "pat@example.com"); await pg.fill("#ce_phone", "330-555-0177")
+  await pg.evaluate("document.querySelector('#fileMenu [data-act=\"contacts\"]').click()"); await tap("#ctNew"); await pg.fill("#ce_name", "Pat Example"); await pg.fill("#ce_email", "pat@example.com"); await pg.fill("#ce_phone", "330-555-0177")
   await shot(pg, f"{tag}_20_contact_edit"); await tap("#ceGo"); await shot(pg, f"{tag}_21_contacts"); await tap("#ctX")
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"export\"]').click()"); await shot(pg, f"{tag}_22_export"); await tap('[data-exp="x"]')
   await tap(f'{bar} [data-mode="map"]'); await shot(pg, f"{tag}_23_map")
