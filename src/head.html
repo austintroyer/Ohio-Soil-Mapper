@@ -600,6 +600,85 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
 #signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}
+/* ===== computer (office) layout like Emlid Flow 360 (user): full-width top bar, item list left, map, job details right; Jobs page with a sidebar ===== */
+.otop,.oright-panel,.jpside,.jph1,.jpview{display:none}
+body.office .otop{display:flex;position:fixed;left:0;right:0;top:0;height:52px;z-index:8;background:var(--soil);color:#fff;align-items:center;gap:14px;padding:0 8px 0 12px;box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.oleft{display:flex;align-items:center;gap:10px;min-width:0;flex:0 1 auto}.oleft img{width:28px;height:28px;border-radius:7px;flex:none}
+.ocrumb{display:flex;align-items:center;gap:7px;min-width:0;font-size:14px}.ocrumb span{opacity:.55}
+.ocrumb button{all:unset;cursor:pointer;color:#e9dccb;white-space:nowrap;border-radius:4px}.ocrumb button:hover{color:#fff;text-decoration:underline}.ocrumb button:focus-visible{outline:2px solid #fff}
+.ocrumb #oJob{color:#fff;font-weight:700;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.otop .jst{background:rgba(255,255,255,.14);color:#f3e9dc;flex:none}.otop .jst.done{background:#2f7d46;color:#fff}
+.otabs{display:flex;gap:2px;background:rgba(255,255,255,.09);border-radius:10px;padding:3px;flex:none}
+.otabs button{border:0;background:transparent;color:#e9dccb;font:700 13.5px Figtree,system-ui,sans-serif;padding:0 14px;height:34px;border-radius:8px;cursor:pointer}
+.otabs button:hover{color:#fff}.otabs button[aria-selected=true]{background:#fff;color:var(--soil)}
+.ocenter{flex:1;display:flex;justify-content:center;min-width:0}
+.oright{display:flex;align-items:center;gap:2px;flex:none}
+.osync{font-size:12px;color:#e9dccb;opacity:.85;margin-right:6px;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.obtn{border:0;background:transparent;color:#fff;width:38px;height:38px;border-radius:9px;display:grid;place-items:center;cursor:pointer;font-size:20px;line-height:1}.obtn:hover{background:rgba(255,255,255,.12)}.obtn svg{width:20px;height:20px}
+body.office #oCenter .toolbar{position:static;height:auto;background:transparent;box-shadow:none;padding:0;gap:1px;max-width:100%;overflow-x:auto;border-radius:0}
+body.office #oCenter .tb{width:auto;min-width:54px;height:46px;background:transparent;color:#f3e9dc;padding:0 7px;gap:1px;border-radius:8px}
+body.office #oCenter .tb svg{width:20px;height:20px}body.office #oCenter .tb span{font-size:11px;font-weight:600}
+body.office #oCenter .tb:hover{background:rgba(255,255,255,.1)}body.office #oCenter .tb[aria-pressed=true]{background:#fff;color:var(--soil)}
+body.office #oCenter .tb.tbgo{background:var(--ochre);color:#fff}body.office #oCenter .tb.on{background:transparent;color:#7fdcff}body.office #oCenter .tb:disabled{opacity:.35}
+body.office #oCenter .tsep{background:rgba(255,255,255,.22);margin:10px 3px}
+@media (max-width:1320px){body.office #oCenter .tb span{display:none}body.office #oCenter .tb{min-width:40px}body.office .osync{display:none}}
+body.office #sheet{left:0!important;top:52px!important;bottom:0!important;width:380px;border-radius:0;box-shadow:1px 0 0 var(--line);padding:10px 12px}
+body.office #sheet .brand,body.office #sheet .modebar,body.office #fileBtn{display:none!important}
+body.office .search,body.office:not(.searching) .search{left:392px!important;top:62px!important;width:360px!important}
+body.office .tools{top:62px!important;right:12px}body.office.orighton .tools{right:352px!important}
+body.office .oright-panel{display:block;position:fixed;right:0;top:52px;bottom:0;width:340px;z-index:7;background:#fff;border-left:1px solid var(--line);overflow-y:auto;padding:14px 16px 18px}
+body.office .oright-panel[hidden]{display:none}
+.orhead{display:flex;align-items:flex-start;gap:8px}.orhead h2{flex:1;margin:2px 0 0;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.oright-panel section{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;display:grid;gap:5px}
+.oright-panel h3{margin:0 0 2px;font-size:13px;color:var(--muted);font-weight:700}
+.orow{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;font-size:13.5px;line-height:1.35}.orow span{color:var(--muted)}.orow b{font-weight:600;overflow-wrap:anywhere}
+.oright-panel .row{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+body.office .busy{left:392px!important}
+body.office .mapnote,body.office .drawbar,body.office:not(.searching) .drawbar{top:118px!important;left:calc(50% + 20px)!important}
+body.office .finv.dock{top:52px!important;border-radius:0}body.office.dockopen .search{display:none!important}   /* the docked soil log takes the right side; the map search steps aside */
+body.office .finv:not(.dock){top:52px!important;left:0!important}
+body.office[data-mode=finalize] .search,body.office[data-mode=finalize] .tools{display:none!important}
+body.office .finbar{padding-left:12px!important;min-height:0}
+body.office .evalbar{display:none!important}
+@media (min-width:820px){
+  body.office .dlg:not(.side):not(.small):not(.log) .dbox{margin:52px 0 0;height:calc(100dvh - 52px);border-radius:0;width:380px;box-shadow:2px 0 18px rgba(0,0,0,.25)}
+  body.office .dlg:not(.side):not(.small):not(.log) .dbox.wide{width:min(720px,100vw)}
+  body.office .dlg:not(.side):not(.small):not(.log) .dbox>h3:first-child,body.office .dlg:not(.side):not(.small):not(.log) .dbox>.loghead:first-child{border-radius:0}
+  body.office .dlg.side .dbox{margin-top:62px}
+}
+body.office .jobspage{grid-template-columns:240px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#f5f3ef}
+body.office .jpside{display:flex;flex-direction:column;grid-row:1/3;background:var(--soil);color:#fff;padding:14px 10px 10px;gap:16px;min-height:0}
+.jpsbrand{display:flex;align-items:center;gap:10px;padding:2px 6px}.jpsbrand img{width:30px;height:30px;border-radius:8px}.jpsbrand b{font-size:16px}
+.jpsnav{display:grid;gap:2px}.jpsnav button{all:unset;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:#e9dccb;font-weight:600;font-size:14px;cursor:pointer}
+.jpsnav button svg{width:19px;height:19px;flex:none}.jpsnav button:hover{background:rgba(255,255,255,.08);color:#fff}.jpsnav button.on{background:rgba(255,255,255,.15);color:#fff}.jpsnav button:focus-visible{outline:2px solid #fff}
+.jpsacc{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 6px 4px;border-top:1px solid rgba(255,255,255,.15);font-size:12.5px;min-width:0}
+.jpsacc div{display:grid;min-width:0}.jpsacc b{font-size:13.5px}.jpsacc span{color:#d9cbb8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jpsacc .hint{color:#d9cbb8}
+.jsav{flex:none;width:32px;height:32px;border-radius:50%;background:var(--ochre);color:#fff!important;display:grid;place-items:center;font-weight:800;font-size:14px}
+body.office .jphead{background:transparent;color:var(--ink);box-shadow:none;padding:26px 32px 6px;gap:14px}
+body.office .jptitle{display:none}
+body.office .jph1{display:block;margin:0 auto;font-size:28px;max-width:1240px;width:100%}
+body.office .jpbar,body.office .jpfilt{max-width:1240px}
+body.office .jpsearch{border:1px solid var(--line);max-width:420px}
+body.office .jpbar{justify-content:flex-start}body.office .jpbar #jobsQuick{margin-left:auto}
+body.office .qjbtn{color:var(--ink)!important;border-color:var(--line)!important;background:#fff!important}
+body.office .jpfilt{overflow:visible}body.office .jpfilt button{border-color:var(--line);color:var(--ink)}body.office .jpfilt button[aria-pressed=true]{background:var(--soil);color:#fff;border-color:var(--soil)}
+body.office .jpview{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;flex:none}
+.jpview button{border:0!important;border-radius:0!important;background:transparent!important;padding:0 14px;min-height:32px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;color:var(--muted)!important}.jpview button[aria-pressed=true]{background:var(--soft)!important;color:var(--ink)!important}
+body.office .jplist{max-width:1304px;padding:10px 32px 32px}
+.jplist.jgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.jgrid .jobcard{grid-template-columns:minmax(0,1fr) 40px 40px;padding:0;overflow:hidden;align-items:start;border-radius:14px}
+.jgrid .jobcard .jthumb{grid-column:1/-1;height:150px;border-bottom:1px solid var(--line)}
+.jgrid .jobcard .jc{padding:12px 4px 14px 14px}.jgrid .jobcard .jbtn{margin-top:6px}
+.jthumb{position:relative;overflow:hidden;background:#eef0eb}.jthumb svg{width:100%;height:100%;display:block}
+.jthumb.empty{display:grid;place-items:center;color:var(--muted);font-size:12.5px;background:repeating-linear-gradient(135deg,#f1efea 0 10px,#ecebe5 10px 20px)}
+.jgrid .jtoday,.jgrid .jempty{grid-column:1/-1}
+body.office .jplist.jtab{display:block}
+.jtable{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+.jtable th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);background:#faf8f5}
+.jtable td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}.jtable tr:last-child td{border-bottom:0}.jtable td span{display:block;font-size:12.5px;color:var(--muted)}
+.jtable tr[data-jo]{cursor:pointer}.jtable tr[data-jo]:hover{background:#faf8f5}.jtable tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--ochre)}
+.jtable .jact{white-space:nowrap;width:1%}.jtable .jbtn{width:36px;height:36px}
+.jtoday{margin-bottom:2px}
 /* office layout (computers): no Evaluate step; Job info · Map · Review; the soil log docks beside the map */
 body.office [data-mode="evaluate"]{display:none!important}
 body.office .modebar{grid-template-columns:repeat(3,1fr)}body.office #modeBar [data-mode="map"],body.office #topBar [data-mode="map"]{order:2}body.office #modeBar [data-mode="finalize"],body.office #topBar [data-mode="finalize"]{order:3}
@@ -705,6 +784,13 @@ h4.bad{color:var(--red)}
 </style>
 </head>
 <body>
+<header class="otop" id="oTop" aria-label="Job">
+  <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll">All jobs</button><span aria-hidden="true">›</span><button type="button" id="oJob" title="Job info"></button></nav><i class="jst" id="oStat"></i></div>
+  <div class="otabs" role="tablist" aria-label="Workflow"><button type="button" data-mode="job" role="tab">Job info</button><button type="button" data-mode="map" role="tab">Map</button><button type="button" data-mode="finalize" role="tab">Review</button></div>
+  <div class="ocenter" id="oCenter"></div>
+  <div class="oright"><span class="osync" id="oSync"></span><button type="button" class="obtn" id="oSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="obtn" id="oMenu" aria-label="Menu" aria-haspopup="menu" title="Menu">⋯</button></div>
+</header>
+<aside class="oright-panel" id="oRight" aria-label="Job details" hidden></aside>
 <div class="mapwrap">
   <div id="map"><canvas id="cv"></canvas></div>
 
@@ -974,12 +1060,18 @@ h4.bad{color:var(--red)}
   <div class="feopts" id="feOpts"></div>
 </div>
 <div class="jobspage" id="jobsPage" hidden>
+  <aside class="jpside" id="jpSide" aria-label="Sections">
+    <div class="jpsbrand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b></div>
+    <nav class="jpsnav"><button type="button" class="on" id="jsAll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>All jobs</button><button type="button" id="jsCt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Contacts</button><button type="button" id="jsSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Settings</button></nav>
+    <div class="jpsacc" id="jsAcc"></div>
+  </aside>
   <div class="jphead">
+    <h1 class="jph1">All jobs</h1>
     <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsCt" aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
-    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><button type="button" data-f="visits">Visits <span></span></button></div>
+    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><button type="button" data-f="visits">Visits <span></span></button><span class="jpview" id="jobsView" role="group" aria-label="View"><button type="button" data-v="grid">Grid</button><button type="button" data-v="table">Table</button></span></div>
   </div>
   <div class="jplist" id="jobsBody"></div>
   <div class="jpmsg" id="jobsMsg" hidden></div>

@@ -7,7 +7,7 @@ const ACC = {pk: "", user: null, ready: false, test: null};
 let syncing = false, syncT = 0, syncLast = 0, syncMsg = "";
 const syncSignedIn = () => !!ACC.user;
 function syncSoon(ms = 4000){ clearTimeout(syncT); syncT = setTimeout(syncNow, ms); }
-function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t;
+function syncSet(t){ syncMsg = t; const el = $("syncState"); if(el) el.textContent = t; if($("oSync")) $("oSync").textContent = t; if(typeof jsAccRender === "function") jsAccRender();
   const b = $("jobsAcc"); if(b) b.hidden = !!ACC.user || !(ACC.pk || ACC.test); }   // "Sign in" on the Jobs page only while signed out
 function syncBadge(r){ if(!ACC.user) return ""; if(r.owner && r.owner !== ACC.user.id) return " · other account"; return r.dirty ? " · not backed up yet" : " · backed up"; }
 async function accToken(){ if(ACC.test) return "test:" + ACC.test; try { return window.Clerk && Clerk.session ? await Clerk.session.getToken() : null; } catch(e){ return null; } }

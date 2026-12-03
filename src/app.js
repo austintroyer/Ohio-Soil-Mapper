@@ -16,7 +16,7 @@ function reportErr(t){ errs.add(t); busy(); }
 const busy = () => { const e = [...errs].slice(-2).join(" · ");
   $("busy").textContent = (pending > 0 ? "Loading… " : "") + (e ? "⚠ " + e : "");
   $("busy").title = [...errs].join("\n"); };
-function changed(){ errs.clear(); schedule(); clearTimeout(loadTimer); loadVisible(); loadContoursView(); mapNote(); saveView(); }
+function changed(){ if(typeof thumbSoon === "function") thumbSoon(); errs.clear(); schedule(); clearTimeout(loadTimer); loadVisible(); loadContoursView(); mapNote(); saveView(); }
 function changedSoon(){ scheduleView(); clearTimeout(loadTimer); loadTimer = setTimeout(() => { loadVisible(); loadContoursView(); mapNote(); saveView(); }, 220); }
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 $("county").insertAdjacentHTML("beforeend", COUNTIES.map(c => `<option>${c}</option>`).join(""));

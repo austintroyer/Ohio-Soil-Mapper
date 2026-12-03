@@ -518,7 +518,10 @@ function render(){
   if(on("L_townships") && view.z >= LMIN.townships){ ctx.beginPath(); for(const t of store.townships.values()) if(vis(t.bb, e)) trace(t.rings, e, r, true); stroke(P.twp, 1.6, [10, 4, 2, 4]); }
   if(on("L_counties")){ ctx.beginPath(); for(const c of store.counties.values()) if(vis(c.bb, e)) trace(c.rings, e, r, true); stroke(P.ctyHalo, 4.5); stroke(P.cty, 2); }
   // selection & marker
-  if(selected.size){ ctx.beginPath(); for(const f of selected.values()) if(vis(f.bb, e)) trace(f.rings, e, r, true); stroke("rgba(0,0,0,.35)", 4.6); stroke(SUBJECT, 2.6); }
+  if(selected.size){ const field = !EXP && typeof curMode === "function" && curMode() !== "map";
+    if(field){ ctx.beginPath(); for(const f of selected.values()) if(vis(f.bb, e)) trace(f.rings, e, r, true); ctx.fillStyle = "rgba(255,43,214,.22)"; ctx.fill("evenodd"); }   // the job's parcels stand out on site (user)
+    ctx.beginPath(); for(const f of selected.values()) if(vis(f.bb, e)) trace(f.rings, e, r, true); stroke("rgba(0,0,0,.35)", 4.6); stroke(SUBJECT, 2.6);
+    if(field) jobPins(e, r); }
   if(marker && !EXP){ const sx = (marker[0]-e[0])/r, sy = (e[3]-marker[1])/r; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI*2); ctx.fillStyle = "#ff3b30"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.setLineDash([]); ctx.stroke(); }
   if(!EXP) drawMe(e, r);
 
@@ -567,6 +570,16 @@ function render(){
   drawItems(e, r);
   if(!EXP) drawScale(r, aer);
 }
+/* zoomed out (user): when the job's parcels get too small to see, a pink pin with the job's name marks them, so a phone's location dot can find the site */
+function jobPins(e, r){ const groups = [];
+  for(const f of selected.values()){ const w = (f.bb[2] - f.bb[0])/r, h = (f.bb[3] - f.bb[1])/r; if(Math.max(w, h) >= 26) return; groups.push(f.c); }
+  if(!groups.length) return; const c = [groups.reduce((a, p) => a + p[0], 0)/groups.length, groups.reduce((a, p) => a + p[1], 0)/groups.length];
+  const x = (c[0] - e[0])/r, y = (e[3] - c[1])/r; if(x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
+  ctx.save(); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x - 4, y - 9, x - 11, y - 13, x - 11, y - 21); ctx.arc(x, y - 21, 11, Math.PI, 0); ctx.bezierCurveTo(x + 11, y - 13, x + 4, y - 9, x, y); ctx.closePath();
+  ctx.fillStyle = SUBJECT; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - 21, 4, 0, Math.PI*2); ctx.fillStyle = "#fff"; ctx.fill();
+  const t = typeof jobName === "function" ? jobName(meta) : ""; if(t){ ctx.font = "800 12.5px Figtree, system-ui, sans-serif"; ctx.textBaseline = "middle"; const w = ctx.measureText(t).width;
+    ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(x + 14, y - 30, w + 12, 20); ctx.strokeStyle = SUBJECT; ctx.lineWidth = 1.5; ctx.strokeRect(x + 14, y - 30, w + 12, 20); ctx.fillStyle = "#2f2419"; ctx.fillText(t, x + 20, y - 20); }
+  ctx.restore(); }
 function drawScale(r, aer){
   if(!EXP && meas) drawMeas(ext(), r);
   if(!EXP && typeof drawSumLabels === "function") drawSumLabels(ext(), r);   // test hole summaries (office.js), screen only

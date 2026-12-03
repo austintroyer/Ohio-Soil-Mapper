@@ -8,7 +8,7 @@ def check(ok, what):
   if not ok: fails.append(what)
 def topmost(sel):
   return f"""(()=>{{const e=document.querySelector('{sel}');if(!e||!e.offsetParent)return false;const r=e.getBoundingClientRect();const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&(t===e||e.contains(t))}})()"""
-TABS = "[...document.querySelectorAll('#modeBar button')].filter(b=>b.offsetParent).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(b=>b.textContent)"
+TABS = "[...document.querySelectorAll('#oTop .otabs button, #modeBar button')].filter(b=>b.offsetParent).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(b=>b.textContent)"
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
@@ -17,7 +17,7 @@ async def main():
     check(await pg.evaluate("document.body.classList.contains('office')"), "a computer gets the office layout automatically")
     await pg.click("#jobsNew"); await pg.fill("#jnIn", "Office Job"); await pg.click("#jnGo"); await pg.wait_for_timeout(400); await pg.click("#ppSkip"); await pg.wait_for_timeout(200)
     tabs = await pg.evaluate(TABS); print("  tabs:", tabs)
-    check(tabs == ["1Job info", "2Map", "3Review"], "tabs are Job info · Map · Review (no Evaluate)")
+    check(tabs == ["Job info", "Map", "Review"], "tabs are Job info · Map · Review (no Evaluate)")
     check(await pg.inner_text("#jobDone") == "Go to the map", "new job: Job info's button goes to the map")
     await pg.click("#jobDone"); await pg.wait_for_timeout(300)
     check(await pg.evaluate("document.body.dataset.mode") == "map", "…and lands on the Map")
@@ -32,7 +32,7 @@ async def main():
     check(await pg.evaluate(topmost("#fdT")) and await pg.inner_text("#fdT") == "TH 1", "clicking a test hole docks its soil log beside the map")
     fit = await pg.evaluate("(()=>{const v=document.getElementById('finView').getBoundingClientRect(),g=document.querySelector('.fpg').getBoundingClientRect();return [Math.round(v.left),Math.round(v.width),Math.round(g.width),document.querySelectorAll('.fpg').length]})()"); print("  dock left/width, page width, pages:", fit)
     check(fit[2] <= fit[1] and fit[3] == 1, "the log page fits the dock, one hole only")
-    for sel in ["#layersBtn", "#q", "#sheet .brand b", "#fdRev", "#fdX"]: check(await pg.evaluate(topmost(sel)), f"not covered: {sel}")
+    for sel in ["#layersBtn", "#oJob", "#oAll", "#fdT", "#fdRev", "#fdX"]: check(await pg.evaluate(topmost(sel)), f"not covered: {sel}")
     await pg.screenshot(path=SH+"office_dock.png")
     n = await pg.evaluate("(()=>{const b=[...document.querySelectorAll('.ff')].find(b=>b.getAttribute('aria-label').includes('row 1 · Consistence'));return b.dataset.n})()")
     await pg.click(f'.ff[data-n="{n}"]'); await pg.wait_for_timeout(250)
@@ -50,7 +50,7 @@ async def main():
     check(await pg.evaluate("document.getElementById('finView').hidden"), "× closes the dock")
     await pg.evaluate("document.querySelector('#layersBtn').click()"); await pg.check("#L_thsum"); await pg.click("#layClose"); await pg.wait_for_timeout(300)
     await pg.screenshot(path=SH+"office_summary_labels.png")
-    await pg.click('#modeBar [data-mode="finalize"]'); await pg.wait_for_timeout(500)
+    await pg.click('#oTop [data-mode="finalize"]'); await pg.wait_for_timeout(500)
     check(await pg.evaluate("document.querySelectorAll('.fpg').length") == 2 and not await pg.evaluate("document.getElementById('finView').classList.contains('dock')"), "Review shows every hole full width")
     # switch layout in Settings
     await pg.evaluate("document.querySelector('#fileMenu [data-act=\"settings\"]').click()"); await pg.wait_for_selector("#profDlg:not([hidden])")

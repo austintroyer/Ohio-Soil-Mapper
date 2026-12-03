@@ -898,7 +898,7 @@ $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", askHoleName);   // asks for the name first (pre-filled with the next number), then drops it at the GPS spot
 $("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } gpsStart(obsPlace); });
 let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form
-function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); requestAnimationFrame(fitTools); if(typeof officeSel === "function") officeSel(); }
+function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); requestAnimationFrame(fitTools); if(typeof officeSel === "function") officeSel(); if(typeof deskRender === "function") deskRender(); }
 /* tap a test hole / observation (outside Soil map mode): small box with Open report · Delete; hold & drag moves it */
 let pinMenuFor = null;
 function showPinMenu(it){ pinMenuFor = it.id; const hole = (it.kind || "hole") === "hole";

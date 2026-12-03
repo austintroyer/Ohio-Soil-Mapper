@@ -32,6 +32,7 @@ async function jobsSaveCurrent(){
   const old = await JOBS.get(meta.jobId);
   await JOBS.put({...(old || {}), id: meta.jobId, name: jobName(meta), sub: jobSub(meta, items), updated: Date.now(), data: p, dirty: true, rev: old ? old.rev || 0 : 0, deleted: false});
   if(typeof syncSoon === "function") syncSoon();
+  if(typeof thumbSoon === "function") thumbSoon();
 }
 // the soil map picture ("Add map to report") was saved for the open job: back it up too
 async function jobsMarkMap(t){ jobLastSaved = ""; await jobsSaveCurrent(); const r = await JOBS.get(meta.jobId); if(!r) return;
@@ -57,7 +58,7 @@ async function openJobs(){
   await jobsSaveCurrent();
   jobsList = (await JOBS.all()).filter(r => !r.deleted && !(typeof ACC !== "undefined" && ACC.user && r.owner && r.owner !== ACC.user.id)).sort((a, b) => b.updated - a.updated);
   const cur = jobsList.findIndex(r => r.id === meta.jobId); if(cur > 0) jobsList.unshift(jobsList.splice(cur, 1)[0]);   // the job you're on comes first
-  $("jobsPage").hidden = false; renderJobs();
+  $("jobsPage").hidden = false; renderJobs(); if(typeof jsAccRender === "function") jsAccRender(); if(typeof renderORight === "function") renderORight();
   if(typeof syncSet === "function") syncSet(syncMsg || ""); }
 /* status (user): In progress until the report is signed, then Completed with its report number */
 let jobsFilter = (() => { try { return localStorage.getItem(KEY + "-jobsfilter") || "all"; } catch(e){ return "all"; } })();
@@ -67,18 +68,24 @@ function renderJobs(){
   const hay = r => { const m = recMeta(r), rp = m.report; return [r.name, r.sub, m.name, m.address, m.address2, m.client, m.parcel, m.county, m.township, m.appPhone, String(m.appPhone || "").replace(/\D/g, ""), m.note, m.designerName, rp ? rp.no + " " + repName(rp) : ""].join(" ").toLowerCase(); };
   const found = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
   const nDone = found.filter(r => jobStatus(recMeta(r)).done).length;
-  for(const b of $("jobsFilt").querySelectorAll("button")){ const f = b.dataset.f; b.setAttribute("aria-pressed", f === jobsFilter);
+  for(const b of $("jobsFilt").querySelectorAll("button[data-f]")){ const f = b.dataset.f; b.setAttribute("aria-pressed", f === jobsFilter);
     if(f !== "visits") b.querySelector("span").textContent = f === "all" ? found.length : f === "done" ? nDone : found.length - nDone; }
   const upcoming = r => { const m = recMeta(r); return !!m.visitDate && !visitPast(m) && !jobStatus(m).done; }, nVis = found.filter(upcoming).length;
   const vb = $("jobsFilt").querySelector('[data-f="visits"] span'); if(vb) vb.textContent = nVis;
   const list = jobsFilter === "all" ? found : jobsFilter === "visits" ? found.filter(upcoming).sort((a, b) => visitWhen(recMeta(a)) - visitWhen(recMeta(b)))
     : found.filter(r => jobStatus(recMeta(r)).done === (jobsFilter === "done"));
   const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? "today " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleDateString(); };
-  const today = words.length ? "" : jobsTodayHTML(jobsList);
+  const today = words.length ? "" : jobsTodayHTML(jobsList), desk = typeof jobsDeskOn === "function" && jobsDeskOn(), table = desk && jobsViewMode === "table";
+  for(const b of $("jobsView").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.v === (table ? "table" : "grid"));
+  $("jobsBody").classList.toggle("jgrid", desk && !table); $("jobsBody").classList.toggle("jtab", table);
+  if(table && list.length){ $("jobsBody").innerHTML = today + `<table class="jtable"><thead><tr><th>Job</th><th>Property</th><th>County</th><th>Status</th><th>Visit</th><th>Edited</th><th></th></tr></thead><tbody>${list.map(r => { const m = recMeta(r), st = jobStatus(m);
+      return `<tr data-jo="${esc(r.id)}" class="${r.id === meta.jobId ? "cur" : ""}" tabindex="0"><td><b>${esc(r.name)}</b>${m.client && m.client !== r.name ? `<span>${esc(m.client)}</span>` : ""}</td><td>${esc([m.address, m.address2].filter(Boolean).join(", "))}${m.parcel ? `<span>${esc(m.parcel)}</span>` : ""}</td><td>${esc(m.county || "")}</td>` +
+        `<td><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></td><td>${m.visitDate && !visitPast(m) ? esc(visitText(m, true)) : ""}</td><td>${when(r.updated)}</td>` +
+        `<td class="jact"><button type="button" class="jbtn" data-jdup="${esc(r.id)}" aria-label="Duplicate ${esc(r.name)}" title="Duplicate">${JICON.dup}</button><button type="button" class="jbtn del" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}" title="Delete">${JICON.del}</button></td></tr>`; }).join("")}</tbody></table>`; return; }
   $("jobsBody").innerHTML = today + (list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
       const addr = [m.address, m.address2].filter(Boolean).join(", "), phone = m.quick && m.appPhone ? m.appPhone : "";
       const st = jobStatus(m);
-      return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">
+      return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">${desk ? jobThumb(r) : ""}
         <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i>${m.quick && !m.parcel ? `<i class="jst qk">from a call</i>` : ""}${m.visitDate && !st.done && !visitPast(m) ? `<i class="jst vis">${esc(visitText(m))}</i>` : ""}</div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", "").replace((m.address || "\u0000") + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
         <button type="button" class="jbtn" data-jdup="${esc(r.id)}" aria-label="Duplicate ${esc(r.name)}" title="Duplicate">${JICON.dup}</button>
         <button type="button" class="jbtn del" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}" title="Delete">${JICON.del}</button></div>`; }).join("")
@@ -88,7 +95,7 @@ function renderJobs(){
 $("jobsBody").addEventListener("click", ev => { if(ev.target.closest("[data-today]")){ jobsFilter = "visits"; renderJobs(); } });
 $("jobsFilt").addEventListener("click", ev => { const b = ev.target.closest("button[data-f]"); if(!b) return; jobsFilter = b.dataset.f;
   try { localStorage.setItem(KEY + "-jobsfilter", jobsFilter); } catch(e){} renderJobs(); });
-function closeJobs(){ $("jobsPage").hidden = true; }
+function closeJobs(){ $("jobsPage").hidden = true; if(typeof deskRender === "function") deskRender(); }
 async function dupJob(id){
   await jobsSaveCurrent();
   const r = await JOBS.get(id); if(!r || !r.data) return;

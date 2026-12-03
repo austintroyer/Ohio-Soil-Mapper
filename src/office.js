@@ -11,6 +11,7 @@ function isOffice(){ const p = layoutPref(); return p === "office" ? true : p ==
 function applyLayout(){ const off = isOffice(), was = document.body.classList.contains("office"); document.body.classList.toggle("office", off);
   const num = off ? {job: 1, map: 2, finalize: 3} : {job: 1, evaluate: 2, finalize: 3, map: 4};
   for(const b of document.querySelectorAll("#modeBar button[data-mode], #topBar button[data-mode]")){ const i = b.querySelector("i"); if(i && num[b.dataset.mode]) i.textContent = num[b.dataset.mode]; }
+  if(typeof deskLayout === "function") deskLayout();
   if(was !== off){ if(!off) closeDock(); if(typeof applyMode === "function"){ applyMode(); if(typeof renderPanel === "function") renderPanel(); } } }
 function setLayout(p){ try { localStorage.setItem(LAYOUT_KEY, p); } catch(e){} applyLayout(); }
 let layT = 0; addEventListener("resize", () => { clearTimeout(layT); layT = setTimeout(applyLayout, 250); });
