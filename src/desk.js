@@ -87,4 +87,9 @@ function jobThumb(r){ const data = r.data || {}, b = jobBox(data);
 async function saveThumb(){ if(!meta.jobId || !store.parcels.size) return; const t = thumbBase(); if(!t) return;
   const r = await JOBS.get(meta.jobId); if(r && JSON.stringify(r.thumb) !== JSON.stringify(t)) await JOBS.put({...r, thumb: t}); }
 function thumbSoon(){ clearTimeout(thumbT); thumbT = setTimeout(saveThumb, 2500); }
+/* computers: on the Job info tab the job's fields are always there (user) — whenever whatever covered them closes, they come back */
+function jobColumn(){ if(!document.body.classList.contains("office") || curMode() !== "job" || !$("jobsPage").hidden || !$("jobDlg").hidden) return;
+  if([...document.querySelectorAll(".dlg:not(.side)")].some(d => !d.hidden)) return; openJob(false); }
+{ const mo = new MutationObserver(() => setTimeout(jobColumn, 120));   /* a moment's wait: a screen that replaces Job info may still be opening */ for(const d of document.querySelectorAll(".dlg, #jobsPage")) mo.observe(d, {attributes: true, attributeFilter: ["hidden"]}); }
 TB_HOME = {parent: null, next: null}; deskLayout();
+setTimeout(jobColumn, 300);

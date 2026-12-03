@@ -22,7 +22,7 @@ async def main():
     check(await A.evaluate(topmost("#jobsCt")), "Jobs page: Contacts button visible")
     await A.tap("#jobsCt"); await A.wait_for_selector("#ctDlg:not([hidden])")
     await A.tap("#ctNew"); await A.wait_for_selector("#ceDlg:not([hidden])")
-    await A.fill("#ce_name", "Pat Example"); await A.fill("#ce_company", "Example Design Co"); await A.tap('#ceRoles [data-v="Designer"]')
+    await A.fill("#ce_name", "Pat Example"); await A.fill("#ce_company", "Example Design Co")
     await A.fill("#ce_email", "pat@example"); await A.tap("#ceGo"); await A.wait_for_timeout(100)
     check(not await A.is_hidden("#ceMsg"), "a bad email address is caught")
     await A.fill("#ce_email", "pat@example.com"); await A.fill("#ce_phone", "(330) 555-0177"); await A.tap("#ceGo"); await A.wait_for_timeout(200)

@@ -23,8 +23,7 @@ async def main():
       Object.assign(__osm.meta,{name:'Prep Job',client:'Sam Example',appPhone:'330-555-0101',address:'9 Example Pike',address2:'Sampleton, OH 44000',parcel:'12-345',county:'Wayne',township:'Test',jobId:'prepjob'});__osm.commit(b);})()""")
     await pg.wait_for_timeout(600)
     await pg.tap('#topBar [data-mode="job"]'); await pg.wait_for_selector("#jobDlg:not([hidden])"); await pg.wait_for_timeout(200)
-    t = await pg.inner_text(".prep summary"); print("  prep:", t.replace("\n", " "))
-    check("of 5 done" in t, "Job info shows the office prep checklist")
+    check(not await pg.evaluate("!!document.querySelector('.prep')"), "no prep checklist on Job info (user)")
     await pg.screenshot(path=SH+"prep_phone.png")
     tm = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
     await pg.fill('[data-j="visitDate"]', tm); await pg.fill('[data-j="visitTime"]', "09:30"); await pg.wait_for_timeout(300)
@@ -58,8 +57,6 @@ async def main():
     n = await pg.evaluate("caches.open('osm-offline-tiles').then(c=>c.keys()).then(k=>k.length)"); print("  ", await pg.inner_text("#offMsg"), "| tiles kept:", n)
     check(100 < n < 400 and "couldn't" not in await pg.inner_text("#offMsg") and await pg.evaluate("!!__osm.meta.offlineAt"), "all the site's aerial tiles kept for offline and the job marked")
     await pg.tap("#offX"); await pg.wait_for_selector("#jobDlg:not([hidden])")
-    check("5 of 5" in await pg.inner_text(".prep summary") or "of 5 done" in await pg.inner_text(".prep summary"), "prep checklist updated")
-    print("  prep now:", (await pg.inner_text(".prep summary")).replace("\n", " "))
     await pg.tap("#jobDone"); await pg.wait_for_timeout(300)
     # exports
     await pg.evaluate("document.querySelector('#fileMenu [data-act=\"export\"]').click()"); await pg.wait_for_selector("#expDlg:not([hidden])")

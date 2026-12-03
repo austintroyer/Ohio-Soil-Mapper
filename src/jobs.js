@@ -48,6 +48,7 @@ async function openJobRec(id){
   loadProject(r.data); meta.jobId = r.id;
   jobLastSaved = JSON.stringify({meta: r.data.meta, items: r.data.items, subject: r.data.subject});
   applyMode(); if(curMode() === "finalize") openFin();
+  if(curMode() === "job" && document.body.classList.contains("office")) openJob(false); else if(document.body.classList.contains("office")) $("jobDlg").hidden = true;
   note(`Opened ${r.name}`, 2500); }
 /* ---- the Jobs page: the app's home screen (user). Lists every job, search by name, New job, Duplicate, Delete.
    Opens when the app starts (the job you were on is first, marked "open now"), and from the Jobs button / ⋯ → My jobs. ---- */
@@ -58,7 +59,8 @@ async function openJobs(){
   await jobsSaveCurrent();
   jobsList = (await JOBS.all()).filter(r => !r.deleted && !(typeof ACC !== "undefined" && ACC.user && r.owner && r.owner !== ACC.user.id)).sort((a, b) => b.updated - a.updated);
   const cur = jobsList.findIndex(r => r.id === meta.jobId); if(cur > 0) jobsList.unshift(jobsList.splice(cur, 1)[0]);   // the job you're on comes first
-  $("jobsPage").hidden = false; renderJobs(); if(typeof jsAccRender === "function") jsAccRender(); if(typeof renderORight === "function") renderORight();
+  if(ppOn) endParcelPick(); $("jobDlg").hidden = true;   // nothing of the job stays on top of the Jobs page
+  $("jobsPage").hidden = false; document.body.classList.add("jobsopen"); renderJobs(); if(typeof jsAccRender === "function") jsAccRender(); if(typeof renderORight === "function") renderORight();
   if(typeof syncSet === "function") syncSet(syncMsg || ""); }
 /* status (user): In progress until the report is signed, then Completed with its report number */
 let jobsFilter = (() => { try { return localStorage.getItem(KEY + "-jobsfilter") || "all"; } catch(e){ return "all"; } })();
@@ -95,7 +97,7 @@ function renderJobs(){
 $("jobsBody").addEventListener("click", ev => { if(ev.target.closest("[data-today]")){ jobsFilter = "visits"; renderJobs(); } });
 $("jobsFilt").addEventListener("click", ev => { const b = ev.target.closest("button[data-f]"); if(!b) return; jobsFilter = b.dataset.f;
   try { localStorage.setItem(KEY + "-jobsfilter", jobsFilter); } catch(e){} renderJobs(); });
-function closeJobs(){ $("jobsPage").hidden = true; if(typeof deskRender === "function") deskRender(); }
+function closeJobs(){ $("jobsPage").hidden = true; document.body.classList.remove("jobsopen"); if(typeof deskRender === "function") deskRender(); }
 async function dupJob(id){
   await jobsSaveCurrent();
   const r = await JOBS.get(id); if(!r || !r.data) return;
@@ -167,7 +169,8 @@ async function jnStart(){ const name = $("jnIn").value.trim() || "Job " + new Da
    remembered as parcel-filled (meta._pf) so a test hole's own parcel never replaces them and Find parcel again can refresh them. */
 var ppOn = false, jobFlowNew = false;
 function startParcelPick(){
-  ppOn = true; document.body.classList.add("ppick"); $("jobDlg").hidden = true;
+  if(document.body.classList.contains("office") && $("jobDlg").hidden) openJob(false);   // computers: the job's fields stay beside the panel
+  ppOn = true; document.body.classList.add("ppick"); if(!document.body.classList.contains("office")) $("jobDlg").hidden = true;   // computers: Job info stays beside the panel
   if(document.body.classList.contains("office")) $("ppSlot").append(document.querySelector(".search"));   // computers: the search sits in the panel
   if(!$("L_parcels").checked){ $("L_parcels").checked = true; $("L_parcels").dispatchEvent(new Event("change")); }
   { let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}   // the county last searched ("" = all of Ohio); first time: all of Ohio
@@ -192,11 +195,11 @@ function ppLookup(f){ if(ppLook.has(f.id)) return ppLook.get(f.id); const rec = 
 function renderPPInfo(fs){ const uniq = a => [...new Set(a.filter(Boolean))], lk = fs.map(ppLookup), waiting = lk.some(r => !r.done);
   const sit = fs.map(f => situsParts(f.a.SitusAddressAll)).find(p => p.street) || {street: "", line2: ""}, mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
   const acres = fs.reduce((a, f) => a + (Number(f.a.LandArea) || 0), 0);
-  const v = (label, val, wait, wide) => `<div${wide ? ' class="wide"' : ""}><span>${label}</span><b class="${val ? "" : wait && fs.length ? "wait" : "none"}">${esc(val || (wait && fs.length ? "looking up…" : "—"))}</b></div>`;
-  $("ppInfo").innerHTML = v("Parcel #", uniq(fs.map(f => clean(f.a.LocalParcelID))).join(", "), false, true) + v("Property address", sit.street) + v("City, state ZIP", sit.line2) +
+  const v = (label, val, wait, wide) => `<div${wide ? ' class="wide"' : ""} title="${esc(val || "")}"><span>${label}</span><b class="${val ? "" : wait && fs.length ? "wait" : "none"}">${esc(val || (wait && fs.length ? "looking up…" : "—"))}</b></div>`;
+  $("ppInfo").innerHTML = v("Parcel #", uniq(fs.map(f => clean(f.a.LocalParcelID))).join(", ")) + v("Property address", sit.street) + v("City, state ZIP", sit.line2) +
     v("County", uniq(fs.map(f => f.a.County ? titleCase(f.a.County) : "")).join(", ")) + v("Township", uniq(lk.map(r => r.twp)).join(", "), waiting) +
     v("Owner (applicant)", uniq(lk.map(r => r.owner)).join(", "), waiting) + v("Acres", acres ? acres.toFixed(2) + " ac" : "") +
-    v("Owner's mailing address", mail ? mail.street + ", " + mail.line2 : "", false, true); }
+    v("Owner's mailing address", mail ? mail.street + ", " + mail.line2 : ""); }
 /* "817  SYLVAN SHORES DR  SOUTH VIENNA 45369" → street "817 Sylvan Shores Dr", line 2 "South Vienna, OH 45369" (the statewide layer has no separate city/ZIP fields) */
 const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV","PO","RR","LLC"]);
 const addrCase = t => titleCase(t).replace(/\b[A-Za-z]+\b/g, w => ADDR_UP.has(w.toUpperCase()) ? w.toUpperCase() : w);

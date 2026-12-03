@@ -205,7 +205,6 @@ function openJob(isNew, msg){
   $("jobT").textContent = isNew ? "New job" : "Job info";
   $("jobBody").innerHTML = fld("Job name", inp("name", ' placeholder="e.g. Smith – 12 Oak Rd"')) +
     (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : `<p class="hint">Find parcel fills in the parcel #, property address, county and township. Test holes, coordinates, slope and date fill in at the site.</p>`) +
-    (isNew ? "" : prepHTML()) +
     `<h4>Property</h4>` + fld("Property address", inp("address")) + fld("Property city, state ZIP", inp("address2")) +
     fld("Parcel # (PPN)", inp("parcel")) + `<div class="g2">` + fld("County", inp("county")) + fld("Township", inp("township")) + `</div>` + visitHTML() +
     `<div class="apphead"><h4>Applicant</h4><button type="button" class="btn alt sm" data-cl="pick">Saved clients</button><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client" : "Save as client"}</button></div>` +
@@ -216,13 +215,14 @@ function openJob(isNew, msg){
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl="pick"]')) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
   $("jobFind").disabled = reportLocked();
-  $("jobDone").textContent = jobFlowNew ? (document.body.classList.contains("office") ? "Go to the map" : "Start evaluating") : "Done";
+  $("jobDone").textContent = document.body.classList.contains("office") ? "Go to the map" : jobFlowNew ? "Start evaluating" : "Done";
   $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30); }
 function jobSync(){ if($("jobSame") && $("jobSame").checked){ meta.appAddr = meta.address || ""; meta.appAddr2 = meta.address2 || "";
   for(const k of ["appAddr","appAddr2"]){ const el = $("jobBody").querySelector(`[data-j="${k}"]`); if(el) el.value = meta[k]; } } }
 $("jobBody").addEventListener("input", ev => { const k = ev.target.dataset.j; if(k){ meta[k] = ev.target.value; confirmM(k); ev.target.classList.remove("sug"); jobSync(); saveLogSoon(); } });
 $("jobBody").addEventListener("change", ev => { if(ev.target.id === "jobSame") jobSync(); if(ev.target.dataset.j === "client") clientTyped(ev.target.value); });
 $("jobDone").addEventListener("click", () => { $("jobDlg").hidden = true; touched(); if(logId) renderLog();
+  if(document.body.classList.contains("office")){ jobFlowNew = false; setMode("map"); return; }   // computers: Job info is a tab, its button goes on to the map
   if(jobFlowNew){ jobFlowNew = false; setMode("evaluate"); } });
 $("jobFind").addEventListener("click", () => { touched(); startParcelPick(); });
 $("jobBtn").addEventListener("click", () => openJob(false));
@@ -889,6 +889,7 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   if(m !== "finalize" && !$("finView").hidden && !(m === "map" && finOnly != null)) closeFin();
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
+  if(m !== "job" && document.body.classList.contains("office")) $("jobDlg").hidden = true;   // computers: Job info is the Job info tab's own column
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();

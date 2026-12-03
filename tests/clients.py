@@ -46,7 +46,7 @@ async def main():
     await pg.screenshot(path="/home/claude/shots/applicant_phone.png")
     await pg.tap('[data-cl="save"]'); await pg.wait_for_timeout(300)
     cts = await pg.evaluate("JSON.parse(localStorage.getItem('osm1-contacts'))"); print("  saved:", cts)
-    check(len(cts) == 1 and cts[0]["role"] == "Client" and cts[0]["addr"] == "PO Box 77" and cts[0]["phone"] == "330-555-0123", "Save as client keeps name, address and phone")
+    check(len(cts) == 1 and cts[0]["addr"] == "PO Box 77" and cts[0]["phone"] == "330-555-0123", "Save as client keeps name, address and phone (no role)")
     check(await pg.inner_text('[data-cl="save"]') == "Update client", "…and the button becomes Update client")
     await pg.tap("#jobDone"); await pg.wait_for_timeout(300)
     # a repeat customer: new job, pick from Saved clients

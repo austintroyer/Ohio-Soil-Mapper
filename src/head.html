@@ -466,7 +466,13 @@ body.office .ppcard{position:fixed;top:62px;bottom:auto;left:calc(380px + (100vw
 body.office .ppcard .ppt b{font-size:17px}
 body.office.ppick .search{position:static!important;width:auto!important;left:auto!important;top:auto!important;transform:none!important;box-shadow:none!important}
 body.office.ppick #ppSlot .sbar{box-shadow:0 0 0 1px var(--line)}body.office #ppSlot .search,body.office #ppSlot .sbar{width:100%!important;display:block}body.office #ppSlot .sbar{display:flex}
-body.office .ppinfo{grid-template-columns:repeat(4,minmax(0,1fr))}body.office .ppinfo .wide{grid-column:span 2}body.office .ppcard{width:min(760px,calc(100vw - 404px))}
+body.office .ppinfo{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 14px;padding-top:6px}body.office .ppinfo .wide{grid-column:span 2}body.office .ppinfo b{font-size:13px;min-height:17px}body.office .ppinfo span{font-size:11px}
+body.office .ppcard{width:min(760px,calc(100vw - 404px));grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "s b" "i i";gap:6px 10px;padding:10px 14px 10px}
+body.office .ppcard .ppt{grid-area:t}body.office #ppSlot{grid-area:s;min-width:0}body.office .ppcard .row{grid-area:b;align-self:center}body.office #ppInfo{grid-area:i}body.office #ppHow{display:none}
+body.office .ppcard .row .btn{min-height:46px;flex:none;padding:0 18px}body.office .ppcard .ppt b{font-size:15.5px}
+body.office[data-mode=job] #sheet{display:none!important}body.office #jobAll{display:none}
+@media (min-width:820px){body.office.jobsopen .dlg:not(.side):not(.small):not(.log) .dbox{margin:0 0 0 240px;height:100dvh}}   /* All jobs page: drawers open beside the sidebar (no top bar there) */
+.ctbar{flex-wrap:wrap}.ctbar .jpsearch{flex:1 1 180px}
 body.office #ppSearch{display:none}
 .ppslot:empty{display:none}
 body.ppick .evalbar,body.ppick .toolbar{display:none!important}
@@ -726,12 +732,6 @@ body.dockopen .tools{right:calc(min(760px,52vw) + 12px)!important}body.dockopen 
 .jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:#f1ece6;color:#5e5144;white-space:nowrap;letter-spacing:.01em}
 .jst.done{background:#e2f2e6;color:#1d6b33}.jst.qk{background:transparent;color:#5e5144;box-shadow:inset 0 0 0 1px #d9cfc3}.jst.vis{background:#e6eefb;color:#1f4f9a}
 .jtoday{all:unset;box-sizing:border-box;display:block;width:100%;background:#e6eefb;color:#173f7c;border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer}
-.prep{border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft)}.prep summary{display:flex;gap:8px;align-items:baseline;padding:10px 0;cursor:pointer;list-style:none}.prep summary::-webkit-details-marker{display:none}
-.prep summary::before{content:"›";display:inline-block;transition:transform .15s;font-weight:800}.prep[open] summary::before{transform:rotate(90deg)}.prep summary span{color:var(--muted);font-size:13px;margin-left:auto}
-.preplist{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}.preplist li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:8px 10px}
-.preplist li>div{display:grid;min-width:0;flex:1}.preplist li>div span{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
-.pk{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;border:2px solid #cdbfae;color:#fff}
-.preplist li.ok .pk{background:#1d8a3e;border-color:#1d8a3e}.preplist li.info .pk{border-color:#9aa4b2;color:#6b7684;font-style:italic}
 .prow{display:flex;gap:6px;flex-wrap:wrap}.prow .btn{flex:0 0 auto!important}.jtel{color:var(--blue);font-weight:600;text-decoration:none}
 .jpfilt{display:flex;gap:6px;max-width:900px;width:100%;margin:0 auto;overflow-x:auto;scrollbar-width:none}
 .jpfilt button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;min-height:34px;padding:0 11px;font:600 13.5px Figtree,system-ui,sans-serif;cursor:pointer}
@@ -1000,7 +1000,7 @@ h4.bad{color:var(--red)}
   </div>
 </div>
 <div class="dlg" id="ctDlg" hidden>
-  <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="ctT">
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ctT">
     <h3 id="ctT">Contacts</h3>
     <div class="ctbar"><label class="jpsearch ctsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="ctQ" type="search" placeholder="Search name, company, email, phone" autocomplete="off" aria-label="Search contacts"></label><button type="button" class="btn" id="ctNew">+ New contact</button></div>
     <div id="ctBody" class="ctlist"></div>
@@ -1013,7 +1013,6 @@ h4.bad{color:var(--red)}
     <div class="setbody qjbody">
       <label class="fld"><span>Name</span><input class="inp" id="ce_name" autocomplete="off" autocapitalize="words"></label>
       <label class="fld"><span>Company</span><input class="inp" id="ce_company" autocomplete="off" autocapitalize="words"></label>
-      <div class="fld"><span>Role</span><div class="chips" id="ceRoles"></div></div>
       <label class="fld"><span>Email</span><input class="inp" id="ce_email" type="email" inputmode="email" autocomplete="off"></label>
       <label class="fld"><span>Phone</span><input class="inp" id="ce_phone" type="tel" inputmode="tel" autocomplete="off"></label>
       <label class="fld"><span>Mailing address</span><input class="inp" id="ce_addr" autocomplete="off"></label>

@@ -519,7 +519,6 @@ function render(){
   if(on("L_counties")){ ctx.beginPath(); for(const c of store.counties.values()) if(vis(c.bb, e)) trace(c.rings, e, r, true); stroke(P.ctyHalo, 4.5); stroke(P.cty, 2); }
   // selection & marker
   if(selected.size){ const field = !EXP && typeof curMode === "function" && curMode() !== "map";
-    if(field){ ctx.beginPath(); for(const f of selected.values()) if(vis(f.bb, e)) trace(f.rings, e, r, true); ctx.fillStyle = "rgba(255,43,214,.22)"; ctx.fill("evenodd"); }   // the job's parcels stand out on site (user)
     ctx.beginPath(); for(const f of selected.values()) if(vis(f.bb, e)) trace(f.rings, e, r, true); stroke("rgba(0,0,0,.35)", 4.6); stroke(SUBJECT, 2.6);
     if(field) jobPins(e, r); }
   if(marker && !EXP){ const sx = (marker[0]-e[0])/r, sy = (e[3]-marker[1])/r; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI*2); ctx.fillStyle = "#ff3b30"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.setLineDash([]); ctx.stroke(); }
