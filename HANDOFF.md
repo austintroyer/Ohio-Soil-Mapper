@@ -172,6 +172,7 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - **Find-parcel panel on computers:** same width, ~184 px tall — search + Skip + Use parcel on one row, the 8 fields in two rows of four (long values cut with "…", full text on hover); the hint line is hidden there.
 - **All jobs page drawers** (Contacts, Settings…) open beside the sidebar at full height (`body.jobsopen`), and Contacts is a normal-width drawer. The sidebar highlights what's open (Settings / Contacts, else All jobs; `jsNavSync`) and each sidebar item closes the open drawer first (`jsCloseDrawers`) — All jobs closes Settings etc. (user).
 - **Contact roles removed** by the user (no Role buttons, tags, or clients-first sorting); Saved clients lists all contacts.
+- **Contacts are only for filling in jobs** (user): no Call / Text / Email buttons on a contact (just Edit, its note and its jobs).
 - **Contacts: one "Name / company" box** (user) — no separate Company box; an older contact with both shows as "Name (Company)" when edited and is saved that way.
 
 ## Next up — decided with the user 2026-12-03 (plan doc: "Ohio Soil Mapper — product deep dive", https://claude.ai/artifact/VLBRK9B13vUouQyWPhiHnm, holds the user's answers)

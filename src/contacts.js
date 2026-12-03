@@ -1,16 +1,12 @@
 /* ============================ Contacts (user, 2026-12-03) ============================
    Designers, contractors, clients, health-department staff… Repeat designers and installers are most of the business.
-   Kept with the evaluator's settings (localStorage osm1-contacts, synced to the account like the profile). Tap to call, text or
-   email; each contact shows their jobs (jobs where they're the "Report goes to" contact, or that were sent to their email).
+   Kept with the evaluator's settings (localStorage osm1-contacts, synced to the account like the profile). Each contact shows their jobs (jobs where they're the "Report goes to" contact, or that were sent to their email).
    Job info → "Report goes to" picks one (meta.designerId / designerName); the Send screen starts with their email. */
 const CT_KEY = KEY + "-contacts";
 function contacts(){ try { const a = JSON.parse(localStorage.getItem(CT_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
 function saveContacts(a){ try { localStorage.setItem(CT_KEY, JSON.stringify(a)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); }
 const ctById = id => contacts().find(c => c.id === id);
 const ctLabel = c => [c.name, c.company].filter(Boolean).join(" · ") || c.email || c.phone || "Contact";
-const ICON_PH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
-const ICON_TX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
-const ICON_EM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 let ctOpenId = null, ctPick = null;   // ctPick = callback when choosing a contact for a job
 async function openContacts(pick, title){ ctPick = pick || null; ctOpenId = null; $("ctQ").value = ""; $("ctT").textContent = title || (pick ? "Pick a contact" : "Contacts");
   $("ctDlg").hidden = false; renderContacts();   // open straight away; each contact's jobs fill in a moment later
@@ -21,11 +17,11 @@ function jobsOf(c){ const em = String(c.email || "").toLowerCase();
 function renderContacts(){
   const q = $("ctQ").value.trim().toLowerCase(), all = contacts().sort((a, b) => ctLabel(a).localeCompare(ctLabel(b)));
   let list = q ? all.filter(c => [c.name, c.company, c.email, c.phone, String(c.phone || "").replace(/\D/g, ""), c.addr, c.addr2, c.note].join(" ").toLowerCase().includes(q)) : all;
-  $("ctBody").innerHTML = list.length ? list.map(c => { const open = c.id === ctOpenId, tel = String(c.phone || "").replace(/[^\d+]/g, ""), js = open ? jobsOf(c) : [];
+  $("ctBody").innerHTML = list.length ? list.map(c => { const open = c.id === ctOpenId, js = open ? jobsOf(c) : [];
       return `<div class="ctcard${open ? " open" : ""}" data-ct="${esc(c.id)}"><button type="button" class="cthead" data-cto="${esc(c.id)}"><span class="ctav">${esc((c.name || c.company || "?").trim().charAt(0).toUpperCase())}</span>` +
         `<span class="ctn"><b>${esc(c.name || c.company || c.email || "Contact")}</b><span>${esc([c.name ? c.company : "", c.email || c.phone, ctPick ? [c.addr, c.addr2].filter(Boolean).join(", ") : ""].filter(Boolean).join(" · "))}</span></span></button>` +
         (ctPick ? `<button type="button" class="btn sm" data-ctpick="${esc(c.id)}">Pick</button>` : "") +
-        (open ? `<div class="ctmore"><div class="ctacts">${tel ? `<a class="btn alt sm" href="tel:${esc(tel)}">${ICON_PH}Call</a><a class="btn alt sm" href="sms:${esc(tel)}">${ICON_TX}Text</a>` : ""}${c.email ? `<a class="btn alt sm" href="mailto:${esc(c.email)}">${ICON_EM}Email</a>` : ""}<button type="button" class="btn alt sm" data-cted="${esc(c.id)}">Edit</button></div>` +
+        (open ? `<div class="ctmore"><div class="ctacts"><button type="button" class="btn alt sm" data-cted="${esc(c.id)}">Edit</button></div>` +
           `${c.note ? `<p class="hint">${esc(c.note)}</p>` : ""}<p class="hint"><b>Jobs</b> — ${js.length ? "" : "none yet (pick them as “Report goes to” on a job, or send them a report)"}</p>` +
           (js.length ? `<ul class="ctjobs">${js.map(r => `<li><button type="button" data-ctjob="${esc(r.id)}"><b>${esc(r.name)}</b><span>${esc(jobStatus(r.data.meta).label)}</span></button></li>`).join("")}</ul>` : "") + `</div>` : "") + `</div>`; }).join("")
     : `<p class="jempty">${all.length ? "No contact matches “" + esc(q) + "”." : "No contacts yet — tap <b>+ New contact</b>. Add the designers and contractors you send reports to."}</p>`; }
