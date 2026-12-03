@@ -108,6 +108,7 @@ async function finish(t, lines, what){
   const bytes = await upload(v, t, sh); bounds[t] = sh.bounds;
   stats[t] = {entries: n, shards: sh.gz.length, mb: +(bytes/1048576).toFixed(1)};
   await log(`${what}: ${n.toLocaleString()} entries → ${sh.gz.length} shards, ${stats[t].mb} MB uploaded (${mins()})`); }
+const titleCaseC = s => String(s || "").toLowerCase().replace(/\b\w/g, m => m.toUpperCase());
 const cI = c => { const i = cIdx.get(String(c || "").toUpperCase().trim()); return i == null ? "" : i; };
 
 // 1) parcels (also the site address for each owner record)
@@ -132,15 +133,31 @@ const A = [], codePt = new Map();
 const takeA = fs => { for(const f of fs){ const a = f.attributes, g = f.geometry; if(!g || a.addr_num == null || !clean(a.str_name)) continue;
   const num = clean(a.addr_num) + clean(a.addnum_suf), pre = clean(a.str_pre), rest = [clean(a.str_name), clean(a.str_type), clean(a.str_suffix)].filter(Boolean).join(" ");
   const disp = [num, pre, rest].filter(Boolean).join(" "), code = clean(a.county).toUpperCase(), data = `${disp}\t${clean(a.usps_city)}\t${clean(a.zip)}\t@${code}\t${(+g.y).toFixed(6)}\t${(+g.x).toFixed(6)}`;
-  if(code && !codePt.has(code)) codePt.set(code, [g.x, g.y]);
+  if(code){ const pts = codePt.get(code) || codePt.set(code, []).get(code); pts.n = (pts.n || 0) + 1;   // a spread-out sample of each code's points
+    if(pts.length < 12) pts.push([g.x, g.y]); else if(Math.random() < 12/pts.n) pts[Math.floor(Math.random()*12)] = [g.x, g.y]; }
   const k1 = normA(disp); A.push(k1 + "\t" + data);
   if(pre){ const k2 = normA(num + " " + rest); if(k2 !== k1) A.push(k2 + "\t" + data); } } };
 if(FAKE) takeA(fakeRows("a")); else await download("addresses", SRC.a, "objectid", 4000, {outFields: "addr_num,addnum_suf,str_pre,str_name,str_type,str_suffix,usps_city,zip,county", returnGeometry: "true", outSR: "4326", geometryPrecision: "6"}, takeA);
-const codeCounty = new Map();
-for(const [code, [x, y]] of codePt){
-  if(FAKE){ codeCounty.set(code, cI("Wayne")); continue; }
-  try { const j = await query(SRC.county, {geometry: `${x},${y}`, geometryType: "esriGeometryPoint", inSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: "name", returnGeometry: "false"});
-    const nm = ((j.features || [])[0] || {attributes: {}}).attributes.name; codeCounty.set(code, cI(nm)); } catch(e){ codeCounty.set(code, ""); } }
+// The 3-letter codes are ODOT's county abbreviations; each is checked against the county outlines at up to 12 of its points (majority vote).
+const ODOT = {ADA: "Adams", ALL: "Allen", ASD: "Ashland", ATB: "Ashtabula", ATH: "Athens", AUG: "Auglaize", BEL: "Belmont", BRO: "Brown", BUT: "Butler", CAR: "Carroll",
+  CHP: "Champaign", CLA: "Clark", CLE: "Clermont", CLI: "Clinton", COL: "Columbiana", COS: "Coshocton", CRA: "Crawford", CUY: "Cuyahoga", DAR: "Darke", DEF: "Defiance",
+  DEL: "Delaware", ERI: "Erie", FAI: "Fairfield", FAY: "Fayette", FRA: "Franklin", FUL: "Fulton", GAL: "Gallia", GEA: "Geauga", GRE: "Greene", GUE: "Guernsey",
+  HAM: "Hamilton", HAN: "Hancock", HAR: "Hardin", HAS: "Harrison", HEN: "Henry", HIG: "Highland", HOC: "Hocking", HOL: "Holmes", HUR: "Huron", JAC: "Jackson",
+  JEF: "Jefferson", KNO: "Knox", LAK: "Lake", LAW: "Lawrence", LIC: "Licking", LOG: "Logan", LOR: "Lorain", LUC: "Lucas", MAD: "Madison", MAH: "Mahoning",
+  MAR: "Marion", MED: "Medina", MEG: "Meigs", MER: "Mercer", MIA: "Miami", MOE: "Monroe", MOT: "Montgomery", MRG: "Morgan", MRW: "Morrow", MUS: "Muskingum",
+  NOB: "Noble", OTT: "Ottawa", PAU: "Paulding", PER: "Perry", PIC: "Pickaway", PIK: "Pike", POR: "Portage", PRE: "Preble", PUT: "Putnam", RIC: "Richland",
+  ROS: "Ross", SAN: "Sandusky", SCI: "Scioto", SEN: "Seneca", SHE: "Shelby", STA: "Stark", SUM: "Summit", TRU: "Trumbull", TUS: "Tuscarawas", UNI: "Union",
+  VAN: "Van Wert", VIN: "Vinton", WAR: "Warren", WAS: "Washington", WAY: "Wayne", WIL: "Williams", WOO: "Wood", WYA: "Wyandot"};
+const codeCounty = new Map(), odd = [];
+await Promise.all([...codePt].map(async ([code, pts]) => {
+  const votes = {};
+  if(!FAKE) for(const [x, y] of pts){ try { const j = await query(SRC.county, {geometry: `${x},${y}`, geometryType: "esriGeometryPoint", inSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: "name", returnGeometry: "false"});
+    const nm = titleCaseC(((j.features || [])[0] || {attributes: {}}).attributes.name); if(nm) votes[nm] = (votes[nm] || 0) + 1; } catch(e){} }
+  const top = Object.entries(votes).sort((a, b) => b[1] - a[1])[0], table = ODOT[code];
+  const pickName = table && (!top || top[0] === table || top[1] < pts.length*0.6) ? table : top ? top[0] : FAKE ? "Wayne" : "";
+  if(!FAKE && (!table || !top || top[0] !== table)) odd.push(`${code}: table ${table || "-"}, points ${JSON.stringify(votes)} → ${pickName || "?"}`);
+  codeCounty.set(code, cI(pickName)); }));
+if(odd.length) await log("address county codes to check: " + odd.join("; "));
 await log("address county codes: " + [...codeCounty].map(([c, i]) => c + "=" + (COUNTIES[i] || "?")).join(" "));
 for(let i = 0; i < A.length; i++) A[i] = A[i].replace(/\t@([A-Z]*)\t/, (m, c) => "\t" + (codeCounty.get(c) ?? "") + "\t");
 await finish("a", A, "addresses");
