@@ -25,7 +25,7 @@ async def main():
     x,y = await pg.evaluate(pinxy); await pg.mouse.click(x,y); await pg.wait_for_timeout(150)
     pg.once("dialog", lambda d: asyncio.ensure_future(d.accept())); await pg.tap("#hpDel"); await pg.wait_for_timeout(200)
     print("Delete -> items left:", await pg.evaluate("__osm.items.length"))
-    await pg.tap('#topBar [data-mode="finalize"]'); await pg.wait_for_timeout(150); print("Finalize -> review open:", not await pg.is_hidden("#revDlg")); await pg.tap("#revClose")
+    await pg.tap('#topBar [data-mode="finalize"]'); await pg.wait_for_timeout(150); print("Finalize -> report pages open:", not await pg.is_hidden("#finView"))
     await pg.tap('#topBar [data-mode="map"]'); await pg.wait_for_timeout(150); print("Map -> drawing toolbar:", await vis("#toolbar"), "| bottom panel:", await vis("#sheet"))
     await pg.tap('#topBar [data-mode="evaluate"]'); await pg.wait_for_timeout(150); await pg.screenshot(path="/home/claude/shots/phone_eval.png")
     print("errors", errs); await b.close()

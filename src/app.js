@@ -764,14 +764,26 @@ function deleteVertex(){ const it = items.find(i => i.id === selId); if(!it || s
 /* toolbar: centered on the page, nudged right to clear the search box, icons only if it can't fit */
 function layoutToolbar(){
   const tb = $("toolbar");
-  if(!wide()){ tb.classList.remove("compact"); tb.style.left = ""; return; }
+  if(!wide()){ tb.classList.remove("compact"); tb.style.left = ""; requestAnimationFrame(fitTools); return; }
   const minL = Math.max($("sheet").getBoundingClientRect().right, $("f").getBoundingClientRect().right, 400) + 12, room = innerWidth - minL - 12;   // right of the side panel (search is hidden behind its button)
   tb.classList.remove("compact"); tb.style.left = minL + "px";
   if(tb.scrollWidth > room) tb.classList.add("compact");
+  requestAnimationFrame(fitTools);
   const w = Math.min(tb.scrollWidth, room);
   tb.style.left = Math.max(minL, (innerWidth - w)/2) + "px";
 }
 addEventListener("resize", layoutToolbar);
+/* the round buttons on the right: if they'd run off the screen (or under the bottom panel), wrap them into a second column */
+function fitTools(){ const t = document.querySelector(".tools"); if(!t) return;
+  t.style.gridAutoFlow = ""; t.style.gridTemplateRows = "";
+  const bs = [...t.children].filter(b => b.offsetParent); if(bs.length < 2) return;
+  const r0 = bs[0].getBoundingClientRect(), gap = parseFloat(getComputedStyle(t).rowGap) || 8, sh = $("sheet"), sr = sh.getBoundingClientRect();
+  let limit = innerHeight - 8; if(!wide() && sh.offsetParent && sr.top < innerHeight - 4) limit = Math.min(limit, sr.top - 8);
+  const att = document.querySelector(".attr"); if(att && att.offsetParent){ const ar = att.getBoundingClientRect(); if(ar.left < r0.right && ar.top < limit) limit = Math.min(limit, ar.top - 4); }
+  const rows = Math.max(1, Math.floor((limit - r0.top + gap)/(r0.height + gap)));
+  if(rows < bs.length){ t.style.gridAutoFlow = "column"; t.style.gridTemplateRows = `repeat(${rows}, auto)`; } }
+addEventListener("resize", () => requestAnimationFrame(fitTools));
+$("sheet").addEventListener("transitionend", fitTools);
 
 /* toolbar buttons */
 for(const b of document.querySelectorAll(".tb[data-tool]")) b.addEventListener("click", () => { const t = b.dataset.tool;

@@ -479,11 +479,66 @@ body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
   body.searching .tools{top:calc(max(8px,env(safe-area-inset-top)) + 184px)}
   .mapnote{top:calc(max(8px,env(safe-area-inset-top)) + 126px)}
   body:not([data-mode=map]) .attr{bottom:0}
+  /* Evaluate: two small buttons in the bottom-left corner (user: the big bar in the middle was in the way) */
+  .evalbar{top:auto!important;left:max(10px,env(safe-area-inset-left));transform:none;bottom:max(10px,env(safe-area-inset-bottom));padding:4px;gap:4px;border-radius:13px}
+  .evalbar .btn{min-height:38px;font-size:13.5px;padding:0 11px;gap:5px}.evalbar svg{width:18px;height:18px}.evalbar .lg{display:none}
+  body:not([data-mode=map]):not(.searching) .tools{top:calc(max(8px,env(safe-area-inset-top)) + 58px)}
+  body:not([data-mode=map]).searching .tools{top:calc(max(8px,env(safe-area-inset-top)) + 116px)}
+  body:not([data-mode=map]) .mapnote{top:calc(max(8px,env(safe-area-inset-top)) + 58px)}
+}
+@media (max-width:819px) and (max-height:500px){   /* phone turned sideways: everything a bit tighter so the buttons fit */
+  .topbar{padding:3px}.topbar button{min-height:34px}
+  .tools{gap:5px}.tools button{width:36px;height:36px;border-radius:10px}.tools button svg{width:19px;height:19px}
 }
 .holepop{position:absolute;z-index:9;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);padding:8px;display:grid;gap:6px;min-width:170px}
 .holepop b{font-size:15px}.holepop span{font-size:12px;color:var(--muted)}.holepop .btn{min-height:40px}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
+
+/* Finalize: the report pages themselves */
+.finv{position:fixed;left:0;right:0;bottom:0;top:0;z-index:9;background:#5b6068;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.finhead{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:6px 8px;display:grid;gap:6px;position:relative;z-index:1}
+.finmodes{display:none}
+@media(min-width:820px){.finmodes{display:flex;gap:4px}.finmodes button{border:0;background:#f1ede8;border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;color:#3a2f25;cursor:pointer}
+  .finmodes button i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#d9d2c9;font-size:11px;margin-right:5px}
+  .finmodes button[aria-selected=true]{background:#2f2419;color:#fff}.finmodes button[aria-selected=true] i{background:#c9892b;color:#fff}}
+.finsum{display:flex;gap:10px;align-items:baseline;min-width:0}
+#finSum{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#finSum.bad{color:#a5401c}#finSum.ok{color:#2c7a3a}
+.finbar{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}.finbar::-webkit-scrollbar{display:none}
+.finbar .btn.sm{min-height:34px;padding:0 11px;font-size:13.5px;white-space:nowrap;flex:none}
+.finbar .zoom{display:inline-flex;flex:none;border:1px solid #d6cfc6;border-radius:9px;overflow:hidden}.finbar .zoom button{border:0;background:#fff;font:inherit;font-size:14px;font-weight:600;min-width:32px;height:32px;cursor:pointer}.finbar .zoom button+button{border-left:1px solid #d6cfc6}
+@media (max-height:500px){.finhead{padding:4px 8px;gap:4px}.finsum{display:none}.finbar .btn.sm{min-height:30px;font-size:13px}.finbar .zoom button{height:28px}}
+.finmsg{font-size:12.5px;background:#2f2419;color:#fff;border-radius:8px;padding:6px 10px}
+.finpages{overflow:auto;overscroll-behavior:contain;padding:8px;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+.fincap{color:#fff;font-size:12.5px;margin:10px 2px 5px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.fincap:first-child{margin-top:2px}
+.fincap span{opacity:.85}.fincap .bad{color:#ffc9a8;opacity:1}.fincap .ok{color:#b9f0c2;opacity:1}
+.fincard{background:#fff;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13px;max-width:780px}
+.fpg{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);overflow:hidden;margin-bottom:6px}
+.fpg.img img{display:block;width:100%;height:auto}
+.fin{position:absolute;left:0;top:0;width:792px;height:612px;transform-origin:0 0}
+.fin>img{position:absolute;left:0;top:0;width:792px;height:612px;pointer-events:none;user-select:none}
+.ff{position:absolute;border:0;padding:0;margin:0;background:transparent;cursor:pointer;font-family:Arial,Helvetica,sans-serif;color:#000;border-radius:1.5px}
+.ff:hover{background:rgba(40,110,220,.10)}
+.ff.miss{background:rgba(240,150,0,.22)}
+.ff.sug .t{color:#9a5b00}
+.ff.on{background:rgba(40,110,220,.20);outline:1.2px solid #2a6edc;z-index:1}
+.ff.ro{cursor:default}.ff.ro:hover{background:transparent}
+.ff .t{position:absolute;white-space:nowrap;line-height:1;pointer-events:none}.ff .t.c{transform:translateX(-50%)}.ff .t.b{font-weight:700}.ff .t.na{color:#9a948c}
+.fined{position:fixed;right:0;bottom:0;left:0;z-index:9;background:#fff;box-shadow:0 -4px 20px rgba(0,0,0,.3);border-radius:14px 14px 0 0;padding:7px 10px calc(7px + env(safe-area-inset-bottom));display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.fehead{display:flex;gap:8px;align-items:baseline;min-width:0}.fehead b{flex:1;font-size:13px;line-height:1.25;min-width:0}
+.felink{border:0;background:none;color:var(--red);font:inherit;font-size:13px;font-weight:600;padding:2px 0;cursor:pointer;white-space:nowrap}
+.ferow{display:flex;gap:6px;align-items:stretch}.ferow .inp{flex:1;min-width:0;font-size:16px;min-height:40px}.ferow .btn.sm{min-height:40px;min-width:40px;padding:0 10px}
+.feopts{display:flex;flex-wrap:wrap;gap:5px;max-height:112px;overflow-y:auto}
+.feopts button{border:1px solid #d6cfc6;background:#fff;border-radius:8px;padding:6px 9px;font:inherit;font-size:14px;cursor:pointer;min-width:40px;flex:none}
+.feopts button[aria-pressed=true]{background:#2f2419;color:#fff;border-color:#2f2419}
+@media (max-height:500px){   /* phone sideways: label and box on one line, choices on one sliding line */
+  .fined{grid-template-columns:minmax(110px,32%) minmax(0,1fr);align-items:center;padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom));gap:5px 8px}
+  .fehead{display:grid;gap:0}.fehead b{font-size:12px}.felink{font-size:12px;justify-self:start}
+  .ferow .inp,.ferow .btn.sm{min-height:36px}
+  .feopts{grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;scrollbar-width:none}.feopts::-webkit-scrollbar{display:none}
+  .feopts button{padding:5px 9px}
+  .ferow textarea.inp{min-height:36px;height:36px}
+}
 </style>
 </head>
 <body>
@@ -501,12 +556,12 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   </div>
 
   <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
   <div class="evalbar" id="evalBar" hidden>
-    <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Test hole here</button>
+    <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Test hole<span class="lg"> here</span></button>
     <button type="button" class="btn alt" id="evObs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Observation</button>
   </div>
   <div class="toolbar" id="toolbar" role="toolbar" aria-label="Drawing tools">
@@ -554,7 +609,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Soil map</button>
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Soil map</button>
   </div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
@@ -611,11 +666,21 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <div class="row"><button type="button" class="btn alt" id="obsDel">Delete</button><button type="button" class="btn" id="obsDone">Done</button></div>
   </div>
 </div>
-<div class="dlg log" id="revDlg" hidden>
-  <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="revT">
-    <div class="loghead"><h3 id="revT">Finalize report</h3><button type="button" class="btn alt sm" id="revJob">Job info</button><button type="button" class="btn alt sm" id="revProf">Profile</button><button type="button" class="btn sm" id="revClose">Done</button></div>
-    <div class="logbody" id="revBody"></div>
+<div class="finv" id="finView" hidden>
+  <div class="finhead">
+    <div class="finmodes" id="finModes"><button type="button" data-mode="job"><i>1</i>Job info</button><button type="button" data-mode="evaluate"><i>2</i>Evaluate</button><button type="button" data-mode="finalize"><i>3</i>Finalize</button><button type="button" data-mode="map"><i>4</i>Soil map</button></div>
+    <div class="finsum"><span id="finSum"></span></div>
+    <div class="finbar"><button type="button" class="btn sm" id="finMiss">Next missing</button>
+      <span class="zoom"><button type="button" id="finOut" aria-label="Smaller">−</button><button type="button" id="finFitB">Fit</button><button type="button" id="finIn" aria-label="Bigger">+</button></span>
+      <button type="button" class="btn alt sm" id="finJob">Job info</button><button type="button" class="btn alt sm" id="finProf">Profile</button><button type="button" class="btn alt sm" id="finPdf">PDF</button><button type="button" class="btn sm" id="finNext">Soil map →</button></div>
+    <div class="finmsg" id="finMsg" hidden></div>
   </div>
+  <div class="finpages" id="finPages"></div>
+</div>
+<div class="fined" id="finEd" hidden>
+  <div class="fehead"><b id="feLbl"></b><button type="button" class="felink" id="feDelRow" hidden>Delete row</button></div>
+  <div class="ferow"><input class="inp" id="feIn" autocomplete="off" enterkeyhint="next"><textarea class="inp" id="feTa" rows="3" hidden></textarea><button type="button" class="btn alt sm" id="fePrev" aria-label="Previous">‹</button><button type="button" class="btn alt sm" id="feNext" aria-label="Next">›</button><button type="button" class="btn sm" id="feDone">Done</button></div>
+  <div class="feopts" id="feOpts"></div>
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">

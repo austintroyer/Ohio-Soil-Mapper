@@ -570,7 +570,8 @@ function render(){
 function drawScale(r, aer){
   const lat = toLL(view.cx, view.cy)[1], ftPerPx = r*Math.cos(lat*Math.PI/180)/US_FT, target = ftPerPx*110;
   const mi = target > 2640, unit = mi ? 5280 : 1, v = target/unit, p = 10**Math.floor(Math.log10(v)), nice = [1, 2, 5, 10].map(m => m*p).filter(m => m <= v).pop() || p;
-  const px = nice*unit/ftPerPx, x = 12, y = H - 16;
+  const eb = document.getElementById("evalBar"), ebr = eb && !eb.hidden ? eb.getBoundingClientRect() : null;   // phones: lift it above the Evaluate buttons in the corner
+  const px = nice*unit/ftPerPx, x = 12, y = H - 16 - (ebr && ebr.height && ebr.left < 60 && ebr.bottom > H - 70 ? H - ebr.top + 4 : 0);
   ctx.setLineDash([]); ctx.lineWidth = 5; ctx.strokeStyle = aer ? "rgba(0,0,0,.6)" : "rgba(255,255,255,.9)";
   ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x, y); ctx.lineTo(x + px, y); ctx.lineTo(x + px, y - 6); ctx.stroke();
   ctx.lineWidth = 2; ctx.strokeStyle = aer ? "#fff" : "#111"; ctx.stroke();
