@@ -568,6 +568,26 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 @media (max-width:430px){.topbar button i{display:none}.topbar button{font-size:13px}}
 .setbody{display:grid;gap:8px;max-height:68dvh;overflow-y:auto}.setbody h4{margin:8px 0 0}.setbody h4:first-child{margin-top:0}.setbody p{margin:0}
 .jpgear{display:grid;place-items:center;width:38px;height:34px;padding:0}.jpgear svg{width:20px;height:20px}
+/* Screens like Emlid Flow (user): on phones every screen is a full page with a title bar and the buttons pinned at the bottom;
+   on computers it's a full-height panel docked on the left over the side panel, with the map still usable on the right. */
+.dlg:not(.side):not(.small):not(.log) .dbox>h3:first-child,.dlg:not(.side):not(.small):not(.log) .dbox>.loghead:first-child{position:sticky;top:0;z-index:2;background:#fff;margin:0;border-bottom:1px solid var(--line)}
+.dlg:not(.side):not(.small):not(.log) .dbox>h3:first-child{padding:14px 16px 12px;font-size:18px}
+.dlg:not(.side):not(.small):not(.log) .dbox>.loghead:first-child{padding:12px 16px}
+.dlg:not(.side):not(.small):not(.log) .dbox>*:not(:first-child):not(.row:last-child){margin-left:16px;margin-right:16px}
+.dlg:not(.side):not(.small):not(.log) .dbox>.row:last-child{position:sticky;bottom:0;margin-top:auto;background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:2}
+.dlg:not(.side):not(.small):not(.log) .dbox{padding:0;gap:12px;display:flex;flex-direction:column;overflow-y:auto}
+.dlg:not(.side):not(.small):not(.log) .setbody,.dlg:not(.side):not(.small):not(.log) #jobBody,.dlg:not(.side):not(.small):not(.log) #obsBody{max-height:none;overflow:visible}
+@media (max-width:819px){
+  .dlg:not(.side):not(.small):not(.log){background:#fff;align-items:stretch}
+  .dlg:not(.side):not(.small):not(.log) .dbox{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;box-shadow:none}
+  .dlg:not(.side):not(.small):not(.log) .dbox>h3:first-child,.dlg:not(.side):not(.small):not(.log) .dbox>.loghead:first-child{padding-top:calc(14px + env(safe-area-inset-top))}
+}
+@media (min-width:820px){
+  .dlg:not(.side):not(.small):not(.log){background:transparent;pointer-events:none;justify-content:flex-start;align-items:stretch}
+  .dlg:not(.side):not(.small):not(.log) .dbox{pointer-events:auto;margin:12px;width:400px;max-height:none;height:calc(100dvh - 24px);border-radius:16px;box-shadow:0 6px 28px rgba(0,0,0,.35)}
+  .dlg:not(.side):not(.small):not(.log) .dbox.wide{width:min(720px,calc(100vw - 24px))}
+  .dlg:not(.side):not(.small):not(.log) .dbox>h3:first-child,.dlg:not(.side):not(.small):not(.log) .dbox>.loghead:first-child{border-radius:16px 16px 0 0}
+}
 </style>
 </head>
 <body>
@@ -686,7 +706,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 <datalist id="hzNames"><option value="A"><option value="Ap"><option value="AB"><option value="BE"><option value="B"><option value="Bt"><option value="Bt1"><option value="Bt2"><option value="Bt3"><option value="Btg"><option value="Bx"><option value="Btx"><option value="BC"><option value="BCt"><option value="BCx"><option value="C"><option value="Cd"><option value="R"></datalist>
 <datalist id="luList"><option value="hay field"><option value="corn field"><option value="soybean stubble"><option value="pasture"><option value="mowed grass"><option value="lawn"><option value="woods"><option value="brush"><option value="crop field"></datalist>
 <div class="pickpop" id="pickPop" role="listbox" hidden></div>
-<div class="dlg" id="hnDlg" hidden>
+<div class="dlg small" id="hnDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="hnT">
     <h3 id="hnT">Test hole name</h3>
     <input class="inp" id="hnIn" autocomplete="off" autocapitalize="characters" enterkeyhint="done" aria-label="Test hole name">
