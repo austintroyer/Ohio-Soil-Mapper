@@ -168,19 +168,35 @@ async function jnStart(){ const name = $("jnIn").value.trim() || "Job " + new Da
 var ppOn = false, jobFlowNew = false;
 function startParcelPick(){
   ppOn = true; document.body.classList.add("ppick"); $("jobDlg").hidden = true;
+  if(document.body.classList.contains("office")) $("ppSlot").append(document.querySelector(".search"));   // computers: the search sits in the panel
   if(!$("L_parcels").checked){ $("L_parcels").checked = true; $("L_parcels").dispatchEvent(new Event("change")); }
   { let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}   // the county last searched ("" = all of Ohio); first time: all of Ohio
     if(c !== null && (c === "" || COUNTIES.includes(c))){ $("county").value = c; markCounty(); } }
   if(meta.address && !$("q").value) $("q").value = meta.address;
   setTool("parcel"); $("ppJob").textContent = meta.name || ""; renderPP(); $("ppCard").hidden = false; openSearch(); }
-function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); $("ppCard").hidden = true; if(tool === "parcel") setTool("select"); closeSearch(); }
+function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); $("ppCard").hidden = true; if(tool === "parcel") setTool("select"); closeSearch();
+  const sr = document.querySelector(".search"); if(sr && sr.parentNode === $("ppSlot")) document.body.append(sr); }
 function renderPP(){ if(!ppOn) return; const fs = [...selected.values()], ul = $("ppList"); ul.textContent = "";
   for(const f of fs){ const li = document.createElement("li"), d = document.createElement("div"), b = document.createElement("b"), sp = document.createElement("span"), x = document.createElement("button");
     b.textContent = f.a.LocalParcelID || "(no parcel #)"; sp.textContent = [situsParts(f.a.SitusAddressAll).street, f.a.County ? titleCase(f.a.County) + " Co." : "", f.a.LandArea ? Number(f.a.LandArea).toFixed(2) + " ac" : ""].filter(Boolean).join(" · ");
     x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove parcel " + (f.a.LocalParcelID || "")); x.addEventListener("click", () => { const before = snap(); selected.delete(f.id); commit(before); });
     d.append(b, sp); li.append(d, x); ul.append(li); }
   $("ppDone").disabled = !fs.length; $("ppDone").textContent = fs.length > 1 ? `Use ${fs.length} parcels` : "Use parcel";
-  $("ppHow").textContent = fs.length ? "Tap another parcel on the map to add it, or tap one again to remove it." : "Search the address, owner or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it."; }
+  const tp = matchMedia("(pointer: coarse)").matches ? "Tap" : "Click", tl = tp.toLowerCase();
+  $("ppHow").textContent = fs.length ? `${tp} another parcel to add it, or ${tl} one again to remove it.` : `Search an address, owner or parcel #${document.body.classList.contains("office") ? "" : " above"}, or ${tl} the parcel on the map. ${tp} more parcels to add them; ${tl} one again to remove it.`;
+  renderPPInfo(fs); }
+/* what the job will get from the chosen parcels — blank until one is picked, then filled in as you pick (owner and township are looked up) */
+const ppLook = new Map();   // parcel id → {twp, owner} (undefined while looking)
+function ppLookup(f){ if(ppLook.has(f.id)) return ppLook.get(f.id); const rec = {}; ppLook.set(f.id, rec);
+  Promise.all([twpAtParcel(f), ownerOf(f.a.County, f.a.LocalParcelID)]).then(([twp, owner]) => { rec.twp = twp || ""; rec.owner = owner || ""; rec.done = true; if(ppOn) renderPPInfo([...selected.values()]); }); return rec; }
+function renderPPInfo(fs){ const uniq = a => [...new Set(a.filter(Boolean))], lk = fs.map(ppLookup), waiting = lk.some(r => !r.done);
+  const sit = fs.map(f => situsParts(f.a.SitusAddressAll)).find(p => p.street) || {street: "", line2: ""}, mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
+  const acres = fs.reduce((a, f) => a + (Number(f.a.LandArea) || 0), 0);
+  const v = (label, val, wait, wide) => `<div${wide ? ' class="wide"' : ""}><span>${label}</span><b class="${val ? "" : wait && fs.length ? "wait" : "none"}">${esc(val || (wait && fs.length ? "looking up…" : "—"))}</b></div>`;
+  $("ppInfo").innerHTML = v("Parcel #", uniq(fs.map(f => clean(f.a.LocalParcelID))).join(", "), false, true) + v("Property address", sit.street) + v("City, state ZIP", sit.line2) +
+    v("County", uniq(fs.map(f => f.a.County ? titleCase(f.a.County) : "")).join(", ")) + v("Township", uniq(lk.map(r => r.twp)).join(", "), waiting) +
+    v("Owner (applicant)", uniq(lk.map(r => r.owner)).join(", "), waiting) + v("Acres", acres ? acres.toFixed(2) + " ac" : "") +
+    v("Owner's mailing address", mail ? mail.street + ", " + mail.line2 : "", false, true); }
 /* "817  SYLVAN SHORES DR  SOUTH VIENNA 45369" → street "817 Sylvan Shores Dr", line 2 "South Vienna, OH 45369" (the statewide layer has no separate city/ZIP fields) */
 const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV","PO","RR","LLC"]);
 const addrCase = t => titleCase(t).replace(/\b[A-Za-z]+\b/g, w => ADDR_UP.has(w.toUpperCase()) ? w.toUpperCase() : w);
@@ -204,9 +220,10 @@ async function fillFromParcels(fs){
   put("county", uniq(fs.map(f => f.a.County ? titleCase(f.a.County) : "")).join(", "));
   const withAddr = fs.find(f => clean(f.a.SitusAddressAll) && /[A-Za-z]/.test(f.a.SitusAddressAll));
   if(withAddr){ const sp = situsParts(withAddr.a.SitusAddressAll); put("address", sp.street); put("address2", sp.line2); }
-  put("township", uniq(await Promise.all(fs.map(twpAtParcel))).join(", "));
+  const known = f => { const r = ppLook.get(f.id); return r && r.done ? r : null; };   // already looked up for the preview
+  put("township", uniq(await Promise.all(fs.map(f => known(f) ? known(f).twp : twpAtParcel(f)))).join(", "));
   // the applicant is usually the owner (user): owner name from the county records, mailing address when it reads like a real one
-  const f0 = fs[0], own = await ownerOf(f0.a.County, f0.a.LocalParcelID);
+  const f0 = fs[0], own = known(f0) ? known(f0).owner : await ownerOf(f0.a.County, f0.a.LocalParcelID);
   if(own && !meta.clientId) put("client", own);
   const mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
   if(mail && !meta.clientId){ put("appAddr", mail.street); put("appAddr2", mail.line2); }

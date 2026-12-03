@@ -451,12 +451,24 @@ body:not([data-mode=map]) #toolbar{display:none!important}
 /* New job step 2: find the parcel(s) */
 .ppcard{position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(460px,calc(100% - 20px));background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 3px 16px rgba(0,0,0,.35);display:grid;gap:8px}
 .ppcard .ppt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ppcard .ppt b{font-size:16.5px}.ppcard .ppt span{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.pplist{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:120px;overflow:auto}.pplist:empty{display:none}
+.pplist{display:none!important}
 .pplist li{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:10px;padding:5px 6px 5px 10px;font-size:13.5px}
 .pplist li div{flex:1;overflow:hidden}.pplist li b{display:block}.pplist li span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .pplist li button{border:0;background:none;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;min-width:36px;min-height:36px}
 .ppcard .row{display:flex;gap:8px}.ppcard .row .btn{flex:1;min-height:44px;padding:0 10px}.ppcard .row #ppSearch{flex:none}
 .ppcard .btn:disabled{opacity:.45;cursor:default}
+.ppinfo{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;border-top:1px solid var(--line);padding-top:8px}
+.ppinfo div{display:grid;min-width:0}.ppinfo span{font-size:11.5px;color:var(--muted);font-weight:600}.ppinfo b{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:19px}
+.ppinfo b.none{color:#b9b1a6;font-weight:500}.ppinfo b.wait{color:var(--muted);font-weight:500;font-style:italic}.ppinfo .wide{grid-column:1/-1}
+@media (max-height:600px){.ppinfo{grid-template-columns:1fr 1fr 1fr}}
+/* computers: the panel opens top centre under the top bar, with the map search inside it (user) */
+body.office .ppcard{position:fixed;top:62px;bottom:auto;left:calc(380px + (100vw - 380px)/2);transform:translateX(-50%);width:min(640px,calc(100vw - 404px));z-index:8;gap:10px;padding:14px 16px}
+body.office .ppcard .ppt b{font-size:17px}
+body.office.ppick .search{position:static!important;width:auto!important;left:auto!important;top:auto!important;transform:none!important;box-shadow:none!important}
+body.office.ppick #ppSlot .sbar{box-shadow:0 0 0 1px var(--line)}body.office #ppSlot .search,body.office #ppSlot .sbar{width:100%!important;display:block}body.office #ppSlot .sbar{display:flex}
+body.office .ppinfo{grid-template-columns:repeat(4,minmax(0,1fr))}body.office .ppinfo .wide{grid-column:span 2}body.office .ppcard{width:min(760px,calc(100vw - 404px))}
+body.office #ppSearch{display:none}
+.ppslot:empty{display:none}
 body.ppick .evalbar,body.ppick .toolbar{display:none!important}
 @media (min-width:820px){.ppcard{left:calc(424px + (100% - 424px)/2)}}
 @media (max-height:500px){.ppcard{padding:8px 10px;gap:5px}.ppcard .pplist{max-height:64px}.ppcard #ppHow{display:none}.ppcard .row .btn{min-height:38px}}
@@ -811,9 +823,11 @@ h4.bad{color:var(--red)}
   <div class="holepop pastpop" id="pastPop" hidden role="dialog" aria-label="Past test hole"></div>
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
   <div class="ppcard" id="ppCard" hidden role="dialog" aria-labelledby="ppT">
-    <div class="ppt"><b id="ppT">Find the parcel</b><span id="ppJob"></span></div>
-    <p class="hint" id="ppHow">Search the address, owner or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it.</p>
+    <div class="ppt"><b id="ppT">Click the job's parcel(s) to fill in job info</b><span id="ppJob"></span></div>
+    <div class="ppslot" id="ppSlot"></div>
+    <p class="hint" id="ppHow"></p>
     <ul class="pplist" id="ppList"></ul>
+    <div class="ppinfo" id="ppInfo"></div>
     <div class="row"><button type="button" class="btn alt" id="ppSkip">Skip</button><button type="button" class="btn alt" id="ppSearch">Search</button><button type="button" class="btn" id="ppDone" disabled>Use parcel</button></div>
   </div>
   <div class="evalbar" id="evalBar" hidden>

@@ -1,0 +1,61 @@
+# Applicant from the parcel (owner name + mailing address when it reads like a real address), saved clients (save / pick / type the
+# name), and the Job info labels. State services are faked.
+import asyncio, json, math, urllib.parse
+from playwright.async_api import async_playwright
+R = 6378137.0
+def merc(lon, lat): return [math.radians(lon)*R, math.log(math.tan(math.pi/4 + math.radians(lat)/2))*R]
+X0, Y0 = merc(-81.935, 40.805); S = 120.0
+def sq(x, y): return [[x, y], [x+S, y], [x+S, y+S], [x, y+S], [x, y]]
+P = {101: ({"OBJECTID":101,"County":"WAYNE","LocalParcelID":"12-34567.000","SitusAddressAll":"817  SYLVAN SHORES DR  WOOSTER 44691","MailAddressAll":"PO BOX 77  SMITHVILLE OH 44677","LandArea":5.2}, sq(X0, Y0)),
+     102: ({"OBJECTID":102,"County":"WAYNE","LocalParcelID":"12-34568.000","SitusAddressAll":"  ","MailAddressAll":"UNKNOWN","LandArea":3.1}, sq(X0+S, Y0))}
+HDR = {"Access-Control-Allow-Origin":"*"}; fails = []
+def check(ok, what):
+  print(("  ok  " if ok else "  FAIL ") + what)
+  if not ok: fails.append(what)
+def topmost(sel):
+  return f"""(()=>{{const e=document.querySelector('{sel}');if(!e||!e.offsetParent)return false;const r=e.getBoundingClientRect();const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&(t===e||e.contains(t))}})()"""
+async def q(route):
+  u = route.request.url; d = dict(urllib.parse.parse_qsl(route.request.post_data or "")) or dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query))
+  body = {"features": []}
+  if "Pacels" in u:
+    if "objectIds" in d: body = {"features": [{"attributes": P[int(i)][0], "geometry": {"rings": [P[int(i)][1]]}} for i in d["objectIds"].split(",") if int(i) in P]}
+    elif "geometry" in d and "esriGeometryEnvelope" in d.get("geometryType", ""): body = {"features": [{"attributes": a, "geometry": {"rings": [r]}} for a, r in P.values()]}
+    elif "where" in d and "SYLVAN" in d["where"].upper(): body = {"features": [{"attributes": P[101][0]}]}
+  elif "odnr_landbase" in u and "PIN = '12-34567.000'" in d.get("where", ""): body = {"features": [{"attributes": {"OWNER1": "MILLER MICHAEL J & SARAH", "OWNER2": ""}}]}
+  elif "Township" in u: body = {"features": [{"attributes": {"twp_name": "WOOSTER"}}]}
+  await route.fulfill(body=json.dumps(body), content_type="application/json", headers=HDR)
+async def main():
+  async with async_playwright() as p:
+    b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    for tag, w, h, mob in [("desktop", 1400, 900, False), ("phone", 390, 844, True)]:
+      ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=mob, has_touch=mob); await ctx.route("**/query*", q)
+      pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+      await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-county','Wayne'); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache')"); await pg.reload(); await pg.wait_for_timeout(700)
+      tap = pg.tap if mob else pg.click
+      await tap("#jobsNew"); await pg.fill("#jnIn", "Julie Example"); await tap("#jnGo"); await pg.wait_for_timeout(600)
+      check(await pg.inner_text("#ppT") == "Click the job's parcel(s) to fill in job info", f"{tag}: new title")
+      info = await pg.evaluate("[...document.querySelectorAll('#ppInfo div')].map(d=>d.innerText.replace(/\\n/g,': '))"); print(" ", tag, "before:", info)
+      check(len(info) == 8 and all(i.endswith("—") for i in info), f"{tag}: all job fields shown, blank before a parcel is picked")
+      if not mob:
+        r = await pg.evaluate("(()=>{const c=document.getElementById('ppCard').getBoundingClientRect(),t=document.getElementById('oTop').getBoundingClientRect(),m=document.getElementById('sheet').getBoundingClientRect();return {top:Math.round(c.top),barBottom:Math.round(t.bottom),centre:Math.round(c.left+c.width/2),mapCentre:Math.round(m.right+(innerWidth-m.right)/2)}})()")
+        print("  placement:", r)
+        check(r["top"] - r["barBottom"] < 16 and abs(r["centre"] - r["mapCentre"]) < 4, "desktop: panel at the top centre of the map, right under the bar")
+        check(await pg.evaluate("document.getElementById('ppCard').contains(document.getElementById('q'))") and await pg.evaluate(topmost("#q")), "desktop: the map search is inside the panel")
+      await pg.screenshot(path=f"/home/claude/shots/ppcard_empty_{tag}.png")
+      if mob and not await pg.is_visible("#q"): await tap("#ppSearch")
+      await pg.fill("#q", "817 sylvan"); await pg.press("#q", "Enter"); await pg.wait_for_timeout(1800)
+      info = await pg.evaluate("[...document.querySelectorAll('#ppInfo div')].map(d=>d.innerText.replace(/\\n/g,': '))"); print(" ", tag, "after:", info)
+      want = ["Parcel #: 12-34567.000", "Property address: 817 Sylvan Shores Dr", "City, state ZIP: Wooster, OH 44691", "County: Wayne", "Township: Wooster", "Owner (applicant): Michael J & Sarah Miller", "Acres: 5.20 ac", "Owner's mailing address: PO Box 77, Smithville, OH 44677"]
+      check(info == want, f"{tag}: the panel shows the job info the parcel will fill in")
+      for sel in ["#ppDone", "#ppSkip", "#ppInfo"]: check(await pg.evaluate(topmost(sel)), f"{tag}: visible {sel}")
+      await pg.screenshot(path=f"/home/claude/shots/ppcard_filled_{tag}.png")
+      await tap("#ppDone"); await pg.wait_for_selector("#jobDlg:not([hidden])"); await pg.wait_for_timeout(300)
+      m = await pg.evaluate("({p:__osm.meta.parcel,a:__osm.meta.address,t:__osm.meta.township,c:__osm.meta.client,m:__osm.meta.appAddr})"); print(" ", tag, m)
+      check(m == {"p": "12-34567.000", "a": "817 Sylvan Shores Dr", "t": "Wooster", "c": "Michael J & Sarah Miller", "m": "PO Box 77"}, f"{tag}: Use parcel fills the job")
+      if not mob: check(not await pg.evaluate("document.getElementById('ppSlot').contains(document.querySelector('.search'))") and await pg.evaluate(topmost("#oJob")), "desktop: the search goes back to the map afterwards")
+      print(" ", tag, "errors", errs)
+      if errs: fails.append(tag + " errors")
+      await ctx.close()
+    await b.close()
+  print("\nFAILED:" if fails else "\nALL OK", fails if fails else "")
+asyncio.run(main())
