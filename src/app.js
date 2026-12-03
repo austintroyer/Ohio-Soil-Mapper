@@ -767,8 +767,11 @@ function deleteVertex(){ const it = items.find(i => i.id === selId); if(!it || s
 function layoutToolbar(){
   const tb = $("toolbar");
   if(!wide()){ tb.classList.remove("compact"); tb.style.left = ""; requestAnimationFrame(fitTools); return; }
-  if(!tb.getClientRects().length){ tb.style.left = ""; return; }   // hidden (not Soil map mode): placed when it shows again (applyMode)
-  const minL = Math.max($("sheet").getBoundingClientRect().right, $("f").getBoundingClientRect().right, 400) + 12, room = innerWidth - minL - 12;   // right of the side panel (search is hidden behind its button)
+  if(!tb.getClientRects().length){ tb.style.left = ""; tb.style.top = ""; return; }   // hidden (not Soil map mode): placed when it shows again (applyMode)
+  // right of the side panel and the search bar (always showing on computers); on a narrower window, a second row under the search bar
+  const sheetR = $("sheet").getBoundingClientRect().right, f = $("f").getBoundingClientRect();
+  let minL = Math.max(sheetR, f.right, 400) + 12, room = innerWidth - minL - 12; tb.style.top = "";
+  if(room < 440){ minL = Math.max(sheetR, 400) + 12; room = innerWidth - minL - 74; tb.style.top = Math.round(f.bottom + 8) + "px"; }
   tb.classList.remove("compact"); tb.style.left = minL + "px";
   if(tb.scrollWidth > room) tb.classList.add("compact");
   requestAnimationFrame(fitTools);
