@@ -444,7 +444,7 @@ details.job .grid2{margin-top:6px}
 .modebar button i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:11px}
 .modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
 body:not([data-mode=map]) #toolbar{display:none!important}
-#jobBody h4{margin:6px 0 -2px}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
+#jobBody h4{margin:6px 0 -2px}#jobBody .apphead{display:flex;align-items:center;gap:6px;margin-top:6px}#jobBody .apphead h4{flex:1;margin:0}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
 .sres.sugs #status:empty{display:none}
 #results .rrow{display:flex;align-items:center;gap:12px;padding:10px 14px}#results .ric{flex:none;width:22px;height:22px;color:var(--muted)}#results .ric svg{width:22px;height:22px;display:block}
 #results .rtx{flex:1;line-height:1.3}#results .rtx .pid{font-weight:500;overflow-wrap:anywhere}#results .rtx .pid b{font-weight:800}#results .rtx .meta{font-size:13.5px}
@@ -916,6 +916,8 @@ h4.bad{color:var(--red)}
       <div class="fld"><span>Role</span><div class="chips" id="ceRoles"></div></div>
       <label class="fld"><span>Email</span><input class="inp" id="ce_email" type="email" inputmode="email" autocomplete="off"></label>
       <label class="fld"><span>Phone</span><input class="inp" id="ce_phone" type="tel" inputmode="tel" autocomplete="off"></label>
+      <label class="fld"><span>Mailing address</span><input class="inp" id="ce_addr" autocomplete="off"></label>
+      <label class="fld"><span>City, state ZIP</span><input class="inp" id="ce_addr2" autocomplete="off"></label>
       <label class="fld"><span>Note</span><textarea class="inp" id="ce_note" rows="2"></textarea></label>
       <p class="hint bad" id="ceMsg" hidden></p>
     </div>

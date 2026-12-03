@@ -175,7 +175,7 @@ function renderPP(){ if(!ppOn) return; const fs = [...selected.values()], ul = $
   $("ppDone").disabled = !fs.length; $("ppDone").textContent = fs.length > 1 ? `Use ${fs.length} parcels` : "Use parcel";
   $("ppHow").textContent = fs.length ? "Tap another parcel on the map to add it, or tap one again to remove it." : "Search the address, owner or parcel # above, or tap the parcel on the map. Tap more parcels to add them; tap one again to remove it."; }
 /* "817  SYLVAN SHORES DR  SOUTH VIENNA 45369" → street "817 Sylvan Shores Dr", line 2 "South Vienna, OH 45369" (the statewide layer has no separate city/ZIP fields) */
-const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV"]);
+const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV","PO","RR","LLC"]);
 const addrCase = t => titleCase(t).replace(/\b[A-Za-z]+\b/g, w => ADDR_UP.has(w.toUpperCase()) ? w.toUpperCase() : w);
 function situsParts(raw){
   const segs = String(raw || "").trim().split(/\s{2,}/).map(clean).filter(Boolean); if(!segs.length) return {street: "", line2: ""};
@@ -198,6 +198,11 @@ async function fillFromParcels(fs){
   const withAddr = fs.find(f => clean(f.a.SitusAddressAll) && /[A-Za-z]/.test(f.a.SitusAddressAll));
   if(withAddr){ const sp = situsParts(withAddr.a.SitusAddressAll); put("address", sp.street); put("address2", sp.line2); }
   put("township", uniq(await Promise.all(fs.map(twpAtParcel))).join(", "));
+  // the applicant is usually the owner (user): owner name from the county records, mailing address when it reads like a real one
+  const f0 = fs[0], own = await ownerOf(f0.a.County, f0.a.LocalParcelID);
+  if(own && !meta.clientId) put("client", own);
+  const mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
+  if(mail && !meta.clientId){ put("appAddr", mail.street); put("appAddr2", mail.line2); }
   return got; }
 async function ppDone(){ const fs = [...selected.values()]; if(!fs.length) return;
   $("ppDone").disabled = true; $("ppDone").textContent = "Filling in…";

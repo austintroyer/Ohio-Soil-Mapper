@@ -160,6 +160,25 @@ async function pinSearch(text, signal){   // a parcel # with no county: every co
   const raw = sq(text.trim().toUpperCase().replace(/\s+/g, ""));
   const j = await post(ODNR_PARCELS, {where: `PIN = '${raw}' OR PIN LIKE '${raw}%'`, outFields: ODNR_F, returnGeometry: "false", resultRecordCount: 150}, signal);
   return (j.features || []).map(f => f.attributes); }
+/* the owner of one parcel (ODNR, county copies from 2023): "TROYER STEVEN J" → "Steven J Troyer"; companies, trusts etc. kept as written */
+async function ownerOf(county, pin){ if(!county || !pin) return "";
+  try { const j = await post(ODNR_PARCELS, {where: `COUNTY = '${sq(String(county).toUpperCase())}' AND PIN = '${sq(String(pin))}'`, outFields: "OWNER1,OWNER2", returnGeometry: "false", resultRecordCount: 1});
+    const a = ((j.features || [])[0] || {}).attributes; return a && a.OWNER1 ? ownerName(a.OWNER1) : ""; } catch(e){ return ""; } }
+function ownerName(raw){ const s = clean(raw).toUpperCase(); if(!s) return "";
+  if(/\b(LLC|L L C|INC|CORP|CO|COMPANY|LTD|TRUST|TRUSTEE|TRS|ESTATE|CHURCH|TOWNSHIP|TWP|CITY|COUNTY|VILLAGE|STATE|BOARD|ASSOC|ASSN|BANK|FARMS?|PARTNERS|LP|DISTRICT|SCHOOL|CLUB|HOMES|PROPERTIES|ENTERPRISES|HOLDINGS|OF)\b/.test(s)) return titleCase(s).replace(/\b(Llc|Inc|Lp|Ltd)\b/g, w => w === "Inc" || w === "Ltd" ? w : w.toUpperCase());
+  const parts = s.split(/\s*&\s*|\s+AND\s+/), first = parts[0].split(/\s+/);
+  if(first.length < 2 || first.length > 4) return titleCase(s);
+  const last = first[0], given = [first.slice(1).join(" "), ...parts.slice(1).map(p => p.split(/\s+/).filter(w => w !== last).join(" "))].filter(Boolean);
+  return titleCase(given.join(" & ") + " " + last); }
+/* a parcel's owner mailing address ("123  MAIN ST  WOOSTER OH 44691"): only when it reads like a real address — the field is empty or junk in many counties */
+function mailParts(raw){
+  const segs = String(raw || "").trim().split(/\s{2,}/).map(clean).filter(Boolean); if(!segs.length) return null;
+  const withSt = /^([A-Za-z][A-Za-z .'-]*?)[\s,]+([A-Za-z]{2})[\s,]+(\d{5})(?:-?\d{4})?$/, noSt = /^([A-Za-z][A-Za-z .'-]*?)[\s,]+(\d{5})(?:-?\d{4})?$/;
+  for(const re of [withSt, noSt]) for(let i = segs.length - 1; i >= 1; i--){ const m = segs.slice(i).join(" ").match(re);   // city + state + ZIP first, then city + ZIP
+    if(!m || (re === noSt && /^[A-Za-z]{2}$/.test(m[1]))) continue; const street = segs.slice(0, i).join(" "), st = re === withSt ? m[2].toUpperCase() : "", zip = re === withSt ? m[3] : m[2];
+    if(!/\d/.test(street) && !/\bP\.?\s?O\.?\s*BOX\b/i.test(street)) return null;
+    return {street: addrCase(street), line2: `${addrCase(m[1])}, ${st ? st + " " : ""}${zip}`}; }
+  return null; }
 async function ownerParcels(rows, signal){   // ODNR rows → the statewide parcel layer's records (for the address and to pick it), by county + parcel #
   const by = new Map(); for(const r of rows.slice(0, 80)) (by.get(r.COUNTY) || by.set(r.COUNTY, []).get(r.COUNTY)).push(r.PIN);
   const got = new Map();
