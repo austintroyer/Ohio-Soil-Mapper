@@ -449,6 +449,39 @@ body:not([data-mode=map]) #toolbar{display:none!important}
 .revrow b{font-size:16px}.revrow .st{font-size:13px;color:var(--muted)}.revrow .st.ok{color:#2f7d32}.revrow .st.bad{color:var(--red)}
 .revsec{display:grid;gap:6px}.revsec h4{margin:6px 0 0}
 .fz td.miss{background:#fde9e7!important}
+
+/* search lives behind the magnifier button; everything moves up into its space when it's closed */
+body:not(.searching) .search{display:none}
+body:not(.searching) .toolbar,body:not(.searching) .evalbar,body:not(.searching) .drawbar{top:max(10px,env(safe-area-inset-top))}
+body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
+#searchBtn[aria-expanded=true]{background:var(--soil);color:#fff}
+@media (min-width:820px){
+  body:not(.searching) .sheet{top:12px}
+  body:not(.searching) .tools{top:12px}
+  body:not(.searching) .toolbar,body:not(.searching) .evalbar{top:10px}
+  body.searching .tools{top:74px}
+}
+
+/* phones: the workflow bar sits at the very top; no bottom panel outside Soil map mode */
+.topbar{display:none}
+@media (max-width:819px){
+  .topbar{display:grid;grid-template-columns:repeat(4,1fr) 44px;gap:3px;position:absolute;z-index:9;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));background:#fff;border-radius:14px;padding:4px;box-shadow:0 3px 14px rgba(0,0,0,.3)}
+  .topbar button{border:0;background:none;border-radius:10px;min-height:40px;font:700 13px Figtree,system-ui,sans-serif;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:4px;padding:0 2px;cursor:pointer;white-space:nowrap}
+  .topbar button i{font-style:normal;width:17px;height:17px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:10.5px}
+  .topbar button[aria-selected=true]{background:var(--soil);color:#fff}.topbar button[aria-selected=true] i{background:var(--ochre);color:#fff}
+  .topbar .more{font-size:22px;color:var(--ink);background:var(--soft)}
+  .sheet .modebar{display:none}
+  body:not([data-mode=map]) .sheet{display:none}
+  .search{top:calc(max(8px,env(safe-area-inset-top)) + 56px)!important}
+  body:not(.searching) .toolbar,body:not(.searching) .evalbar,body:not(.searching) .drawbar{top:calc(max(8px,env(safe-area-inset-top)) + 56px)}
+  body.searching .toolbar,body.searching .evalbar,body.searching .drawbar{top:calc(max(8px,env(safe-area-inset-top)) + 114px)}
+  body:not(.searching) .tools{top:calc(max(8px,env(safe-area-inset-top)) + 126px)}
+  body.searching .tools{top:calc(max(8px,env(safe-area-inset-top)) + 184px)}
+  .mapnote{top:calc(max(8px,env(safe-area-inset-top)) + 126px)}
+  body:not([data-mode=map]) .attr{bottom:0}
+}
+.holepop{position:absolute;z-index:9;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);padding:8px;display:grid;gap:6px;min-width:170px}
+.holepop b{font-size:15px}.holepop span{font-size:12px;color:var(--muted)}.holepop .btn{min-height:40px}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 </style>
@@ -467,6 +500,11 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <div class="sres" id="sres" hidden><div id="status" role="status"></div><ul id="results"></ul></div>
   </div>
 
+  <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
+    <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
+  </div>
+  <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
   <div class="evalbar" id="evalBar" hidden>
     <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Test hole here</button>
     <button type="button" class="btn alt" id="evObs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Observation</button>
@@ -488,6 +526,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   </div>
 
   <div class="tools">
+    <button type="button" id="searchBtn" aria-label="Search parcel, address or coordinates" title="Search parcel #, address or lat/long" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     <button type="button" id="layersBtn" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 13l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
     <button type="button" id="gpsHole" aria-label="Test hole here (GPS)" title="Test hole here — place a test hole at your GPS position"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button type="button" id="locate" aria-label="Show my location" title="My location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -538,6 +577,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
+  <button type="button" role="menuitem" data-act="import">Import soil report…</button>
   <button type="button" role="menuitem" data-act="report">Full report PDF (forms + map + data page)</button>
   <button type="button" role="menuitem" data-act="form">Soil evaluation forms only (PDF)</button>
   <button type="button" role="menuitem" data-act="profile">Evaluator profile…</button>
@@ -2395,10 +2435,13 @@ mapEl.addEventListener("pointerdown", ev => {
   if(tool === "select"){
     const h = hitTest(p[0], p[1], tolFor(ev));
     if(h){ const it = h.item;
+      if(it.type === "pin" && curMode() !== "map") h.kind = "body";   // field modes: a pin is one target (tap = actions, hold = move)
       if(h.kind === "mid"){ drag = {kind: "mid", item: it, i: h.i, before: snap(), started: false}; }
       else if(h.kind === "vtx"){ drag = {kind: "vtx", item: it, i: h.i, before: snap(), started: false, glue: gluedEnds(it)}; selVtx = h.i; }
       else if(h.kind === "leader"){ drag = {kind: "leader", item: it, before: snap(), started: false}; }
       else { drag = {kind: "body", item: it, before: snap(), start: toMap(p[0], p[1]), orig: it.pts.map(q => q.slice()), lead: it.leader && it.leader.slice(), started: false, wasSel: selId === it.id, glue: gluedEnds(it)};
+        if(it.type === "pin" && curMode() !== "map"){ hidePinMenu(); const d0 = drag; drag.hold = true; drag.armed = false;   // field modes: a pin only moves after a press-and-hold
+          setTimeout(() => { if(drag === d0 && !d0.started && moved < 8){ d0.armed = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} note(`Moving ${it.label || "point"} — drag it, then let go`, 2500); } }, 450); }
         if(selId !== it.id){ selId = it.id; selVtx = -1; renderPanel(); } }
       schedule(); return; }
   }
@@ -2422,7 +2465,8 @@ mapEl.addEventListener("pointermove", ev => {
   if(draft && draft.touch && ev.pointerType !== "mouse"){ hover = pointAt(p[0], p[1], ev); schedule(); return; }
   if(drag){
     if(!drag.started && moved < 5) return;
-    if(!drag.started && ev.pointerType !== "mouse" && !drag.wasSel && drag.kind === "body"){ drag = null; mapEl.classList.add("drag"); return; }   // touch: first tap selects, then drag
+    if(drag.hold && !drag.armed){ drag = null; mapEl.classList.add("drag"); return; }   // moved before the hold: pan the map instead
+    if(!drag.started && !drag.hold && ev.pointerType !== "mouse" && !drag.wasSel && drag.kind === "body"){ drag = null; mapEl.classList.add("drag"); return; }   // touch: first tap selects, then drag
     drag.started = true; const it = drag.item; snapSkip = drag.glue && drag.glue.length ? new Set(drag.glue.map(g => g.L)) : null;
     if(drag.kind === "mid"){ it.pts.splice(drag.i + 1, 0, toMap(p[0], p[1])); drag = {...drag, kind: "vtx", i: drag.i + 1}; selVtx = drag.i; }
     if(drag.kind === "vtx"){ const q = pointAt(p[0], p[1], ev, {item: it, i: drag.i}); if(it.type === "rect") rectDrag(it, drag.i, q); else it.pts[drag.i] = q; }
@@ -2454,7 +2498,7 @@ const up = ev => {
   if(drag){ const d = drag; drag = null; snapPt = null; snapSkip = null; orthoG = null;
     if(d.started){ commit(d.before); }
     else if(d.kind === "vtx"){ selVtx = d.i; renderPanel(); }
-    else if(d.kind === "body"){ selId = d.item.id; renderPanel(); if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
+    else if(d.kind === "body"){ selId = d.item.id; renderPanel(); if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
     schedule(); return; }
   if(moved < 6) clickMap(p[0], p[1], ev);
 };
@@ -2519,7 +2563,7 @@ function deleteVertex(){ const it = items.find(i => i.id === selId); if(!it || s
 function layoutToolbar(){
   const tb = $("toolbar");
   if(!wide()){ tb.classList.remove("compact"); tb.style.left = ""; return; }
-  const minL = $("f").getBoundingClientRect().right + 12, room = innerWidth - minL - 12;
+  const minL = Math.max($("sheet").getBoundingClientRect().right, $("f").getBoundingClientRect().right, 400) + 12, room = innerWidth - minL - 12;   // right of the side panel (search is hidden behind its button)
   tb.classList.remove("compact"); tb.style.left = minL + "px";
   if(tb.scrollWidth > room) tb.classList.add("compact");
   const w = Math.min(tb.scrollWidth, room);
@@ -2794,12 +2838,13 @@ function renderSelected(){ touched(); }
 
 /* file menu */
 function closeMenu(){ $("fileMenu").hidden = true; }
-$("fileBtn").addEventListener("click", ev => { ev.stopPropagation(); const m = $("fileMenu"); if(!m.hidden){ closeMenu(); return; }
-  m.hidden = false; m.style.maxHeight = ""; const b = $("fileBtn").getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+function openFileMenu(ev){ ev.stopPropagation(); const m = $("fileMenu"); if(!m.hidden){ closeMenu(); return; }
+  m.hidden = false; m.style.maxHeight = ""; const b = ev.currentTarget.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, b.right - mw)) + "px";
   const above = b.top - 14, below = innerHeight - b.bottom - 14;   // short screens (phone on its side): fit the menu and let it scroll
   if(mh <= above) m.style.top = (b.top - mh - 6) + "px"; else if(mh <= below) m.style.top = (b.bottom + 6) + "px";
-  else if(below >= above){ m.style.top = (b.bottom + 6) + "px"; m.style.maxHeight = below + "px"; } else { m.style.top = "8px"; m.style.maxHeight = (b.top - 14) + "px"; } m.querySelector("button").focus(); });
+  else if(below >= above){ m.style.top = (b.bottom + 6) + "px"; m.style.maxHeight = below + "px"; } else { m.style.top = "8px"; m.style.maxHeight = (b.top - 14) + "px"; } m.querySelector("button").focus(); }
+$("fileBtn").addEventListener("click", openFileMenu);
 document.addEventListener("click", ev => { if(!$("fileMenu").contains(ev.target)) closeMenu(); });
 $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && ev.target.dataset.act; if(!a) return; closeMenu();
   if(a === "new"){ if(items.length && !confirm("Start a new map? Save this one first if you need it — this clears the drawing.")) return;
@@ -2946,6 +2991,10 @@ const markCounty = () => $("county").classList.toggle("empty", !$("county").valu
 markCounty();
 $("county").addEventListener("change", () => { markCounty(); $("f").classList.remove("need"); if($("status").classList.contains("err") && $("q").value.trim()) $("f").requestSubmit(); });
 $("q").addEventListener("input", () => { if(!$("q").value){ $("sres").hidden = true; } });
+function openSearch(){ document.body.classList.add("searching"); layoutToolbar(); $("searchBtn").setAttribute("aria-expanded", "true"); setTimeout(() => { $("q").focus(); $("q").select(); }, 30); }
+function closeSearch(){ document.body.classList.remove("searching"); layoutToolbar(); $("searchBtn").setAttribute("aria-expanded", "false"); $("sres").hidden = true; $("q").blur(); }
+$("searchBtn").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
+$("q").addEventListener("keydown", ev => { if(ev.key === "Escape") closeSearch(); });
 $("q").addEventListener("focus", () => { if(rows.length) $("sres").hidden = false; });
 document.addEventListener("keydown", ev => { if(ev.key === "Escape") $("sres").hidden = true; });
 function renderResults(){
@@ -2963,6 +3012,7 @@ async function pick(a, zoom){
   if(!f) return;
   const before = snap(); selected.set(f.id, f); subjectChanged(f); commit(before);
   if(zoom) fitParcels([f]); else schedule();
+  if(zoom && document.body.classList.contains("searching")) setTimeout(closeSearch, 600);   // picked from the search: put the search away
 }
 
 
@@ -3789,7 +3839,8 @@ function simSet(on){ simGps = on; try { localStorage.setItem(KEY + "-simgps", on
 $("simItem").textContent = (simGps ? "✓ " : "") + "Simulate GPS (testing)";
 if(simGps) setTimeout(() => simPlace(), 0);
 const simHit = ev => { if(!simGps || !me || !me.fake) return false; const b = mapEl.getBoundingClientRect(), r = resAt(view.z), e = ext();
-  const sx = (me.x - e[0])/r + b.left, sy = (e[3] - me.y)/r + b.top; return Math.hypot(ev.clientX - sx, ev.clientY - sy) < (ev.pointerType === "mouse" ? 16 : 26); };
+  const sx = (me.x - e[0])/r + b.left, sy = (e[3] - me.y)/r + b.top; if(Math.hypot(ev.clientX - sx, ev.clientY - sy) >= (ev.pointerType === "mouse" ? 16 : 26)) return false;
+  return !hitTest(ev.clientX - b.left, ev.clientY - b.top, 10); };   // a test hole or other point under the dot wins the tap
 document.addEventListener("pointerdown", ev => { if(!mapEl.contains(ev.target) || ev.button > 0 || !simHit(ev)) return;
   ev.stopImmediatePropagation(); ev.preventDefault(); simDrag = ev.pointerId; try { mapEl.setPointerCapture(ev.pointerId); } catch(e){} mapEl.style.cursor = "grabbing"; }, true);
 document.addEventListener("pointermove", ev => {
@@ -4531,7 +4582,7 @@ function fieldSummary(it){ const f = it.field; if(!f || !f.hz || !f.hz.length) r
 const MODES = ["job", "evaluate", "finalize", "map"];
 const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open in Soil map
 function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
-  for(const b of $("modeBar").querySelectorAll("button")) b.setAttribute("aria-selected", b.dataset.mode === m);
+  for(const b of document.querySelectorAll("#modeBar button, #topBar button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
   $("evalBar").hidden = m !== "evaluate";
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
@@ -4539,13 +4590,26 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.
   if(m === "evaluate") note("Site evaluation: tap Test hole here at each hole, or Observation for anything else you see", 4000);
   if(m === "finalize") openReview();
   if(m === "map") note("Soil map: draw the map, then Create Map → Use in report (or Save PDF). ⋯ → Full report PDF puts it all together.", 5000); }
-$("modeBar").addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b) setMode(b.dataset.mode); });
+for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
+$("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", () => gpsStart());
 $("evObs").addEventListener("click", () => gpsStart(obsPlace));
 let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form
-function modePanelHook(){ applyMode(); const m = curMode(); if(m === "map" || selId == null || selId === lastAutoOpen){ if(selId == null) lastAutoOpen = null; return; }
-  const it = items.find(i => i.id === selId); lastAutoOpen = selId; if(!it || it.type !== "pin") return;
-  if((it.kind || "hole") === "hole"){ if($("logDlg").hidden) setTimeout(() => openLog(it.id), 0); } else if($("obsDlg").hidden) setTimeout(() => openObs(it.id), 0); }
+function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); }
+/* tap a test hole / observation (outside Soil map mode): small box with Open report · Delete; hold & drag moves it */
+let pinMenuFor = null;
+function showPinMenu(it){ pinMenuFor = it.id; const hole = (it.kind || "hole") === "hole";
+  $("hpT").textContent = it.label || (hole ? "Test hole" : "Observation"); $("hpOpen").textContent = hole ? "Open report" : "Open";
+  const pop = $("holePop"); pop.hidden = false;
+  const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)), w = pop.offsetWidth, hgt = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, sx - w/2)) + "px";
+  pop.style.top = (sy + 14 + hgt < innerHeight - 8 ? sy + 14 : Math.max(8, sy - 40 - hgt)) + "px"; }
+function hidePinMenu(){ pinMenuFor = null; const p = $("holePop"); if(p) p.hidden = true; }
+$("hpOpen").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return; if((it.kind || "hole") === "hole") openLog(id); else openObs(id); });
+$("hpDel").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return;
+  if(confirm(`Delete ${it.label || "this point"}${it.field && it.field.hz && it.field.hz.length ? " and its soil profile" : ""}?`)) deleteItem(id); });
+$("map").addEventListener("wheel", hidePinMenu, {passive: true});
+$("map").addEventListener("pointerdown", hidePinMenu);
 // job screen: Done moves a new job on to the site evaluation
 $("jobDone").addEventListener("click", () => { if(meta.mode === "job") setMode("evaluate"); });
 
@@ -4645,7 +4709,7 @@ async function fullReport(){
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
 resize(); loadCounties(); applyMode(); touched(); layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
-window.__osm = {get items(){ return items; }, get me(){ return me; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
+window.__osm = {get items(){ return items; }, get me(){ return me; }, get selId(){ return selId; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store};
 
 }
 </script>

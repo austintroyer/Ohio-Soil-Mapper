@@ -22,7 +22,7 @@ async def run(b, w, h, mobile, name):
     await pg.keyboard.press("Escape"); await pg.click("#logClose")
     await pg.click("#evObs"); await pg.wait_for_selector("#obsDlg:not([hidden])"); await pg.click('#obsBody button[data-v="Well"]'); await pg.fill("#obsNote", "dug well, 30 ft from house"); await pg.click("#obsDone")
     print("   items:", await pg.evaluate("__osm.items.map(i=>i.label+'/'+i.kind+(i.obs?'/'+i.obs.type+':'+i.obs.note:''))"))
-    await pg.click('.modebar [data-mode="finalize"]'); await pg.wait_for_selector("#revDlg:not([hidden])")
+    await pg.click('.modebar [data-mode="finalize"]:visible, #topBar [data-mode="finalize"]:visible'); await pg.wait_for_selector("#revDlg:not([hidden])")
     print("   review:", (await pg.inner_text("#revBody")).replace("\n"," | ")[:330])
     await pg.click('#revBody [data-rv="map"]'); await pg.wait_for_timeout(150)
     print("   map mode -> toolbar shown:", await vis("#toolbar"), "| evaluate bar shown:", await vis("#evalBar"))

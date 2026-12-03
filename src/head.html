@@ -449,6 +449,39 @@ body:not([data-mode=map]) #toolbar{display:none!important}
 .revrow b{font-size:16px}.revrow .st{font-size:13px;color:var(--muted)}.revrow .st.ok{color:#2f7d32}.revrow .st.bad{color:var(--red)}
 .revsec{display:grid;gap:6px}.revsec h4{margin:6px 0 0}
 .fz td.miss{background:#fde9e7!important}
+
+/* search lives behind the magnifier button; everything moves up into its space when it's closed */
+body:not(.searching) .search{display:none}
+body:not(.searching) .toolbar,body:not(.searching) .evalbar,body:not(.searching) .drawbar{top:max(10px,env(safe-area-inset-top))}
+body:not(.searching) .tools{top:calc(max(10px,env(safe-area-inset-top)) + 70px)}
+#searchBtn[aria-expanded=true]{background:var(--soil);color:#fff}
+@media (min-width:820px){
+  body:not(.searching) .sheet{top:12px}
+  body:not(.searching) .tools{top:12px}
+  body:not(.searching) .toolbar,body:not(.searching) .evalbar{top:10px}
+  body.searching .tools{top:74px}
+}
+
+/* phones: the workflow bar sits at the very top; no bottom panel outside Soil map mode */
+.topbar{display:none}
+@media (max-width:819px){
+  .topbar{display:grid;grid-template-columns:repeat(4,1fr) 44px;gap:3px;position:absolute;z-index:9;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));background:#fff;border-radius:14px;padding:4px;box-shadow:0 3px 14px rgba(0,0,0,.3)}
+  .topbar button{border:0;background:none;border-radius:10px;min-height:40px;font:700 13px Figtree,system-ui,sans-serif;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:4px;padding:0 2px;cursor:pointer;white-space:nowrap}
+  .topbar button i{font-style:normal;width:17px;height:17px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:10.5px}
+  .topbar button[aria-selected=true]{background:var(--soil);color:#fff}.topbar button[aria-selected=true] i{background:var(--ochre);color:#fff}
+  .topbar .more{font-size:22px;color:var(--ink);background:var(--soft)}
+  .sheet .modebar{display:none}
+  body:not([data-mode=map]) .sheet{display:none}
+  .search{top:calc(max(8px,env(safe-area-inset-top)) + 56px)!important}
+  body:not(.searching) .toolbar,body:not(.searching) .evalbar,body:not(.searching) .drawbar{top:calc(max(8px,env(safe-area-inset-top)) + 56px)}
+  body.searching .toolbar,body.searching .evalbar,body.searching .drawbar{top:calc(max(8px,env(safe-area-inset-top)) + 114px)}
+  body:not(.searching) .tools{top:calc(max(8px,env(safe-area-inset-top)) + 126px)}
+  body.searching .tools{top:calc(max(8px,env(safe-area-inset-top)) + 184px)}
+  .mapnote{top:calc(max(8px,env(safe-area-inset-top)) + 126px)}
+  body:not([data-mode=map]) .attr{bottom:0}
+}
+.holepop{position:absolute;z-index:9;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);padding:8px;display:grid;gap:6px;min-width:170px}
+.holepop b{font-size:15px}.holepop span{font-size:12px;color:var(--muted)}.holepop .btn{min-height:40px}
 details.sec{border:1px solid var(--line);border-radius:12px;padding:0 12px}details.sec>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}details.sec[open]{padding-bottom:12px}details.sec>*:not(summary){margin-top:8px}
 </style>
@@ -467,6 +500,11 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
     <div class="sres" id="sres" hidden><div id="status" role="status"></div><ul id="results"></ul></div>
   </div>
 
+  <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Finalize</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
+    <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
+  </div>
+  <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
   <div class="evalbar" id="evalBar" hidden>
     <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Test hole here</button>
     <button type="button" class="btn alt" id="evObs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Observation</button>
@@ -488,6 +526,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   </div>
 
   <div class="tools">
+    <button type="button" id="searchBtn" aria-label="Search parcel, address or coordinates" title="Search parcel #, address or lat/long" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     <button type="button" id="layersBtn" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 13l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
     <button type="button" id="gpsHole" aria-label="Test hole here (GPS)" title="Test hole here — place a test hole at your GPS position"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button type="button" id="locate" aria-label="Show my location" title="My location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -538,6 +577,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
   <button type="button" role="menuitem" data-act="open">Open saved map…</button>
   <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
+  <button type="button" role="menuitem" data-act="import">Import soil report…</button>
   <button type="button" role="menuitem" data-act="report">Full report PDF (forms + map + data page)</button>
   <button type="button" role="menuitem" data-act="form">Soil evaluation forms only (PDF)</button>
   <button type="button" role="menuitem" data-act="profile">Evaluator profile…</button>

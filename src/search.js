@@ -84,6 +84,10 @@ const markCounty = () => $("county").classList.toggle("empty", !$("county").valu
 markCounty();
 $("county").addEventListener("change", () => { markCounty(); $("f").classList.remove("need"); if($("status").classList.contains("err") && $("q").value.trim()) $("f").requestSubmit(); });
 $("q").addEventListener("input", () => { if(!$("q").value){ $("sres").hidden = true; } });
+function openSearch(){ document.body.classList.add("searching"); layoutToolbar(); $("searchBtn").setAttribute("aria-expanded", "true"); setTimeout(() => { $("q").focus(); $("q").select(); }, 30); }
+function closeSearch(){ document.body.classList.remove("searching"); layoutToolbar(); $("searchBtn").setAttribute("aria-expanded", "false"); $("sres").hidden = true; $("q").blur(); }
+$("searchBtn").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
+$("q").addEventListener("keydown", ev => { if(ev.key === "Escape") closeSearch(); });
 $("q").addEventListener("focus", () => { if(rows.length) $("sres").hidden = false; });
 document.addEventListener("keydown", ev => { if(ev.key === "Escape") $("sres").hidden = true; });
 function renderResults(){
@@ -101,4 +105,5 @@ async function pick(a, zoom){
   if(!f) return;
   const before = snap(); selected.set(f.id, f); subjectChanged(f); commit(before);
   if(zoom) fitParcels([f]); else schedule();
+  if(zoom && document.body.classList.contains("searching")) setTimeout(closeSearch, 600);   // picked from the search: put the search away
 }

@@ -637,10 +637,13 @@ mapEl.addEventListener("pointerdown", ev => {
   if(tool === "select"){
     const h = hitTest(p[0], p[1], tolFor(ev));
     if(h){ const it = h.item;
+      if(it.type === "pin" && curMode() !== "map") h.kind = "body";   // field modes: a pin is one target (tap = actions, hold = move)
       if(h.kind === "mid"){ drag = {kind: "mid", item: it, i: h.i, before: snap(), started: false}; }
       else if(h.kind === "vtx"){ drag = {kind: "vtx", item: it, i: h.i, before: snap(), started: false, glue: gluedEnds(it)}; selVtx = h.i; }
       else if(h.kind === "leader"){ drag = {kind: "leader", item: it, before: snap(), started: false}; }
       else { drag = {kind: "body", item: it, before: snap(), start: toMap(p[0], p[1]), orig: it.pts.map(q => q.slice()), lead: it.leader && it.leader.slice(), started: false, wasSel: selId === it.id, glue: gluedEnds(it)};
+        if(it.type === "pin" && curMode() !== "map"){ hidePinMenu(); const d0 = drag; drag.hold = true; drag.armed = false;   // field modes: a pin only moves after a press-and-hold
+          setTimeout(() => { if(drag === d0 && !d0.started && moved < 8){ d0.armed = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} note(`Moving ${it.label || "point"} — drag it, then let go`, 2500); } }, 450); }
         if(selId !== it.id){ selId = it.id; selVtx = -1; renderPanel(); } }
       schedule(); return; }
   }
@@ -664,7 +667,8 @@ mapEl.addEventListener("pointermove", ev => {
   if(draft && draft.touch && ev.pointerType !== "mouse"){ hover = pointAt(p[0], p[1], ev); schedule(); return; }
   if(drag){
     if(!drag.started && moved < 5) return;
-    if(!drag.started && ev.pointerType !== "mouse" && !drag.wasSel && drag.kind === "body"){ drag = null; mapEl.classList.add("drag"); return; }   // touch: first tap selects, then drag
+    if(drag.hold && !drag.armed){ drag = null; mapEl.classList.add("drag"); return; }   // moved before the hold: pan the map instead
+    if(!drag.started && !drag.hold && ev.pointerType !== "mouse" && !drag.wasSel && drag.kind === "body"){ drag = null; mapEl.classList.add("drag"); return; }   // touch: first tap selects, then drag
     drag.started = true; const it = drag.item; snapSkip = drag.glue && drag.glue.length ? new Set(drag.glue.map(g => g.L)) : null;
     if(drag.kind === "mid"){ it.pts.splice(drag.i + 1, 0, toMap(p[0], p[1])); drag = {...drag, kind: "vtx", i: drag.i + 1}; selVtx = drag.i; }
     if(drag.kind === "vtx"){ const q = pointAt(p[0], p[1], ev, {item: it, i: drag.i}); if(it.type === "rect") rectDrag(it, drag.i, q); else it.pts[drag.i] = q; }
@@ -696,7 +700,7 @@ const up = ev => {
   if(drag){ const d = drag; drag = null; snapPt = null; snapSkip = null; orthoG = null;
     if(d.started){ commit(d.before); }
     else if(d.kind === "vtx"){ selVtx = d.i; renderPanel(); }
-    else if(d.kind === "body"){ selId = d.item.id; renderPanel(); if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
+    else if(d.kind === "body"){ selId = d.item.id; renderPanel(); if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
     schedule(); return; }
   if(moved < 6) clickMap(p[0], p[1], ev);
 };
@@ -761,7 +765,7 @@ function deleteVertex(){ const it = items.find(i => i.id === selId); if(!it || s
 function layoutToolbar(){
   const tb = $("toolbar");
   if(!wide()){ tb.classList.remove("compact"); tb.style.left = ""; return; }
-  const minL = $("f").getBoundingClientRect().right + 12, room = innerWidth - minL - 12;
+  const minL = Math.max($("sheet").getBoundingClientRect().right, $("f").getBoundingClientRect().right, 400) + 12, room = innerWidth - minL - 12;   // right of the side panel (search is hidden behind its button)
   tb.classList.remove("compact"); tb.style.left = minL + "px";
   if(tb.scrollWidth > room) tb.classList.add("compact");
   const w = Math.min(tb.scrollWidth, room);
@@ -1036,12 +1040,13 @@ function renderSelected(){ touched(); }
 
 /* file menu */
 function closeMenu(){ $("fileMenu").hidden = true; }
-$("fileBtn").addEventListener("click", ev => { ev.stopPropagation(); const m = $("fileMenu"); if(!m.hidden){ closeMenu(); return; }
-  m.hidden = false; m.style.maxHeight = ""; const b = $("fileBtn").getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+function openFileMenu(ev){ ev.stopPropagation(); const m = $("fileMenu"); if(!m.hidden){ closeMenu(); return; }
+  m.hidden = false; m.style.maxHeight = ""; const b = ev.currentTarget.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, b.right - mw)) + "px";
   const above = b.top - 14, below = innerHeight - b.bottom - 14;   // short screens (phone on its side): fit the menu and let it scroll
   if(mh <= above) m.style.top = (b.top - mh - 6) + "px"; else if(mh <= below) m.style.top = (b.bottom + 6) + "px";
-  else if(below >= above){ m.style.top = (b.bottom + 6) + "px"; m.style.maxHeight = below + "px"; } else { m.style.top = "8px"; m.style.maxHeight = (b.top - 14) + "px"; } m.querySelector("button").focus(); });
+  else if(below >= above){ m.style.top = (b.bottom + 6) + "px"; m.style.maxHeight = below + "px"; } else { m.style.top = "8px"; m.style.maxHeight = (b.top - 14) + "px"; } m.querySelector("button").focus(); }
+$("fileBtn").addEventListener("click", openFileMenu);
 document.addEventListener("click", ev => { if(!$("fileMenu").contains(ev.target)) closeMenu(); });
 $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && ev.target.dataset.act; if(!a) return; closeMenu();
   if(a === "new"){ if(items.length && !confirm("Start a new map? Save this one first if you need it — this clears the drawing.")) return;

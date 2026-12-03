@@ -118,7 +118,8 @@ function simSet(on){ simGps = on; try { localStorage.setItem(KEY + "-simgps", on
 $("simItem").textContent = (simGps ? "✓ " : "") + "Simulate GPS (testing)";
 if(simGps) setTimeout(() => simPlace(), 0);
 const simHit = ev => { if(!simGps || !me || !me.fake) return false; const b = mapEl.getBoundingClientRect(), r = resAt(view.z), e = ext();
-  const sx = (me.x - e[0])/r + b.left, sy = (e[3] - me.y)/r + b.top; return Math.hypot(ev.clientX - sx, ev.clientY - sy) < (ev.pointerType === "mouse" ? 16 : 26); };
+  const sx = (me.x - e[0])/r + b.left, sy = (e[3] - me.y)/r + b.top; if(Math.hypot(ev.clientX - sx, ev.clientY - sy) >= (ev.pointerType === "mouse" ? 16 : 26)) return false;
+  return !hitTest(ev.clientX - b.left, ev.clientY - b.top, 10); };   // a test hole or other point under the dot wins the tap
 document.addEventListener("pointerdown", ev => { if(!mapEl.contains(ev.target) || ev.button > 0 || !simHit(ev)) return;
   ev.stopImmediatePropagation(); ev.preventDefault(); simDrag = ev.pointerId; try { mapEl.setPointerCapture(ev.pointerId); } catch(e){} mapEl.style.cursor = "grabbing"; }, true);
 document.addEventListener("pointermove", ev => {
@@ -860,7 +861,7 @@ function fieldSummary(it){ const f = it.field; if(!f || !f.hz || !f.hz.length) r
 const MODES = ["job", "evaluate", "finalize", "map"];
 const curMode = () => MODES.includes(meta.mode) ? meta.mode : "map";   // maps made before modes existed open in Soil map
 function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
-  for(const b of $("modeBar").querySelectorAll("button")) b.setAttribute("aria-selected", b.dataset.mode === m);
+  for(const b of document.querySelectorAll("#modeBar button, #topBar button[data-mode]")) b.setAttribute("aria-selected", b.dataset.mode === m);
   $("evalBar").hidden = m !== "evaluate";
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select") setTool("select"); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.mode = m; applyMode(); touched();
@@ -868,13 +869,26 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); meta.
   if(m === "evaluate") note("Site evaluation: tap Test hole here at each hole, or Observation for anything else you see", 4000);
   if(m === "finalize") openReview();
   if(m === "map") note("Soil map: draw the map, then Create Map → Use in report (or Save PDF). ⋯ → Full report PDF puts it all together.", 5000); }
-$("modeBar").addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b) setMode(b.dataset.mode); });
+for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
+$("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", () => gpsStart());
 $("evObs").addEventListener("click", () => gpsStart(obsPlace));
 let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form
-function modePanelHook(){ applyMode(); const m = curMode(); if(m === "map" || selId == null || selId === lastAutoOpen){ if(selId == null) lastAutoOpen = null; return; }
-  const it = items.find(i => i.id === selId); lastAutoOpen = selId; if(!it || it.type !== "pin") return;
-  if((it.kind || "hole") === "hole"){ if($("logDlg").hidden) setTimeout(() => openLog(it.id), 0); } else if($("obsDlg").hidden) setTimeout(() => openObs(it.id), 0); }
+function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); }
+/* tap a test hole / observation (outside Soil map mode): small box with Open report · Delete; hold & drag moves it */
+let pinMenuFor = null;
+function showPinMenu(it){ pinMenuFor = it.id; const hole = (it.kind || "hole") === "hole";
+  $("hpT").textContent = it.label || (hole ? "Test hole" : "Observation"); $("hpOpen").textContent = hole ? "Open report" : "Open";
+  const pop = $("holePop"); pop.hidden = false;
+  const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)), w = pop.offsetWidth, hgt = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, sx - w/2)) + "px";
+  pop.style.top = (sy + 14 + hgt < innerHeight - 8 ? sy + 14 : Math.max(8, sy - 40 - hgt)) + "px"; }
+function hidePinMenu(){ pinMenuFor = null; const p = $("holePop"); if(p) p.hidden = true; }
+$("hpOpen").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return; if((it.kind || "hole") === "hole") openLog(id); else openObs(id); });
+$("hpDel").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return;
+  if(confirm(`Delete ${it.label || "this point"}${it.field && it.field.hz && it.field.hz.length ? " and its soil profile" : ""}?`)) deleteItem(id); });
+$("map").addEventListener("wheel", hidePinMenu, {passive: true});
+$("map").addEventListener("pointerdown", hidePinMenu);
 // job screen: Done moves a new job on to the site evaluation
 $("jobDone").addEventListener("click", () => { if(meta.mode === "job") setMode("evaluate"); });
 
