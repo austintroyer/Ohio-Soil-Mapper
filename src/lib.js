@@ -45,7 +45,12 @@ function swatchSVG(st, group){
   const flow = st.dash === "flow" ? `<path d="M10 0.3L13.5 2.5L10 4.7" fill="none" stroke="${c}" stroke-width="1.3"/>` : "";
   const sw = Math.min(3.2, Math.max(1.2, (st.width || 2)*0.8));
   if(group === "polyline")   // the Polyline tool (user, 2026-12-04): a jagged line like the tool's icon, not a rectangle
-    return `<svg class="sws" viewBox="0 0 26 16" aria-hidden="true"><path d="M2 13.5L9 4l6 7L24 2.5" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" ${dash}/></svg>`;
+    { const P = [[2, 13.5], [9, 4], [15, 11], [24, 2.5]];
+      // Directional styles: an arrow on each piece, pointing the way the line was drawn (user, 2026-12-04: arrows weren't in the preview)
+      const arr = st.dash === "flow" ? P.slice(1).map((b, i) => { const a = P[i], l = Math.hypot(b[0]-a[0], b[1]-a[1]), ux = (b[0]-a[0])/l, uy = (b[1]-a[1])/l, x = a[0] + (b[0]-a[0])*0.62, y = a[1] + (b[1]-a[1])*0.62, k = 2.6;
+          return `M${(x - ux*k - uy*k*0.8).toFixed(2)} ${(y - uy*k + ux*k*0.8).toFixed(2)}L${x.toFixed(2)} ${y.toFixed(2)}L${(x - ux*k + uy*k*0.8).toFixed(2)} ${(y - uy*k - ux*k*0.8).toFixed(2)}`; }).join("") : "";
+      return `<svg class="sws" viewBox="0 0 26 16" aria-hidden="true"><path d="M2 13.5L9 4l6 7L24 2.5" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" ${dash}/>` +
+        (arr ? `<path d="${arr}" fill="none" stroke="${c}" stroke-width="${Math.max(1.2, sw*0.8)}" stroke-linecap="round" stroke-linejoin="round"/>` : "") + `</svg>`; }
   return `<svg class="sws" viewBox="0 0 26 16" aria-hidden="true">${pat}<rect x="2" y="2.5" width="22" height="11" rx="1" ${fill} stroke="${c}" stroke-width="${sw}" ${dash}/>${flow}</svg>`;
 }
 

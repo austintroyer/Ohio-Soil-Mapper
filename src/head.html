@@ -303,15 +303,17 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 #toolMenu .mempty{margin:4px 12px 6px;font-size:13px;color:var(--muted)}
 #libDlg .lrow2{display:grid;gap:4px}
 /* soil description (user, 2026-12-04): tap a soil label — a box in the middle of the screen */
-.soildlg{align-items:center!important;z-index:13}.soildlg .dbox{border-radius:16px;width:min(520px,calc(100% - 24px));max-height:min(86dvh,720px);gap:10px}
-.sihead{display:flex;align-items:center;gap:12px}.sihead>div{flex:1;min-width:0}.sihead h3{margin:0;font-size:18px;line-height:1.25}.sihead span{font-size:13px;color:var(--muted)}
-.sisym{font:800 22px/1 Figtree,system-ui,sans-serif;background:#ffe14d;color:#3a2a00;border-radius:10px;padding:10px 12px;flex:none}
-.six{border:0;background:var(--soft);border-radius:50%;width:38px;height:38px;font-size:17px;cursor:pointer;flex:none;align-self:flex-start}
-.sirows{display:grid;gap:0;border-top:1px solid var(--line)}.sir{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14.5px}.sir span{color:var(--muted)}.sir b{text-align:right}
-.sisep{display:grid;gap:2px;border-radius:10px;padding:9px 12px;background:var(--soft)}.sisep span{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}.sisep b{font-size:16px}.sisep em{font-style:normal;font-size:13px;color:#4a4038}
+.soildlg{align-items:center!important;z-index:13}.soildlg .dbox{border-radius:16px;width:min(560px,calc(100% - 20px));max-height:calc(100dvh - 20px);gap:8px;padding:14px 16px 12px}
+.sihead{display:flex;align-items:center;gap:10px}.sihead>div{flex:1;min-width:0}.sihead h3{margin:0;font-size:17px;line-height:1.2}.sihead span{font-size:12.5px;color:var(--muted)}
+.sisym{font:800 19px/1 Figtree,system-ui,sans-serif;background:#ffe14d;color:#3a2a00;border-radius:9px;padding:8px 10px;flex:none}
+.six{border:0;background:var(--soft);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;flex:none;align-self:flex-start}
+.sirows{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;border-top:1px solid var(--line)}
+.sir{display:flex;justify-content:space-between;gap:8px;padding:5px 1px;border-bottom:1px solid var(--line);font-size:13.5px;min-width:0}.sir span{color:var(--muted);white-space:nowrap}.sir b{text-align:right;overflow-wrap:anywhere}
+@media (max-width:440px){.sirows{grid-template-columns:1fr}.sir{padding:4px 1px}}
+.sisep{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;border-radius:10px;padding:7px 10px;background:var(--soft)}.sisep span{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;width:100%}.sisep b{font-size:15px}.sisep em{font-style:normal;font-size:12.5px;color:#4a4038}
 .sisep.bad{background:#fde8e7}.sisep.bad b{color:#b42318}.sisep.mid{background:#fff4dc}.sisep.mid b{color:#9a5b00}.sisep.ok{background:#e7f6ec}.sisep.ok b{color:#1d6b33}
-.soildlg h4{margin:4px 0 0;font-size:14px}.sicomp{margin:0;padding:0;list-style:none;display:grid;gap:6px}.sicomp li{display:grid;gap:1px;font-size:14px}.sicomp span{font-size:12.5px;color:var(--muted)}
-.sisrc{margin:0;font-size:12px;color:var(--muted)}
+.sicomp{display:grid;gap:1px;font-size:13.5px}.sicomp span{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}.sicomp em{font-style:normal;font-size:12px;color:var(--muted)}
+.sisrc{margin:0;font-size:11.5px;color:var(--muted)}
 .ctip{position:fixed;left:0;top:0;z-index:60;pointer-events:none;background:rgba(22,20,18,.88);color:#fff;border-radius:9px;padding:6px 10px;
   font:700 14px/1.25 Figtree,system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.35)}
 .ctip[hidden]{display:none}
@@ -547,7 +549,7 @@ body:not(.office) .evalbar{top:auto!important;bottom:max(30px,calc(env(safe-area
 .whint{margin:0;font-size:12.5px;color:var(--muted)}.whint:empty{display:none}
 .opsec{display:grid;gap:5px}.opsec[hidden]{display:none}.ophead{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}
 #obsPick .row .btn,#hnDlg .row .btn{flex:1}#opEdit{color:var(--blue)}
-.soilhere{position:fixed;z-index:8;height:26px;line-height:26px;padding:0 9px;border-radius:13px;background:rgba(20,16,12,.82);color:#fff;font:700 12px Figtree,system-ui,sans-serif;white-space:nowrap;max-width:min(52vw,320px);overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 1px 6px rgba(0,0,0,.3)}.soilhere[hidden]{display:none}
+.soilhere{position:fixed;z-index:8;min-height:36px;line-height:1.2;padding:8px 14px;border-radius:18px;background:rgba(20,16,12,.85);color:#fff;font:700 15.5px Figtree,system-ui,sans-serif;white-space:normal;max-width:min(62vw,460px);display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 1px 6px rgba(0,0,0,.3)}.soilhere[hidden]{display:none}
 /* Settings as a full page (user, 2026-12-04) */
 #profDlg{padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:rgba(0,0,0,.25)}
 #profDlg .dbox{width:auto!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;border-radius:0!important;flex:1;display:flex;flex-direction:column;padding:0!important}
@@ -569,7 +571,8 @@ body.jdesk.jobsopen #profDlg{left:240px!important}
 .strow{display:flex;flex-wrap:wrap;row-gap:4px;gap:0;padding:0 16px;border-bottom:1px solid var(--line)}
 .strow button{all:unset;box-sizing:border-box;padding:12px 18px;font-size:15.5px;font-weight:700;color:var(--muted);cursor:pointer;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;margin-bottom:-1px;white-space:nowrap}
 .strow button[aria-selected="true"]{color:var(--ink);background:#fff;border-color:var(--line);border-bottom:1px solid #fff}
-.strow.l1,.strow.l2{background:#faf7f2;padding-top:6px}.strow.l1 button,.strow.l2 button{padding:9px 14px;font-size:14.5px}
+.strow{align-items:center}.strow .stback{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;min-height:46px;margin:6px 14px 6px 0;padding:0 20px 0 14px;border-radius:12px;background:var(--soil);color:#fff;font-size:17px;font-weight:800;cursor:pointer;border:0}
+.strow .stback:focus-visible{outline:2px solid var(--blue)}.strow button i{font-style:normal;color:var(--muted);margin-left:3px}
 .strow.l2{background:#f5f1ea}.strow.l1 button[aria-selected="true"],.strow.l2 button[aria-selected="true"]{background:#fff}
 .strow button:focus-visible{outline:2px solid var(--blue)}
 @media (max-width:600px){.strow{padding:6px 6px 0;flex-wrap:wrap;overflow:visible;gap:2px}.strow button,.strow.l1 button,.strow.l2 button{padding:8px 9px;font-size:13.5px}}

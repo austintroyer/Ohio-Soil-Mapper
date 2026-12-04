@@ -771,7 +771,7 @@ function clickMap(px, py, ev){
     toggleParcelAt(px, py); return; }
   if(ppOn && tool === "select" && ppDoubleTap(px, py)) return;   // Job info tab: double-tap a parcel to pick / unpick it (user)
   if(tool === "select"){ if(selId !== null){ selId = null; selVtx = -1; renderPanel(); schedule(); }
-    const s = soilLabelAt(px, py); if(s){ openSoilInfo(s); return; } }   // a tap on a soil label: its full description (user, 2026-12-04 — no more pop-up for a tap anywhere in a soil area)
+    const s = soilLabelAt(px, py); if(s){ afterTap(() => openSoilInfo(s)); return; } }   // after the tap's own click — it used to land on the box's backdrop and close it (user: "flashes and goes away")   // a tap on a soil label: its full description (user, 2026-12-04 — no more pop-up for a tap anywhere in a soil area)
 }
 
 /* keyboard */
@@ -1232,26 +1232,28 @@ function soilInfoHTML(s, d){ const m = d && d.mu, rows = [], row = (k, v) => { i
   h += `<div class="sirows">${rows.join("")}</div>`;
   if(d && d.sep.length){ const sp = d.sep[0], why = [...new Set(d.why.filter(w => w.compname === sp.compname).map(w => w.interphrc))].slice(0, 4);
     h += `<div class="sisep ${/very/i.test(sp.interphrc) ? "bad" : /somewhat/i.test(sp.interphrc) ? "mid" : /not limited/i.test(sp.interphrc) ? "ok" : ""}"><span>Septic tank absorption fields</span><b>${esc(sp.interphrc)}</b>${why.length ? `<em>${esc(why.join(" · "))}</em>` : ""}</div>`; }
-  if(d && d.comps.length) h += `<h4>What it's made of</h4><ul class="sicomp">${d.comps.map(c => `<li><b>${esc(c.compname)} ${c.comppct_r != null ? esc(c.comppct_r) + "%" : ""}</b>${[c.taxclname, c.drainagecl, c.hydricrating === "Yes" ? "hydric" : ""].filter(Boolean).length ? `<span>${esc([c.taxclname, c.drainagecl, c.hydricrating === "Yes" ? "hydric" : ""].filter(Boolean).join(" · "))}</span>` : ""}</li>`).join("")}</ul>`;
+  if(d && d.comps.length){ const c0 = d.comps[0];   // compact (user, 2026-12-04: no scrolling): the soils on one line, the main one's class under it
+    h += `<div class="sicomp"><span>Made of</span><b>${d.comps.map(c => esc(c.compname) + (c.comppct_r != null ? " " + esc(c.comppct_r) + "%" : "") + (c.hydricrating === "Yes" ? " (hydric)" : "")).join(" · ")}</b>${c0.taxclname ? `<em>${esc(c0.compname)}: ${esc(c0.taxclname)}</em>` : ""}</div>`; }
   h += `<p class="sisrc">USDA NRCS Soil Survey (SSURGO)</p>`;
   return h; }
 let soilInfoFor = null;
-async function openSoilInfo(s){ soilInfoFor = s.id; const box = $("siBody"); box.innerHTML = soilInfoHTML(s, soilInfoCache.get(s.id) || null); $("soilDlg").hidden = false;
+async function openSoilInfo(s){ soilInfoFor = s.id; soilInfoAt = Date.now(); const box = $("siBody"); box.innerHTML = soilInfoHTML(s, soilInfoCache.get(s.id) || null); $("soilDlg").hidden = false;
   try { const d = await soilInfoFetch(s); if(soilInfoFor === s.id && !$("soilDlg").hidden) box.innerHTML = soilInfoHTML(s, d); }
   catch(e){ if(soilInfoFor === s.id){ const p = box.querySelector(".hint"); if(p) p.textContent = "Couldn't reach the soil survey for the full description" + (navigator.onLine ? " — try again in a moment." : " (no signal)."); } } }
 function closeSoilInfo(){ $("soilDlg").hidden = true; soilInfoFor = null; }
-$("soilDlg").addEventListener("click", ev => { if(ev.target === $("soilDlg") || ev.target.closest("#siX")) closeSoilInfo(); });
+let soilInfoAt = 0;
+$("soilDlg").addEventListener("click", ev => { if(ev.target.closest("#siX") || (ev.target === $("soilDlg") && Date.now() - soilInfoAt > 450)) closeSoilInfo(); });
 addEventListener("keydown", ev => { if(ev.key === "Escape" && !$("soilDlg").hidden) closeSoilInfo(); });
 /* Evaluate with the soil survey on (user, 2026-12-04): a very small tag beside the layers button always says which soil you're standing in */
 let soilHereKey = "";
 function soilHere(){ const tag = $("soilHere"); if(!tag) return;
   const on = curMode() === "evaluate" && $("L_soils").checked && typeof me !== "undefined" && me && me.x != null;
   let s = null; if(on) for(const u of store.soils.values()) if(me.x >= u.bb[0] && me.x <= u.bb[2] && me.y >= u.bb[1] && me.y <= u.bb[3] && pip(u.rings, me.x, me.y)){ s = u; break; }
-  const txt = !on ? "" : s ? `${s.sym || "?"} · ${s.name || "Unnamed map unit"}` : view.z >= LMIN.soils ? "Soil here: loading…" : "Soil here: zoom in";
+  const txt = !on ? "" : s ? `In ${s.name || s.sym || "an unnamed map unit"}${s.drain ? ` (${String(s.drain).toLowerCase()})` : ""}` : view.z >= LMIN.soils ? "Soil here: loading…" : "Soil here: zoom in";   // "In <name> (<drainage>)", bigger (user, 2026-12-04)
   const lb = $("layersBtn").getBoundingClientRect(), key = txt + "|" + Math.round(lb.top) + "|" + Math.round(lb.left);
   if(key === soilHereKey) return; soilHereKey = key;
   tag.hidden = !txt; if(!txt) return; tag.textContent = txt; tag.title = s ? [s.name, s.drain, s.hydric && "Hydric: " + String(s.hydric).toLowerCase()].filter(Boolean).join(" · ") : "";
-  tag.style.top = Math.round(lb.top + (lb.height - 26)/2) + "px"; tag.style.right = Math.round(innerWidth - lb.left + 6) + "px"; }
+  tag.style.top = Math.round(lb.top + (lb.height - tag.offsetHeight)/2) + "px"; tag.style.right = Math.round(innerWidth - lb.left + 6) + "px"; }
 $("L_soils").addEventListener("change", () => { if(!$("L_soils").checked) closeSoilInfo(); });
 
 /* Polyline / Rectangle start in the last style you used (either tool, menu or side panel); the top style if you haven't picked one yet */

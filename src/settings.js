@@ -37,7 +37,7 @@ const SET_SECS = [["profile", "Evaluator profile", "Your account, name, company,
    row ("keeps opening up"); the path shows in the side menu under Settings (and in the title on phones) to jump back up.
    Settings → Evaluator Profile (Profile · Signature & Stamp · Account) · Preferences (Styles · Observations ·
    Soil Report Menus (Land Use / Vegetation · Limiting Conditions) · Email) · This Device */
-let setPath = [];   // ids from the top, e.g. ["prefs", "menus", "landuse"]; [] = the top row with nothing picked
+let setPath = [], setLevel = 0;   // setLevel = which row of tabs shows (only one at a time, user 2026-12-04); a big Back goes up a row   // ids from the top, e.g. ["prefs", "menus", "landuse"]; [] = the top row with nothing picked
 const SET_TREE = [
   {id: "profile", t: "Evaluator Profile", kids: [{id: "details", t: "Profile", h4: "Evaluator profile"}, {id: "sig", t: "Signature & Stamp", h4: "Signature & stamp"}, {id: "account", t: "Account", h4: "Account"}]},
   {id: "prefs", t: "Preferences", kids: [{id: "styles", t: "Styles", lib: "line"}, {id: "obs", t: "Observations", lib: "obs"},
@@ -49,7 +49,7 @@ function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNo
   let n = setNode(path); if(!path.length){ path = [SET_TREE[0].id]; n = SET_TREE[0]; } while(n && n.kids){ path.push(n.kids[0].id); n = n.kids[0]; } setPath = path; }
 const SET_ALIAS = {profile: ["profile", "details"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile", "sig"], account: ["profile", "account"],
   styles: ["prefs", "styles"], obs: ["prefs", "obs"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"], email: ["prefs", "email"]};
-function openSettings(sec){ setOpen(typeof sec === "string" && sec ? (sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]) : []);
+function openSettings(sec){ const deep = typeof sec === "string" && sec; setOpen(deep ? (sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]) : []); setLevel = deep ? setPath.length - 1 : 0;
   renderSettings(); $("profDlg").hidden = false; }
 const openProfile = openSettings;   // older call sites ("fill in your profile")
 function renderSettings(){
@@ -94,12 +94,11 @@ function renderSettings(){
   if(libBox.parentNode !== libHome) libHome.insertBefore(libBox, $("libFoot"));   // the library lives in its own box unless a Styles / Observations tab borrows it
   if(!setNode(setPath) || setNode(setPath).kids) setOpen(setPath);
   const leafN = setNode(setPath);
-  // one row of tabs per level, the picked one highlighted (user, 2026-12-04): the top row, then the picked tab's sections, and so on
-  let rows = "", list = SET_TREE;
-  for(let d = 0; list; d++){ const pick = setPath[d];
-    rows += `<div class="strow l${d}" role="tablist">${list.map(n => `<button type="button" role="tab" data-lv="${d}" data-sid="${n.id}" aria-selected="${n.id === pick}">${esc(n.t)}</button>`).join("")}</div>`;
-    const n = list.find(x => x.id === pick); list = n && n.kids; }
-  $("profTabs").innerHTML = rows;
+  // only the current row of tabs shows (user, 2026-12-04), with a big Back to the row above; the picked one is highlighted
+  setLevel = Math.max(0, Math.min(setLevel, setPath.length - 1));
+  const rowList = setLevel ? setNode(setPath.slice(0, setLevel)).kids : SET_TREE, pick = setPath[setLevel];
+  $("profTabs").innerHTML = `<div class="strow" role="tablist">` + (setLevel ? `<button type="button" class="stback" data-back="1" aria-label="Back to ${esc(setNode(setPath.slice(0, setLevel)).t)}">‹ Back</button>` : "") +
+    rowList.map(n => `<button type="button" role="tab" data-sid="${n.id}" aria-selected="${n.id === pick}">${esc(n.t)}${n.kids ? ' <i aria-hidden="true">›</i>' : ""}</button>`).join("") + `</div>`;
   // the path: in the side menu under Settings (tablets and computers), and as the title where there is no side menu
   const crumbs = [{t: "Settings", p: []}]; for(let i = 0; i < setPath.length; i++){ const n = setNode(setPath.slice(0, i + 1)); crumbs.push({t: n.t, p: setPath.slice(0, i + 1), leaf: !n.kids && i === setPath.length - 1}); }
   const sideOn = document.body.classList.contains("jdesk") && document.body.classList.contains("jobsopen");
@@ -116,10 +115,13 @@ function renderSettings(){
   $("profBody").innerHTML = body;
   if(leafN && leafN.lib){ $("setLibSlot").replaceWith(libBox); libKind = leafN.lib; libEditing = null; libBackTo = null; renderLibrary(); }
   $("profBody").scrollTop = 0; }   // no Report Numbers section any more (user, 2026-12-04)
-$("profBack").addEventListener("click", () => { setOpen([]); renderSettings(); });
-$("profTabs").addEventListener("click", ev => { const b = ev.target.closest("button[data-sid]"); if(!b) return; setOpen([...setPath.slice(0, +b.dataset.lv), b.dataset.sid]); renderSettings(); });
+$("profBack").addEventListener("click", () => { setOpen([]); setLevel = 0; renderSettings(); });
+$("profTabs").addEventListener("click", ev => { if(ev.target.closest("[data-back]")){ setLevel = Math.max(0, setLevel - 1); renderSettings(); return; }
+  const b = ev.target.closest("button[data-sid]"); if(!b) return; const L = setLevel, n = (L ? setNode(setPath.slice(0, L)).kids : SET_TREE).find(x => x.id === b.dataset.sid); if(!n) return;
+  setOpen([...setPath.slice(0, L), n.id]); if(n.kids) setLevel = L + 1;   // a tab with its own sections opens their row
+  renderSettings(); });
 const setCrumb = ev => { const b = ev.target.closest("[data-sp]"); if(!b) return; const p = b.dataset.sp ? b.dataset.sp.split("/") : [];
-  setOpen(p);
+  setOpen(p); setLevel = p.length ? Math.min(p.length, setPath.length - 1) : 0;
   renderSettings(); };
 $("profT").addEventListener("click", setCrumb); $("jsSetPath").addEventListener("click", setCrumb);
 $("profClose").addEventListener("click", () => { $("jsSetPath").hidden = true; const lb = $("libBody"), home = $("libDlg").querySelector(".dbox"); if(lb.parentNode !== home) home.insertBefore(lb, $("libFoot")); });
