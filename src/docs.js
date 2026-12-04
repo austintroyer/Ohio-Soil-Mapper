@@ -20,7 +20,7 @@ async function openDocs(){
   if(!meta.jobId){ meta.jobId = Date.now().toString(36); touched(); }
   await jobsSaveCurrent(); $("docDlg").hidden = false; $("docT").textContent = "Documents — " + jobName(meta); renderDocs(); }
 async function renderDocs(){
-  const rp = meta.report, docs = [...(meta.docs || [])].filter(d => d.kind !== "map").reverse(), maps2 = extraMaps(), map = await IDB.get(mapKey(), Infinity), signedIn = typeof ACC !== "undefined" && ACC.user;
+  const rp = meta.report, docs = [...(meta.docs || [])].filter(d => d.kind !== "map").reverse(), maps2 = extraMaps(), map = await map1(), signedIn = typeof ACC !== "undefined" && ACC.user;
   const rec = await JOBS.get(meta.jobId), dirty = new Set((rec && rec.docDirty) || []);
   let h = `<h4>Signed reports</h4>`;
   if(rp && (rp.versions || []).length) h += `<ul class="replist">${[...rp.versions].reverse().slice(0, 1).map((v, i) => `<li><span class="dic pdf">PDF</span><div><div class="rlt"><b>${esc(rp.no)}</b>${i === 0 ? (rp.state === "signed" ? `<i class="jst done">current</i>` : `<i class="jst">revision ${rp.rev + 1} in progress</i>`) : `<i class="jst">replaced</i>`}</div>` +

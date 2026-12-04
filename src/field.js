@@ -1184,28 +1184,45 @@ const mapKey = () => "rmap:" + (meta.jobId || "job");
 /* more than one map in the report (user, 2026-12-03 night): map 1 is kept as before (rmap:<jobId>, synced as the job's map); maps 2, 3…
    are kept like job files (meta.docs entries with kind "map" + size, bytes in doc:<jobId>:<id>, backed up with the files) */
 const extraMaps = () => (meta.docs || []).filter(d => d.kind === "map");
-async function mapCount(){ return (await IDB.get(mapKey(), Infinity) ? 1 : 0) + extraMaps().length; }
-async function allMaps(){ const out = [], m = await IDB.get(mapKey(), Infinity); if(m) out.push(m);
+const map1 = async () => meta.map1Off ? null : await IDB.get(mapKey(), Infinity);   // map 1 can be deleted (map1Off syncs with the job)
+async function mapCount(){ return (await map1() ? 1 : 0) + extraMaps().length; }
+async function allMaps(){ const out = [], m = await map1(); if(m) out.push(m);
   for(const d of extraMaps()){ const b = await docBytes(d); if(b) out.push({jpg: b, w: d.w, h: d.h, pw: d.pw, ph: d.ph}); } return out; }
-async function keepMapForReport(canvas, L, add){
-  const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)), jpg = new Uint8Array(await blob.arrayBuffer()), dims = {w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72};
-  const has1 = !!await IDB.get(mapKey(), Infinity), ex = extraMaps();
-  if(has1 && (add || ex.length)){   // a second, third… map — or replacing the last of those
-    const last = !add ? ex[ex.length - 1] : null, id = last ? last.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    if(await IDB.put(`doc:${meta.jobId}:${id}`, {bytes: jpg}) === false) throw new Error("Couldn't save the map on this device");
-    const n = last ? ex.length + 1 : ex.length + 2, ent = {id, name: `Soil map ${n}.jpg`, type: "image/jpeg", size: jpg.length, at: Date.now(), kind: "map", ...dims};
-    meta.docs = last ? (meta.docs || []).map(d => d.id === id ? ent : d) : [...(meta.docs || []), ent];
-    meta.mapSaved = new Date().toLocaleString(); touched(); jobLastSaved = ""; await jobsSaveCurrent(); if(typeof docMark === "function") await docMark("docDirty", id); return n; }
-  await IDB.put(mapKey(), {jpg, ...dims}); meta.mapSaved = new Date().toLocaleString(); touched();
-  if(typeof jobsMarkMap === "function") jobsMarkMap(Date.now()); return 1; }
-async function pvRepLabels(){ const n = await mapCount(); $("pvRep").textContent = n ? "Add another map" : "Add map to report";
-  $("pvRepl").hidden = !n; $("pvRepl").textContent = n > 1 ? `Replace map ${n}` : "Replace the map"; }
-async function pvKeep(add){ const b = $("pvRep"), r = $("pvRepl"); b.disabled = r.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
-  try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m); const n = await keepMapForReport(canvas, L, add), tot = await mapCount();
-    $("pvMsg").innerHTML = `<span class="ok">Map ${n} ${add ? "added to" : "replaced in"} the report (${tot} map${tot > 1 ? "s" : ""} in all). Change the view and tap Add another map for one more. ⋯ → Full report PDF puts it all together.</span>`; }
-  catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = r.disabled = false; pvRepLabels(); } }
-$("pvRep").addEventListener("click", () => pvKeep(true));
-$("pvRepl").addEventListener("click", () => pvKeep(false));
+/* put a finished map into a slot: 1 = the job's map (rmap), 2… = extra maps kept like job files */
+async function saveMapSlot(slot, jpg, dims){
+  if(slot === 1){ await IDB.put(mapKey(), {jpg, ...dims}); meta.map1Off = false; meta.mapSaved = new Date().toLocaleString(); touched(); if(typeof jobsMarkMap === "function") await jobsMarkMap(Date.now()); return; }
+  const ex = extraMaps(), old = ex[slot - 2], id = old ? old.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if(await IDB.put(`doc:${meta.jobId}:${id}`, {bytes: jpg}) === false) throw new Error("Couldn't save the map on this device");
+  const ent = {id, name: `Soil map ${slot}.jpg`, type: "image/jpeg", size: jpg.length, at: Date.now(), kind: "map", ...dims};
+  meta.docs = old ? (meta.docs || []).map(d => d.id === id ? ent : d) : [...(meta.docs || []), ent];
+  meta.mapSaved = new Date().toLocaleString(); touched(); jobLastSaved = ""; await jobsSaveCurrent(); if(typeof docMark === "function") await docMark("docDirty", id); }
+async function canvasJpg(canvas, L){ const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)); return {jpg: new Uint8Array(await blob.arrayBuffer()), dims: {w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72}}; }
+async function keepMapForReport(canvas, L, add){ const {jpg, dims} = await canvasJpg(canvas, L), n = await mapCount();
+  const slot = add || !n ? n + 1 : n; await saveMapSlot(n ? slot : 1, jpg, dims); return n ? slot : 1; }
+/* the maps already in the report, as little pictures under the button (user, 2026-12-03 night): replace one with this view, or delete it */
+let pvThumbURLs = [];
+async function pvRepLabels(){ const n = await mapCount(); $("pvRep").textContent = n ? "Add another map" : "Add map to report"; $("pvRepl").hidden = true; pvMapList(); }
+async function pvMapList(){ const box = $("pvMaps"); if(!box) return; for(const u of pvThumbURLs) URL.revokeObjectURL(u); pvThumbURLs = [];
+  const maps = await allMaps(); if(!maps.length){ box.innerHTML = ""; box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `<b class="pvmh">Maps in the report</b>` + maps.map((m, i) => { const u = URL.createObjectURL(new Blob([m.jpg], {type: "image/jpeg"})); pvThumbURLs.push(u);
+    return `<div class="pvm"><img src="${u}" alt="Map ${i + 1}"><span>Map ${i + 1}</span><button type="button" class="btn alt sm" data-mrep="${i + 1}">Use this view</button><button type="button" class="jbtn del" data-mdel="${i + 1}" aria-label="Delete map ${i + 1}" title="Delete map ${i + 1}">${JICON.del}</button></div>`; }).join(""); }
+async function pvKeep(slot){ const b = $("pvRep"); b.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
+  try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m), {jpg, dims} = await canvasJpg(canvas, L);
+    const n = await mapCount(), s2 = slot || n + 1; await saveMapSlot(n ? s2 : 1, jpg, dims); const tot = await mapCount();
+    $("pvMsg").innerHTML = `<span class="ok">Map ${n ? s2 : 1} ${slot ? "replaced with this view" : "added to the report"} (${tot} map${tot > 1 ? "s" : ""} in all).</span>`; }
+  catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = false; pvRepLabels(); } }
+async function pvDelMap(slot){ if(!confirm(`Delete map ${slot} from the report?`)) return;
+  const ex = extraMaps();
+  if(slot === 1 && await map1()){
+    if(ex.length){ const d = ex[0], bytes = await docBytes(d); if(bytes) await saveMapSlot(1, bytes, {w: d.w, h: d.h, pw: d.pw, ph: d.ph}); await pvDropExtra(d); }   // map 2 moves up
+    else { await IDB.del(mapKey()); meta.map1Off = true; touched(); jobLastSaved = ""; await jobsSaveCurrent(); } }
+  else { const d = ex[slot - ((await map1()) ? 2 : 1)]; if(d) await pvDropExtra(d); }
+  $("pvMsg").innerHTML = `<span class="ok">Map ${slot} deleted.</span>`; pvRepLabels(); }
+async function pvDropExtra(d){ meta.docs = (meta.docs || []).filter(x => x.id !== d.id); await IDB.del(`doc:${meta.jobId}:${d.id}`); touched(); jobLastSaved = ""; await jobsSaveCurrent(); if(typeof docMark === "function") await docMark("docGone", d.id); }
+$("pvRep").addEventListener("click", () => pvKeep(0));
+$("pvMaps").addEventListener("click", ev => { const r = ev.target.closest("[data-mrep]"), d = ev.target.closest("[data-mdel]");
+  if(r) pvKeep(+r.dataset.mrep); if(d) pvDelMap(+d.dataset.mdel); });
 /* the whole report's pages: one front page per test hole (7 horizons each), the soil map picture, ODH's data page last */
 async function reportPages(){
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length), maps = await allMaps(), pages = [];

@@ -519,6 +519,9 @@ body:not(.office) .evalbar{top:auto!important;bottom:max(30px,calc(env(safe-area
 .measbar{position:fixed;z-index:9;left:8px;top:74px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 3px 14px rgba(0,0,0,.35);font:700 15px Figtree,system-ui,sans-serif;color:var(--ink);white-space:nowrap;max-width:calc(100vw - 16px)}
 .measbar[hidden]{display:none}.measbar .measstop{background:#d92d20;border-color:#d92d20;color:#fff;min-height:42px;padding:0 16px;font-weight:800}.measbar #measUndo{min-height:42px}
 .measbar.tight{flex-wrap:wrap;justify-content:center;white-space:normal;padding:6px}.measbar.tight #measInfo{flex:1 0 100%;text-align:center}
+.pvmaps{display:grid;gap:6px;margin-top:8px}.pvmaps .pvmh{font-size:13px;color:var(--muted)}
+.pvm{display:grid;grid-template-columns:64px 1fr auto auto;align-items:center;gap:8px;background:var(--soft);border-radius:10px;padding:5px}
+.pvm img{width:64px;height:46px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#fff}.pvm span{font-weight:700;font-size:14px}
 #jobDlg .jobrow{display:flex;gap:8px}#jobDlg .jobrow .btn{flex:1}
 /* tablets (user, 2026-12-03 night): Job info fits without scrolling — same order, a little tighter */
 @media (min-width:820px){body:not(.office) #jobBody{gap:5px!important}body:not(.office) #jobBody .inp{min-height:35px;height:35px;padding:3px 10px;font-size:15px}
@@ -1252,6 +1255,7 @@ h4.bad{color:var(--red)}
     <div class="grid2" id="pvFields"></div>
     <p class="hint" id="pvMsg"></p>
     <div class="row"><button class="btn ochre" id="pvRep" type="button">Add map to report</button><button class="btn alt" id="pvRepl" type="button" hidden>Replace last map</button></div>
+    <div class="pvmaps" id="pvMaps" hidden></div>
   </aside>
 </div>
 
