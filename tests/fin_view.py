@@ -28,12 +28,27 @@ async def run(b, w, h, tag):
     n = await pg.evaluate("(()=>{const b=[...document.querySelectorAll('.ff')].find(b=>b.getAttribute('aria-label').includes('row 3 · Consistence'));b.scrollIntoView({block:'center',inline:'center'});return b.dataset.n})()")
     await pg.wait_for_timeout(100); await click(f'.ff[data-n="{n}"]'); await pg.wait_for_timeout(200)
     await pg.screenshot(path=SH+f"{tag}_fin_edit.png")
-    print(tag, "| editor:", await pg.inner_text("#feLbl"), "| choices:", await pg.evaluate("document.querySelectorAll('#feOpts button').length"))
-    await click('#feOpts button[data-v="fi"]'); await pg.wait_for_timeout(250)
+    print(tag, "| editor:", await pg.inner_text("#feLbl"), "| choices:", await pg.evaluate("document.querySelectorAll('#pickPop button').length"))
+    await click('#pickPop button[data-v="fi"]'); await pg.wait_for_timeout(250)
     print(tag, "| after pick:", await pg.evaluate("__osm.items[0].field.hz[2].cons"), "| editor now on:", await pg.inner_text("#feLbl"))
     # type a new horizon into the blank row (row 4 depth)
     n = await pg.evaluate("[...document.querySelectorAll('.ff')].find(b=>b.getAttribute('aria-label').includes('TH 1 · row 4 · Depth')).dataset.n")
-    await click(f'.ff[data-n="{n}"]'); await pg.wait_for_timeout(150); await pg.fill("#feIn", "52"); await pg.press("#feIn", "Enter"); await pg.wait_for_timeout(250)
+    await click(f'.ff[data-n="{n}"]'); await pg.wait_for_timeout(150)
+    if await pg.is_visible("#kpad"):
+        for k in ["5","2","ok"]: await click(f'#kpad [data-k="{k}"]'); await pg.wait_for_timeout(60)
+        print(tag, "| small keypad used for the number")
+    else:
+        if await pg.is_visible("#pickPop"):
+            print(tag, "| dropdown choices:", (await pg.evaluate("[...document.querySelectorAll('#pickPop button')].map(b=>b.textContent).join(',')"))[:120])
+            await click('#pickPop button[data-v="__other"]'); await pg.wait_for_timeout(150)
+            if await pg.is_visible("#kpad"):
+                for k in ["5","2","ok"]: await click(f'#kpad [data-k="{k}"]'); await pg.wait_for_timeout(60)
+                print(tag, "| type… opened the small keypad")
+            else:
+                await pg.fill("#feIn", "52"); await pg.press("#feIn", "Enter")
+        else:
+            await pg.fill("#feIn", "52"); await pg.press("#feIn", "Enter")
+    await pg.wait_for_timeout(250)
     print(tag, "| new row:", await pg.evaluate("JSON.stringify(__osm.items[0].field.hz.map(z=>z.top+'-'+z.bot))"), "| PSWT text:", await pg.evaluate("[...document.querySelectorAll('.ff')].find(b=>b.getAttribute('aria-label').startsWith('Bedrock — depth')).textContent"))
     # applicant name on the page
     n = await pg.evaluate("[...document.querySelectorAll('.ff')].find(b=>b.getAttribute('aria-label')==='Applicant name').dataset.n")

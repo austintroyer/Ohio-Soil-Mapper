@@ -518,7 +518,7 @@ function placePicker(btn, items, cur, info){
   else { const cw = btn.getBoundingClientRect().width; pop.style.width = Math.max(cw, 58) + "px"; pop.style.minWidth = ""; pop.style.maxWidth = ""; }
   const want = Math.min(pop.scrollHeight, MAXH);
   // keep the row being filled in visible: open below the row; if there's no room, scroll the log up first
-  const body = $("logBody"); let r = btn.getBoundingClientRect(), below = innerHeight - r.bottom - 8;
+  const body = info.body || $("logBody"); let r = btn.getBoundingClientRect(), below = innerHeight - r.bottom - 8;
   if(info.kind !== "copy" && below < want){ const room = body.scrollHeight - body.clientHeight - body.scrollTop, need = want - below;
     if(room > 0){ body.scrollTop += Math.min(room, need); r = btn.getBoundingClientRect(); below = innerHeight - r.bottom - 8; } }
   const above = r.top - 8, pw = pop.offsetWidth;
@@ -540,13 +540,17 @@ function openPicker(btn){
   placePicker(btn, items, cur, info);
 }
 function pickChoose(v){
-  if(!pickSt) return; const P = pickSt, f = fieldOf(logHole()); closePicker();
+  if(!pickSt) return; const P = pickSt; closePicker();
+  if(P.kind === "fin"){ finAt = P.n; if(v === "__other"){ feOpen(P.n, true); return; } feSet(v, true).then(() => feStep(1)); return; }   // Review: same dropdown as the soil log, then on to the next cell
+  const f = fieldOf(logHole());
   if(P.kind === "copy"){ const it = logHole(), src = holes().find(o => String(o.id) === v); if(it && src) copyHole(it, src); return; }
   if(P.kind === "lim"){
-    if(v === "__other"){ const t = prompt("Depth to " + LIMS[P.r][1] + " (in.)", ""); if(t == null) return; v = t.trim(); }
-    f.lim[P.k] = {...(f.lim[P.k] || {}), v, set: true}; logChanged(true);
-    const nx = $("logBody").querySelector(`.flim tr[data-r="${P.r + 1}"] [data-lv]`); if(nx && v !== "") openPicker(nx); return; }
+    const put = v => { f.lim[P.k] = {...(f.lim[P.k] || {}), v, set: true}; logChanged(true);
+      const nx = $("logBody").querySelector(`.flim tr[data-r="${P.r + 1}"] [data-lv]`); if(nx && v !== "") openPicker(nx); };
+    if(v === "__other"){ openKeypad(P.btn, {title: "Depth to " + LIMS[P.r][1].toLowerCase() + " (in.)", value: "", na: true, gt: true}, t => put(t)); return; }   // small keypad, not the phone keyboard (user)
+    put(v); return; }
   const col = P.col, i = Math.min(P.i, f.hz.length);   // a lower blank row fills the next horizon in order
+  if(v === "__other" && FORM_COLS[col].depth){ openKeypad(P.btn, {title: "Bottom depth (in.)", value: ""}, t => { if(t === "") return; formSet(i, col, t); logChanged(true); formNext(i, col); }); return; }   // small keypad (user)
   if(v === "__other"){ formOther = {i, col}; renderLog(); const el = $("logBody").querySelector(`.fz tr[data-i="${i}"] [data-col="${col}"]`); if(el) el.focus(); return; }
   if(v === "__none") v = "";
   if(v === "" && i >= f.hz.length){ formNext(i, col); return; }
@@ -559,7 +563,37 @@ $("pickPop").addEventListener("keydown", ev => { const bs = [...$("pickPop").que
   else if(ev.key === "Tab"){ ev.preventDefault(); if(pickSt && pickSt.kind === "cell"){ const {i, col} = pickSt; closePicker(); formNext(i, col); } else closePicker(); }
   else if(ev.key.length === 1){ const t = ev.key.toLowerCase(), n = bs.find(b => b.textContent.toLowerCase().startsWith(t)); if(n) n.focus(); } });
 document.addEventListener("pointerdown", ev => { if(pickSt && !$("pickPop").contains(ev.target) && ev.target !== pickSt.btn) closePicker(); }, true);
+/* ---- a small number keypad (user, 2026-12-04): depths and other numbers without the phone's half-screen keyboard — Review and the soil log ---- */
+let kpSt = null;
+function openKeypad(anchor, o, done, cancel){ closeKeypad(); const k = $("kpad"); kpSt = {anchor, done, cancel, v: String(o.value ?? "")};
+  $("kpT").textContent = o.title || ""; $("kpNA").hidden = !o.na; $("kpGT").hidden = !o.gt; kpShow(); k.hidden = false;
+  const r = anchor.getBoundingClientRect(), w = k.offsetWidth, h = k.offsetHeight;
+  let top = r.bottom + 4; if(top + h > innerHeight - 6) top = Math.max(6, r.top - h - 4);
+  k.style.top = Math.round(top) + "px"; k.style.left = Math.round(Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width/2 - w/2))) + "px";
+  if(anchor.classList) anchor.classList.add("picking"); }
+function closeKeypad(){ if(!kpSt) return; const a = kpSt.anchor; if(a && a.classList) a.classList.remove("picking"); kpSt = null; $("kpad").hidden = true; }
+function kpShow(){ $("kpV").textContent = kpSt.v || "\u00a0"; }
+$("kpad").addEventListener("click", ev => { const b = ev.target.closest("button"); if(!b || !kpSt) return; const k = b.dataset.k;
+  if(k === "ok"){ const s = kpSt; closeKeypad(); s.done(s.v.trim()); return; }
+  if(k === "x"){ const s = kpSt; closeKeypad(); if(s.cancel) s.cancel(); return; }
+  if(k === "del") kpSt.v = kpSt.v.slice(0, -1);
+  else if(k === "NA") kpSt.v = "NA";
+  else if(k === ">") kpSt.v = kpSt.v.startsWith(">") ? kpSt.v.slice(1) : ">" + (kpSt.v === "NA" ? "" : kpSt.v);
+  else { if(kpSt.v === "NA") kpSt.v = ""; if(k === "." && kpSt.v.includes(".")) return; if(kpSt.v.replace(/\D/g, "").length >= 4) return; kpSt.v += k; }
+  kpShow(); });
+document.addEventListener("pointerdown", ev => { if(kpSt && !$("kpad").contains(ev.target) && ev.target !== kpSt.anchor){ const s = kpSt; closeKeypad(); if(s.cancel) s.cancel(); } }, true);
+addEventListener("keydown", ev => { if(!kpSt) return; if(/^[0-9.]$/.test(ev.key)){ ev.preventDefault(); $("kpad").querySelector(`[data-k="${ev.key}"]`).click(); }
+  else if(ev.key === "Backspace"){ ev.preventDefault(); $("kpad").querySelector('[data-k="del"]').click(); } else if(ev.key === "Enter"){ ev.preventDefault(); $("kpad").querySelector('[data-k="ok"]').click(); }
+  else if(ev.key === "Escape"){ ev.preventDefault(); $("kpad").querySelector('[data-k="x"]').click(); } }, true);
 $("logBody").addEventListener("scroll", () => { if(pickSt && !pickSt.placing && Date.now() - (pickSt.at || 0) > 300) closePicker(); }, {passive: true});
+/* limiting conditions in the soil log (user, 2026-12-04): on a touch screen a tap opens the small keypad, not the phone keyboard */
+function limKeypad(el){ const f = fieldOf(logHole()), k = el.dataset.lv, r = +el.closest("tr").dataset.r;
+  openKeypad(el, {title: "Depth to " + LIMS[r][1].toLowerCase() + " (in.)", value: el.value === "NA" ? "" : el.value, na: true, gt: true}, v => {
+    f.lim[k] = {...(f.lim[k] || {}), v, set: true}; el.value = v; logChanged(true);
+    const nx = $("logBody").querySelector(`.flim tr[data-r="${r + 1}"] [data-lv]`); if(nx && v !== "") setTimeout(() => limKeypad(nx), 60); }); }
+$("logBody").addEventListener("pointerdown", ev => { const el = ev.target.closest("input[data-lv]"); if(!el || !matchMedia("(pointer: coarse)").matches) return;
+  ev.preventDefault(); el.blur(); limKeypad(el); });
+$("logBody").addEventListener("focusin", ev => { const el = ev.target.closest("input[data-lv]"); if(el && matchMedia("(pointer: coarse)").matches){ el.blur(); if(!kpSt) limKeypad(el); } });
 $("logBody").addEventListener("click", ev => { const b = ev.target.closest(".pk"); if(!b) return; if(pickSt && pickSt.btn === b){ closePicker(); return; } openPicker(b); });
 
 function renderForm(it, f){
@@ -578,7 +612,7 @@ function renderForm(it, f){
   const deep = hzDeep(f), tops = [...new Set(f.hz.map(z => String(z.top ?? "")).concat(f.hz.map(z => String(z.bot ?? ""))).filter(v => v !== "" && v !== "0"))].sort((a, b) => +a - +b);
   h += `<div class="tblwrap lt"><table class="hzt flim"><colgroup><col style="width:41%"><col style="width:17%"><col></colgroup><thead><tr><th><b>Limiting Conditions</b></th><th>Depth to (in.)</th><th>Descriptive Notes</th></tr></thead><tbody>`;
   LIMS.forEach(([k, name], r) => { const l = f.lim[k] || {}, v = l.v ?? "", known = ["", "__deep", "n/a"].includes(v) || tops.includes(String(v));
-    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><input class="c lv" data-lv="${k}" value="${esc(limOf(f, k).blank ? "" : limOf(f, k).v)}" placeholder="NA" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="${name} depth (in.), blank = NA"></td>`+
+    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><input class="c lv" data-lv="${k}" value="${esc(limOf(f, k).blank ? "" : limOf(f, k).v)}" placeholder="NA" inputmode="${matchMedia("(pointer: coarse)").matches ? "none" : "decimal"}" enterkeyhint="next" autocomplete="off" aria-label="${name} depth (in.), blank = NA"></td>`+
       `<td><input class="c wide" data-ln="${k}" value="${esc(l.note || "")}" autocomplete="off" aria-label="${name} notes"></td></tr>`; });
   h += `</tbody></table></div>` + fld("Remarks / risk factors", `<textarea class="inp" data-f="remarks" rows="2">${esc(f.remarks || "")}</textarea>`);
   h += siteHTML(it, f);
@@ -1119,7 +1153,8 @@ function finFieldHTML(F, n){ const raw = F.get(), shown = F.text ? F.text() : F.
   else if(shown !== ""){ const sz = fitSize(String(shown), F.size, F.max);
     inner = `<span class="t${F.align === "c" ? " c" : ""}${F.na && F.na() ? " na" : ""}" style="left:${F.tx - F.x}px;top:${F.base - F.y - sz*0.8}px;font-size:${sz}px">${esc(shown)}</span>`; }
   return `<button type="button" class="ff${miss ? " miss" : ""}${F.sug && F.sug() ? " sug" : ""}${F.ro ? " ro" : ""}${n === finAt ? " on" : ""}" data-n="${n}" style="left:${F.x}px;top:${F.y}px;width:${F.w}px;height:${F.h}px" aria-label="${esc(F.label)}">${inner}</button>`; }
-function finFit(){ const w = Math.min($("finPages").clientWidth - 16, 1100); return Math.max(0.3, w/792); }
+function finFit(){ const b = $("finPages"), w = Math.min(b.clientWidth - 16, 1100), h = b.clientHeight - 44;   // one whole page fits on screen (user, 2026-12-04)
+  return Math.max(0.3, Math.min(w/792, h > 200 ? h/612 : w/792)); }
 let finMapURLs = [];
 async function renderFin(keepScroll = true){
   const box = $("finPages"), st = [box.scrollLeft, box.scrollTop];
@@ -1157,16 +1192,22 @@ function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia
 function finRefit(){ if(!finOpen()) return; placeFin(); finS = null; renderFin(false); }
 addEventListener("resize", () => { if(finOpen()){ const fitWas = finS != null && Math.abs(finS - finFit.last) < 0.01; placeFin(); if(fitWas || finS == null) finScale(finFit()); finFit.last = finFit(); feDock(); } });
 /* ---- the editor docked at the bottom: label, a box to type in, and the usual choices; ‹ › walk the page ---- */
-function feOpen(n){ const F = finFields[n]; if(!F) return;
+function feOpen(n, typeIt){ const F = finFields[n]; if(!F) return; closePicker(); closeKeypad();
   if(reportLocked()){ finMsg(`Report ${repName(meta.report)} is signed and locked. Tap Unlock to edit (top) to change it.`); return; }
   if(F.ro){ finMsg(F.ro); return; }
   finAt = n; for(const b of $("finPages").querySelectorAll(".ff.on")) b.classList.remove("on"); const el = finEl(n); if(el) el.classList.add("on");
+  /* Review (user, 2026-12-04): a cell with choices opens the same small dropdown as the soil log; a number opens the small keypad */
+  if(el && !typeIt && !F.remarks && F.opts && F.opts.length && !F.method){ $("finEd").hidden = true; finPad(); const cur = F.get(), o = F.opts.map(x => Array.isArray(x) ? x : [x, x]);
+    const its = [...(o.some(([v]) => v === "") ? [] : [{v: "", l: "—"}]), ...o.map(([v, l]) => ({v, l: l === "" ? "—" : l})), {v: "__other", l: "type…"}];
+    requestAnimationFrame(() => { finShow(n); requestAnimationFrame(() => placePicker(el, its, cur, {kind: "fin", n, body: $("finPages")})); }); return; }
+  if(el && !typeIt && !F.remarks && (NUMK.has(F.k) || F.numeric || F.label === "Percent slope") && matchMedia("(pointer: coarse)").matches){ $("finEd").hidden = true; finPad();
+    requestAnimationFrame(() => { finShow(n); requestAnimationFrame(() => openKeypad(el, {title: F.label, value: F.get() === "NA" ? "" : F.get(), na: !!F.numeric, gt: !!F.numeric}, v => { finAt = n; feSet(v, true).then(() => feStep(1)); })); }); return; }
   const ed = $("finEd"); ed.hidden = false; $("feLbl").textContent = F.label;
   const ta = $("feTa"), inp = $("feIn"), v = F.get();
   ta.hidden = !F.remarks; inp.hidden = !!F.remarks; const box = F.remarks ? ta : inp; box.value = v;
   inp.inputMode = NUMK.has(F.k) || F.numeric || (F.label === "Percent slope") ? "decimal" : "text"; inp.placeholder = F.numeric ? "NA" : "";
   $("feDelRow").hidden = !(F.row != null && F.row < fieldOf(items.find(i => i.id === F.hole)).hz.length);
-  const o = F.opts ? F.opts.map(x => Array.isArray(x) ? x : [x, x]) : null;
+  const o = F.opts && F.opts.length ? F.opts.map(x => Array.isArray(x) ? x : [x, x]) : null;
   $("feOpts").innerHTML = o ? o.map(([val, l]) => `<button type="button" data-v="${esc(val)}" aria-pressed="${val !== "" && val === v}">${esc(l)}</button>`).join("") : "";
   $("feOpts").hidden = !o;
   feDock();

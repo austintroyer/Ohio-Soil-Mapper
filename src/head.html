@@ -476,6 +476,8 @@ body[data-mode=map] .search,body[data-mode=map] #searchBtn{display:none!importan
 @media (min-width:820px){body[data-mode=map]:not(.office) .mapnote,body[data-mode=map]:not(.office) .drawbar{top:var(--tbb,84px)!important;left:calc(412px + (100% - 480px)/2)!important;max-width:calc(100% - 500px);white-space:normal}}
 @media (max-width:819px){#tbMap{position:sticky;right:0;z-index:1;box-shadow:-10px 0 10px -6px rgba(0,0,0,.35)}}   /* phones: Create map stays in view at the end of the tool row (user) */
 .modebar button,.topbar button{white-space:nowrap}.toolbar.wrap2{flex-wrap:wrap;height:auto!important;justify-content:center;row-gap:4px}
+/* Evaluate has no ⋯ menu (user, 2026-12-04: emailing, renaming and documents are being reworked) */
+body[data-mode="evaluate"] #fileBtn,body[data-mode="evaluate"] #oMenu,body[data-mode="evaluate"] #fileMenu{display:none!important}body[data-mode="evaluate"] #topMenu{visibility:hidden!important;pointer-events:none}
 .topbar{grid-template-columns:40px repeat(4,auto) 44px!important}@media (max-height:500px){.topbar{grid-template-columns:36px repeat(4,auto) 40px!important}}@media (max-width:380px){.topbar button{font-size:12px}}
 .toolbar.compact #tbMap span,body.office #oCenter #tbMap span{display:block!important}.toolbar.compact #tbMap{width:auto!important;padding:0 12px;gap:6px}   /* the Create map button always says so (user) */
 .jedit{flex:none}.jedit[hidden]{display:none!important}.jedit.on{background:var(--soil);color:#fff;border-color:var(--soil)}
@@ -545,6 +547,10 @@ body.jdesk.jobsopen #profDlg{left:240px!important}
 .setitem{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:12px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
 .setitem b{font-size:18px}.setitem span{grid-row:2;color:var(--muted);font-size:14px}.setitem i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:28px;color:var(--muted)}
 .setitem:hover,.setitem:focus-visible{border-color:var(--soil);outline:none}
+.kpad{position:fixed;z-index:41;width:200px;background:#fff;border:1px solid #9a9187;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);padding:6px;display:grid;gap:5px;font-family:Figtree,system-ui,sans-serif}.kpad[hidden]{display:none}
+.kph{display:grid;gap:1px;padding:2px 4px}.kph span{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kph b{font-size:20px;min-height:24px}
+.kpg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.kpf{display:flex;gap:4px}.kpad button{min-height:38px;border:1px solid var(--line);border-radius:8px;background:#f6f3ee;font:700 17px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer;touch-action:manipulation}
+.kpf button{flex:1;font-size:14px}.kpf button[hidden]{display:none}.kpad button.ok{background:var(--soil);color:#fff;border-color:var(--soil);flex:1.4}
 #jobDlg .jobrow{display:flex;gap:8px}#jobDlg .jobrow .btn{flex:1}
 /* tablets (user, 2026-12-03 night): Job info fits without scrolling — same order, a little tighter */
 @media (min-width:820px){body:not(.office) #jobBody{gap:5px!important}body:not(.office) #jobBody .inp{min-height:35px;height:35px;padding:3px 10px;font-size:15px}
@@ -1003,6 +1009,9 @@ h4.bad{color:var(--red)}
 <datalist id="hzNames"><option value="A"><option value="Ap"><option value="AB"><option value="BE"><option value="B"><option value="Bt"><option value="Bt1"><option value="Bt2"><option value="Bt3"><option value="Btg"><option value="Bx"><option value="Btx"><option value="BC"><option value="BCt"><option value="BCx"><option value="C"><option value="Cd"><option value="R"></datalist>
 <datalist id="luList"><option value="hay field"><option value="corn field"><option value="soybean stubble"><option value="pasture"><option value="mowed grass"><option value="lawn"><option value="woods"><option value="brush"><option value="crop field"></datalist>
 <div class="pickpop" id="pickPop" role="listbox" hidden></div>
+<div class="kpad" id="kpad" hidden role="dialog" aria-label="Number keypad"><div class="kph"><span id="kpT"></span><b id="kpV"></b></div>
+  <div class="kpg"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete">⌫</button></div>
+  <div class="kpf"><button type="button" data-k="NA" id="kpNA">NA</button><button type="button" data-k=">" id="kpGT">&gt;</button><button type="button" data-k="x" aria-label="Cancel">✕</button><button type="button" data-k="ok" class="ok">OK</button></div></div>
 <div class="dlg small" id="jnDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jnT">
     <h3 id="jnT">New job</h3>
