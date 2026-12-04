@@ -788,7 +788,12 @@ document.addEventListener("keydown", ev => {
   if(map[k] === "polyline" || map[k] === "rect"){ startDrawing(map[k]); return; }
   if(map[k]) setTool(map[k]);
 });
-function deleteItem(id){ if(typeof holeLocked === "function" && holeLocked(items.find(i => i.id === id))){ lockedNote(); return; } const before = snap(); items = items.filter(i => i.id !== id); if(selId === id){ selId = null; selVtx = -1; } commit(before); }
+/* a test hole whose soil log has anything filled in asks first, however it's deleted (user, 2026-12-04) */
+function holeHasData(it){ const f = it && it.field; if(!f) return false;
+  return (f.hz || []).some(h => h && Object.entries(h).some(([k, v]) => v != null && String(v).trim() !== "" && k !== "id")) || !!(f.notes && String(f.notes).trim()); }
+function deleteItem(id, asked){ const it0 = items.find(i => i.id === id); if(typeof holeLocked === "function" && holeLocked(it0)){ lockedNote(); return; }
+  if(!asked && it0 && it0.type === "pin" && (it0.kind || "hole") === "hole" && holeHasData(it0) && !confirm(`Delete ${it0.label || "this test hole"}? Its soil report has data in it, and that will be deleted too.`)) return;
+  const before = snap(); items = items.filter(i => i.id !== id); if(selId === id){ selId = null; selVtx = -1; } commit(before); }
 function deleteVertex(){ const it = items.find(i => i.id === selId); if(!it || selVtx < 0) return;
   const min = it.type === "poly" ? 3 : it.type === "line" ? 2 : 99; if(it.pts.length <= min){ note(`A ${TYPE_NAME[it.type].toLowerCase()} needs at least ${min} points`); return; }
   const before = snap(); it.pts.splice(selVtx, 1); selVtx = -1; commit(before); }

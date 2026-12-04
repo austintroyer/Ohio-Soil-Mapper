@@ -111,7 +111,7 @@ function askHoleName(){ if(reportLocked()){ lockedNote(); return; } const d = $(
   if(m){ const n = +m[2];
     for(let i = Math.max(1, n - 5); i <= n + 20; i++){ const name = m[1] + i, b = document.createElement("button"); b.type = "button"; b.textContent = name; b.dataset.n = name;
       const isUsed = used.has(name.toLowerCase()); b.disabled = isUsed; if(isUsed) b.title = "Already used"; b.classList.toggle("on", name === nx); b.setAttribute("aria-pressed", String(name === nx)); L.append(b); } }
-  L.hidden = !m; d.hidden = false; inp.blur();
+  L.hidden = !m; whereSync("hnW"); d.hidden = false; inp.blur();
   requestAnimationFrame(() => { const on = L.querySelector(".on"); if(on) L.scrollTop = on.offsetTop - L.clientHeight/2 + on.offsetHeight/2; });
   if(!matchMedia("(pointer: coarse)").matches) setTimeout(() => { inp.focus(); inp.select(); }, 30); }   // computers: type straight away
 /* the on-screen keyboard (user, 2026-12-03 night): Add test hole / Add observation boxes stay centred, and only move up to the top of the
@@ -122,7 +122,16 @@ if(window.visualViewport){ const vv = window.visualViewport, kb = () => { const 
 $("hnList").addEventListener("click", ev => { const b = ev.target.closest("button[data-n]"); if(!b || b.disabled) return; $("hnIn").value = b.dataset.n;
   for(const x of $("hnList").querySelectorAll("button")){ x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); } });
 $("hnIn").addEventListener("input", () => { const v = $("hnIn").value.trim().toLowerCase(); for(const x of $("hnList").querySelectorAll("button")){ const on = x.dataset.n.toLowerCase() === v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); } });
-function hnAdd(){ const name = $("hnIn").value.trim() || nextHoleName(); $("hnDlg").hidden = true;
+/* Create Map (user, 2026-12-04): a test hole or observation goes where you pick on the map, or at coordinates you type */
+function whereMode(id){ const r = document.querySelector(`input[name="${id}M"]:checked`); return r ? r.value : "map"; }
+function whereSync(id){ const box = $(id); if(!box) return; box.hidden = curMode() !== "map"; box.querySelector(".wxy").hidden = whereMode(id) !== "xy"; $(id + "Err").textContent = "";
+  if(id === "hnW") $("hnAdd").textContent = curMode() !== "map" ? "Add test hole" : whereMode(id) === "xy" ? "Place at coordinates" : "Pick on the map";
+  if(id === "opW") $("opHint").textContent = curMode() !== "map" ? "" : whereMode(id) === "xy" ? "Type the coordinates, then tap what it is." : "Tap what it is, then tap the map where it goes."; }
+function whereXY(id){ try { const {lat, lon} = parseLatLon($(id + "In").value); return {lat, lon}; } catch(e){ $(id + "Err").textContent = e.message; $(id + "In").focus(); return null; } }
+for(const id of ["hnW", "opW"]) $(id).addEventListener("change", () => { whereSync(id); if(whereMode(id) === "xy") setTimeout(() => $(id + "In").focus(), 30); });
+function hnAdd(){ const name = $("hnIn").value.trim() || nextHoleName();
+  if(curMode() === "map" && whereMode("hnW") === "xy"){ const c = whereXY("hnW"); if(!c) return; $("hnDlg").hidden = true; gpsPlace({lat: c.lat, lon: c.lon, acc: 0}, name, true); return; }
+  $("hnDlg").hidden = true;
   if(curMode() === "map"){ startPlace(name, p => { const [lon, lat] = toLL(p[0], p[1]); gpsPlace({lat, lon, acc: 0}, name, true); }); return; }   // Create Map: tap the map
   gpsStart(fix => gpsPlace(fix, name)); }
 $("hnAdd").addEventListener("click", hnAdd);
@@ -932,19 +941,23 @@ $("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); r
    a well, or a pin you just name. No colours or styles here. Then it drops at the GPS spot. */
 /* the choices come from the Observations library (lib.js, group "obs": name, symbol, size, colour, legend — user, 2026-12-03 night) */
 const obsCommon = () => LIB.filter(s => s.group === "obs");
-function openObsPick(){ $("opName").value = ""; renderObsPick(); $("obsPick").hidden = false; }
+function openObsPick(){ $("opName").value = ""; renderObsPick(); whereSync("opW"); $("obsPick").hidden = false; }
 function renderObsPick(){ const L = obsCommon();
   $("opList").innerHTML = L.map((s, k) => `<button type="button" data-op="${k}">${swatchSVG(s, "pin")}<span>${esc(s.name)}</span></button>`).join("") +
     `<button type="button" class="well" data-op="well"><b>⊗</b> Well</button>`;
   $("opEdit").textContent = "Edit my list"; $("opPinRow").hidden = false; }
-function obsDrop(label, type, st){ $("obsPick").hidden = true;
+function obsDrop(label, type, st){
+  if(curMode() === "map" && whereMode("opW") === "xy"){ const c = whereXY("opW"); if(!c) return; $("obsPick").hidden = true; obsMake(toMerc(c.lon, c.lat), null, label, type, st); return; }
+  $("obsPick").hidden = true;
   if(curMode() === "map"){ startPlace(type === "well" ? "the well" : label, p => obsMake(p, null, label, type, st)); return; }   // Create Map: tap the map
   gpsStart(fix => obsMake(toMerc(fix.lon, fix.lat), fix, label, type, st)); }
 function obsMake(p, fix, label, type, st){ { const before = snap(); let it;
     if(type === "well"){ it = {id: nextId++, type: "well", pts: [p], style: styleFor("well"), label: "WELL", legend: ""}; items.push(it); }
     else { it = addPin(p, label, "other", st ? {color: st.color, shape: st.shape || "circle", size: st.size || 8} : {color: "#0a84ff"}); it.obs = {type: label, note: ""};
       if(st){ it.legend = legendOf(st); it.styleId = st.id; if(noLeg(st)) it.noLegend = true; } }
-    if(fix) it.gps = {acc: Math.round(fix.acc*3.28)}; selId = it.id; commit(before); changed(); note(`${type === "well" ? "Well" : label} added` + (fix ? ` — GPS ±${it.gps.acc} ft` : ""), 3000); } }
+    if(fix) it.gps = {acc: Math.round(fix.acc*3.28)}; selId = it.id;
+    { const [sx, sy] = S(p, ext(), resAt(view.z)); if(sx < 40 || sy < 40 || sx > W - 40 || sy > H - 40){ view.cx = p[0]; view.cy = p[1]; } }   // typed coordinates off screen: go there
+    commit(before); changed(); note(`${type === "well" ? "Well" : label} added` + (fix ? ` — GPS ±${it.gps.acc} ft` : ""), 3000); } }
 $("opList").addEventListener("click", ev => { const b = ev.target.closest("button[data-op]"); if(!b) return; const k = b.dataset.op;
   if(k === "well"){ obsDrop("Well", "well"); return; }
   const s = obsCommon()[+k]; if(s) obsDrop(s.name, "obs", s); });
@@ -967,7 +980,7 @@ function openPinReport(it){ hidePinMenu(); if((it.kind || "hole") === "hole") op
 function hidePinMenu(){ pinMenuFor = null; const p = $("holePop"); if(p) p.hidden = true; }
 $("hpOpen").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return; if((it.kind || "hole") === "hole") openLog(id); else openObs(id); });
 $("hpDel").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return;
-  if(confirm(`Delete ${it.label || "this point"}${it.field && it.field.hz && it.field.hz.length ? " and its soil profile" : ""}?`)) deleteItem(id); });
+  if(confirm(`Delete ${it.label || "this point"}${holeHasData(it) ? "? Its soil report has data in it, and that will be deleted too." : "?"}`)) deleteItem(id, true); });
 $("map").addEventListener("wheel", hidePinMenu, {passive: true});
 $("map").addEventListener("pointerdown", hidePinMenu);
 // job screen: Done moves a new job on to the site evaluation
