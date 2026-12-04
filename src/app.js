@@ -1141,7 +1141,7 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "simgps") simSet(!simGps);
   if(a === "install" && window.__installApp) window.__installApp(); });
 function fileBase(){ const s = [meta.client, meta.address || meta.parcel].filter(Boolean).join(" ") || "soil-map"; return s.replace(/[^A-Za-z0-9 _.-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 60) || "soil-map"; }
-function saveFile(){ save(new TextEncoder().encode(JSON.stringify(projectJSON(), null, 1)), fileBase() + ".soilmap.json", "application/json"); note("Map file saved — open it later from ⋯ → Open map file"); }
+function saveFile(){ save(new TextEncoder().encode(JSON.stringify(projectJSON(), null, 1)), fileBase() + ".soilmap.json", "application/json"); note("Map file saved"); }
 $("openFile").addEventListener("change", async () => { const f = $("openFile").files[0]; $("openFile").value = ""; if(!f) return;
   try { const before = snap(); loadProject(JSON.parse(await f.text())); undo.push(before); touched(); fitItems(); note("Opened " + f.name); } catch(e){ alert(e.message || "Couldn't open that file."); } });
 function save(bytes, name, type){

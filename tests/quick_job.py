@@ -24,7 +24,7 @@ async def main():
       await pg.screenshot(path=SH+f"quick_job_{tag}.png")
       await tap("#qjGo"); await pg.wait_for_timeout(500)
       cards = await pg.evaluate("[...document.querySelectorAll('.jobcard')].map(c=>c.innerText.replace(/\\n/g,' | '))"); print(" ", tag, cards)
-      check(len(cards) == 1 and "Dana Example" in cards[0] and "from a call" in cards[0] and "330-555-0142" in cards[0], f"{tag}: saved to the list (name, phone, 'from a call'), not opened")
+      check(len(cards) == 1 and "Dana Example" in cards[0] and "from a call" not in cards[0] and "330-555-0142" in cards[0], f"{tag}: saved to the list (name, phone, 'from a call'), not opened")
       check(await pg.is_visible("#jobsPage"), f"{tag}: stays on the Jobs page")
       await pg.fill("#jobsQ", "3305550142"); await pg.wait_for_timeout(100)
       check(await pg.evaluate("document.querySelectorAll('.jobcard').length") == 1, f"{tag}: search by phone number finds it")

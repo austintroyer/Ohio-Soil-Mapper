@@ -964,7 +964,7 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m 
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
-  if(m === "map") note("Soil map: draw the map, then Create map → Add map to report. ⋯ → Full report PDF puts it all together.", 5000); }
+  if(m === "map") note("Soil map: draw the map, then Create map → Add map to report.", 5000); }
 for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", askHoleName);   // asks for the name first (pre-filled with the next number), then drops it at the GPS spot

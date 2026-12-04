@@ -12,7 +12,7 @@ function setLocBtn(){ const b = $("locate"); b.classList.toggle("on", watchId !=
   b.setAttribute("aria-label", watchId === null ? "Show my location" : follow ? "Stop following my location" : "Turn off my location"); }
 function startLocate(quiet){   // quiet = the always-on location on phones: no messages, and the map only jumps to you if nothing is drawn yet
   if(simGps && quiet) return Promise.resolve(me);
-  if(simGps){ if(!me) simPlace(); view = {cx: me.x, cy: me.y, z: Math.max(view.z, 18)}; changed(); note("Simulated GPS is on — drag the blue dot to move it (⋯ menu to turn it off)"); return Promise.resolve(me); }
+  if(simGps){ if(!me) simPlace(); view = {cx: me.x, cy: me.y, z: Math.max(view.z, 18)}; changed(); note("Simulated GPS is on — drag the blue dot to move it (Settings → This device to turn it off)"); return Promise.resolve(me); }
   if(!navigator.geolocation){ note("Location isn't available in this browser"); return Promise.reject(new Error("no geolocation")); }
   if(watchId !== null) return me ? Promise.resolve(me) : firstFix.promise;
   let res, rej; firstFix = {promise: new Promise((a, b) => { res = a; rej = b; })};

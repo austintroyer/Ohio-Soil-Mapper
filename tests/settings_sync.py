@@ -11,7 +11,7 @@ async def main():
     A, ea = await device(b, "setuser")
     menu = await A.evaluate("[...document.querySelectorAll('#fileMenu button')].filter(b=>!b.hidden).map(b=>b.textContent)")
     print("⋯ menu now:", menu)
-    await A.tap("#jobsSet"); await A.wait_for_selector("#profDlg:not([hidden])"); await A.wait_for_timeout(200)
+    await A.tap("#jobsSet"); await A.wait_for_selector("#profDlg:not([hidden])"); await A.wait_for_timeout(200); await A.tap('#profBody [data-sec="profile"]'); await A.wait_for_timeout(200)
     print("Settings sections:", await A.evaluate("[...document.querySelectorAll('#profBody h4')].map(h=>h.textContent)"))
     await A.screenshot(path="/home/claude/shots/settings_phone.png")
     await A.fill('#profBody [data-p="name"]', "Austin T."); await A.fill('#profBody [data-p="cert"]', "SE-1234"); await A.fill('#profBody [data-p="company"]', "Salt Creek Septic")
@@ -24,7 +24,7 @@ async def main():
     prof = await B.evaluate("JSON.parse(localStorage.getItem('osm1-evaluator'))")
     print("device B after signing in:", prof, "| dpi:", await B.evaluate("localStorage.getItem('osm1-dpi')"))
     # B changes the phone number -> A gets it
-    await B.evaluate("document.querySelector('#fileMenu [data-act=\"settings\"]').click()"); await B.wait_for_selector("#profDlg:not([hidden])")
+    await B.evaluate("openSettings('profile')"); await B.wait_for_selector("#profDlg:not([hidden])")
     await B.fill('#profBody [data-p="phone"]', "330-555-7777"); await B.tap("#profClose"); await B.wait_for_timeout(300); await B.evaluate("__osm.syncNow()")
     await A.evaluate("__osm.syncNow()")
     print("device A after B's edit:", await A.evaluate("JSON.parse(localStorage.getItem('osm1-evaluator'))"))

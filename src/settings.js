@@ -1,7 +1,7 @@
 /* ============================ Settings: account, evaluator profile, preferences (user, 2026-12-02) ============================
    One screen (⋯ → Settings…, or the gear on the Jobs page). The evaluator profile and preferences are saved to the account
    so every signed-in device gets them; device-only things (test GPS, install) stay on the device. */
-const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts"};
+const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", emailTpl: KEY + "-emailtpl"};
 function setSnapshot(){ const o = {}; for(const [k, ls] of Object.entries(SET_KEYS)){ try { const v = localStorage.getItem(ls); if(v != null) o[k] = v; } catch(e){} } return o; }
 function setApply(o){   // write account settings onto this device and into the running app
   for(const [k, ls] of Object.entries(SET_KEYS)) if(o[k] != null) try { localStorage.setItem(ls, o[k]); } catch(e){}
@@ -32,7 +32,7 @@ async function settingsSync(uid){
    into — Evaluator profile, Preferences, This device */
 let setSec = "";
 const SET_SECS = [["profile", "Evaluator profile", "Your account, name, company, certification, signature and stamp, report numbers"],
-  ["prefs", "Preferences", "Styles library and Observations library — saved with your account"], ["device", "This device", "Layout, test GPS, install the app, app version"]];
+  ["prefs", "Preferences", "Email message, Styles library and Observations library — saved with your account"], ["device", "This device", "Layout, test GPS, install the app, app version"]];
 function openSettings(sec){ setSec = typeof sec === "string" ? sec : ""; renderSettings(); $("profDlg").hidden = false; }
 const openProfile = openSettings;   // older call sites ("fill in your profile")
 function renderSettings(){
@@ -48,6 +48,10 @@ function renderSettings(){
   parts.profile = h; h = "";
   h += `<div class="row"><button type="button" class="btn alt sm" data-set="lib">Styles library</button><button type="button" class="btn alt sm" data-set="obslib">Observations library</button></div>` +
     `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
+  h += `<h4>Email settings</h4>` + fld("Email message", `<textarea class="inp" id="setEmailTpl" rows="8" spellcheck="true" aria-label="Email message">${esc(emailTpl())}</textarea>`) +
+    `<p class="hint">Used when you email a signed report from Review. The subject is the street address + “Soil Report” (e.g. 386 Crawford St Soil Report). ` +
+    `These fill in by themselves: <b>[Client]</b> <b>[Address]</b> <b>[Report number]</b> <b>[My name]</b> <b>[Company]</b> <b>[Phone]</b> — a line left empty is dropped.</p>` +
+    `<div class="row"><button type="button" class="btn alt sm" data-set="tpldef">Back to the standard message</button></div>`;
   parts.prefs = h; h = "";
   const lp = layoutPref();
   h += `<div class="fld"><span>Layout</span><div class="seg" role="radiogroup" aria-label="Layout">${[["auto", "Automatic"], ["field", "Field"], ["office", "Office"]].map(([v, l]) => `<label><input type="radio" name="layout" value="${v}"${lp === v ? " checked" : ""}>${l}</label>`).join("")}</div></div>` +
@@ -66,8 +70,13 @@ $("profBody").addEventListener("click", async ev => { const sb = ev.target.close
   if(a === "out"){ $("profDlg").hidden = true; await syncNow();
     if(ACC.test){ try { localStorage.removeItem(KEY + "-testuser"); } catch(e){} ACC.test = null; ACC.user = null; syncSet(""); }
     else if(window.Clerk) await Clerk.signOut(); }
+  if(a === "tpldef"){ try { localStorage.removeItem(EMAIL_TPL_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "lib"){ $("profDlg").hidden = true; openLibrary(); }
   if(a === "obslib"){ $("profDlg").hidden = true; openLibrary("obs"); }
   if(a === "install" && window.__installApp) window.__installApp(); });
+$("profBody").addEventListener("input", ev => { if(ev.target.id !== "setEmailTpl") return; const v = ev.target.value;
+  try { if(v.trim() && v !== EMAIL_TPL_DEF) localStorage.setItem(EMAIL_TPL_KEY, v); else localStorage.removeItem(EMAIL_TPL_KEY); } catch(e){}
+  clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });
+let setTplT = 0;
 $("profBody").addEventListener("change", ev => { if(ev.target.dataset.set === "sim") simSet(ev.target.checked); if(ev.target.name === "layout") setLayout(ev.target.value); });
 $("jobsSet").addEventListener("click", openSettings);

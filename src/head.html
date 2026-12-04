@@ -476,8 +476,8 @@ body[data-mode=map] .search,body[data-mode=map] #searchBtn{display:none!importan
 @media (min-width:820px){body[data-mode=map]:not(.office) .mapnote,body[data-mode=map]:not(.office) .drawbar{top:var(--tbb,84px)!important;left:calc(412px + (100% - 480px)/2)!important;max-width:calc(100% - 500px);white-space:normal}}
 @media (max-width:819px){#tbMap{position:sticky;right:0;z-index:1;box-shadow:-10px 0 10px -6px rgba(0,0,0,.35)}}   /* phones: Create map stays in view at the end of the tool row (user) */
 .modebar button,.topbar button{white-space:nowrap}.toolbar.wrap2{flex-wrap:wrap;height:auto!important;justify-content:center;row-gap:4px}
-/* Evaluate has no ⋯ menu (user, 2026-12-04: emailing, renaming and documents are being reworked) */
-body[data-mode="evaluate"] #fileBtn,body[data-mode="evaluate"] #oMenu,body[data-mode="evaluate"] #fileMenu{display:none!important}body[data-mode="evaluate"] #topMenu{visibility:hidden!important;pointer-events:none}
+/* no ⋯ menu anywhere (user, 2026-12-04: emailing, renaming and documents are being reworked) — the buttons are gone, the tab bar closes up */
+#fileBtn,#oMenu,#topMenu,#fileMenu{display:none!important}#topBar.topbar{grid-template-columns:40px repeat(4,auto)!important}@media (max-height:500px){#topBar.topbar{grid-template-columns:36px repeat(4,auto)!important}}
 .topbar{grid-template-columns:40px repeat(4,auto) 44px!important}@media (max-height:500px){.topbar{grid-template-columns:36px repeat(4,auto) 40px!important}}@media (max-width:380px){.topbar button{font-size:12px}}
 .toolbar.compact #tbMap span,body.office #oCenter #tbMap span{display:block!important}.toolbar.compact #tbMap{width:auto!important;padding:0 12px;gap:6px}   /* the Create map button always says so (user) */
 .jedit{flex:none}.jedit[hidden]{display:none!important}.jedit.on{background:var(--soil);color:#fff;border-color:var(--soil)}
@@ -813,7 +813,7 @@ body.dockopen .tools{right:calc(min(760px,52vw) + 12px)!important}body.dockopen 
 .sendbody .fld{display:grid;gap:4px}.sendbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}
 .sendbody .seg label{flex:1;text-align:center;padding:8px 6px;font-weight:600;font-size:14px;cursor:pointer}.sendbody .seg input{position:absolute;opacity:0;pointer-events:none}
 .sendbody textarea{font-size:15px;line-height:1.4}
-.sdgo{display:flex;gap:8px;flex-wrap:wrap}.sdgo .btn{flex:1 1 180px}
+.sdgo{display:flex;gap:8px;flex-wrap:wrap}.sdgo .btn{flex:1 1 180px}.sdgo .btn:disabled{opacity:.45;cursor:default}
 /* job status (user): In progress / Completed with the report number */
 .jt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}.jt b{min-width:0;max-width:100%}
 .jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:#f1ece6;color:#5e5144;white-space:nowrap;letter-spacing:.01em}
@@ -1150,8 +1150,9 @@ h4.bad{color:var(--red)}
 </div>
 <div class="dlg" id="sendDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="sendT">
-    <h3 id="sendT">Send report</h3>
+    <h3 id="sendT">Email report</h3>
     <div class="setbody sendbody">
+      <label class="fld"><span>Saved client</span><select class="inp" id="sdCt" aria-label="Saved client"></select></label>
       <label class="fld"><span>To</span><input class="inp" id="sdTo" type="email" inputmode="email" autocomplete="email" list="sdList" placeholder="designer@example.com"></label>
       <datalist id="sdList"></datalist>
       <div class="seg" role="radiogroup" aria-label="How to send"><label><input type="radio" name="sdHow" value="pdf" checked>Attach the PDF</label><label><input type="radio" name="sdHow" value="link">Send a link</label></div>
