@@ -58,8 +58,11 @@ async def run(b, w, h, tag):
     y2 = await pg.evaluate("(()=>{const c=[...document.querySelectorAll('.fincap')].find(c=>c.textContent.startsWith('TH 2'));const box=document.getElementById('finPages');const before=box.scrollTop;c.scrollIntoView();return [before, box.scrollTop]})()")
     await pg.wait_for_timeout(150); await pg.screenshot(path=SH+f"{tag}_fin2.png")
     print(tag, "| scroll down to TH 2:", y2, "| applicant on TH 2:", await pg.evaluate("[...document.querySelectorAll('.ff')].filter(b=>b.getAttribute('aria-label')==='Applicant name').map(b=>b.textContent)"))
-    await click('#topBar [data-mode="map"]' if mob else '#modeBar [data-mode="map"]')
-    await pg.wait_for_timeout(200); print(tag, "| Map -> finalize view hidden:", await pg.is_hidden("#finView"))
+    hdr = await pg.evaluate("(()=>{const v=document.getElementById('finView').getBoundingClientRect();return [Math.round(v.top),Math.round(v.left),Math.round(v.bottom),innerHeight]})()")
+    print(tag, "| Review covers the whole screen, no header bar (top, left, bottom, screen):", hdr)
+    print(tag, "| red X visible:", await pg.evaluate("(()=>{const e=document.getElementById('finX'),r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.left<40&&r.top<40&&!!t&&e.contains(t)&&getComputedStyle(e).backgroundColor})()"))
+    await click('#finX')
+    await pg.wait_for_timeout(300); print(tag, "| X -> back to Create Map:", await pg.evaluate("document.body.dataset.mode"), "| Review hidden:", await pg.is_hidden("#finView"))
     await pg.screenshot(path=SH+f"{tag}_map.png")
     print(tag, "errors", errs); await ctx.close()
 async def main():

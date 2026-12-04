@@ -1195,10 +1195,10 @@ function closeFin(){ feClose(); finView().hidden = true; if(typeof dockReset ===
 function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia("(min-width: 820px)").matches;
   /* Review (user, 2026-12-03 night): the report gets the whole screen — on tablets only the stage buttons stay, top left (no side panel, no search) */
   const office = document.body.classList.contains("office"), mb = $("modeBar");
-  v.style.top = (!wideNow && tb && tb.offsetParent ? tb.getBoundingClientRect().bottom + 6 : wideNow && !office && mb && mb.offsetParent ? $("sheet").getBoundingClientRect().bottom + 6 : 0) + "px";
-  v.style.left = wideNow && office ? ($("sheet").getBoundingClientRect().right + 12) + "px" : "0px";
+  v.style.top = "0px"; v.style.left = "0px";   // Review takes the whole screen, no header bar (user, 2026-12-04)
   /* Sign & finalize open (user, 2026-12-04): its list of what's missing sits beside the report, not over it */
   const sd = $("signDlg"); if(wideNow && sd && !sd.hidden){ const r = sd.querySelector(".dbox").getBoundingClientRect(); if(r.width && r.right < innerWidth - 300){ v.style.left = Math.round(r.right + 10) + "px"; v.style.top = "0px"; } } }
+$("finX").addEventListener("click", () => { closePicker(); closeKeypad(); setMode("map"); });
 function finRefit(){ if(!finOpen()) return; placeFin(); finS = null; renderFin(false); }
 addEventListener("resize", () => { if(finOpen()){ const fitWas = finS != null && Math.abs(finS - finFit.last) < 0.01; placeFin(); if(fitWas || finS == null) finScale(finFit()); finFit.last = finFit(); feDock(); } });
 /* ---- the editor docked at the bottom: label, a box to type in, and the usual choices; ‹ › walk the page ---- */

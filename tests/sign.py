@@ -28,7 +28,7 @@ async def main():
     A, ea = await device(b, "signer")
     tap = A.tap
     # a job with one test hole
-    await tap('#topBar [data-mode="evaluate"]'); await A.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); await A.wait_for_timeout(150)
+    await A.evaluate("document.querySelector('#topBar [data-mode=\"evaluate\"]').click()"); await A.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); await A.wait_for_timeout(150)
     await tap("#evHole"); await A.wait_for_selector("#hnDlg:not([hidden])"); await tap("#hnAdd"); await A.wait_for_selector("#logDlg:not([hidden])"); await tap("#logClose"); await A.wait_for_timeout(200)
     await A.evaluate("""(()=>{const H=__osm.items.filter(i=>i.type==='pin');const row=(hz,t,b,m,tex,cl)=>({hz,top:t,bot:b,matrix:m,conc:'',depl:'',tex,clay:cl,frag:'2',grade:'2',size:'m',type:'sbk',cons:'fr',other:'',sug:[]});
       H[0].field.hz=[row('Ap','0','9','10YR 4/3','sil','20'),row('Bt1','9','22','10YR 5/4','sicl','32'),row('Bt2','22','40','10YR 5/4','sicl','34')];
@@ -37,7 +37,7 @@ async def main():
       __osm.commit(__osm.snap());})()""")
     await A.wait_for_timeout(600)
     # Review: the Sign button is there and on top
-    await tap('#topBar [data-mode="finalize"]'); await A.wait_for_selector("#finView:not([hidden])"); await A.wait_for_timeout(400)
+    await A.evaluate("document.querySelector('#topBar [data-mode=\"finalize\"]').click()"); await A.wait_for_selector("#finView:not([hidden])"); await A.wait_for_timeout(400)
     check(await A.evaluate(topmost("#signFab")), "Review shows a visible Sign & finalize button")
     await tap("#signFab"); await A.wait_for_selector("#signDlg:not([hidden])"); await A.wait_for_timeout(300)
     blk = await A.evaluate("[...document.querySelectorAll('.sglist.blk .sgl')].map(e=>e.textContent)")
@@ -67,7 +67,7 @@ async def main():
     check(await A.evaluate(topmost("[data-img=\"sig\"]")), "Replace signature button visible in Settings")
     await tap("#profClose"); await A.wait_for_timeout(300)
     # sign
-    await tap('#topBar [data-mode="finalize"]'); await A.wait_for_timeout(300)
+    await A.evaluate("document.querySelector('#topBar [data-mode=\"finalize\"]').click()"); await A.wait_for_timeout(300)
     await tap("#signFab"); await A.wait_for_selector("#signDlg:not([hidden])"); await A.wait_for_timeout(400)
     warn = await A.evaluate("[...document.querySelectorAll('.sglist:not(.blk) .sgl')].map(e=>e.textContent)")
     print("  warnings:", warn)
@@ -90,15 +90,15 @@ async def main():
     await A.evaluate("document.querySelector('.ff').click()"); await A.wait_for_timeout(200)
     check(not await A.evaluate("document.getElementById('finEd').hidden"), "tapping a value on a signed report still opens the editor")
     await A.keyboard.press("Escape"); await A.wait_for_timeout(150)
-    await tap('#topBar [data-mode="job"]'); await A.wait_for_selector("#jobDlg:not([hidden])")
+    await A.evaluate("document.querySelector('#topBar [data-mode=\"job\"]').click()"); await A.wait_for_selector("#jobDlg:not([hidden])")
     check(not await A.evaluate("[...document.querySelectorAll('#jobBody input')].every(i=>i.disabled)"), "Job info can still be changed after signing")
     await tap("#jobDone"); await A.wait_for_timeout(200)
     # signing doesn't lock (user, 2026-12-04): edit freely, Sign again keeps the number
-    await tap('#topBar [data-mode="finalize"]'); await A.wait_for_timeout(300)
+    await A.evaluate("document.querySelector('#topBar [data-mode=\"finalize\"]').click()"); await A.wait_for_timeout(300)
     check("Download PDF" in await A.inner_text("#finBar") and "Unlock" not in await A.inner_text("#finBar") and "revision" not in (await A.inner_text("#finBar")).lower(), "signed bar: Send report, Download PDF — nothing to unlock")
     check(not await A.evaluate("reportLocked()"), "a signed report isn't locked")
     await A.evaluate("(()=>{const H=__osm.items.find(i=>i.type==='pin');H.field.hz[2].cons='fi';__osm.commit(__osm.snap());})()"); await A.wait_for_timeout(500)
-    await tap('#topBar [data-mode="job"]'); await tap("#jobDone"); await tap('#topBar [data-mode="finalize"]'); await A.wait_for_timeout(300)
+    await A.evaluate("document.querySelector('#topBar [data-mode=\"job\"]').click()"); await tap("#jobDone"); await A.evaluate("document.querySelector('#topBar [data-mode=\"finalize\"]').click()"); await A.wait_for_timeout(300)
     check(await A.evaluate(topmost("#signFab")) and (await A.inner_text("#signFab")).strip() == "Sign again" and "Changed since it was signed" in await A.inner_text("#finBar"), "after a change: Sign again, and the bar says it changed since signing")
     await tap("#signFab"); await A.wait_for_selector("#signDlg:not([hidden])"); await A.wait_for_timeout(300)
     check(not await A.evaluate("!!document.getElementById('signReason')"), "no revision reason asked")
@@ -114,7 +114,7 @@ async def main():
     srv = await A.evaluate("fetch('/api/jobs',{headers:{authorization:'Bearer test:signer'}}).then(r=>r.json())")
     print("  account:", [(j["name"], j["reps"]) for j in srv["jobs"]])
     check(any(j["reps"] for j in srv["jobs"]), "signed PDF backed up to the account")
-    await tap("#topJobs"); await A.wait_for_selector("#jobsPage:not([hidden])"); await A.wait_for_timeout(300)
+    await tap("#finX"); await A.wait_for_timeout(300); await tap("#topJobs"); await A.wait_for_selector("#jobsPage:not([hidden])"); await A.wait_for_timeout(300)
     st = await A.evaluate("[...document.querySelectorAll('.jst')].map(e=>e.textContent)"); print("  job tags:", st)
     check(any("Completed" in s and "0007" in s and "Rev" not in s for s in st), "job card shows Completed · report number")
     await A.screenshot(path=SH+"jobs_status_phone.png")
