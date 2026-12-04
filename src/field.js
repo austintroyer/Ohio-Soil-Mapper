@@ -910,7 +910,7 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select");
   if(typeof syncPPBar === "function") syncPPBar(); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
-  if(m !== "job"){ ppPhone = false; $("jobDlg").hidden = true; }   // Job info belongs to the Job info tab (user)   // computers: Job info is the Job info tab's own column
+  if(m !== "job"){ ppPhone = false; $("jobDlg").hidden = true; if(typeof marker !== "undefined") marker = null; }   // the red search dot goes away after Job info (user)   // Job info belongs to the Job info tab (user)   // computers: Job info is the Job info tab's own column
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
