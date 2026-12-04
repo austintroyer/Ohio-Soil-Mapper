@@ -169,7 +169,7 @@ function composeSheet(fr, dpi, mapC, contours){
           const yy = en.cls === "line" ? cy : cy - pt(5*s), k = pt(2.6), mx2 = sx + sw*(en.cls === "line" ? 0.38 : 0.5);
           g.setLineDash([]); g.beginPath(); g.moveTo(mx2 - k, yy - k); g.lineTo(mx2 + k*0.4, yy); g.lineTo(mx2 - k, yy + k); g.lineWidth = pt(1.1); g.strokeStyle = st.color; g.stroke();
           if(en.cls === "line"){ g.beginPath(); g.moveTo(sx + sw - k*1.4, cy - k); g.lineTo(sx + sw, cy); g.lineTo(sx + sw - k*1.4, cy + k); g.stroke(); } }
-        else if(en.cls === "parcel"){ g.beginPath(); g.moveTo(sx, cy); g.lineTo(sx + sw, cy); g.lineWidth = pt(2); g.strokeStyle = SUBJECT; g.stroke(); }
+        else if(en.cls === "parcel"){ g.beginPath(); g.moveTo(sx, cy); g.lineTo(sx + sw, cy); g.lineWidth = pt(2); g.strokeStyle = "#4b5563"; g.stroke(); }   // not pink (user)
         else if(en.cls === "soil"){ g.beginPath(); g.moveTo(sx, cy + pt(3)); g.lineTo(sx + sw*0.45, cy - pt(3)); g.lineTo(sx + sw, cy + pt(1)); g.lineWidth = pt(2.4); g.strokeStyle = "rgba(0,0,0,.5)"; g.stroke(); g.lineWidth = pt(1.1); g.strokeStyle = "#ffd21f"; g.stroke(); }
         else if(en.cls === "contour"){ g.beginPath(); g.moveTo(sx, cy + pt(2)); g.bezierCurveTo(sx + sw*0.3, cy - pt(4), sx + sw*0.7, cy + pt(6), sx + sw, cy - pt(1)); g.lineWidth = pt(1); g.strokeStyle = "#c98a3c"; g.stroke(); }
         g.restore();

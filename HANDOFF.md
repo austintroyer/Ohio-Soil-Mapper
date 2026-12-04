@@ -237,7 +237,7 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 
 ## Field round 2 (user, 2026-12-03 night, v126; tests/eval_tap.py, sign.py updated)
 - **Touch slop** (app.js `SLOP` 14 px, `tDown/tMax/tPan`): on touch the map only pans after the finger moves 14 px (then catches up); shorter = a tap (`tapped()`), so taps / double-taps / polyline taps don't nudge the map.
-- **Create Map tab:** subject parcel not highlighted on screen (engine.js `mapTab`); the Create map preview / PDF still outline it (asked the user).
+- **Subject parcel never pink in Create Map** — on screen, in the preview and the printed map it is drawn as a plain parcel line (engine.js `mapTab || EXP`), legend line grey (user, v128).
 - **Soil log:** limiting-conditions rows 26 px (were 19). **Depth** is a picker (FORM_COLS bot `depth: true`): 72 one-inch steps starting just below the horizon's top, "other…" to type. Auto-advance (`formNext`) skips the Other soil features column → next row.
 - **Add test hole:** `#hnList` grid of names (next one picked; scroll for others; used ones crossed out); no keyboard on touch until the box is tapped; `.dlg.small` sits near the top on touch so the keyboard never covers it.
 - **Add observation:** `#obsPick` — the evaluator's common observations (`profile.obsCommon`, default Spring / Tile outlet / Ditch–swale / Wet area / Rock outcrop / Drainage way; Edit my list adds/removes, synced with the profile), **Well** (drops a well), or a pin you just name. Drops at the GPS spot, no styles, no dialog after.
