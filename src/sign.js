@@ -110,10 +110,15 @@ function sigOverlayHTML(){ const rp = meta.report; if(!rp || rp.state !== "signe
   return (L.stp ? im(L.stp, stp.src, "Your stamp") : "") + L.words.map(l => `<span class="fsgt" style="right:${792 - l.x}px;top:${l.y - 8*0.8}px">${esc(l.t)}</span>`).join("") + im(L.sig, profile.sigImg.src, "Your signature"); }
 /* ---- Review: the bar at the top once signed (Download PDF), and the Sign button — hidden while the Sign & finalize panel is open, so there is
    only ever one Sign button on screen (user, 2026-12-04). No draft PDF any more (user). ---- */
-function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent", "docs"]) delete m[k];
+function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent", "docs", "clientId", "note", "trash", "name", "title"]) delete m[k];   // only what the report is made from
   const s = JSON.stringify({m, items: p.items, sub: p.subject}); let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
-function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report; fab.hidden = !$("signDlg").hidden;
-  if(rp && rp.state === "signed"){ bar.hidden = false; const changed = rp.base ? rp.base !== contentHash() : false; fab.textContent = "Re-sign & update";   // (user, 2026-12-04)
+function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report, open = !$("signDlg").hidden; fab.hidden = false; $("sigDock").hidden = open;
+  const signed = !!(rp && rp.state === "signed"); $("rvDl").hidden = $("rvMail").hidden = !signed;   // a signed job: Download and Email right here (user, 2026-12-04)
+  fab.classList.remove("same"); fab.disabled = false;
+  if(signed){ bar.hidden = false; const changed = rp.base ? rp.base !== contentHash() : false;
+    // nothing changed since signing: nothing to re-sign (user, 2026-12-04)
+    fab.textContent = changed ? "Re-sign & update" : "No changes to update"; fab.classList.toggle("same", !changed); fab.disabled = !changed;
+    if(!signedNow || signedNow.jobId !== meta.jobId || signedNow.rev !== rp.rev){ const id = meta.jobId, rev = rp.rev; signedPDF(rev).then(p => { if(p && meta.jobId === id) signedNow = {jobId: id, rev, pdf: p.pdf}; }); }
     bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed</b><span class="fbd">${fmtDate(rp.at)}</span>` +
       (changed ? `<span class="fbd">Changed since it was signed — tap Re-sign &amp; update.</span>` : "") +
       ""; }   // no Download button up here — the signed panel has Download and Email (user, 2026-12-04)
@@ -140,7 +145,7 @@ async function signCheck(){
   if(!await mapCount()) warn.push(["No soil map added — Create Map tab → Add map to report", "map"]);
   return {block, warn}; }
 async function openSign(){
-  feClose(); $("signDlg").hidden = false; $("signFab").hidden = true; requestAnimationFrame(() => { if(typeof finRefit === "function") finRefit(); }); $("signBody").innerHTML = `<p class="hint">Checking the report…</p>`; $("signGo").hidden = false; $("signGo").disabled = true; $("signX").textContent = "Cancel"; $("signX").classList.add("alt");
+  feClose(); $("signDlg").hidden = false; $("sigDock").hidden = true; requestAnimationFrame(() => { if(typeof finRefit === "function") finRefit(); }); $("signBody").innerHTML = `<p class="hint">Checking the report…</p>`; $("signGo").hidden = false; $("signGo").disabled = true; $("signX").textContent = "Cancel"; $("signX").classList.add("alt");
   const rp = meta.report, revising = !!(rp && rp.state === "signed");
   $("signT").textContent = revising ? "Re-sign & update" : "Sign & finalize";
   const {block, warn} = await signCheck(); signState = {block, warn, revising};
@@ -181,13 +186,18 @@ async function doSign(){
     $("signGo").hidden = true; $("signX").textContent = "Done"; $("signX").classList.remove("alt");
   } catch(e){ signMsg(e.message || "Couldn't sign the report", true); btn.disabled = false; } }
 $("signGo").addEventListener("click", doSign);
-$("signX").addEventListener("click", () => { $("signDlg").hidden = true; if(typeof finRefit === "function") finRefit(); });
+$("signX").addEventListener("click", () => { $("signDlg").hidden = true; renderSignBar(); if(typeof finRefit === "function") finRefit(); });
 $("signBody").addEventListener("click", async ev => { if(ev.target.id === "signDl") downloadSigned(meta.report.rev);
   if(ev.target.id === "signMail"){ const r = signedNow && signedNow.jobId === meta.jobId && signedNow.rev === meta.report.rev ? signedNow : null;
     if(!r){ signMsg("Getting the signed PDF — tap Email again in a moment."); signedPDF(meta.report.rev).then(p => { if(p) signedNow = {jobId: meta.jobId, rev: meta.report.rev, pdf: p.pdf}; }); return; }
     emailReport(meta, r.pdf, repFile(), (t, bad) => signMsg(t, bad)); } });
 let signedNow = null;
 $("signFab").addEventListener("click", openSign);
+$("rvDl").addEventListener("click", () => { if(meta.report) downloadSigned(meta.report.rev); });
+$("rvMail").addEventListener("click", async () => { const rp = meta.report; if(!rp) return;
+  let r = signedNow && signedNow.jobId === meta.jobId && signedNow.rev === rp.rev ? signedNow : null;
+  if(!r){ const p = await signedPDF(rp.rev); if(!p){ note(typeof ACC !== "undefined" && ACC.user ? "That signed copy isn't on this device yet and couldn't be fetched — try again with signal" : "That signed copy isn't on this device", 5000); return; } r = signedNow = {jobId: meta.jobId, rev: rp.rev, pdf: p.pdf}; }
+  emailReport(meta, r.pdf, repFile(), (t, bad) => note(t, bad ? 5000 : 3000)); });
 
 /* ---- the job's signed reports: every version, newest first ---- */
 async function signedPDF(rev, id = meta.jobId){

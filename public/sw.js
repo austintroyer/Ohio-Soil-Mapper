@@ -1,6 +1,6 @@
 /* Ohio Soil Mapper service worker: keeps the app itself available offline-ish and up to date.
    Map tiles, parcels and elevation come live from the network; aerial tiles a job saved for offline are the fallback with no signal. */
-const CACHE = "osm-shell-v212";
+const CACHE = "osm-shell-v213";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./style-bg.jpg", "./odh-p1.png", "./odh-p2.png", "./fonts/form-serif.ttf", "./lib/pdf.min.mjs", "./lib/pdf.worker.min.mjs"];   // PDF.js: signed reports show with no signal too
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && !k.startsWith("osm-offline")).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

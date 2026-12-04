@@ -53,6 +53,7 @@ async function openJobRec(id){
   loadProject(r.data); meta.jobId = r.id; clearSearchBox();
   jobLastSaved = JSON.stringify({meta: r.data.meta, items: r.data.items, subject: r.data.subject});
   if(tidyMeta(meta)){ jobLastSaved = ""; touched(); }
+  if(meta.report && meta.report.state === "signed") meta.mode = "finalize";   // a completed job opens on Review: Re-sign, Download, Email (user, 2026-12-04)
   applyMode(); if(curMode() === "finalize") openFin();
   if(curMode() === "job" && document.body.classList.contains("office")) openJob(false); else if(document.body.classList.contains("office")) $("jobDlg").hidden = true;
   note(`Opened ${r.name}`, 2500); }
@@ -158,7 +159,8 @@ $("jobsBody").addEventListener("click", async ev => {
   const mb = ev.target.closest("[data-jm]"); if(mb){ ev.stopPropagation(); jmOpen(mb); return; }
   const rb = ev.target.closest("[data-jrep]"); if(rb){ ev.stopPropagation(); openJobReport(rb.dataset.jrep); return; }
   const o = ev.target.closest("[data-jo]"); if(!o) return;
-  closeJobs(); if(o.dataset.jo !== meta.jobId) await openJobRec(o.dataset.jo); });
+  closeJobs(); if(o.dataset.jo !== meta.jobId) await openJobRec(o.dataset.jo);
+  else if(meta.report && meta.report.state === "signed" && curMode() !== "finalize") setMode("finalize"); });   // a completed job always opens on Review (user)
 $("jobsBody").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.matches("[data-jo]")) ev.target.click(); });
 $("jobsQ").addEventListener("input", renderJobs);
 /* Quick job (user): a call on the road — name, phone, address, note; saved straight to the list without opening it */
