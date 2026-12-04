@@ -1080,7 +1080,8 @@ async function renderFin(keepScroll = true){
       h += `</div></div>`; }); }
   if(finOnly == null){ for(const u of finMapURLs) URL.revokeObjectURL(u); finMapURLs = [];   // the report's maps follow the test holes (user)
     (await allMaps()).forEach((m, i) => { const u = URL.createObjectURL(new Blob([m.jpg], {type: "image/jpeg"})); finMapURLs.push(u);
-      h += `<div class="fincap"><b>Soil map ${i + 1}</b></div><div class="fpg img" style="width:${792*finS}px"><img src="${u}" alt="Soil map ${i + 1}" draggable="false" style="width:100%;display:block"></div>`; }); }
+      h += `<div class="fincap"><b>Soil map ${i + 1}</b></div><div class="fpg img" style="width:${792*finS}px"><img src="${u}" alt="Soil map ${i + 1}" draggable="false" style="width:100%;display:block"></div>`; });
+    if(hs.length) h += `<div class="fincap"><b>Data page</b></div><div class="fpg img" style="width:${612*finS}px"><img src="odh-p2.png" alt="Data page (the form's reference page)" draggable="false" style="width:100%;display:block"></div>`; }   // the report's last page, as in the PDF (user, 2026-12-04)
   box.innerHTML = h + `</div>`; if(typeof renderSignBar === "function") renderSignBar();
   if(keepScroll){ box.scrollLeft = st[0]; box.scrollTop = st[1]; } }
 function finScale(s, ax, ay){   // zoom around a point of the page area (client coords)
@@ -1096,7 +1097,7 @@ function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia
   v.style.top = "0px"; v.style.left = "0px";   // Review takes the whole screen, no header bar (user, 2026-12-04)
   /* Sign & finalize open (user, 2026-12-04): its list of what's missing sits beside the report, not over it */
   const sd = $("signDlg"); if(wideNow && sd && !sd.hidden){ const r = sd.querySelector(".dbox").getBoundingClientRect(); if(r.width && r.right < innerWidth - 300){ v.style.left = Math.round(r.right + 10) + "px"; v.style.top = "0px"; } } }
-$("finX").addEventListener("click", () => { closePicker(); closeKeypad(); setMode("map"); });
+// no red ✕ on Review any more (user, 2026-12-04) — the top bar goes back to the other tabs
 function finRefit(){ if(!finOpen()) return; placeFin(); finS = null; renderFin(false); }
 addEventListener("resize", () => { if(finOpen()){ const fitWas = finS != null && Math.abs(finS - finFit.last) < 0.01; placeFin(); if(fitWas || finS == null) finScale(finFit()); finFit.last = finFit(); feDock(); } });
 /* ---- the editor docked at the bottom: label, a box to type in, and the usual choices; ‹ › walk the page ---- */

@@ -32,7 +32,7 @@ async def tour(b, tag, mob):
     async with pg.expect_file_chooser() as fc: await pg.evaluate(f"document.querySelector('[data-img=\"{k}\"]').click()")
     await (await fc.value).set_files(f); await pg.wait_for_timeout(1200)
   await pg.evaluate("document.getElementById('profBody').scrollTop=0"); await shot(pg, f"{tag}_12_settings")
-  await pg.evaluate("document.querySelector('.imgslots').scrollIntoView()"); await shot(pg, f"{tag}_13_settings_sig")
+  await pg.evaluate("document.querySelector('#sgPv').scrollIntoView()"); await shot(pg, f"{tag}_13_settings_sig")
   await tap("#profClose"); await tap(f'{bar} [data-mode="finalize"]'); await pg.wait_for_timeout(300)
   await tap("#signFab"); await pg.wait_for_selector("#signDlg:not([hidden])"); await shot(pg, f"{tag}_14_signready")
   pg.once("dialog", lambda d: asyncio.ensure_future(d.accept())); await tap("#signGo"); await pg.wait_for_function("document.getElementById('signT').textContent==='Signed'", timeout=15000); await shot(pg, f"{tag}_15_signed")

@@ -24,7 +24,7 @@ async def run(b, w, h, mobile, name):
     print("   items:", await pg.evaluate("__osm.items.map(i=>i.label+'/'+i.kind+(i.obs?'/'+i.obs.type+':'+i.obs.note:''))"))
     await pg.click('.modebar [data-mode="finalize"]:visible, #topBar [data-mode="finalize"]:visible'); await pg.wait_for_selector("#finView:not([hidden])"); await pg.wait_for_timeout(300)
     print("   review:", await pg.evaluate("[...document.querySelectorAll('.fincap b')].map(b=>b.textContent).join(',')"), "| pages:", await pg.evaluate("document.querySelectorAll('.fpg').length"), "| orange (missing) spots:", await pg.evaluate("document.querySelectorAll('.ff.miss').length"))
-    await pg.click('#finX'); await pg.wait_for_timeout(150)
+    await pg.evaluate("document.querySelector('#topBar [data-mode=\"map\"]').click()"); await pg.wait_for_timeout(150)
     print("   map mode -> toolbar shown:", await vis("#toolbar"), "| evaluate bar shown:", await vis("#evalBar"))
     if name == "desktop":
       await pg.click("#tbMap"); await pg.wait_for_timeout(800); await pg.click("#pvRep")

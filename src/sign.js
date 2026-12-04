@@ -34,9 +34,9 @@ async function inkImage(file, kind){
     for(let y = 0, j = 0; y < h; y++) for(let x = 0; x < w; x++, j++){ const pp = pAt(x, y), span = Math.max(40, pp - Math.min(ink, pp - 40)), t = (pp - L[j])/span;
       const a = t <= 0.16 ? 0 : t >= 0.5 ? 1 : (t - 0.16)/0.34, i = j*4;
       px[i] = Math.round(px[i]*0.82); px[i+1] = Math.round(px[i+1]*0.82); px[i+2] = Math.round(px[i+2]*0.82); px[i+3] = Math.round(a*a*(3 - 2*a)*255); } }
-  let x0 = w, y0 = h, x1 = -1, y1 = -1;
-  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) if(px[(y*w + x)*4 + 3] > 48){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
-  if(x1 < 0) throw new Error("Couldn't find any ink in that picture — try a closer photo on plain white paper.");
+  for(let i = 3; i < px.length; i += 4) if(px[i] < 60) px[i] = 0;   // faint paper shading and shadows: gone
+  const bx = inkBox(px, w, h); if(!bx) throw new Error("Couldn't find any ink in that picture — try a closer photo on plain white paper.");
+  let [x0, y0, x1, y1] = bx;
   g.putImageData(d, 0, 0);
   const pad = Math.round(Math.max(x1 - x0, y1 - y0)*0.02) + 2; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
   const cw = x1 - x0 + 1, ch = y1 - y0 + 1, [mw, mh] = kind === "sig" ? [900, 320] : [640, 640];
@@ -44,7 +44,29 @@ async function inkImage(file, kind){
   for(let tries = 0; tries < 5; tries++, k *= 0.75){ ow = Math.max(1, Math.round(cw*k)); oh = Math.max(1, Math.round(ch*k));
     const o = document.createElement("canvas"); o.width = ow; o.height = oh; const og = o.getContext("2d"); og.imageSmoothingQuality = "high"; og.drawImage(c, x0, y0, cw, ch, 0, 0, ow, oh);
     url = o.toDataURL("image/png"); if(url.length < 300000) break; }
-  return {src: url, w: ow, h: oh}; }
+  return {src: url, w: ow, h: oh, t2: 1}; }
+/* the box the ink is in — ignoring stray specks and shadows at the edges (they made signatures come in tiny — user, 2026-12-04):
+   the outermost 0.3 % of the ink on each side doesn't count */
+function inkBox(px, w, h){ const cols = new Uint32Array(w), rows = new Uint32Array(h); let n = 0;
+  for(let y = 0, j = 3; y < h; y++) for(let x = 0; x < w; x++, j += 4) if(px[j] >= 128){ cols[x]++; rows[y]++; n++; }
+  if(!n) return null; const lim = Math.max(1, n*0.003);
+  const lo = a => { let s = 0; for(let i = 0; i < a.length; i++){ s += a[i]; if(s > lim) return i; } return 0; };
+  const hi = a => { let s = 0; for(let i = a.length - 1; i >= 0; i--){ s += a[i]; if(s > lim) return i; } return a.length - 1; };
+  return [lo(cols), lo(rows), hi(cols), hi(rows)]; }
+/* pictures saved before this trimming: trimmed once now, and their size on the report put back to 100 % */
+async function retrimPic(img){ const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = img.src; });
+  const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext("2d"); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), px = d.data; for(let i = 3; i < px.length; i += 4) if(px[i] < 60) px[i] = 0; g.putImageData(d, 0, 0);
+  const bx = inkBox(px, c.width, c.height); if(!bx) return {...img, t2: 1};
+  let [x0, y0, x1, y1] = bx; const pad = Math.round(Math.max(x1 - x0, y1 - y0)*0.02) + 2;
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(c.width - 1, x1 + pad); y1 = Math.min(c.height - 1, y1 + pad);
+  const o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext("2d").drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+  return {src: o.toDataURL("image/png"), w: o.width, h: o.height, t2: 1, shrunk: o.width*o.height < c.width*c.height*0.85}; }
+async function retrimProfilePics(){ let ch = false;
+  for(const [k, pk] of [["sigImg", "sigPos"], ["stampImg", "stpPos"]]){ const im = profile[k]; if(!im || im.t2) continue;
+    try { const n = await retrimPic(im); const shrunk = n.shrunk; delete n.shrunk; profile[k] = n; if(shrunk && profile[pk]) profile[pk] = {...profile[pk], s: 1}; ch = true; } catch(e){} }
+  if(ch){ saveProfile(); pdfImgCache.clear(); if(typeof syncSoon === "function") syncSoon(); if(!$("profDlg").hidden) renderSettings(); } }
+setTimeout(retrimProfilePics, 1500);
 /* a picture for the PDF: colour + transparency (soft mask), deflate-compressed when the browser can */
 const pdfImgCache = new Map();
 async function pdfImg(img){
@@ -64,7 +86,7 @@ function sigLayout(sig, stp){
      printed too, directly above the number (user, 2026-12-04). The wording beside the stamp sits to its left, right-aligned. */
   const L = {}, CX = 715, CBASE = 153.8;
   if(stp){ const k = Math.min(96/stp.w, 76/stp.h), w = stp.w*k, h = stp.h*k, bottom = useCertNo() ? CBASE - 9.5 : CBASE + 2; L.stp = {x: CX - w/2, y: bottom - h, w, h}; }
-  if(sig){ const k = Math.min(138/sig.w, 26/sig.h); L.sig = {x: 563, y: 179.5 - sig.h*k, w: sig.w*k, h: sig.h*k}; }   // sits on the "Signature:" line
+  if(sig){ const k = Math.min(160/sig.w, 30/sig.h); L.sig = {x: 563, y: 181 - sig.h*k, w: sig.w*k, h: sig.h*k}; }   // sits on the "Signature:" line (a bit bigger by default — user)
   if(L.stp) L.stp = sgPlace(L.stp, sgPos("stp")); if(L.sig) L.sig = sgPlace(L.sig, sgPos("sig"));   // where the evaluator moved, sized and turned them
   const right = L.stp ? L.stp.x - 6 : 660, left = 566, lines = [];
   for(const para of String(profile.stampText || "").split(/\n/)){ let line = "";
@@ -86,9 +108,9 @@ async function decoratePages(pages, info){
 function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent", "docs"]) delete m[k];
   const s = JSON.stringify({m, items: p.items, sub: p.subject}); let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report; fab.hidden = !$("signDlg").hidden;
-  if(rp && rp.state === "signed"){ bar.hidden = false; const changed = rp.base ? rp.base !== contentHash() : false; fab.textContent = "Sign again";
+  if(rp && rp.state === "signed"){ bar.hidden = false; const changed = rp.base ? rp.base !== contentHash() : false; fab.textContent = "Re-sign & update";   // (user, 2026-12-04)
     bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed</b><span class="fbd">${fmtDate(rp.at)}</span>` +
-      (changed ? `<span class="fbd">Changed since it was signed — Sign again to update the signed PDF.</span>` : "") +
+      (changed ? `<span class="fbd">Changed since it was signed — tap Re-sign &amp; update.</span>` : "") +
       ""; }   // no Download button up here — the signed panel has Download and Email (user, 2026-12-04)
   else { fab.textContent = "Sign & finalize"; bar.hidden = true; bar.textContent = ""; } }
 $("finBar").addEventListener("click", ev => { const b = ev.target.closest("[data-sb]"); if(!b) return; const a = b.dataset.sb;
@@ -100,10 +122,10 @@ async function signCheck(){
   const block = [], warn = [];
   const withHz = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!withHz.length) block.push(["No test hole has horizons yet", "review"]);
-  if(!profile.name) block.push(["Your name — Settings → Evaluator Profile → Profile", "settings"]);
-  if(!profile.cert && useCertNo()) block.push(["Your certification # — Settings → Evaluator Profile → Profile", "settings"]);
-  if(!profile.sigImg) block.push(["Your signature picture — Settings → Evaluator Profile → Signature & Stamp", "settings-sig"]);
-  if(!profile.stampImg && useStamp()) block.push(["Your stamp / seal picture — Settings → Evaluator Profile → Signature & Stamp", "settings-sig"]);
+  if(!profile.name) block.push(["Your name — Settings → Evaluator Profile", "settings"]);
+  if(!profile.cert && useCertNo()) block.push(["Your certification # — Settings → Evaluator Profile", "settings"]);
+  if(!profile.sigImg) block.push(["Your signature picture — Settings → Evaluator Profile", "settings-sig"]);
+  if(!profile.stampImg && useStamp()) block.push(["Your stamp / seal picture — Settings → Evaluator Profile", "settings-sig"]);
   const jm = jobMissing().filter(x => x !== "evaluator name" && x !== "certification #");
   if(jm.length) warn.push(["Job info is missing: " + jm.join(", "), "job"]);
   for(const h of holes()){ const f = h.field;
@@ -115,19 +137,20 @@ async function signCheck(){
 async function openSign(){
   feClose(); $("signDlg").hidden = false; $("signFab").hidden = true; requestAnimationFrame(() => { if(typeof finRefit === "function") finRefit(); }); $("signBody").innerHTML = `<p class="hint">Checking the report…</p>`; $("signGo").hidden = false; $("signGo").disabled = true; $("signX").textContent = "Cancel"; $("signX").classList.add("alt");
   const rp = meta.report, revising = !!(rp && rp.state === "signed");
-  $("signT").textContent = "Sign & finalize";
+  $("signT").textContent = revising ? "Re-sign & update" : "Sign & finalize";
   const {block, warn} = await signCheck(); signState = {block, warn, revising};
   const li = ([t, go]) => `<li>${go ? `<button type="button" class="sgl" data-go="${go}">${esc(t)}<span aria-hidden="true">›</span></button>` : `<span class="sgl">${esc(t)}</span>`}</li>`;
   let h = "";
   if(block.length) h += `<h4 class="bad">Before you can sign</h4><ul class="sglist blk">${block.map(li).join("")}</ul>`;
   if(warn.length) h += `<h4>Check these</h4><ul class="sglist">${warn.map(li).join("")}</ul><p class="hint">You can still sign with these — tap one to fix it first.</p>`;
   if(!block.length && !warn.length) h += `<p class="sgok">✓ Everything the report needs is filled in.</p>`;
-  h += `<h4>Goes on every page</h4><div class="sgprev">${profile.stampImg ? `<img alt="Your stamp" src="${profile.stampImg.src}">` : `<span class="sgnone">No stamp yet</span>`}` +
-    `${profile.sigImg ? `<img alt="Your signature" src="${profile.sigImg.src}">` : `<span class="sgnone">No signature yet</span>`}</div>` +
+  h += `<h4>Goes on every page</h4>` + sgCornerHTML() +
+    (!profile.sigImg || (useStamp() && !profile.stampImg) ? `<p class="hint">${!profile.sigImg ? "No signature yet" : "No stamp yet"} — add it in Settings → Evaluator Profile.</p>` : "") +
     `<p class="hint">Signed by <b>${esc(profile.name || "—")}</b>${profile.cert ? " · cert # " + esc(profile.cert) : ""} · ${fmtDate(Date.now())}.</p>` +
-    `<p class="hint">${revising ? "This replaces the signed PDF from " + fmtDate(rp.at) + "." : "You can still change anything after signing. Tap Sign again to make a new signed PDF — it replaces the old one."} No signal needed.</p>`;
+    `<p class="hint">${revising ? "This replaces the signed PDF from " + fmtDate(rp.at) + "." : "You can still change anything after signing. Tap Re-sign &amp; update to make a new signed PDF — it replaces the old one."} No signal needed.</p>`;
   h += `<p class="sgmsg" id="signMsg" hidden></p>`;
-  $("signBody").innerHTML = h; $("signGo").textContent = "Sign & finalize"; $("signGo").disabled = !!block.length; }
+  $("signBody").innerHTML = h; $("signGo").textContent = revising ? "Re-sign & update" : "Sign & finalize"; $("signGo").disabled = !!block.length;
+  requestAnimationFrame(() => { const c = $("signBody").querySelector(".sgpv.ro"); if(c) sgPvDraw(c); }); }
 $("signBody").addEventListener("click", ev => { const b = ev.target.closest("[data-go]"); if(!b) return; const g = b.dataset.go; $("signDlg").hidden = true;
   if(g === "settings") openSettings("profile"); if(g === "settings-sig") openSettings("sig"); if(g === "job") openJob(false); if(g === "map") setMode("map");
   if(g === "review"){ if(curMode() !== "finalize") setMode("finalize"); const n = finFields.findIndex(F => F.req && F.get() === ""); if(n >= 0) feOpen(n); } });
@@ -176,67 +199,82 @@ async function downloadSigned(rev){ const r = await signedPDF(rev);
   if(!r){ note(typeof ACC !== "undefined" && ACC.user ? "That signed copy isn't on this device yet and couldn't be fetched — try again with signal" : "That signed copy isn't on this device — sign in to get it from your account", 5000); return; }
   save(r.pdf, repFile(), "application/pdf"); }
 
-/* ---- Settings → Evaluator Profile → Signature & Stamp: signature, stamp, wording ---- */
+/* ---- Settings → Evaluator Profile, "Signature & stamp": one tool (user, 2026-12-04) — the corner of the report, with the signature and
+   stamp drawn where they print. An empty spot is a dashed box: tap it to add the picture, and it lands right there, sized to fit.
+   Drag to move, pick one to change its size or turn it; Replace / Remove under it. Kept in the profile as offsets from the standard spot
+   (sigPos / stpPos: dx, dy in points, s = size, r = degrees clockwise), so they follow the evaluator to every device. ---- */
 function sigSettingsHTML(){
-  const slot = (k, key, title, none) => { const im = profile[key];
-    return `<div class="imgslot"><b>${title}</b><div class="imgprev${im ? "" : " none"}">${im ? `<img alt="${title}" src="${im.src}">` : none}</div>` +
-      `<div class="row"><button type="button" class="btn alt sm" data-img="${k}">${im ? "Replace" : "Add image"}</button>${im ? `<button type="button" class="btn alt sm" data-imgx="${k}">Remove</button>` : ""}</div></div>`; };
   const cs = certShow();
-  return `<h4>Signature &amp; stamp</h4>` +
+  return `<h4 class="sgh" id="sgSec">Signature &amp; stamp</h4>` +
     `<div class="fld"><span>The form's "Certification Stamp or Certification #" box gets</span><div class="seg" role="radiogroup" aria-label="Stamp or certification number">` +
       [["stamp", "Stamp"], ["cert", "Certification #"], ["both", "Both"]].map(([v, l]) => `<label><input type="radio" name="certshow" value="${v}"${cs === v ? " checked" : ""}>${l}</label>`).join("") + `</div></div>` +
-    `<p class="hint">${cs === "cert" ? "Your signature is required to sign reports; the certification # (Evaluator Profile → Profile) goes in the box." : cs === "stamp" ? "Your signature and stamp are required to sign reports; the certification # is left off the form." : "Your signature, stamp and certification # are all required to sign reports."} Take a photo on plain white paper, or pick a picture file — the paper is taken out so only the ink prints.</p>` +
-    `<div class="imgslots">${slot("sig", "sigImg", "Signature", "No signature yet")}${cs !== "cert" ? slot("stamp", "stampImg", "Stamp / seal", "No stamp yet") : ""}</div><p class="hint" id="imgMsg" hidden></p>` +
+    `<p class="hint">${cs === "cert" ? "Your signature is required to sign reports; your certification # (above) goes in the box." : cs === "stamp" ? "Your signature and stamp are required to sign reports; the certification # is left off the form." : "Your signature, stamp and certification # are all required to sign reports."}</p>` +
     fld("Wording next to the stamp", `<textarea class="inp" data-p="stampText" rows="2" placeholder="e.g. Certified Soil Evaluator · SE-1234">${esc(profile.stampText || "")}</textarea>`) + sgPvHTML(); }
-/* ---- where the signature and stamp sit on the report (user, 2026-12-04): a live preview of the form's corner; drag a picture to move it,
-   pick it to change its size or turn it. Kept in the profile as offsets from the standard spot (sigPos / stpPos: dx, dy in points, s = size,
-   r = degrees clockwise), so they follow the evaluator to every device. ---- */
 const SG_PV = {x0: 446, y0: 34, w: 346, h: 180};
+/* the same corner, look-only, in the Sign & finalize window — shows exactly what goes on every page (user, 2026-12-04) */
+function sgCornerHTML(){ const stp = useStamp() && profile.stampImg, sig = profile.sigImg;
+  return `<div class="sgpv ro"><div class="sgpvin"><img class="sgform" src="odh-p1.png" alt="" draggable="false"><div class="sgpvtxt"></div>` +
+    (stp ? `<img class="sgimg" data-sg="stp" src="${profile.stampImg.src}" alt="Your stamp" draggable="false">` : "") +
+    (sig ? `<img class="sgimg" data-sg="sig" src="${profile.sigImg.src}" alt="Your signature" draggable="false">` : "") + `</div></div>`; }
 const sgPos = k => ({dx: 0, dy: 0, s: 1, r: 0, ...(profile[k === "sig" ? "sigPos" : "stpPos"] || {})});
 function sgPlace(b, p){ const w = b.w*p.s, h = b.h*p.s, cx = b.x + b.w/2 + p.dx, cy = b.y + b.h/2 + p.dy; return {x: cx - w/2, y: cy - h/2, w, h, r: p.r}; }
 let sgPick = "sig";
-function sgPvHTML(){ const stp = useStamp() && profile.stampImg, sig = profile.sigImg; if(!sig && !stp) return "";
-  if(sgPick === "stp" && !stp) sgPick = "sig"; if(sgPick === "sig" && !sig) sgPick = "stp";
-  return `<h4 class="sgh">Where they go on the report</h4><p class="hint">Drag the signature or stamp to put it right where you want it. Pick one to change its size or turn it.</p>` +
-    `<div class="sgpv" id="sgPv"><div class="sgpvin" id="sgPvIn"><img class="sgform" src="odh-p1.png" alt="" draggable="false"><div id="sgPvTxt"></div>` +
-    (stp ? `<img class="sgimg" data-sg="stp" src="${profile.stampImg.src}" alt="Your stamp — drag to move" draggable="false">` : "") +
-    (sig ? `<img class="sgimg" data-sg="sig" src="${profile.sigImg.src}" alt="Your signature — drag to move" draggable="false">` : "") + `</div></div>` +
-    (sig && stp ? `<div class="seg sgpick" role="radiogroup" aria-label="Adjust"><label><input type="radio" name="sgpick" value="sig"${sgPick === "sig" ? " checked" : ""}>Signature</label><label><input type="radio" name="sgpick" value="stp"${sgPick === "stp" ? " checked" : ""}>Stamp</label></div>` : "") +
-    `<div class="sgctl"><span>Size</span><button type="button" class="btn alt sm" data-sgs="-5" aria-label="Smaller">−</button><input type="range" id="sgSize" min="40" max="250" step="1" aria-label="Size"><button type="button" class="btn alt sm" data-sgs="5" aria-label="Bigger">+</button><b id="sgSizeV"></b></div>` +
-    `<div class="sgctl"><span>Turn</span><button type="button" class="btn alt sm" data-sgr="-1" aria-label="Turn left">⟲</button><input type="range" id="sgRot" min="-45" max="45" step="0.5" aria-label="Turn"><button type="button" class="btn alt sm" data-sgr="1" aria-label="Turn right">⟳</button><b id="sgRotV"></b></div>` +
-    `<div class="row"><button type="button" class="btn alt sm" data-sgreset="1">Put the ${sgPick === "sig" ? "signature" : "stamp"} back</button></div>`; }
-function sgPvDraw(){ const box = $("sgPv"), inn = $("sgPvIn"); if(!box || !inn) return;
+const SG_NAME = {sig: "signature", stp: "stamp"}, SG_IMG = {sig: "sig", stp: "stamp"};
+function sgPvHTML(){ const wantStp = useStamp(), stp = wantStp && profile.stampImg, sig = profile.sigImg;
+  if(sgPick === "stp" && !stp) sgPick = "sig"; if(sgPick === "sig" && !sig && stp) sgPick = "stp";
+  const has = sgPick === "sig" ? sig : stp, both = sig && stp;
+  const hint = !sig && !stp ? `Tap the dashed box${wantStp ? "es" : ""} to add your signature${wantStp ? " and stamp" : ""} — a photo on plain white paper, or a picture file. The paper is taken out so only the ink prints, and it lands on the right spot at the right size.`
+    : (!sig || (wantStp && !stp)) ? `Tap the dashed box to add your ${!sig ? "signature" : "stamp"}. Drag a picture to move it; pick one to change its size or turn it.`
+    : "Drag the signature or stamp to put it right where you want it. Pick one to change its size or turn it.";
+  return `<p class="hint">${hint}</p>` +
+    `<div class="sgpv" id="sgPv"><div class="sgpvin" id="sgPvIn"><img class="sgform" src="odh-p1.png" alt="" draggable="false"><div class="sgpvtxt"></div>` +
+    (wantStp ? (stp ? `<img class="sgimg" data-sg="stp" src="${profile.stampImg.src}" alt="Your stamp — drag to move" draggable="false">` : `<button type="button" class="sgadd" data-img="stamp" data-sgadd="stp">+ Add stamp</button>`) : "") +
+    (sig ? `<img class="sgimg" data-sg="sig" src="${profile.sigImg.src}" alt="Your signature — drag to move" draggable="false">` : `<button type="button" class="sgadd" data-img="sig" data-sgadd="sig">+ Add signature</button>`) + `</div></div>` +
+    `<p class="hint" id="imgMsg" hidden></p>` +
+    (both ? `<div class="seg sgpick" role="radiogroup" aria-label="Adjust"><label><input type="radio" name="sgpick" value="sig"${sgPick === "sig" ? " checked" : ""}>Signature</label><label><input type="radio" name="sgpick" value="stp"${sgPick === "stp" ? " checked" : ""}>Stamp</label></div>` : "") +
+    (has ? `<div class="sgctl"><span>Size</span><button type="button" class="btn alt sm" data-sgs="-5" aria-label="Smaller">−</button><input type="range" id="sgSize" min="40" max="250" step="1" aria-label="Size"><button type="button" class="btn alt sm" data-sgs="5" aria-label="Bigger">+</button><b id="sgSizeV"></b></div>` +
+      `<div class="sgctl"><span>Turn</span><button type="button" class="btn alt sm" data-sgr="-1" aria-label="Turn left">⟲</button><input type="range" id="sgRot" min="-45" max="45" step="0.5" aria-label="Turn"><button type="button" class="btn alt sm" data-sgr="1" aria-label="Turn right">⟳</button><b id="sgRotV"></b></div>` +
+      `<div class="row sgbtns"><button type="button" class="btn alt sm" data-img="${SG_IMG[sgPick]}">Replace ${SG_NAME[sgPick]}</button><button type="button" class="btn alt sm" data-imgx="${SG_IMG[sgPick]}">Remove</button><button type="button" class="btn alt sm" data-sgreset="1">Put it back</button></div>` : ""); }
+function sgPvDraw(box){ if(!(box instanceof Element)) box = $("sgPv"); const inn = box && box.querySelector(".sgpvin"); if(!box || !inn || !box.clientWidth) return; const ro = box.classList.contains("ro");
   const k = box.clientWidth/SG_PV.w; box.style.height = Math.round(SG_PV.h*k) + "px"; inn.style.transform = `translate(${-SG_PV.x0*k}px,${-SG_PV.y0*k}px) scale(${k})`;
   const L = sigLayout(profile.sigImg, useStamp() ? profile.stampImg : null);
   for(const [key, b] of [["sig", L.sig], ["stp", L.stp]]){ const im = inn.querySelector(`[data-sg="${key}"]`); if(!im || !b) continue;
-    Object.assign(im.style, {left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px", transform: `rotate(${b.r || 0}deg)`}); im.classList.toggle("on", key === sgPick); }
-  $("sgPvTxt").innerHTML = (useCertNo() && profile.cert ? `<span class="sgt" style="left:664px;top:${153.8 - 8*0.85}px">${esc(profile.cert)}</span>` : "") +
+    Object.assign(im.style, {left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px", transform: `rotate(${b.r || 0}deg)`}); im.classList.toggle("on", !ro && key === sgPick); }
+  // the empty spots: where a picture of the usual shape would land
+  const E = {sig: {x: 563, y: 151, w: 120, h: 30}, stp: (() => { const h = 62, bottom = useCertNo() ? 153.8 - 9.5 : 153.8 + 2; return {x: 715 - h/2, y: bottom - h, w: h, h}; })()};
+  for(const b of inn.querySelectorAll("[data-sgadd]")){ const e = E[b.dataset.sgadd]; Object.assign(b.style, {left: e.x + "px", top: e.y + "px", width: e.w + "px", height: e.h + "px"}); }
+  inn.querySelector(".sgpvtxt").innerHTML = (useCertNo() && profile.cert ? `<span class="sgt" style="left:664px;top:${153.8 - 8*0.85}px">${esc(profile.cert)}</span>` : "") +
     L.words.map(l => `<span class="sgt r" style="right:${792 - l.x}px;top:${l.y - 8*0.85}px">${esc(l.t)}</span>`).join("");
-  const p = sgPos(sgPick); if($("sgSize")){ $("sgSize").value = Math.round(p.s*100); $("sgSizeV").textContent = Math.round(p.s*100) + "%"; $("sgRot").value = p.r; $("sgRotV").textContent = (Math.round(p.r*10)/10) + "°"; } }
+  if(ro) return; const p = sgPos(sgPick); if($("sgSize")){ $("sgSize").value = Math.round(p.s*100); $("sgSizeV").textContent = Math.round(p.s*100) + "%"; $("sgRot").value = p.r; $("sgRotV").textContent = (Math.round(p.r*10)/10) + "°"; } }
 function sgSet(key, ch){ const f = key === "sig" ? "sigPos" : "stpPos", p = {...sgPos(key), ...ch};
   p.s = Math.max(0.4, Math.min(2.5, p.s)); p.r = Math.max(-45, Math.min(45, p.r)); p.dx = Math.max(-300, Math.min(300, p.dx)); p.dy = Math.max(-200, Math.min(200, p.dy));
   profile[f] = p; sgPvDraw(); clearTimeout(sgSet.t); sgSet.t = setTimeout(() => { saveProfile(); if(typeof syncSoon === "function") syncSoon(); }, 400); }
 { let drag = null;
   $("profBody").addEventListener("pointerdown", ev => { const im = ev.target.closest(".sgimg"); if(!im) return; ev.preventDefault();
     sgPick = im.dataset.sg; for(const r of document.querySelectorAll('input[name="sgpick"]')) r.checked = r.value === sgPick;
-    drag = {id: ev.pointerId, x: ev.clientX, y: ev.clientY, k: $("sgPv").clientWidth/SG_PV.w}; try { im.setPointerCapture(ev.pointerId); } catch(e){} sgPvDraw(); });
+    drag = {id: ev.pointerId, x: ev.clientX, y: ev.clientY, k: $("sgPv").clientWidth/SG_PV.w}; try { im.setPointerCapture(ev.pointerId); } catch(e){} sgRefresh(); });
   $("profBody").addEventListener("pointermove", ev => { if(!drag || ev.pointerId !== drag.id) return; const p = sgPos(sgPick);
     sgSet(sgPick, {dx: p.dx + (ev.clientX - drag.x)/drag.k, dy: p.dy + (ev.clientY - drag.y)/drag.k}); drag.x = ev.clientX; drag.y = ev.clientY; });
   const up = ev => { if(drag && ev.pointerId === drag.id) drag = null; };
   $("profBody").addEventListener("pointerup", up); $("profBody").addEventListener("pointercancel", up); }
-$("profBody").addEventListener("input", ev => { if(ev.target.id === "sgSize") sgSet(sgPick, {s: ev.target.value/100}); if(ev.target.id === "sgRot") sgSet(sgPick, {r: +ev.target.value}); });
-$("profBody").addEventListener("change", ev => { if(ev.target.name === "sgpick"){ sgPick = ev.target.value; const b = $("profBody").querySelector("[data-sgreset]"); if(b) b.textContent = `Put the ${sgPick === "sig" ? "signature" : "stamp"} back`; sgPvDraw(); } });
+$("profBody").addEventListener("input", ev => { if(ev.target.dataset && (ev.target.dataset.p === "stampText" || ev.target.dataset.p === "cert")) requestAnimationFrame(sgPvDraw);
+  if(ev.target.id === "sgSize") sgSet(sgPick, {s: ev.target.value/100}); if(ev.target.id === "sgRot") sgSet(sgPick, {r: +ev.target.value}); });
+const sgRefresh = () => { const b = $("profBody").querySelector(".sgbtns"); if(b){ const [r, x] = b.querySelectorAll("button"); r.dataset.img = x.dataset.imgx = SG_IMG[sgPick]; r.textContent = "Replace " + SG_NAME[sgPick]; } sgPvDraw(); };
+$("profBody").addEventListener("change", ev => { if(ev.target.name === "sgpick"){ sgPick = ev.target.value; sgRefresh(); } });
 $("profBody").addEventListener("click", ev => { const b = ev.target.closest("[data-sgs],[data-sgr],[data-sgreset]"); if(!b) return; const p = sgPos(sgPick);
   if(b.dataset.sgs) sgSet(sgPick, {s: p.s + b.dataset.sgs/100}); if(b.dataset.sgr) sgSet(sgPick, {r: p.r + +b.dataset.sgr}); if(b.dataset.sgreset) sgSet(sgPick, {dx: 0, dy: 0, s: 1, r: 0}); });
-addEventListener("resize", () => { if($("sgPv")) sgPvDraw(); });
+addEventListener("resize", () => { if($("sgPv")) sgPvDraw(); const c = $("signBody").querySelector(".sgpv.ro"); if(c) sgPvDraw(c); });
 let imgKind = "sig";
 $("profBody").addEventListener("click", async ev => {
   const a = ev.target.closest("[data-img]"); if(a){ imgKind = a.dataset.img; $("imgFile").value = ""; $("imgFile").click(); return; }
   const x = ev.target.closest("[data-imgx]"); if(x){ const k = x.dataset.imgx === "sig" ? "sigImg" : "stampImg";
     if(!confirm(`Remove your ${x.dataset.imgx === "sig" ? "signature" : "stamp"} picture? You'll need one to sign reports.`)) return;
-    delete profile[k]; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings(); return; } });
+    delete profile[k]; delete profile[k === "sigImg" ? "sigPos" : "stpPos"]; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings(); return; } });
 $("imgFile").addEventListener("change", async () => { const f = $("imgFile").files[0]; if(!f) return; const m = $("imgMsg");
   if(m){ m.hidden = false; m.classList.remove("bad"); m.textContent = "Cleaning up the picture…"; }
-  try { const im = await inkImage(f, imgKind); profile[imgKind === "sig" ? "sigImg" : "stampImg"] = im; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings();
-    const m2 = $("imgMsg"); if(m2){ m2.hidden = false; m2.textContent = `${imgKind === "sig" ? "Signature" : "Stamp"} saved${typeof ACC !== "undefined" && ACC.user ? " to your account" : " on this device"}. Check the preview — if paper or shadows still show, try a brighter photo.`; } }
+  try { const im = await inkImage(f, imgKind), k = imgKind === "sig" ? "sig" : "stp";
+    profile[k === "sig" ? "sigImg" : "stampImg"] = im; profile[k === "sig" ? "sigPos" : "stpPos"] = {dx: 0, dy: 0, s: 1, r: 0};   // a new picture lands on the standard spot, sized to fit
+    sgPick = k; saveProfile(); pdfImgCache.clear(); if(typeof syncSoon === "function") syncSoon(); renderSettings();
+    requestAnimationFrame(() => requestAnimationFrame(() => { const pv = $("sgPv"); if(pv) pv.scrollIntoView({block: "center"}); }));
+    const m2 = $("imgMsg"); if(m2){ m2.hidden = false; m2.textContent = `${k === "sig" ? "Signature" : "Stamp"} placed${typeof ACC !== "undefined" && ACC.user ? " and saved to your account" : ""}. Drag it, or change its size or turn, if you want it different. If paper or shadows show, try a brighter photo.`; } }
   catch(e){ if(m){ m.hidden = false; m.classList.add("bad"); m.textContent = e.message || "Couldn't use that picture"; } } });

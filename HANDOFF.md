@@ -415,3 +415,9 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
   profile as sigPos / stpPos {dx, dy, s, r} (offsets from the standard spot, synced). sigLayout applies them (sgPlace); the PDF draws turned
   pictures (pdfPage.image rot). The stamp wording follows the stamp. Test: tests/sig_place.py.
 - v206: the filled-in blanks at the top of the form print at 8 pt (was 9 — user: too large); Review shows them the same.
+
+## v207 (2026-12-04)
+- Signature & stamp are one tool on the Evaluator Profile page (no separate tab): the report corner preview; empty spots are dashed "+ Add" boxes; a new picture lands on the standard spot at 100 %. Preview capped at 440 px (a `#profBody .setbody>*` 720 px rule was overriding it).
+- Pictures trimmed by ink percentiles (inkBox) so stray specks don't shrink them; older saved pictures re-trimmed once at start-up (t2 flag), size reset to 100 % if they shrank.
+- Sign & finalize window shows the same corner (look-only) instead of thumbnails.
+- Review: data page (odh-p2.png) shown last; no red ✕ (#finX removed); "Sign again" → "Re-sign & update".

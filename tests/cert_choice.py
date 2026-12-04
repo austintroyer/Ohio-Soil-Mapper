@@ -31,7 +31,7 @@ async def main():
         await pg.tap("#signFab"); await pg.wait_for_selector("#signDlg:not([hidden])"); await pg.wait_for_timeout(300)
         r = await pg.evaluate("[...document.querySelectorAll('.sglist.blk .sgl')].map(e=>e.textContent).join(' | ')"); await pg.tap("#signX"); await pg.wait_for_timeout(200)
         cert_field = await pg.evaluate("[...document.querySelectorAll('.ff')].some(b=>/Certification #/.test(b.getAttribute('aria-label')))")
-        await pg.tap("#finX"); await pg.wait_for_timeout(200); return r, cert_field
+        await pg.evaluate("document.querySelector('#topBar [data-mode=\"map\"]').click()"); await pg.wait_for_timeout(200); return r, cert_field
       r, cf = await blockers()
       check("stamp" in r and "certification" in r and cf, f"{tag}: Both — stamp and certification # are both needed")
       for v, want_stamp, want_cert in [("cert", False, True), ("stamp", True, False)]:

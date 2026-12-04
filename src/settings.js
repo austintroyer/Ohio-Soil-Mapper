@@ -35,11 +35,11 @@ const SET_SECS = [["profile", "Evaluator profile", "Your name, company, certific
   ["prefs", "Preferences", "Soil report menus, Styles library and Observations library — saved with your account"], ["device", "This device", "Layout, test GPS, install the app, app version"]];
 /* Settings is a tree (user's sketches, 2026-12-04): the tab row shows one level; picking a tab with its own sections opens those as the next
    row ("keeps opening up"); the path shows in the side menu under Settings (and in the title on phones) to jump back up.
-   Settings → Evaluator Profile (Profile · Signature & Stamp · Account) · Preferences (Styles · Observations ·
+   Settings → Evaluator Profile (profile + signature & stamp on one page) · Preferences (Styles · Observations ·
    Soil Report Menus (Land Use / Vegetation · Limiting Conditions · …)) · This Device */
 let setPath = [], setLevel = 0;   // setLevel = which row of tabs shows (only one at a time, user 2026-12-04); a big Back goes up a row   // ids from the top, e.g. ["prefs", "menus", "landuse"]; [] = the top row with nothing picked
 const SET_TREE = [
-  {id: "profile", t: "Evaluator Profile", kids: [{id: "details", t: "Profile", h4: "Evaluator profile"}, {id: "sig", t: "Signature & Stamp", h4: "Signature & stamp"}]},
+  {id: "profile", t: "Evaluator Profile", h4: "Evaluator profile"},   // signature & stamp are on the same page (user, 2026-12-04)
   {id: "prefs", t: "Preferences", kids: [{id: "styles", t: "Styles", lib: "line"}, {id: "obs", t: "Observations", lib: "obs"},
     {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}, {id: "matrix", t: "Matrix Color", h4: "Matrix Color"}, {id: "conc", t: "Concentrations", h4: "Concentrations"}, {id: "depl", t: "Depletions", h4: "Depletions"}]}, {id: "email", t: "Email", h4: "Email"}]},
   {id: "account", t: "Account", h4: "Account"},   // its own tab (user, 2026-12-04)
@@ -47,10 +47,11 @@ const SET_TREE = [
 const setNode = path => { let list = SET_TREE, n = null; for(const id of path){ n = (list || []).find(x => x.id === id); if(!n) return null; list = n.kids; } return n; };
 function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNode(path)) path.pop();   // the first tab is always picked, at every level (user)
   let n = setNode(path); if(!path.length){ path = [SET_TREE[0].id]; n = SET_TREE[0]; } while(n && n.kids){ path.push(n.kids[0].id); n = n.kids[0]; } setPath = path; }
-const SET_ALIAS = {profile: ["profile", "details"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile", "sig"], account: ["account"],
+const SET_ALIAS = {profile: ["profile"], details: ["profile"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile"], account: ["account"],
   styles: ["prefs", "styles"], obs: ["prefs", "obs"], email: ["prefs", "email"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"]};
 function openSettings(sec){ const deep = typeof sec === "string" && sec; setOpen(deep ? (sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]) : []); setLevel = deep ? setPath.length - 1 : 0;
-  renderSettings(); $("profDlg").hidden = false; }
+  renderSettings(); $("profDlg").hidden = false;
+  if(sec === "sig") requestAnimationFrame(() => { const h = $("sgSec"); if(h) h.scrollIntoView({block: "start"}); }); }
 const openProfile = openSettings;   // older call sites ("fill in your profile")
 function renderSettings(){
   const signed = typeof ACC !== "undefined" && ACC.user, accOn = typeof ACC !== "undefined" && (ACC.pk || ACC.test);
