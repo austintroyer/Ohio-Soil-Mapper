@@ -24,10 +24,14 @@ export async function demRoute(req, env, ctx, path){
   if(env.DEM_TILES){ const o = await env.DEM_TILES.get(key); if(o) return new Response(o.body, {headers: {...HDR, "x-dem": "stored"}}); }
   const cache = typeof caches !== "undefined" ? caches.default : null, ck = new Request(new URL("/api/dem/" + key, req.url).toString());
   if(cache){ try { const hit = await cache.match(ck); if(hit) return hit; } catch(e){} }
-  const r = await fetch(USGS, {method: "POST", body: demParams(d), headers: {"content-type": "application/x-www-form-urlencoded"}});
-  if(!r.ok) return new Response("Elevation service answered " + r.status, {status: 502});
-  const buf = await r.arrayBuffer(), b0 = new Uint8Array(buf, 0, 2);
-  if(!(b0[0] === 0x49 && b0[1] === 0x49) && !(b0[0] === 0x4d && b0[1] === 0x4d)) return new Response("Elevation service error", {status: 502});   // not a TIFF (an error page)
+  let buf = null, why = "";
+  for(let k = 0; k < 3 && !buf; k++){   // the USGS service often fails once and works the next time
+    try { const r = await fetch(USGS, {method: "POST", body: demParams(d), headers: {"content-type": "application/x-www-form-urlencoded"}});
+      if(!r.ok){ why = "answered " + r.status; continue; }
+      const b = await r.arrayBuffer(), b0 = new Uint8Array(b, 0, 2);
+      if((b0[0] === 0x49 && b0[1] === 0x49) || (b0[0] === 0x4d && b0[1] === 0x4d)) buf = b; else why = "error page";   // not a TIFF
+    } catch(e){ why = String(e && e.message || e); } }
+  if(!buf) return new Response("Elevation service " + why, {status: 502});
   const res = new Response(buf, {headers: {...HDR, "x-dem": "fetched"}});
   if(env.DEM_TILES) ctx.waitUntil(env.DEM_TILES.put(key, buf, {httpMetadata: {contentType: "image/tiff"}}).catch(() => {}));
   if(cache) ctx.waitUntil(cache.put(ck, res.clone()).catch(() => {}));
