@@ -77,7 +77,7 @@ $("f").addEventListener("submit", async ev => {
       const {lat, lon} = parseLatLon(text); marker = toMerc(lon, lat);
       view = {cx: marker[0], cy: marker[1], z: 18.5}; changed();
       const {rows: r, near} = await searchPoint(lat, lon, ctl.signal); if(stale()) return;
-      if(r.length && !near){ await pick(r[0], false); if(!ppOn) status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)} — picked the parcel there.`); setTimeout(() => $("sres").hidden = true, 1800); }
+      if(r.length && !near){ await pick(r[0], false); clearSearchBox(); if(!ppOn) status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)} — picked the parcel there.`); setTimeout(() => $("sres").hidden = true, 1800); }
       else status(`Pinned ${lat.toFixed(5)}, ${lon.toFixed(5)}.` + (r.length ? " No parcel right at the point — tap one to pick it." : ""));
       return;
     }
@@ -159,6 +159,8 @@ function renderResults(typed){
     b.addEventListener("click", async () => { $("sres").hidden = true; try { await r.go(); } catch(e){ status(e.message, true); $("sres").hidden = false; } }); li.append(b); ul.append(li); });
 }
 function fitParcels(fs){ const b = bbox(fs.flatMap(f => f.rings)), p = Math.max(b[2]-b[0], b[3]-b[1])*0.35 + 40; fit([b[0]-p, b[1]-p, b[2]+p, b[3]+p], 19.5); }
+/* the search box empties once it has done its job (user, 2026-12-04: "it never clears") — a result picked, or another job opened */
+function clearSearchBox(){ const q = $("q"); if(!q) return; q.value = ""; try { clearTimeout(SUG.timer); SUG.seq++; } catch(e){} }
 async function pick(a, zoom){
   let f = store.parcels.get(a.OBJECTID);
   if(!f){ try { const j = await post(PARCELS, {objectIds: a.OBJECTID, outFields: FIELDS.join(","), returnGeometry:"true", outSR: 102100});
@@ -166,8 +168,8 @@ async function pick(a, zoom){
   if(!f) return;
   if(ppOn || curMode() === "job"){   /* Job info tab: a result only takes you there; with Select parcel on, clicking parcels on the map picks them */
     marker = [(f.bb[0] + f.bb[2])/2, (f.bb[1] + f.bb[3])/2]; const cl = mouseMode ? "click" : "tap";
-    fitParcels([f]); status(`Found it — double-${cl} the parcel to select it.`); if(document.body.classList.contains("searching")) setTimeout(closeSearch, 600); return; }
-  const before = snap(); selected.set(f.id, f); subjectChanged(f); commit(before);
+    fitParcels([f]); clearSearchBox(); status(`Found it — double-${cl} the parcel to select it.`); if(document.body.classList.contains("searching")) setTimeout(closeSearch, 600); return; }
+  const before = snap(); selected.set(f.id, f); subjectChanged(f); commit(before); clearSearchBox();
   if(zoom) fitParcels([f]); else schedule();
   if(zoom && document.body.classList.contains("searching")) setTimeout(closeSearch, 600);   // picked from the search: put the search away
 }

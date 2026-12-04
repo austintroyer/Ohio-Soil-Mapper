@@ -389,3 +389,6 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
   worker's app files so it works with no signal) — Android said "this browser can't show the PDF". Email shares the PDF attached wherever the
   device can share files (Android, iPad, Windows/Mac browsers that support it), and only falls back to download + email draft where it can't.
   List view: no parcel # under the address.
+- v201: the search box empties after a result is picked, on a new job or another job opening, and the job's address isn't put back in it
+  (clearSearchBox, search.js; test search_clear.py). The signed PDF has no "Signed <date>" note. The stamp sits on the "Certification Stamp
+  or Certification #" blank (centred at x 715) — directly above the certification # when that's printed too; its wording to its left.

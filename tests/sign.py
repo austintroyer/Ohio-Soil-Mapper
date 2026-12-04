@@ -93,7 +93,7 @@ async def main():
     check(mt.startswith("mailto:applicant%40example.com?subject=1%20Test%20Rd%20Soil%20Report"), "Email: To = the applicant's email, subject = street + Soil Report (PDF downloads to attach on a computer-style browser)")
     fn, txt, imgs = await pdf_text(A, lambda: A.evaluate("document.getElementById('signDl').click()"), "signed1.pdf")
     print("  file:", fn); nimg = len([l for l in imgs.splitlines()[2:] if l.strip()])
-    check(not re.search(r"Report \d{4}-\d{4}", txt) and "DRAFT" not in txt and "Signed" in txt and "Certified Soil Evaluator" in txt, "PDF has the signed date and stamp wording, no report number")
+    check(not re.search(r"Report \d{4}-\d{4}", txt) and "DRAFT" not in txt and "Signed" not in txt and "Certified Soil Evaluator" in txt, "PDF has the stamp wording — no report number, no 'Signed <date>' note")
     check(nimg >= 4, f"PDF has the signature + stamp pictures (with see-through masks): {nimg} images")
     await tap("#signX"); await A.wait_for_timeout(300)
     # signed, still editable
@@ -146,7 +146,7 @@ async def main():
     await B.screenshot(path=SH+"review_signed_desktop.png")
     check(await B.evaluate(topmost('#jrDlg [data-jr="dl"]')), "desktop: the completed job's report button opens it, Download visible")
     fnB, txtB, _ = await pdf_text(B, lambda: B.evaluate("document.querySelector('#jrDlg [data-jr=\"dl\"]').click()"), "signed_deviceB.pdf")
-    check("Signed" in txtB and "Revision" not in txtB, "other device can download the signed report from the account")
+    check("Certified Soil Evaluator" in txtB and "Revision" not in txtB, "other device can download the signed report from the account")
     await B.screenshot(path=SH+"settings_sig_desktop.png")
     print("errors:", ea, eb)
     if ea or eb: fails.append("page errors")

@@ -1,6 +1,6 @@
 /* ============================ Sign & finalize, signed reports (user, 2026-12-03; simplified 2026-12-04) ============================
    Signing runs a completeness check, then puts the evaluator's own signature + stamp pictures (Settings → Evaluator Profile → Signature & Stamp)
-   and the date on the report. No report numbers, no locking, no revisions (user): signing works with no signal and no sign-in;
+   on the report (no "Signed <date>" note). No report numbers, no locking, no revisions (user): signing works with no signal and no sign-in;
    you can keep editing, and Sign again replaces the signed PDF. The signed PDF is kept on the device (IndexedDB rpt:<jobId>:<rev>)
    and backed up to the account when signed in (sync.js). Status: In progress until signed, then Completed. */
 function jobStatus(m){ const r = m && m.report;
@@ -60,24 +60,26 @@ async function pdfImg(img){
 
 /* ---- where things go on the ODH front page (landscape points from the top-left; the form's own boxes) ---- */
 function sigLayout(sig, stp){
-  const L = {};
-  if(stp){ const k = Math.min(100/stp.w, 80/stp.h); L.stp = {x: 524, y: 140 - stp.h*k, w: stp.w*k, h: stp.h*k}; }   // above "Certification Stamp or Certification #"
+  /* the stamp goes on the "Certification Stamp or Certification #" blank (x 664–766, line at 153.8) — and when the certification # is
+     printed too, directly above the number (user, 2026-12-04). The wording beside the stamp sits to its left, right-aligned. */
+  const L = {}, CX = 715, CBASE = 153.8;
+  if(stp){ const k = Math.min(96/stp.w, 76/stp.h), w = stp.w*k, h = stp.h*k, bottom = useCertNo() ? CBASE - 9.5 : CBASE + 2; L.stp = {x: CX - w/2, y: bottom - h, w, h}; }
   if(sig){ const k = Math.min(138/sig.w, 26/sig.h); L.sig = {x: 563, y: 179.5 - sig.h*k, w: sig.w*k, h: sig.h*k}; }   // sits on the "Signature:" line
-  const tx = L.stp ? L.stp.x + L.stp.w + 8 : 524, lines = [];
+  const right = L.stp ? L.stp.x - 6 : 660, left = 566, lines = [];
   for(const para of String(profile.stampText || "").split(/\n/)){ let line = "";
-    for(const wd of para.split(/\s+/).filter(Boolean)){ const t = line ? line + " " + wd : wd; if(tw(t, 8) > 765 - tx && line){ lines.push(line); line = wd; } else line = t; }
+    for(const wd of para.split(/\s+/).filter(Boolean)){ const t = line ? line + " " + wd : wd; if(tw(t, 8) > right - left && line){ lines.push(line); line = wd; } else line = t; }
     if(line) lines.push(line); }
-  const shown = lines.slice(0, 8), mid = L.stp ? L.stp.y + L.stp.h/2 : 104;
-  L.words = shown.map((t, i) => ({x: tx, y: mid - (shown.length*10)/2 + i*10 + 7.5, t}));
+  const shown = lines.slice(0, 7), mid = L.stp ? L.stp.y + L.stp.h/2 : 110;
+  L.words = shown.map((t, i) => ({x: right, y: mid - (shown.length*10)/2 + i*10 + 7.5, t}));
   return L; }
 async function decoratePages(pages, info){
   const sig = await pdfImg(profile.sigImg), stp = useStamp() ? await pdfImg(profile.stampImg) : null, L = sigLayout(sig, stp);
   for(const P of pages){
     if(P.form){
       if(L.stp) P.image("Stp", stp, L.stp.x, L.stp.y, L.stp.w, L.stp.h);
-      for(const l of L.words) P.text(l.x, l.y, l.t, 8);
+      for(const l of L.words) P.text(l.x, l.y, l.t, 8, {align: "r"});
       P.image("Sig", sig, L.sig.x, L.sig.y, L.sig.w, L.sig.h);
-      P.text(765, 173.2, "Signed " + fmtDay(info.at), 7.5, {align: "r"}); } } }
+ } } }   // no "Signed <date>" beside the signature (user, 2026-12-04) — the form's own Date line has the date
 /* ---- Review: the bar at the top once signed (Download PDF), and the Sign button — hidden while the Sign & finalize panel is open, so there is
    only ever one Sign button on screen (user, 2026-12-04). No draft PDF any more (user). ---- */
 function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent", "docs"]) delete m[k];

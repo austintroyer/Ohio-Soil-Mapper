@@ -43,14 +43,14 @@ async function jobsSaveNow(){
 async function jobsMarkMap(t){ jobLastSaved = ""; await jobsSaveCurrent(); const r = await JOBS.get(meta.jobId); if(!r) return;
   await JOBS.put({...r, mapAt: t, mapDirty: true}); if(typeof syncSoon === "function") syncSoon(1500); }
 function startBlankJob(){
-  const before = snap(); items = []; selected.clear(); for(const k of Object.keys(meta)) delete meta[k];
+  const before = snap(); items = []; selected.clear(); clearSearchBox(); for(const k of Object.keys(meta)) delete meta[k];
   meta.title = "Soil Evaluation Map"; selId = null; meta.mode = "job"; meta.jobId = Date.now().toString(36); jobLastSaved = "";
   commit(before); undo.length = redo.length = 0; applyMode(); }
 async function openJobRec(id){
   await jobsSaveCurrent();
   const r = await JOBS.get(id); if(!r || !r.data) { note("That job isn't on this phone any more"); return; }
   if($("finView") && !$("finView").hidden) closeFin();
-  loadProject(r.data); meta.jobId = r.id;
+  loadProject(r.data); meta.jobId = r.id; clearSearchBox();
   jobLastSaved = JSON.stringify({meta: r.data.meta, items: r.data.items, subject: r.data.subject});
   if(tidyMeta(meta)){ jobLastSaved = ""; touched(); }
   applyMode(); if(curMode() === "finalize") openFin();
@@ -224,7 +224,7 @@ function syncPPBar(){ const onTab = typeof curMode === "function" && curMode() =
   const bar = $("ppBar"); bar.hidden = !show; bar.classList.toggle("need", show && !selected.size);
   const d = ppDbl(); $("ppMsg").textContent = selected.size ? `Job parcel selected. ${d[0].toUpperCase() + d.slice(1)} a parcel to add it, or ${d} it again to remove it.` : `Find the job parcel and ${d} it to copy report info (${d} again to remove)`;
   $("ppSel").hidden = wideNow;   // phones: Done goes back to Job info
-  if(show && meta.address && !$("q").value) $("q").value = meta.address; syncEditBtn();
+  syncEditBtn();   // the job's address isn't put back in the search box (user: it never cleared)
   if(typeof fitTools === "function") requestAnimationFrame(fitTools); }
 /* a new job's search starts in the county last searched ("" = all of Ohio) */
 function ppCounty(){ let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}
@@ -233,7 +233,6 @@ addEventListener("resize", () => syncPPBar());
 function startParcelPick(){
   ppOn = true; document.body.classList.add("ppick"); if(!wideJob()){ $("jobDlg").hidden = true; openSearch(true); }
   if(!$("L_parcels").checked){ $("L_parcels").checked = true; $("L_parcels").dispatchEvent(new Event("change")); }
-  if(meta.address && !$("q").value) $("q").value = meta.address;
   ppKey = [...selected.keys()].sort().join(","); ppSeq++; }   // parcels already on the job: nothing to refill until the picks change
 function endParcelPick(){ ppOn = false; ppTap = null; document.body.classList.remove("ppick"); if(tool === "parcel") setTool("select"); if(!wideJob()) closeSearch(); }
 /* the double-tap itself (from clickMap): the second tap within 450 ms near the first picks or unpicks the parcel there */
