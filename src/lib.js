@@ -43,7 +43,10 @@ function swatchSVG(st, group){
   const fill = st.fill === "tint" ? `fill="${c}" fill-opacity="${Math.min(.8, (st.alpha ?? .2)*1.6)}"` : st.fill === "hatch" ? `fill="url(#h${c.slice(1)})"` : `fill="none"`;
   const pat = st.fill === "hatch" ? `<defs><pattern id="h${c.slice(1)}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="${c}" stroke-width="1.4"/></pattern></defs>` : "";
   const flow = st.dash === "flow" ? `<path d="M10 0.3L13.5 2.5L10 4.7" fill="none" stroke="${c}" stroke-width="1.3"/>` : "";
-  return `<svg class="sws" viewBox="0 0 26 16" aria-hidden="true">${pat}<rect x="2" y="2.5" width="22" height="11" rx="1" ${fill} stroke="${c}" stroke-width="${Math.min(3.2, Math.max(1.2, (st.width || 2)*0.8))}" ${dash}/>${flow}</svg>`;
+  const sw = Math.min(3.2, Math.max(1.2, (st.width || 2)*0.8));
+  if(group === "polyline")   // the Polyline tool (user, 2026-12-04): a jagged line like the tool's icon, not a rectangle
+    return `<svg class="sws" viewBox="0 0 26 16" aria-hidden="true"><path d="M2 13.5L9 4l6 7L24 2.5" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" ${dash}/></svg>`;
+  return `<svg class="sws" viewBox="0 0 26 16" aria-hidden="true">${pat}<rect x="2" y="2.5" width="22" height="11" rx="1" ${fill} stroke="${c}" stroke-width="${sw}" ${dash}/>${flow}</svg>`;
 }
 
 /* ---- the little drop-down under Polyline / Rectangle / Add pin ---- */
@@ -54,7 +57,7 @@ function openToolMenu(btn, t){
   menuFor = t; const g = groupOf(t), list = LIB.filter(s => s.group === g);
   const def = t === "pin" ? {...styleFor("pin")} : styleFor(t === "polyline" ? "line" : "poly");
   const cur = activeStyle[t];
-  const row = (id, name, st) => `<button type="button" role="menuitemradio" aria-checked="${String(cur === id)}" data-sid="${id || ""}">${swatchSVG(st, g)}<span>${esc(name)}</span>${cur === id ? '<b class="chkm">✓</b>' : ""}</button>`;
+  const row = (id, name, st) => `<button type="button" role="menuitemradio" aria-checked="${String(cur === id)}" data-sid="${id || ""}">${swatchSVG(st, t === "polyline" ? "polyline" : g)}<span>${esc(name)}</span>${cur === id ? '<b class="chkm">✓</b>' : ""}</button>`;
   m.innerHTML = `<div class="mh">${t === "pin" ? "Add pin" : t === "rect" ? "Rectangle" : "Polyline"} — choose a style</div>` +
     (list.length ? list.map(s => row(s.id, s.name, s)).join("") : `<p class="mempty">No saved styles yet.</p>`) +
     `<hr><button type="button" role="menuitem" data-manage="1">Manage styles</button>`;
