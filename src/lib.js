@@ -6,7 +6,13 @@ const LIB_SEED = [
   {id: "s-wet",  group: "line", name: "Wet area",         color: "#0a84ff", width: 2,   dash: "dash",  fill: "hatch", alpha: 0.25, legend: ""},
   {id: "s-th",   group: "pin",  name: "Test hole",        color: "#ff69b4", shape: "pin",    size: 8, kind: "hole", prefix: "TH",  legend: "Test hole locations"},
   {id: "s-pit",  group: "pin",  name: "Soil pit",         color: "#ff9500", shape: "square", size: 7, kind: "hole", prefix: "Pit", legend: "Soil pit locations"}];
-let LIB = (() => { try { const v = JSON.parse(localStorage.getItem(LIB_KEY) || "null"); if(Array.isArray(v)) return v.filter(s => s.group === "line"); } catch(e){} return LIB_SEED.filter(s => s.group === "line").map(s => ({...s})); })();
+/* the Observations library (user, 2026-12-03 night): its own list — name, symbol, size, colour, legend — used by Evaluate → Add observation */
+const OBS_SEED = [["Spring", "#0a84ff", "circle"], ["Tile outlet", "#8e5cff", "square"], ["Ditch / swale", "#00a3a3", "triangle"], ["Wet area", "#1e90ff", "circle"],
+  ["Rock outcrop", "#8b5a2b", "square"], ["Drainage way", "#00b39f", "triangle"]].map(([name, color, shape], i) => ({id: "o-" + i, group: "obs", name, color, shape, size: 8, legend: ""}));
+let LIB = (() => { let out = null; try { const v = JSON.parse(localStorage.getItem(LIB_KEY) || "null"); if(Array.isArray(v)) out = v.filter(s => s.group === "line" || s.group === "obs"); } catch(e){}
+  if(!out) out = LIB_SEED.filter(s => s.group === "line").map(s => ({...s}));
+  if(!out.some(s => s.group === "obs")) out.push(...OBS_SEED.map(s => ({...s})));   // first time: the usual observations
+  return out; })();
 const saveLib = () => { try { localStorage.setItem(LIB_KEY, JSON.stringify(LIB)); } catch(e){} };
 const activeStyle = {polyline: null, rect: null, pin: null};   // style chosen in each tool's menu (null = Default)
 try { const a = JSON.parse(localStorage.getItem(KEY + "-activeStyle") || "{}"); for(const k in activeStyle) if(a[k] && LIB.find(s => s.id === a[k])) activeStyle[k] = a[k]; } catch(e){}
@@ -73,28 +79,30 @@ $("toolMenu").addEventListener("keydown", ev => {
 document.addEventListener("pointerdown", ev => { if(!$("toolMenu").hidden && !$("toolMenu").contains(ev.target) && !ev.target.closest(".tb[data-tool]")) closeToolMenu(); }, true);
 
 /* ---- the library window ---- */
-let libEditing = null;
-function openLibrary(){ libEditing = null; renderLibrary(); $("libDlg").hidden = false; }
+let libEditing = null, libKind = "line", libBackTo = null;
+function openLibrary(kind, backTo){ libKind = kind === "obs" ? "obs" : "line"; libBackTo = backTo || null; libEditing = null; renderLibrary(); $("libDlg").hidden = false;
+  const t = $("libDlg").querySelector("h3"); if(t) t.textContent = libKind === "obs" ? "Observations library" : "Styles library"; }
 function renderLibrary(){
   const box = $("libBody");
   if(libEditing){ renderLibForm(box); return; }
   const sec = (g, title, addLabel) => {
     const list = LIB.filter(s => s.group === g);
-    return `<h4>${title}</h4>` + (list.length ? list.map(s => `<div class="lrow">${swatchSVG(s, g)}<div class="t"><b>${esc(s.name)}</b><span class="meta">${esc(libDesc(s))}</span></div>
+    return `<h4>${title}</h4>` + (list.length ? list.map(s => `<div class="lrow">${swatchSVG(s, g === "obs" ? "pin" : g)}<div class="t"><b>${esc(s.name)}</b><span class="meta">${esc(libDesc(s))}</span></div>
       <button type="button" class="btn alt sm" data-edit="${s.id}">Edit</button><button type="button" class="x" data-del="${s.id}" aria-label="Delete ${esc(s.name)}">×</button></div>`).join("")
-      : `<p class="empty">No ${g === "pin" ? "pin" : "line"} styles yet.</p>`) +
+      : `<p class="empty">No ${g === "pin" ? "pin" : g === "obs" ? "observations" : "line"} styles yet.</p>`) +
       `<button type="button" class="btn alt sm addst" data-new="${g}">+ ${addLabel}</button>`; };
-  box.innerHTML = sec("line", "Polylines, areas and rectangles", "New style");
+  box.innerHTML = libKind === "obs" ? `<p class="hint">What Evaluate → Add observation offers. Each one drops as a point with its own symbol, size and colour.</p>` + sec("obs", "Observations", "New observation")
+    : sec("line", "Polylines, areas and rectangles", "New style");
   box.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => { libEditing = {...libGet(b.dataset.edit)}; renderLibrary(); }));
   box.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => { const s = libGet(b.dataset.del);
     if(!confirm(`Delete the style "${s.name}"? Things already drawn with it keep their look.`)) return;
     LIB = LIB.filter(x => x.id !== s.id); for(const k in activeStyle) if(activeStyle[k] === s.id) activeStyle[k] = null; saveLib(); saveActive(); renderLibrary(); }));
   box.querySelectorAll("[data-new]").forEach(b => b.addEventListener("click", () => {
-    const g = b.dataset.new; libEditing = g === "pin" ? {id: "", group: "pin", name: "", color: "#ff69b4", shape: "circle", size: 8, kind: "hole", prefix: "TH", legend: ""}
+    const g = b.dataset.new; libEditing = g === "obs" ? {id: "", group: "obs", name: "", color: "#0a84ff", shape: "circle", size: 8, legend: ""} : g === "pin" ? {id: "", group: "pin", name: "", color: "#ff69b4", shape: "circle", size: 8, kind: "hole", prefix: "TH", legend: ""}
       : {id: "", group: "line", name: "", color: "#ff3b30", width: 2.5, dash: "solid", fill: "none", alpha: 0.2, legend: ""}; renderLibrary(); }));
   $("libFoot").hidden = false;
 }
-const libDesc = s => s.group === "pin"
+const libDesc = s => s.group === "obs" ? [{circle: "Circle", square: "Square", triangle: "Triangle", pin: "Teardrop", cross: "Cross"}[s.shape] || "Circle", "size " + (s.size || 8), "legend: " + legendOf(s)].join(" · ") : s.group === "pin"
   ? [{circle: "Circle", square: "Square", triangle: "Triangle", pin: "Teardrop", cross: "Cross"}[s.shape] || "Circle", s.prefix ? `labels ${s.prefix} 1, ${s.prefix} 2…` : "", s.kind === "other" ? "other point" : "", "legend: " + legendOf(s)].filter(Boolean).join(" · ")
   : [`${s.width} px`, {solid: "solid", dash: "dashed", dot: "dotted", flow: "directional"}[s.dash] || "solid", s.fill === "none" ? "no fill" : s.fill === "hatch" ? "hatch fill" : "tint fill", "legend: " + legendOf(s)].join(" · ");
 /* live preview in the style editor: a closed area drawn by the same code (and at the same size) as on the map */
@@ -116,24 +124,24 @@ function drawStylePreview(cvEl, s){
   try { drawItem(it, [0, 0, w, h], 1, false); } finally { ctx = saved.ctx; DPR = saved.DPR; hatchCache.clear(); schedule(); }
 }
 function renderLibForm(box){
-  const s = libEditing, pin = s.group === "pin";
+  const s = libEditing, obs = s.group === "obs", pin = s.group === "pin" || obs;
   const radios = (name, opts, val) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val) === String(v) ? "checked" : ""}>${l}</label>`).join("")}</div>`;
   let h = (pin ? "" : `<canvas class="lcv" id="libCv" aria-label="Preview of an area drawn with this style"></canvas>`) + `<div class="lprev" id="libPrev"${pin ? "" : " hidden"}></div>
-    <label class="f">Style name<input class="inp" data-k="name" value="${esc(s.name)}" placeholder="${pin ? "e.g. Soil pit" : "e.g. Soil delineation"}" autocomplete="off"></label>
+    <label class="f">Style name<input class="inp" data-k="name" value="${esc(s.name)}" placeholder="${obs ? "e.g. Sinkhole" : pin ? "e.g. Soil pit" : "e.g. Soil delineation"}" autocomplete="off"></label>
     <label class="f"><span>Legend entry <span style="font-weight:500">(blank = style name)</span></span><input class="inp" data-k="legend" value="${esc(s.legend || "")}" autocomplete="off"></label>
     <div style="display:grid;gap:4px"><span class="lab">Color</span><div class="swatches" id="libSw"></div></div>`;
   const row = (label, ctrl, id) => `<div class="f lrow2"${id ? ` id="${id}"` : ""}><span class="lab">${label}</span>${ctrl}</div>`;
   if(pin) h += row("Symbol", radios("lsShape", SHAPE_OPTS, s.shape)) +
-    row(LBL.symbolSize, sliderHTML('data-k="size"', 4, 16, 1, s.size || 8, LBL.symbolSize)) +
+    row(LBL.symbolSize, sliderHTML('data-k="size"', 4, 16, 1, s.size || 8, LBL.symbolSize)) + (obs ? "" :
     `<label class="f"><span>Label prefix <span style="font-weight:500">(pins number themselves: Pit 1, Pit 2…)</span></span><input class="inp" data-k="prefix" value="${esc(s.prefix || "")}" autocomplete="off"></label>` +
-    row("Type", radios("lsKind", [["hole","Test hole"],["other","Other point"]], s.kind || "hole"));
+    row("Type", radios("lsKind", [["hole","Test hole"],["other","Other point"]], s.kind || "hole")));
   else h += row(LBL.lineType, radios("lsDash", LINE_OPTS, s.dash || "solid")) +
     row(LBL.lineSize, sliderHTML('data-k="width"', 0.8, 8, 0.2, s.width || 2.5, LBL.lineSize)) +
     row(LBL.fillType, radios("lsFill", FILL_OPTS, s.fill || "none")) +
     row(LBL.fillPct, sliderHTML('data-k="alpha"', 0.05, 0.6, 0.05, s.alpha ?? .2, "Fill strength"), "libAlpha");
   h += `<p class="hint bad" id="libErr"></p><div class="row"><button type="button" class="btn alt" id="libBack">Cancel</button><button type="button" class="btn" id="libSave">Save style</button></div>`;
   box.innerHTML = h; $("libFoot").hidden = true; wireSliders(box);
-  const prev = () => { $("libPrev").innerHTML = swatchSVG(s, s.group) + `<b>${esc(s.name || "New style")}</b>`; if(!pin){ drawStylePreview($("libCv"), s); $("libAlpha").classList.toggle("off", (s.fill || "none") === "none"); } };
+  const prev = () => { $("libPrev").innerHTML = swatchSVG(s, pin ? "pin" : s.group) + `<b>${esc(s.name || "New style")}</b>`; if(!pin){ drawStylePreview($("libCv"), s); $("libAlpha").classList.toggle("off", (s.fill || "none") === "none"); } };
   const sw = () => { $("libSw").innerHTML = PRESETS.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c.toLowerCase() === s.color.toLowerCase()}"></button>`).join("") + `<input type="color" id="libCol" value="${s.color}" aria-label="Custom color">`;
     $("libSw").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { s.color = b.dataset.c; sw(); prev(); }));
     $("libCol").addEventListener("input", () => { s.color = $("libCol").value; prev(); }); };
@@ -144,13 +152,13 @@ function renderLibForm(box){
   $("libBack").addEventListener("click", () => { libEditing = null; renderLibrary(); });
   $("libSave").addEventListener("click", () => {
     s.name = (s.name || "").trim(); if(!s.name){ $("libErr").textContent = "Give the style a name."; return; }
-    if(pin) s.prefix = (s.prefix || "").trim();
+    if(pin && !obs) s.prefix = (s.prefix || "").trim();
     if(s.id){ const i = LIB.findIndex(x => x.id === s.id); if(i >= 0) LIB[i] = {...s}; else LIB.push({...s}); }
     else { s.id = "s-" + Date.now().toString(36); LIB.push({...s}); }
     saveLib(); libEditing = null; renderLibrary(); note(`Saved style "${s.name}"`); });
   setTimeout(() => box.querySelector("[data-k=name]").focus(), 30);
 }
-$("libClose").addEventListener("click", () => { $("libDlg").hidden = true; renderPanel(); });
+$("libClose").addEventListener("click", () => { $("libDlg").hidden = true; renderPanel(); const b = libBackTo; libBackTo = null; if(b) b(); });
 function styleFromItem(it){
   const st = it.style;
   if(it.type === "pin"){ const m = /^(.*?)\s*\d+\s*$/.exec(it.label || ""); return {id: "", group: "pin", name: (it.legend || "").replace(/\s*locations?$/i, "") || "", color: st.color, shape: st.shape || "circle", size: st.size || 8, kind: it.kind || "hole", prefix: m ? m[1] : "", legend: it.legend || ""}; }

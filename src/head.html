@@ -505,10 +505,10 @@ body.ppick .evalbar,body.ppick .toolbar{display:none!important}
 .hnlist{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:150px;overflow-y:auto;padding:2px;margin:2px 0 4px;overscroll-behavior:contain}
 .hnlist button{min-height:40px;border:1px solid var(--line);border-radius:9px;background:#fff;font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer}
 .hnlist button.on{background:var(--soil);color:#fff;border-color:var(--soil)}.hnlist button:disabled{opacity:.35;text-decoration:line-through;cursor:default}
-@media (pointer:coarse){.dlg.small{align-items:flex-start!important;padding-top:max(56px,env(safe-area-inset-top))}}   /* touch: small boxes sit near the top so the keyboard never covers them (user) */
+.dlg.small{align-items:center!important}body.kbd .dlg.small{align-items:flex-start!important;padding-top:calc(var(--kbt,0px) + 12px)}   /* small boxes are centred; only when the keyboard is up do they move to the top of what you can see (user) */
 .oplist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:min(46vh,300px);overflow-y:auto;padding:2px}
 .oplist button{min-height:46px;border:1px solid var(--line);border-radius:10px;background:#fff;font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer;padding:4px 8px;text-align:center}
-.oplist button.well{border-color:#7aa7d6;background:#eef5fd}.oplist.editing button{border-style:dashed}.oplist button i{font-style:normal;color:#c0392b;margin-left:4px}
+.oplist button{display:flex;align-items:center;justify-content:center;gap:6px}.oplist button .sws{width:26px;height:16px;flex:none}.oplist button.well{border-color:#7aa7d6;background:#eef5fd}.oplist.editing button{border-style:dashed}.oplist button i{font-style:normal;color:#c0392b;margin-left:4px}
 .oprow{display:flex;gap:6px}.oprow .inp{flex:1;min-width:0}.oprow[hidden]{display:none}
 body[data-mode=finalize] .search,body[data-mode=finalize] #searchBtn{display:none!important}   /* Review: no search (user) */
 @media (min-width:820px){body:not(.office)[data-mode=finalize] .sheet{top:8px!important;left:8px!important;bottom:auto!important;width:auto!important;padding:0!important;background:transparent!important;box-shadow:none!important;z-index:10}
@@ -990,7 +990,6 @@ h4.bad{color:var(--red)}
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="opT">
     <h3 id="opT">Add observation</h3>
     <div class="oplist" id="opList"></div>
-    <div class="oprow" id="opAddRow" hidden><input class="inp" id="opNew" placeholder="Add to my list, e.g. Sinkhole" autocomplete="off" enterkeyhint="done" aria-label="New common observation"><button type="button" class="btn" id="opAdd">Add</button></div>
     <div class="oprow" id="opPinRow"><input class="inp" id="opName" placeholder="Or name a pin, e.g. Old septic tank" autocomplete="off" enterkeyhint="done" aria-label="Pin name"><button type="button" class="btn" id="opPin">Drop pin</button></div>
     <div class="row"><button type="button" class="btn alt" id="opEdit">Edit my list</button><button type="button" class="btn alt" id="opX">Cancel</button></div>
   </div>

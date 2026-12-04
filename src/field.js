@@ -114,6 +114,11 @@ function askHoleName(){ if(reportLocked()){ lockedNote(); return; } const d = $(
   L.hidden = !m; d.hidden = false; inp.blur();
   requestAnimationFrame(() => { const on = L.querySelector(".on"); if(on) L.scrollTop = on.offsetTop - L.clientHeight/2 + on.offsetHeight/2; });
   if(!matchMedia("(pointer: coarse)").matches) setTimeout(() => { inp.focus(); inp.select(); }, 30); }   // computers: type straight away
+/* the on-screen keyboard (user, 2026-12-03 night): Add test hole / Add observation boxes stay centred, and only move up to the top of the
+   visible area when the keyboard opens and would cover them */
+if(window.visualViewport){ const vv = window.visualViewport, kb = () => { const up = innerHeight - vv.height > 120;
+    document.body.classList.toggle("kbd", up); document.body.style.setProperty("--kbt", Math.max(0, Math.round(vv.offsetTop)) + "px"); };
+  vv.addEventListener("resize", kb); vv.addEventListener("scroll", kb); }
 $("hnList").addEventListener("click", ev => { const b = ev.target.closest("button[data-n]"); if(!b || b.disabled) return; $("hnIn").value = b.dataset.n;
   for(const x of $("hnList").querySelectorAll("button")){ x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); } });
 $("hnIn").addEventListener("input", () => { const v = $("hnIn").value.trim().toLowerCase(); for(const x of $("hnList").querySelectorAll("button")){ const on = x.dataset.n.toLowerCase() === v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); } });
@@ -921,30 +926,23 @@ $("evHole").addEventListener("click", askHoleName);   // asks for the name first
 $("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } openObsPick(); });
 /* Add observation (user, 2026-12-03 night): pick one of your common observations (kept in your evaluator profile — add or remove your own),
    a well, or a pin you just name. No colours or styles here. Then it drops at the GPS spot. */
-const OBS_DEFAULT = ["Spring", "Tile outlet", "Ditch / swale", "Wet area", "Rock outcrop", "Drainage way"];
-const obsCommon = () => Array.isArray(profile.obsCommon) ? profile.obsCommon : OBS_DEFAULT;
-let obsEditing = false;
-function openObsPick(){ obsEditing = false; $("opName").value = ""; renderObsPick(); $("obsPick").hidden = false; }
+/* the choices come from the Observations library (lib.js, group "obs": name, symbol, size, colour, legend — user, 2026-12-03 night) */
+const obsCommon = () => LIB.filter(s => s.group === "obs");
+function openObsPick(){ $("opName").value = ""; renderObsPick(); $("obsPick").hidden = false; }
 function renderObsPick(){ const L = obsCommon();
-  $("opList").innerHTML = L.map((t, k) => `<button type="button" data-op="${k}">${esc(t)}${obsEditing ? ' <i aria-label="Remove">✕</i>' : ""}</button>`).join("") +
-    (obsEditing ? "" : `<button type="button" class="well" data-op="well"><b>⊗</b> Well</button>`);
-  $("opList").classList.toggle("editing", obsEditing); $("opEdit").textContent = obsEditing ? "Done editing" : "Edit my list";
-  $("opAddRow").hidden = !obsEditing; $("opPinRow").hidden = obsEditing; }
-function obsDrop(label, type){ $("obsPick").hidden = true;
+  $("opList").innerHTML = L.map((s, k) => `<button type="button" data-op="${k}">${swatchSVG(s, "pin")}<span>${esc(s.name)}</span></button>`).join("") +
+    `<button type="button" class="well" data-op="well"><b>⊗</b> Well</button>`;
+  $("opEdit").textContent = "Edit my list"; $("opPinRow").hidden = false; }
+function obsDrop(label, type, st){ $("obsPick").hidden = true;
   gpsStart(fix => { const before = snap(), p = toMerc(fix.lon, fix.lat); let it;
     if(type === "well"){ it = {id: nextId++, type: "well", pts: [p], style: styleFor("well"), label: "WELL", legend: ""}; items.push(it); }
-    else { it = addPin(p, label, "other", {color: "#0a84ff"}); it.obs = {type: label, note: ""}; }
+    else { it = addPin(p, label, "other", st ? {color: st.color, shape: st.shape || "circle", size: st.size || 8} : {color: "#0a84ff"}); it.obs = {type: label, note: ""};
+      if(st){ it.legend = legendOf(st); it.styleId = st.id; } }
     it.gps = {acc: Math.round(fix.acc*3.28)}; selId = it.id; commit(before); changed(); note(`${type === "well" ? "Well" : label} added — GPS ±${it.gps.acc} ft`, 3000); }); }
 $("opList").addEventListener("click", ev => { const b = ev.target.closest("button[data-op]"); if(!b) return; const k = b.dataset.op;
   if(k === "well"){ obsDrop("Well", "well"); return; }
-  const L = [...obsCommon()];
-  if(obsEditing){ L.splice(+k, 1); profile.obsCommon = L; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderObsPick(); return; }
-  obsDrop(L[+k], "obs"); });
-$("opEdit").addEventListener("click", () => { obsEditing = !obsEditing; renderObsPick(); });
-function opAddCommon(){ const v = $("opNew").value.trim(); if(!v) return; const L = [...obsCommon()]; if(!L.some(x => x.toLowerCase() === v.toLowerCase())) L.push(v);
-  profile.obsCommon = L; saveProfile(); if(typeof syncSoon === "function") syncSoon(); $("opNew").value = ""; renderObsPick(); }
-$("opAdd").addEventListener("click", opAddCommon);
-$("opNew").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); opAddCommon(); } });
+  const s = obsCommon()[+k]; if(s) obsDrop(s.name, "obs", s); });
+$("opEdit").addEventListener("click", () => { $("obsPick").hidden = true; openLibrary("obs", openObsPick); });
 function opPin(){ const v = $("opName").value.trim(); if(!v){ $("opName").focus(); return; } obsDrop(v, "obs"); }
 $("opPin").addEventListener("click", opPin);
 $("opName").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); opPin(); } });
