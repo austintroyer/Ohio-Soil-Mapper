@@ -779,6 +779,10 @@ body.office .otop{display:flex;position:fixed;left:0;right:0;top:0;height:52px;z
 .ocrumb{display:flex;align-items:center;gap:7px;min-width:0;font-size:14px}.ocrumb span{opacity:.55}
 .ocrumb button{all:unset;cursor:pointer;color:#e9dccb;white-space:nowrap;border-radius:4px}.ocrumb button:hover{color:#fff;text-decoration:underline}.ocrumb button:focus-visible{outline:2px solid #fff}
 .ocrumb #oJob{color:#fff;font-weight:700;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+/* inside a job, the way out is a big Back (user, 2026-12-04) — it goes to All jobs */
+.brand .brandjobs.bigback{height:42px;padding:0 18px 0 14px;font-size:17px;font-weight:800;background:#fff;color:var(--soil);border:0;border-radius:11px;margin-right:-4px}
+#topJobs.bigback{background:var(--soil)!important;color:#fff!important;border-radius:11px}#topJobs.bigback svg{width:24px;height:24px}
+.ocrumb #oAll.bigback{background:#fff;color:var(--soil);font-weight:800;font-size:15.5px;padding:7px 16px 7px 12px;border-radius:10px;text-decoration:none}.ocrumb #oAll.bigback:hover{background:#f1ebe3;text-decoration:none}
 .otop .jst{background:rgba(255,255,255,.14);color:#f3e9dc;flex:none}.otop .jst.done{background:#2f7d46;color:#fff}
 .otabs{display:flex;gap:2px;background:rgba(255,255,255,.09);border-radius:10px;padding:3px;flex:none}
 .otabs button{border:0;background:transparent;color:#e9dccb;font:700 13.5px Figtree,system-ui,sans-serif;padding:0 14px;height:34px;border-radius:8px;cursor:pointer}
@@ -951,7 +955,7 @@ h4.bad{color:var(--red)}
 </head>
 <body>
 <header class="otop" id="oTop" aria-label="Job">
-  <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll">All jobs</button><span aria-hidden="true">›</span><button type="button" id="oJob" title="Rename job"></button></nav><i class="jst" id="oStat"></i></div>
+  <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll" class="bigback" aria-label="Back to all jobs">‹ Back</button><button type="button" id="oJob" title="Rename job"></button></nav><i class="jst" id="oStat"></i></div>
   <div class="otabs" role="tablist" aria-label="Workflow"><button type="button" data-mode="job" role="tab">Job info</button><button type="button" data-mode="map" role="tab">Create Map</button><button type="button" data-mode="finalize" role="tab">Review</button></div>
   <div class="ocenter" id="oCenter"></div>
   <div class="oright"><span class="osync" id="oSync"></span><button type="button" class="obtn" id="oSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="obtn" id="oMenu" aria-label="Menu" aria-haspopup="menu" title="Menu">⋯</button></div>
@@ -972,7 +976,7 @@ h4.bad{color:var(--red)}
   </div>
 
   <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
-    <button type="button" class="more jobsbtn" id="topJobs" aria-label="All jobs" title="All jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="map" role="tab"><i>3</i>Create Map</button><button type="button" data-mode="finalize" role="tab"><i>4</i>Review</button>
+    <button type="button" class="more jobsbtn bigback" id="topJobs" aria-label="Back to all jobs" title="Back to all jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5L7.5 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="map" role="tab"><i>3</i>Create Map</button><button type="button" data-mode="finalize" role="tab"><i>4</i>Review</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="holepop pastpop" id="pastPop" hidden role="dialog" aria-label="Past test hole"></div>
@@ -1028,7 +1032,7 @@ h4.bad{color:var(--red)}
 
 <section class="sheet" id="sheet" aria-label="Drawing tools and map items">
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
-  <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs" id="brandJobs">All jobs</button></div>
+  <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs bigback" id="brandJobs" aria-label="Back to all jobs">‹ Back</button></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
     <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="map" role="tab"><i>3</i>Create Map</button><button type="button" data-mode="finalize" role="tab"><i>4</i>Review</button>
   </div>
