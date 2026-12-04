@@ -70,9 +70,13 @@ function autoLim(f, k){
   if(k === "bedrock"){ const r = hs.find(z => /^R/.test(z.hz || "") || /bedrock/i.test(z.other || "")); if(r) return {v: String(numOr(r.top) ?? ""), note: ""}; }
   return {v: notFoundText(f), note: ""};
 }
-const limOf = (f, k) => { const l = f.lim[k] || {};   // what the evaluator picked; "__deep" = > the depth of this hole; left blank = NA
+/* a limiting condition left blank fills in as N/A, or as > the deepest depth of the profile — Settings → Preferences (user, 2026-12-04) */
+const LIMBLANK_KEY = KEY + "-limblank";
+const limBlankPref = () => { try { return localStorage.getItem(LIMBLANK_KEY) === "deep" ? "deep" : "na"; } catch(e){ return "na"; } };
+const limDefault = f => { if(limBlankPref() === "deep"){ const d = hzDeep(f); if(d != null) return ">" + d; } return "N/A"; };
+const limOf = (f, k) => { const l = f.lim[k] || {};   // what the evaluator picked; "__deep" = > the depth of this hole; left blank = the preference above
   let v = l.v ?? ""; if(v === "__deep"){ const d = hzDeep(f); v = d != null ? ">" + d : ""; }
-  const blank = v === ""; if(blank) v = "NA";
+  const blank = v === ""; if(blank) v = limDefault(f);
   return {v, note: l.note || "", set: true, blank, present: !blank && numOr(v) != null && !/^[>n]/i.test(v)}; };
 function checks(f){
   const out = [];
@@ -518,7 +522,7 @@ let pickSt = null;
 function closePicker(){ if(pickSt && pickSt.btn) pickSt.btn.classList.remove("picking"); pickSt = null; const p = $("pickPop"); p.hidden = true; p.innerHTML = ""; }
 function limDepthItems(f){ const deep = hzDeep(f), set = new Set();
   for(const z of f.hz) for(const v of [z.top, z.bot]) if(v !== "" && v != null && String(v) !== "0") set.add(String(v));
-  return [{v: "__deep", l: deep != null ? ">" + deep : ">depth of hole"}, {v: "NA", l: "NA"}, ...[...set].sort((a, b) => +a - +b).map(v => ({v, l: v})), {v: "__other", l: "other…"}]; }
+  return [{v: "__deep", l: deep != null ? ">" + deep : ">depth of hole"}, {v: "N/A", l: "N/A"}, ...[...set].sort((a, b) => +a - +b).map(v => ({v, l: v})), {v: "__other", l: "other…"}]; }
 function placePicker(btn, items, cur, info){
   const pop = $("pickPop");
   pop.innerHTML = items.map(o => `<button type="button" role="option" data-v="${esc(o.v)}" aria-selected="${o.v === cur && o.v !== ""}">${esc(o.l)}</button>`).join("");
@@ -581,7 +585,7 @@ document.addEventListener("pointerdown", ev => { if(pickSt && !$("pickPop").cont
 /* ---- a small number keypad (user, 2026-12-04): depths and other numbers without the phone's half-screen keyboard — Review and the soil log ---- */
 let kpSt = null;
 function openKeypad(anchor, o, done, cancel){ closeKeypad(); const k = $("kpad"); kpSt = {anchor, done, cancel, v: String(o.value ?? "")};
-  $("kpT").textContent = o.title || ""; $("kpNA").hidden = !o.na; $("kpGT").hidden = !o.gt; $("kpDash").hidden = !o.dash; kpSt.dash = !!o.dash; kpShow(); k.hidden = false;
+  $("kpT").textContent = o.title || ""; $("kpGT").hidden = !o.gt; kpSt.dash = true; kpShow(); k.hidden = false;   // a dash key always (user, 2026-12-04: it replaced NA)
   const r = anchor.getBoundingClientRect(), w = k.offsetWidth, h = k.offsetHeight;
   let top = r.bottom + 4; if(top + h > innerHeight - 6) top = Math.max(6, r.top - h - 4);
   k.style.top = Math.round(top) + "px"; k.style.left = Math.round(Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width/2 - w/2))) + "px";
@@ -595,7 +599,7 @@ $("kpad").addEventListener("click", ev => { const b = ev.target.closest("button"
   else if(k === "NA") kpSt.v = "NA";
   else if(k === ">") kpSt.v = kpSt.v.startsWith(">") ? kpSt.v.slice(1) : ">" + (kpSt.v === "NA" ? "" : kpSt.v);
   else if(k === "-"){ if(kpSt.v && !kpSt.v.includes("-") && /\d$/.test(kpSt.v)) kpSt.v += "-"; else return; }   // a range, e.g. 6-12 (percent slope)
-  else { if(kpSt.v === "NA") kpSt.v = ""; const part = kpSt.v.split("-").pop(); if(k === "." && part.includes(".")) return; if(kpSt.v.replace(/\D/g, "").length >= (kpSt.dash ? 6 : 4)) return; kpSt.v += k; }
+  else { if(kpSt.v === "NA") kpSt.v = ""; const part = kpSt.v.split("-").pop(); if(k === "." && part.includes(".")) return; if(kpSt.v.replace(/\D/g, "").length >= (kpSt.v.includes("-") ? 6 : 4)) return; kpSt.v += k; }
   kpSt.typed = true; kpShow(); });
 /* a tap outside the keypad keeps what was typed — no need to press OK (user, 2026-12-04); nothing typed = nothing changes */
 document.addEventListener("pointerdown", ev => { if(kpSt && !$("kpad").contains(ev.target) && ev.target !== kpSt.anchor){ const s = kpSt; closeKeypad(); if(s.typed) s.done(s.v.trim()); else if(s.cancel) s.cancel(); } }, true);
@@ -620,6 +624,9 @@ $("logBody").addEventListener("focusout", ev => { const el = ev.target.closest &
 /* the site lines of the form, at the top of the soil log (user, 2026-12-04): filled in from the map (ochre) and changed with a tap */
 const SITE_TOP = [["landuse", "Land Use / Vegetation"], ["landform", "Landform"], ["position", "Position on Landform"], ["slope", "Percent Slope"], ["shape", "Shape of Slope"]];
 const SLOPES = ["0-2", "2-6", "6-12", "12-18", "18-25", "25-35", "35-50"];
+/* the Land Use / Vegetation choices are the evaluator's own — Settings → Preferences (user, 2026-12-04) */
+const LANDUSE_KEY = KEY + "-landuse", LANDUSE_DEF = ["Hay field", "Corn field", "Soybean stubble", "Crop field", "Pasture", "Mowed grass", "Lawn", "Woods", "Brush", "Fallow field"];
+function landUses(){ try { const a = JSON.parse(localStorage.getItem(LANDUSE_KEY) || "null"); if(Array.isArray(a) && a.length) return a; } catch(e){} return LANDUSE_DEF.slice(); }
 let siteOther = null;   // the site line being typed into (land use "type…")
 function siteTopHTML(f){ const sug = k => (f.sug || []).includes(k), cell = ([k, label]) => { const v = f[k] ?? "", shown = k === "slope" && v !== "" ? String(v).replace(/%$/, "") : v;
     const box = siteOther === k ? `<input class="sv inp" data-sto="${k}" value="${esc(v)}" autocomplete="off" enterkeyhint="done" aria-label="${label}">`
@@ -627,7 +634,8 @@ function siteTopHTML(f){ const sug = k => (f.sug || []).includes(k), cell = ([k,
     return `<div class="sl"><span>${label}:</span>${box}</div>`; };
   return `<div class="sitetop"><div>${SITE_TOP.slice(0, 3).map(cell).join("")}</div><div>${SITE_TOP.slice(3).map(cell).join("")}</div></div>`; }
 function openSitePicker(btn){ const k = btn.dataset.st, f = fieldOf(logHole()), cur = String(f[k] ?? "");
-  const opts = k === "landuse" ? [...$("luList").options].map(o => o.value) : k === "landform" ? LANDFORMS : k === "position" ? POSITIONS : k === "shape" ? SHAPES : SLOPES;
+  if(k === "slope"){ openKeypad(btn, {title: "Percent slope", value: cur.replace(/%$/, "")}, t => siteSet("slope", t)); return; }   // straight to the small keypad (user, 2026-12-04)
+  const opts = k === "landuse" ? landUses() : k === "landform" ? LANDFORMS : k === "position" ? POSITIONS : k === "shape" ? SHAPES : SLOPES;
   const other = {v: "__other", l: k === "slope" ? "other…" : k === "landuse" ? "Custom…" : "type…"};
   const items = [...(k === "landuse" ? [other] : []), {v: "", l: "—"}, ...(cur && !opts.some(o => o.toLowerCase() === cur.toLowerCase()) ? [{v: cur, l: cur}] : []), ...opts.map(o => ({v: o, l: o})), ...(k === "landuse" ? [] : [other])];   // land use: Custom… first (user, 2026-12-04)
   placePicker(btn, items, opts.find(o => o.toLowerCase() === cur.toLowerCase()) || cur, {kind: "site", k}); }
@@ -648,7 +656,7 @@ function renderForm(it, f){
   const deep = hzDeep(f), tops = [...new Set(f.hz.map(z => String(z.top ?? "")).concat(f.hz.map(z => String(z.bot ?? ""))).filter(v => v !== "" && v !== "0"))].sort((a, b) => +a - +b);
   h += `<div class="tblwrap lt"><table class="hzt flim"><colgroup><col style="width:41%"><col style="width:17%"><col></colgroup><thead><tr><th><b>Limiting Conditions</b></th><th>Depth to (in.)</th><th>Descriptive Notes</th></tr></thead><tbody>`;
   LIMS.forEach(([k, name], r) => { const l = f.lim[k] || {}, v = l.v ?? "", known = ["", "__deep", "n/a"].includes(v) || tops.includes(String(v));
-    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><input class="c lv" data-lv="${k}" value="${esc(limOf(f, k).blank ? "" : limOf(f, k).v)}" placeholder="NA" inputmode="${matchMedia("(pointer: coarse)").matches ? "none" : "decimal"}" enterkeyhint="next" autocomplete="off" aria-label="${name} depth (in.), blank = NA"></td>`+
+    h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><input class="c lv" data-lv="${k}" value="${esc(limOf(f, k).blank ? "" : limOf(f, k).v)}" placeholder="${esc(limDefault(f))}" inputmode="${matchMedia("(pointer: coarse)").matches ? "none" : "decimal"}" enterkeyhint="next" autocomplete="off" aria-label="${name} depth (in.)"></td>`+
       `<td><input class="c wide" data-ln="${k}" value="${esc(l.note || "")}" autocomplete="off" aria-label="${name} notes"></td></tr>`; });
   h += `</tbody></table></div>` + fld("Remarks / risk factors", `<textarea class="inp" data-f="remarks" rows="2">${esc(f.remarks || "")}</textarea>`);
   // no Site details section at the bottom any more (user, 2026-12-04): the site lines are at the top; county / township / lot are on Job info
@@ -1175,7 +1183,7 @@ function finPageFields(it, rows, start, cont){
     [200.2, {label: "Latitude / longitude", ro: "To change the location, move the test hole on the map (Evaluate → hold and drag it).", get: () => llOf(it.pts[0]).map(n => n.toFixed(6)).join(", ")}]];
   for(const [y, d] of left) F.push({...L(y, 127, 133), ...d, nav: hdr});
   F.push({x: 122, y: 199, w: 125, h: 13, label: "Method", get: () => f.method || "", set: v => { f.method = v; }, opts: ["pit", "auger", "probe"], method: true, nav: hdr});
-  const mid = [[83.8, fF("landuse", "Land use / vegetation", ["Hay field","Lawn","Cropland","Pasture","Woods","Brush","Fallow field"])], [95.5, fF("landform", "Landform", LANDFORMS)], [107.2, fF("position", "Position on landform", POSITIONS)],
+  const mid = [[83.8, fF("landuse", "Land use / vegetation", landUses())], [95.5, fF("landform", "Landform", LANDFORMS)], [107.2, fF("position", "Position on landform", POSITIONS)],
     [118.8, {...fF("slope", "Percent slope"), show: v => v ? String(v).replace(/%$/, "") + "%" : ""}], [130.2, fF("shape", "Shape of slope", SHAPES)], [153.8, fF("date", "Date")],
     [165.2, pF(profile.company ? "company" : "name", profile.company ? "Evaluator company" : "Evaluator name", !profile.company)], [177.0, profile.company ? pF("name", "Evaluator name", 1) : {label: "Evaluator (2nd line)", ro: "Add a company in your evaluator profile and your name moves to this line.", get: () => ""}],
     [188.8, pF("addr1", "Evaluator address")], [200.2, pF("addr2", "Evaluator address (line 2)")]];
@@ -1194,7 +1202,7 @@ function finPageFields(it, rows, start, cont){
           return Array.from({length: 72}, (_, k) => String(t0 + 1 + k)); } : null}); }); });
   if(!cont){
     LIMS.forEach(([k, name], r) => { const y0 = ODH_LIM[r], y1 = ODH_LIM[r + 1];
-      F.push({x: 139, y: y0, w: 85, h: y1 - y0, tx: 180.7, base: y0 + 8.8, size: 8.5, max: 80, align: "c", label: name + " — depth to (in.), blank = NA", numeric: true,
+      F.push({x: 139, y: y0, w: 85, h: y1 - y0, tx: 180.7, base: y0 + 8.8, size: 8.5, max: 80, align: "c", label: name + " — depth to (in.)", numeric: true,
         get: () => { const l = limOf(f, k); return l.blank ? "" : l.v; }, text: () => limOf(f, k).v, na: () => limOf(f, k).blank, set: v => { f.lim[k] = {...(f.lim[k] || {}), v: String(v).trim(), set: true}; }, nav: true});
       F.push({x: 224, y: y0, w: 150, h: y1 - y0, tx: 226, base: y0 + 8.8, size: 7.5, max: 145, label: name + " — descriptive notes",
         get: () => (f.lim[k] || {}).note || "", set: v => { f.lim[k] = {...(f.lim[k] || {}), note: v, set: true}; }, nav: true}); });
@@ -1269,7 +1277,7 @@ function feOpen(n, typeIt){ const F = finFields[n]; if(!F) return; closePicker()
   const ed = $("finEd"); ed.hidden = false; $("feLbl").textContent = F.label;
   const ta = $("feTa"), inp = $("feIn"), v = F.get();
   ta.hidden = !F.remarks; inp.hidden = !!F.remarks; const box = F.remarks ? ta : inp; box.value = v;
-  inp.inputMode = NUMK.has(F.k) || F.numeric || (F.label === "Percent slope") ? "decimal" : "text"; inp.placeholder = F.numeric ? "NA" : "";
+  inp.inputMode = NUMK.has(F.k) || F.numeric || (F.label === "Percent slope") ? "decimal" : "text"; inp.placeholder = F.numeric ? "N/A" : "";
   $("feDelRow").hidden = !(F.row != null && F.row < fieldOf(items.find(i => i.id === F.hole)).hz.length);
   const o = F.opts && F.opts.length ? F.opts.map(x => Array.isArray(x) ? x : [x, x]) : null;
   $("feOpts").innerHTML = o ? o.map(([val, l]) => `<button type="button" data-v="${esc(val)}" aria-pressed="${val !== "" && val === v}">${esc(l)}</button>`).join("") : "";
