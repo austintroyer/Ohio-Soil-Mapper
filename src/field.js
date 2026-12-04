@@ -554,7 +554,7 @@ function pickChoose(v){
     siteOther = k; renderLog(); const el = $("logBody").querySelector(`[data-sto="${k}"]`); if(el){ el.focus(); el.select(); } return; }
   if(P.kind === "lim"){
     const put = v => { f.lim[P.k] = {...(f.lim[P.k] || {}), v, set: true}; logChanged(true);
-      const nx = $("logBody").querySelector(`.flim tr[data-r="${P.r + 1}"] [data-lv]`); if(nx && v !== "") openPicker(nx); };
+      };   // a limiting condition stays put — no jump to the next row (user, 2026-12-04)
     if(v === "__other"){ openKeypad(P.btn, {title: "Depth to " + LIMS[P.r][1].toLowerCase() + " (in.)", value: "", na: true, gt: true}, t => put(t)); return; }   // small keypad, not the phone keyboard (user)
     put(v); return; }
   const col = P.col, i = Math.min(P.i, f.hz.length);   // a lower blank row fills the next horizon in order
@@ -589,8 +589,9 @@ $("kpad").addEventListener("click", ev => { const b = ev.target.closest("button"
   else if(k === ">") kpSt.v = kpSt.v.startsWith(">") ? kpSt.v.slice(1) : ">" + (kpSt.v === "NA" ? "" : kpSt.v);
   else if(k === "-"){ if(kpSt.v && !kpSt.v.includes("-") && /\d$/.test(kpSt.v)) kpSt.v += "-"; else return; }   // a range, e.g. 6-12 (percent slope)
   else { if(kpSt.v === "NA") kpSt.v = ""; const part = kpSt.v.split("-").pop(); if(k === "." && part.includes(".")) return; if(kpSt.v.replace(/\D/g, "").length >= (kpSt.dash ? 6 : 4)) return; kpSt.v += k; }
-  kpShow(); });
-document.addEventListener("pointerdown", ev => { if(kpSt && !$("kpad").contains(ev.target) && ev.target !== kpSt.anchor){ const s = kpSt; closeKeypad(); if(s.cancel) s.cancel(); } }, true);
+  kpSt.typed = true; kpShow(); });
+/* a tap outside the keypad keeps what was typed — no need to press OK (user, 2026-12-04); nothing typed = nothing changes */
+document.addEventListener("pointerdown", ev => { if(kpSt && !$("kpad").contains(ev.target) && ev.target !== kpSt.anchor){ const s = kpSt; closeKeypad(); if(s.typed) s.done(s.v.trim()); else if(s.cancel) s.cancel(); } }, true);
 addEventListener("keydown", ev => { if(!kpSt) return; if(ev.key === "-" && kpSt.dash){ ev.preventDefault(); $("kpad").querySelector('[data-k="-"]').click(); return; } if(/^[0-9.]$/.test(ev.key)){ ev.preventDefault(); $("kpad").querySelector(`[data-k="${ev.key}"]`).click(); }
   else if(ev.key === "Backspace"){ ev.preventDefault(); $("kpad").querySelector('[data-k="del"]').click(); } else if(ev.key === "Enter"){ ev.preventDefault(); $("kpad").querySelector('[data-k="ok"]').click(); }
   else if(ev.key === "Escape"){ ev.preventDefault(); $("kpad").querySelector('[data-k="x"]').click(); } }, true);
@@ -598,8 +599,7 @@ $("logBody").addEventListener("scroll", () => { if(pickSt && !pickSt.placing && 
 /* limiting conditions in the soil log (user, 2026-12-04): on a touch screen a tap opens the small keypad, not the phone keyboard */
 function limKeypad(el){ const f = fieldOf(logHole()), k = el.dataset.lv, r = +el.closest("tr").dataset.r;
   openKeypad(el, {title: "Depth to " + LIMS[r][1].toLowerCase() + " (in.)", value: el.value === "NA" ? "" : el.value, na: true, gt: true}, v => {
-    f.lim[k] = {...(f.lim[k] || {}), v, set: true}; el.value = v; logChanged(true);
-    const nx = $("logBody").querySelector(`.flim tr[data-r="${r + 1}"] [data-lv]`); if(nx && v !== "") setTimeout(() => limKeypad(nx), 60); }); }
+    f.lim[k] = {...(f.lim[k] || {}), v, set: true}; el.value = v; logChanged(true); }); }   // no jump to the next row, nothing left picked (user, 2026-12-04)
 $("logBody").addEventListener("pointerdown", ev => { const el = ev.target.closest("input[data-lv]"); if(!el || !matchMedia("(pointer: coarse)").matches) return;
   ev.preventDefault(); el.blur(); limKeypad(el); });
 $("logBody").addEventListener("focusin", ev => { const el = ev.target.closest("input[data-lv]"); if(el && matchMedia("(pointer: coarse)").matches){ el.blur(); if(!kpSt) limKeypad(el); } });
@@ -666,7 +666,7 @@ $("logBody").addEventListener("change", ev => {
   if(lv){ ev.stopImmediatePropagation(); const f = fieldOf(logHole()), r = +el.closest("tr").dataset.r;
     if(el.value === "__other"){ const v = prompt("Depth to " + LIMS[r][1] + " (in.)", ""); if(v == null){ renderLog(); return; } f.lim[lv] = {...(f.lim[lv] || {}), v: v.trim(), set: true}; }
     else f.lim[lv] = {...(f.lim[lv] || {}), v: el.value, set: true};
-    logChanged(true); const nx = $("logBody").querySelector(`.flim tr[data-r="${r + 1}"] [data-lv]`); if(nx){ nx.focus(); try { nx.showPicker(); } catch(e){} } return; }
+    logChanged(true); return; }
 }, true);
 $("logBody").addEventListener("input", ev => { const el = ev.target;
   if(el.dataset && el.dataset.lv && el.tagName === "INPUT"){ const f = fieldOf(logHole()); f.lim[el.dataset.lv] = {...(f.lim[el.dataset.lv] || {}), v: el.value.trim(), set: true}; saveLogSoon(); ev.stopImmediatePropagation(); return; }
@@ -678,7 +678,7 @@ $("logBody").addEventListener("input", ev => { const el = ev.target;
     if(FORM_COLS[col].k === "bot"){ const sp = $("logBody").querySelector(`.fz tr[data-i="${i + 1}"] .dep span`); if(sp) sp.textContent = el.value; refreshDeep(f); }
     saveLogSoon(); } }, true);
 $("logBody").addEventListener("keydown", ev => { const el = ev.target;
-  if(ev.key === "Enter" && el.dataset && el.dataset.lv){ ev.preventDefault(); ev.stopImmediatePropagation(); const r = +el.closest("tr").dataset.r, nx = $("logBody").querySelector(`.flim tr[data-r="${r + 1}"] [data-lv]`); if(nx){ nx.focus(); nx.select(); } else el.blur(); return; }
+  if(ev.key === "Enter" && el.dataset && el.dataset.lv){ ev.preventDefault(); ev.stopImmediatePropagation(); el.blur(); return; }   // stays on this row (user)
   const tr = el.closest && el.closest(".fz tr[data-i]");
   if(tr && ev.key === "Enter" && el.tagName === "INPUT"){ ev.preventDefault(); ev.stopImmediatePropagation(); const i = +tr.dataset.i, col = +el.dataset.col; formOther = null; if(FORM_COLS[col].k === "bot" || el.dataset.col) { logChanged(true); formNext(i, col); } } }, true);
 function refreshDeep(f){ const d = hzDeep(f); for(const o of $("logBody").querySelectorAll('.flim option[value="__deep"]')) o.textContent = d != null ? ">" + d : ">depth of hole"; }
@@ -1254,7 +1254,7 @@ function feOpen(n, typeIt){ const F = finFields[n]; if(!F) return; closePicker()
     const its = [...(o.some(([v]) => v === "") ? [] : [{v: "", l: "—"}]), ...(cur && !o.some(([v]) => v === cur) ? [{v: cur, l: cur}] : []), ...o.map(([v, l]) => ({v, l: l === "" ? "—" : l})), {v: "__other", l: F.depthOpts ? "other…" : "type…"}];
     requestAnimationFrame(() => { finShow(n); requestAnimationFrame(() => placePicker(el, its, cur, {kind: "fin", n, body: $("finPages")})); }); return; }
   if(el && !F.remarks && (NUMK.has(F.k) || F.numeric || F.label === "Percent slope") && matchMedia("(pointer: coarse)").matches){   // also from "other…" in a list $("finEd").hidden = true; finPad();
-    requestAnimationFrame(() => { finShow(n); requestAnimationFrame(() => openKeypad(el, {title: F.label, value: F.get() === "NA" ? "" : F.get(), na: !!F.numeric, gt: !!F.numeric}, v => { finAt = n; feSet(v, true).then(() => feStep(1)); })); }); return; }
+    requestAnimationFrame(() => { finShow(n); requestAnimationFrame(() => openKeypad(el, {title: F.label, value: F.get() === "NA" ? "" : F.get(), na: !!F.numeric, gt: !!F.numeric}, v => { finAt = n; feSet(v, true).then(() => F.numeric ? feClose() : feStep(1)); }, () => feClose())); }); return; }
   const ed = $("finEd"); ed.hidden = false; $("feLbl").textContent = F.label;
   const ta = $("feTa"), inp = $("feIn"), v = F.get();
   ta.hidden = !F.remarks; inp.hidden = !!F.remarks; const box = F.remarks ? ta : inp; box.value = v;

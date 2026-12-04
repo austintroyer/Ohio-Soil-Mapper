@@ -170,6 +170,7 @@ function arrow(ax, ay, bx, by, size, color){   // arrowhead at b pointing from a
   ctx.lineJoin = "miter"; ctx.miterLimit = 6; ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.stroke();
   ctx.fillStyle = color; ctx.fill(); ctx.restore(); }
 const ICON_ZOOM = `<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.3" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M15.3 15.3L20.5 20.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+const ICON_REPORT = `<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M6 3h8.5L19 7.5V21H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12h7M9 15h7M9 18h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;   // a soil report (the test hole's log)
 const ICON_TRASH = `<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M3.5 6.5h17M9 6.5V4h6v2.5M5.8 6.5l1.1 14h10.2l1.1-14M10 10.5v6.5M14 10.5v6.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SHAPE_OPTS = [
   ["pin", `<svg class="shp" viewBox="0 0 20 20" aria-label="Pin"><path fill-rule="evenodd" fill="currentColor" d="M10 19C9.3 17.4 4.4 13 4.4 8.6a5.6 5.6 0 0 1 11.2 0C15.6 13 10.7 17.4 10 19zM10 6.4a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4z"/></svg>`],
@@ -896,9 +897,13 @@ function renderPanel(){
       z.addEventListener("click", ev => { ev.stopPropagation(); zoomTo(it); });
       const x = document.createElement("button"); x.type = "button"; x.innerHTML = ICON_TRASH; x.title = "Delete"; x.className = "del"; x.setAttribute("aria-label", "Delete " + (it.label || TYPE_NAME[it.type]));
       x.addEventListener("click", ev => { ev.stopPropagation(); deleteItem(it.id); });
+      /* test holes (user, 2026-12-04): a soil-report button beside Zoom and Delete opens the hole's report for editing */
+      const rp = it.type === "pin" && (it.kind || "hole") === "hole" && !it.priv ? document.createElement("button") : null;
+      if(rp){ rp.type = "button"; rp.innerHTML = ICON_REPORT; rp.title = "Soil report"; rp.className = "rep"; rp.setAttribute("aria-label", "Open the soil report for " + (it.label || "test hole"));
+        rp.addEventListener("click", ev => { ev.stopPropagation(); if(typeof openLog === "function") openLog(it.id); }); }
       const pick = () => { selId = it.id; propsOpenFor = it.id; selVtx = -1; if(tool !== "select") setTool("select"); renderPanel(); schedule(); const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)); if(sx < 0 || sy < 0 || sx > W || sy > H) zoomTo(it); };
       row.addEventListener("click", pick); row.addEventListener("keydown", ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); pick(); } });
-      row.append(z, x); L.append(row); } }
+      if(rp) row.append(rp); row.append(z, x); L.append(row); } }
   if(selected.size){ const h = document.createElement("h4"); h.textContent = "Subject parcel"; L.append(h);
     for(const f of selected.values()){ const row = document.createElement("div"); row.className = "irow";
       row.innerHTML = `<span class="sw" style="background:transparent;border:2px solid ${SUBJECT}"></span><div class="t"><b>${esc(f.a.LocalParcelID || "Parcel")}</b><span class="meta">${esc([clean(f.a.SitusAddressAll), f.a.LandArea != null ? Number(f.a.LandArea).toFixed(2) + " ac (auditor)" : ""].filter(Boolean).join(" · "))}</span></div>`;
@@ -940,8 +945,7 @@ function renderPropsLive(){ const it = items.find(i => i.id === selId); if(!it) 
   const m = $("props").querySelector("[data-live]"); if(m) m.textContent = liveText(it);
   if(it.type === "pin" || it.type === "well"){ const [lat, lon] = llOf(it.pts[0]); const a = $("pLat"), b = $("pLon"); if(a && document.activeElement !== a) a.value = lat.toFixed(6); if(b && document.activeElement !== b) b.value = lon.toFixed(6); } }
 function liveText(it){
-  if(it.type === "pin" || it.type === "well"){ const [lat, lon] = llOf(it.pts[0]), z = zoneAt(it.pts[0]), [x, y] = lccFwd(lon, lat, z);
-    return `Ohio ${z === 3734 ? "North" : "South"} (US ft): N ${y.toFixed(2)}, E ${x.toFixed(2)}`; }
+  if(it.type === "pin" || it.type === "well") return "";   // no northing / easting shown (user, 2026-12-04)
   if(closedType(it.type)) return `${fmtArea(areaFt(it.pts))} · perimeter ${fmtFt(lenFt(it.pts, true))}`;
   if(it.type === "line"){ const cr = isFilledLine(it) ? closingRing(it) : null;
     return `Length ${fmtFt(lenFt(it.pts))}` + (it.pts.length > 2 ? ` (${it.pts.length - 1} segments)` : "") + (cr ? ` · filled area ${fmtArea(areaFt(cr.ring))}` : ""); }
@@ -1004,8 +1008,8 @@ function renderProps(){
   if(it.type === "line" || closedType(it.type)){
     const list = LIB.filter(s => s.group === "line");
     h += kv("Style", `<div class="ll"><select class="inp" id="pStyle" aria-label="Style"><option value="">${it.styleId && libGet(it.styleId) ? "—" : "Custom"}</option>${list.map(s => `<option value="${s.id}" ${it.styleId === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><button type="button" class="btn alt sm" id="pSaveStyle">Save as style</button></div>`); }
-  h += `<p class="ro" data-live>${esc(liveText(it))}</p>`;
-  if(it.type === "pin" && (it.kind || "hole") === "hole") h += `<div class="kv"><span>Soil log</span><div class="ll"><span class="meta" style="flex:1">${esc(fieldSummary(it))}</span><button class="btn sm" type="button" data-act="log">Open</button></div></div>`;
+  { const lt = liveText(it); if(lt) h += `<p class="ro" data-live>${esc(lt)}</p>`; }
+  /* the test hole's soil report opens from the report button on its row in the list (user, 2026-12-04) — no Soil log line here */
   if(selVtx >= 0 && (it.type === "line" || it.type === "poly")) h += `<button class="btn alt sm" type="button" data-act="delvtx">Remove selected point</button>`;
   box.innerHTML = h;
   if(typeof holeLocked === "function" && holeLocked(it)){   // signed report: the hole's name and place are on it (sign.js)
