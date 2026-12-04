@@ -559,7 +559,15 @@ body.jdesk.jobsopen #profDlg{left:240px!important}
 .kpad{position:fixed;z-index:41;width:200px;background:#fff;border:1px solid #9a9187;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);padding:6px;display:grid;gap:5px;font-family:Figtree,system-ui,sans-serif}.kpad[hidden]{display:none}
 .kph{display:grid;gap:1px;padding:2px 4px}.kph span{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kph b{font-size:20px;min-height:24px}
 .kpg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.kpf{display:flex;gap:4px}.kpad button{min-height:38px;border:1px solid var(--line);border-radius:8px;background:#f6f3ee;font:700 17px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer;touch-action:manipulation}
-.kpf button{flex:1;font-size:14px}.kpf button[hidden]{display:none}.kpad button.ok{background:var(--soil);color:#fff;border-color:var(--soil);flex:1.4}
+.kpf button{flex:1;font-size:14px}.kpf button[hidden]{display:none}
+/* the form's site lines at the top of the soil log (user, 2026-12-04) */
+.sitetop{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:2px 24px;margin:0 0 10px;font-family:"Times New Roman",Times,serif}
+.sitetop .sl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:6px;min-height:34px}
+.sitetop .sl>span{font-size:15px;white-space:nowrap;text-align:right;padding-bottom:5px}
+.sitetop>div:first-child .sl>span{min-width:170px}.sitetop>div:last-child .sl>span{min-width:110px}
+.sitetop .sv{all:unset;box-sizing:border-box;display:block;min-height:32px;padding:5px 4px 3px;border-bottom:2.5px solid #111;font-size:16px;cursor:pointer;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit}
+.sitetop .sv.sug{color:#b5651d}.sitetop .sv.picking,.sitetop .sv:focus-visible{background:#fff7e6;outline:2px solid var(--ochre)}.sitetop input.sv{background:#fff;cursor:text}
+@media (max-width:700px){.sitetop{grid-template-columns:1fr}.sitetop>div .sl>span{min-width:150px!important}}.kpad button.ok{background:var(--soil);color:#fff;border-color:var(--soil);flex:1.4}
 #jobDlg .jobrow{display:flex;gap:8px}#jobDlg .jobrow .btn{flex:1}
 /* tablets (user, 2026-12-03 night): Job info fits without scrolling — same order, a little tighter */
 @media (min-width:820px){body:not(.office) #jobBody{gap:5px!important}body:not(.office) #jobBody .inp{min-height:35px;height:35px;padding:3px 10px;font-size:15px}
@@ -1040,7 +1048,7 @@ h4.bad{color:var(--red)}
 <div class="pickpop" id="pickPop" role="listbox" hidden></div>
 <div class="kpad" id="kpad" hidden role="dialog" aria-label="Number keypad"><div class="kph"><span id="kpT"></span><b id="kpV"></b></div>
   <div class="kpg"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete">⌫</button></div>
-  <div class="kpf"><button type="button" data-k="NA" id="kpNA">NA</button><button type="button" data-k=">" id="kpGT">&gt;</button><button type="button" data-k="x" aria-label="Cancel">✕</button><button type="button" data-k="ok" class="ok">OK</button></div></div>
+  <div class="kpf"><button type="button" data-k="NA" id="kpNA">NA</button><button type="button" data-k=">" id="kpGT">&gt;</button><button type="button" data-k="-" id="kpDash" hidden>–</button><button type="button" data-k="x" aria-label="Cancel">✕</button><button type="button" data-k="ok" class="ok">OK</button></div></div>
 <div class="dlg small" id="jnDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jnT">
     <h3 id="jnT">New job</h3>

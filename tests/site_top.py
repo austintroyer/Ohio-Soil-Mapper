@@ -1,0 +1,57 @@
+# Soil log (Evaluate, user 2026-12-04): Land use / vegetation, Landform, Position on landform, Percent slope and Shape of slope sit at the top
+# of the log, above the horizon table — filled in from the map (ochre) and changed with a tap (dropdown; slope "other…" = small keypad with a dash).
+import asyncio
+from playwright.async_api import async_playwright
+fails = []
+def check(ok, what):
+  print(("  ok  " if ok else "  FAIL ") + what)
+  if not ok: fails.append(what)
+TOP = lambda sel: f"""(()=>{{const e=document.querySelector('{sel}');if(!e||!e.offsetParent)return false;const r=e.getBoundingClientRect();const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.bottom<=innerHeight&&r.right<=innerWidth&&!!t&&(t===e||e.contains(t))}})()"""
+async def main():
+  async with async_playwright() as p:
+    b = await p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    for tag, W, H in [("tablet", 1180, 820), ("tablet upright", 820, 1180), ("phone", 390, 844)]:
+      ctx = await b.new_context(viewport={"width": W, "height": H}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+      await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-nohome','1'); localStorage.setItem('osm1-layout','field')"); await pg.reload(); await pg.wait_for_timeout(600)
+      await pg.evaluate("[...document.querySelectorAll('[data-mode=\"evaluate\"]')].find(b=>b.offsetParent).click()"); await pg.wait_for_timeout(300)
+      await pg.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); await pg.wait_for_timeout(300)
+      await pg.tap("#evHole"); await pg.wait_for_selector("#hnDlg:not([hidden])"); await pg.tap("#hnAdd"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.wait_for_timeout(600)
+      # as if the map had filled them in
+      await pg.evaluate("(()=>{const h=__osm.items.find(i=>i.type==='pin');Object.assign(h.field,{landuse:'cleared former building site',landform:'Upland',position:'Hillslope',slope:'6-15',shape:'Linear'});h.field.sug=['landuse','landform','position','slope','shape'];})()")
+      await pg.tap("#logClose"); await pg.wait_for_timeout(300)
+      want = (W + 424)/2 if W >= 820 else W/2
+      await pg.evaluate(f"(()=>{{const h=__osm.items.find(i=>i.type==='pin'),v=__osm.view,res=156543.03392804097/Math.pow(2,v.z);__osm.view={{...v,cx:h.pts[0][0]-({want}-innerWidth/2)*res,cy:h.pts[0][1]}}}})()"); await pg.wait_for_timeout(400)
+      xy = await pg.evaluate("(()=>{const h=__osm.items.find(i=>i.type==='pin');return __osm.scr(h.pts[0][0],h.pts[0][1])})()")
+      await pg.touchscreen.tap(xy[0], xy[1] - 6); await pg.wait_for_timeout(500)
+      if await pg.is_hidden("#logDlg") and not await pg.is_hidden("#holePop"): await pg.tap("#hpOpen"); await pg.wait_for_timeout(500)
+      check(not await pg.is_hidden("#logDlg"), f"{tag}: soil log open")
+      pos = await pg.evaluate("(()=>{const s=document.querySelector('#logBody .sitetop'),t=document.querySelector('#logBody .hzt.fz');return s&&t?[Math.round(s.getBoundingClientRect().top),Math.round(t.getBoundingClientRect().top)]:null})()")
+      vals = await pg.evaluate("[...document.querySelectorAll('#logBody .sitetop .sl')].map(l=>l.innerText.replace(/\\s+/g,' ').trim())")
+      print("  ", vals)
+      check(pos and pos[0] < pos[1], f"{tag}: the five site lines are above the horizon table ({pos})")
+      check(len(vals) == 5 and "cleared former building site" in vals[0] and "6-15" in vals[3], f"{tag}: filled in from the map")
+      check(await pg.evaluate("document.querySelectorAll('#logBody .sitetop .sv.sug').length") == 5, f"{tag}: shown as filled-in (ochre)")
+      for k in ["landuse", "landform", "position", "slope", "shape"]: check(await pg.evaluate(TOP(f'#logBody [data-st="{k}"]')), f"{tag}: {k} visible")
+      await pg.screenshot(path=f"/tmp/shots/sitetop_{tag.replace(' ','_')}.png")
+      # change landform from the dropdown
+      await pg.tap('#logBody [data-st="landform"]'); await pg.wait_for_selector("#pickPop:not([hidden])")
+      await pg.evaluate("[...document.querySelectorAll('#pickPop button')].find(b=>b.textContent==='Terrace').click()"); await pg.wait_for_timeout(300)
+      check(await pg.inner_text('#logBody [data-st="landform"]') == "Terrace" and not await pg.evaluate("document.querySelector('#logBody [data-st=landform]').classList.contains('sug')"), f"{tag}: Landform changed from the dropdown")
+      # slope: other… -> small keypad with a dash
+      await pg.tap('#logBody [data-st="slope"]'); await pg.wait_for_selector("#pickPop:not([hidden])")
+      await pg.evaluate("[...document.querySelectorAll('#pickPop button')].find(b=>b.textContent==='other…').click()"); await pg.wait_for_timeout(200)
+      kp = await pg.evaluate("(()=>{const k=document.getElementById('kpad');return !k.hidden&&!document.getElementById('kpDash').hidden?[k.offsetWidth,k.offsetHeight]:null})()")
+      check(bool(kp), f"{tag}: slope 'other…' opens the small keypad with a dash ({kp})")
+      for key in ["6", "-", "1", "2", "ok"]: await pg.tap(f'#kpad [data-k="{key}"]'); await pg.wait_for_timeout(40)
+      await pg.wait_for_timeout(200)
+      check(await pg.evaluate("__osm.items.find(i=>i.type==='pin').field.slope") == "6-12", f"{tag}: slope typed as 6-12")
+      # land use: type…
+      await pg.tap('#logBody [data-st="landuse"]'); await pg.wait_for_selector("#pickPop:not([hidden])")
+      await pg.evaluate("[...document.querySelectorAll('#pickPop button')].find(b=>b.textContent==='type…').click()"); await pg.wait_for_timeout(200)
+      await pg.fill('#logBody [data-sto="landuse"]', "old orchard"); await pg.press('#logBody [data-sto="landuse"]', "Enter"); await pg.wait_for_timeout(200)
+      check(await pg.evaluate("__osm.items.find(i=>i.type==='pin').field.landuse") == "old orchard" and await pg.inner_text('#logBody [data-st="landuse"]') == "old orchard", f"{tag}: land use typed in")
+      check(errs == [], f"{tag}: no errors {errs}")
+      await ctx.close()
+    await b.close()
+  print("FAILS:", fails)
+asyncio.run(main())

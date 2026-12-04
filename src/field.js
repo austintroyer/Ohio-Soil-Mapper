@@ -471,12 +471,9 @@ function siteHTML(it, f){ let h = "";
     `<p class="hint">Test hole # ${esc(String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, ""))} · ${lat.toFixed(6)}, ${lon.toFixed(6)}</p><div class="grid3">` +
     fld("County", `<input class="inp${mS("county")}" data-m="county" value="${esc(meta.county || "")}">`) + fld("Township / Sec.", `<input class="inp${mS("township")}" data-m="township" value="${esc(meta.township || "")}">`) +
     fld("Lot / parcel #", `<input class="inp${mS("parcel")}" data-m="parcel" value="${esc(meta.parcel || "")}">`) + `</div>` +
-    `<div class="grid2">` + fld("Date", `<input class="inp${fS("date")}" data-f="date" value="${esc(f.date || "")}" autocomplete="off">`) + fld("Land use / vegetation", inp("landuse", f.landuse, "e.g. hay field", 'list="luList"')) + `</div>` +
+    `<div class="grid2">` + fld("Date", `<input class="inp${fS("date")}" data-f="date" value="${esc(f.date || "")}" autocomplete="off">`) + `</div>` +
     fld("Method", chipRow("method", [["pit","Pit"],["auger","Auger"],["probe","Probe"]], f.method)) +
-    fld("Landform", sugChips("landform", chipRow("landform", LANDFORMS.map(v => [v, v]), f.landform))) +
-    fld("Position on landform", sugChips("position", chipRow("position", POSITIONS.map(v => [v, v]), f.position))) +
-    `<div class="grid2">` + fld("Percent slope", `<input class="inp${fS("slope")}" data-f="slope" value="${esc(f.slope ?? "")}" placeholder="e.g. 3-8" inputmode="decimal" autocomplete="off">`) +
-    fld("Shape of slope", sugChips("shape", chipRow("shape", SHAPES.map(v => [v, v]), f.shape))) + `</div>` +
+    `<p class="hint">Land use, landform, position, slope and shape are at the top of the log.</p>` +
     `<div class="row"><button type="button" class="btn alt sm" data-a="auto"${f.autoBusy ? " disabled" : ""}>Fill in again from the map</button></div>`;
   h += `</details>`;
   return h; }
@@ -550,6 +547,10 @@ function pickChoose(v){
   if(P.kind === "fin"){ finAt = P.n; if(v === "__other"){ feOpen(P.n, true); return; } feSet(v, true).then(() => feStep(1)); return; }   // Review: same dropdown as the soil log, then on to the next cell
   const f = fieldOf(logHole());
   if(P.kind === "copy"){ const it = logHole(), src = holes().find(o => String(o.id) === v); if(it && src) copyHole(it, src); return; }
+  if(P.kind === "site"){ const k = P.k;
+    if(v !== "__other"){ siteSet(k, v); return; }
+    if(k === "slope"){ openKeypad(P.btn, {title: "Percent slope", value: "", dash: true}, t => { if(t !== "") siteSet(k, t); }); return; }   // the small keypad, with a dash for ranges
+    siteOther = k; renderLog(); const el = $("logBody").querySelector(`[data-sto="${k}"]`); if(el){ el.focus(); el.select(); } return; }
   if(P.kind === "lim"){
     const put = v => { f.lim[P.k] = {...(f.lim[P.k] || {}), v, set: true}; logChanged(true);
       const nx = $("logBody").querySelector(`.flim tr[data-r="${P.r + 1}"] [data-lv]`); if(nx && v !== "") openPicker(nx); };
@@ -572,7 +573,7 @@ document.addEventListener("pointerdown", ev => { if(pickSt && !$("pickPop").cont
 /* ---- a small number keypad (user, 2026-12-04): depths and other numbers without the phone's half-screen keyboard — Review and the soil log ---- */
 let kpSt = null;
 function openKeypad(anchor, o, done, cancel){ closeKeypad(); const k = $("kpad"); kpSt = {anchor, done, cancel, v: String(o.value ?? "")};
-  $("kpT").textContent = o.title || ""; $("kpNA").hidden = !o.na; $("kpGT").hidden = !o.gt; kpShow(); k.hidden = false;
+  $("kpT").textContent = o.title || ""; $("kpNA").hidden = !o.na; $("kpGT").hidden = !o.gt; $("kpDash").hidden = !o.dash; kpSt.dash = !!o.dash; kpShow(); k.hidden = false;
   const r = anchor.getBoundingClientRect(), w = k.offsetWidth, h = k.offsetHeight;
   let top = r.bottom + 4; if(top + h > innerHeight - 6) top = Math.max(6, r.top - h - 4);
   k.style.top = Math.round(top) + "px"; k.style.left = Math.round(Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width/2 - w/2))) + "px";
@@ -585,10 +586,11 @@ $("kpad").addEventListener("click", ev => { const b = ev.target.closest("button"
   if(k === "del") kpSt.v = kpSt.v.slice(0, -1);
   else if(k === "NA") kpSt.v = "NA";
   else if(k === ">") kpSt.v = kpSt.v.startsWith(">") ? kpSt.v.slice(1) : ">" + (kpSt.v === "NA" ? "" : kpSt.v);
-  else { if(kpSt.v === "NA") kpSt.v = ""; if(k === "." && kpSt.v.includes(".")) return; if(kpSt.v.replace(/\D/g, "").length >= 4) return; kpSt.v += k; }
+  else if(k === "-"){ if(kpSt.v && !kpSt.v.includes("-") && /\d$/.test(kpSt.v)) kpSt.v += "-"; else return; }   // a range, e.g. 6-12 (percent slope)
+  else { if(kpSt.v === "NA") kpSt.v = ""; const part = kpSt.v.split("-").pop(); if(k === "." && part.includes(".")) return; if(kpSt.v.replace(/\D/g, "").length >= (kpSt.dash ? 6 : 4)) return; kpSt.v += k; }
   kpShow(); });
 document.addEventListener("pointerdown", ev => { if(kpSt && !$("kpad").contains(ev.target) && ev.target !== kpSt.anchor){ const s = kpSt; closeKeypad(); if(s.cancel) s.cancel(); } }, true);
-addEventListener("keydown", ev => { if(!kpSt) return; if(/^[0-9.]$/.test(ev.key)){ ev.preventDefault(); $("kpad").querySelector(`[data-k="${ev.key}"]`).click(); }
+addEventListener("keydown", ev => { if(!kpSt) return; if(ev.key === "-" && kpSt.dash){ ev.preventDefault(); $("kpad").querySelector('[data-k="-"]').click(); return; } if(/^[0-9.]$/.test(ev.key)){ ev.preventDefault(); $("kpad").querySelector(`[data-k="${ev.key}"]`).click(); }
   else if(ev.key === "Backspace"){ ev.preventDefault(); $("kpad").querySelector('[data-k="del"]').click(); } else if(ev.key === "Enter"){ ev.preventDefault(); $("kpad").querySelector('[data-k="ok"]').click(); }
   else if(ev.key === "Escape"){ ev.preventDefault(); $("kpad").querySelector('[data-k="x"]').click(); } }, true);
 $("logBody").addEventListener("scroll", () => { if(pickSt && !pickSt.placing && Date.now() - (pickSt.at || 0) > 300) closePicker(); }, {passive: true});
@@ -601,7 +603,26 @@ $("logBody").addEventListener("pointerdown", ev => { const el = ev.target.closes
   ev.preventDefault(); el.blur(); limKeypad(el); });
 $("logBody").addEventListener("focusin", ev => { const el = ev.target.closest("input[data-lv]"); if(el && matchMedia("(pointer: coarse)").matches){ el.blur(); if(!kpSt) limKeypad(el); } });
 $("logBody").addEventListener("click", ev => { const b = ev.target.closest(".pk"); if(!b) return; if(pickSt && pickSt.btn === b){ closePicker(); return; } openPicker(b); });
+$("logBody").addEventListener("click", ev => { const b = ev.target.closest("button[data-st]"); if(!b) return; if(pickSt && pickSt.btn === b){ closePicker(); return; } openSitePicker(b); });
+const siteOtherDone = el => { const k = el.dataset.sto; siteOther = null; siteSet(k, el.value.trim()); };
+$("logBody").addEventListener("keydown", ev => { const el = ev.target.closest && ev.target.closest("[data-sto]"); if(!el) return;
+  if(ev.key === "Enter"){ ev.preventDefault(); siteOtherDone(el); } else if(ev.key === "Escape"){ ev.preventDefault(); siteOther = null; renderLog(); } });
+$("logBody").addEventListener("focusout", ev => { const el = ev.target.closest && ev.target.closest("[data-sto]"); if(el && siteOther) setTimeout(() => { if(siteOther === el.dataset.sto) siteOtherDone(el); }, 0); });
 
+/* the site lines of the form, at the top of the soil log (user, 2026-12-04): filled in from the map (ochre) and changed with a tap */
+const SITE_TOP = [["landuse", "Land Use / Vegetation"], ["landform", "Landform"], ["position", "Position on Landform"], ["slope", "Percent Slope"], ["shape", "Shape of Slope"]];
+const SLOPES = ["0-2", "2-6", "6-12", "12-18", "18-25", "25-35", "35-50"];
+let siteOther = null;   // the site line being typed into (land use "type…")
+function siteTopHTML(f){ const sug = k => (f.sug || []).includes(k), cell = ([k, label]) => { const v = f[k] ?? "", shown = k === "slope" && v !== "" ? String(v).replace(/%$/, "") : v;
+    const box = siteOther === k ? `<input class="sv inp" data-sto="${k}" value="${esc(v)}" autocomplete="off" enterkeyhint="done" aria-label="${label}">`
+      : `<button type="button" class="sv${sug(k) ? " sug" : ""}${v === "" ? " empty" : ""}" data-st="${k}" aria-label="${label}: ${esc(shown || "not set")}">${esc(shown) || "&nbsp;"}</button>`;
+    return `<div class="sl"><span>${label}:</span>${box}</div>`; };
+  return `<div class="sitetop"><div>${SITE_TOP.slice(0, 3).map(cell).join("")}</div><div>${SITE_TOP.slice(3).map(cell).join("")}</div></div>`; }
+function openSitePicker(btn){ const k = btn.dataset.st, f = fieldOf(logHole()), cur = String(f[k] ?? "");
+  const opts = k === "landuse" ? [...$("luList").options].map(o => o.value) : k === "landform" ? LANDFORMS : k === "position" ? POSITIONS : k === "shape" ? SHAPES : SLOPES;
+  const items = [{v: "", l: "—"}, ...(cur && !opts.some(o => o.toLowerCase() === cur.toLowerCase()) ? [{v: cur, l: cur}] : []), ...opts.map(o => ({v: o, l: o})), {v: "__other", l: k === "slope" ? "other…" : "type…"}];
+  placePicker(btn, items, opts.find(o => o.toLowerCase() === cur.toLowerCase()) || cur, {kind: "site", k}); }
+function siteSet(k, v){ const f = fieldOf(logHole()); f[k] = v; if(f.sug) f.sug = f.sug.filter(x => x !== k); logChanged(true); }
 function renderForm(it, f){
   const body = $("logBody"), keep = body.scrollTop;
   const rowHTML = (z, i, blank) => { const top = blank ? (i > f.hz.length ? "" : f.hz.length ? f.hz[f.hz.length - 1].bot : "0") : (i ? f.hz[i - 1].bot : (z.top !== "" && z.top != null ? z.top : "0"));
@@ -609,7 +630,7 @@ function renderForm(it, f){
     FORM_COLS.forEach((c, col) => { r += c.k === "bot" ? `<td class="dep"><span>${esc(top ?? "")}</span><b>-</b>${cellHTML(z, i, col)}</td>` : `<td>${cellHTML(z, i, col)}</td>`; });
     return r + `<td class="x">${blank ? "" : `<button type="button" data-a="delhz" aria-label="Delete row ${i + 1}">✕</button>`}</td></tr>`; };
   $("logCopy").hidden = !!f.hz.length || !copySources(it).length;
-  let h = `<div class="tblwrap"><table class="hzt fz"><colgroup><col class="k-hz"><col class="k-dep"><col class="k-mx"><col class="k-cx"><col class="k-dx"><col class="k-tx"><col class="k-cl"><col class="k-fr"><col class="k-gd"><col class="k-sz"><col class="k-ty"><col class="k-cs"><col class="k-ot"><col class="k-del"></colgroup><thead>` +
+  let h = siteTopHTML(f) + `<div class="tblwrap"><table class="hzt fz"><colgroup><col class="k-hz"><col class="k-dep"><col class="k-mx"><col class="k-cx"><col class="k-dx"><col class="k-tx"><col class="k-cl"><col class="k-fr"><col class="k-gd"><col class="k-sz"><col class="k-ty"><col class="k-cs"><col class="k-ot"><col class="k-del"></colgroup><thead>` +
     `<tr><th colspan="2"><b>Soil Profile</b></th><th colspan="3"><b>Estimating Soil Saturation</b></th><th colspan="7"><b>Estimating Soil Permeability</b></th><th rowspan="3"><b>Other Soil Features</b></th><th rowspan="3"></th></tr>` +
     `<tr><th rowspan="2">Horizon</th><th rowspan="2">Depth<br>(inches)</th><th rowspan="2">Matrix<br>Color</th><th colspan="2">Redoximorphic Features</th><th colspan="3">Texture</th><th colspan="3">Structure</th><th rowspan="2">Consis&shy;tence</th></tr>` +
     `<tr><th>Concen&shy;trations</th><th>Deple&shy;tions</th><th>Class</th><th>Approx. % Clay</th><th>Approx. % Frag.</th><th>Grade</th><th>Size</th><th>Type (shape)</th></tr></thead><tbody>` +
