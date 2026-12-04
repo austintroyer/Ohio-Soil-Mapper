@@ -33,7 +33,23 @@ async function settingsSync(uid){
 let setSec = "";
 const SET_SECS = [["profile", "Evaluator profile", "Your account, name, company, certification, signature and stamp, report numbers"],
   ["prefs", "Preferences", "Land use choices, limiting conditions, email message, Styles library and Observations library — saved with your account"], ["device", "This device", "Layout, test GPS, install the app, app version"]];
-function openSettings(sec){ setSec = typeof sec === "string" && SET_SECS.some(x => x[0] === sec) ? sec : "profile"; renderSettings(); $("profDlg").hidden = false; }
+/* Settings is a tree (user's sketches, 2026-12-04): the tab row shows one level; picking a tab with its own sections opens those as the next
+   row ("keeps opening up"); the path shows in the side menu under Settings (and in the title on phones) to jump back up.
+   Settings → Evaluator Profile (Profile · Signature & Stamp · Report Numbers · Account) · Preferences (Styles · Observations ·
+   Soil Report Menus (Land Use / Vegetation · Limiting Conditions) · Email) · This Device */
+let setPath = [];   // ids from the top, e.g. ["prefs", "menus", "landuse"]; [] = the top row with nothing picked
+const SET_TREE = [
+  {id: "profile", t: "Evaluator Profile", kids: [{id: "details", t: "Profile", h4: "Evaluator profile"}, {id: "sig", t: "Signature & Stamp", h4: "Signature & stamp"}, {id: "numbers", t: "Report Numbers", h4: "Report numbers"}, {id: "account", t: "Account", h4: "Account"}]},
+  {id: "prefs", t: "Preferences", kids: [{id: "styles", t: "Styles", lib: "line"}, {id: "obs", t: "Observations", lib: "obs"},
+    {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}]},
+    {id: "email", t: "Email", h4: "Email settings"}]},
+  {id: "device", t: "This Device"}];
+const setNode = path => { let list = SET_TREE, n = null; for(const id of path){ n = (list || []).find(x => x.id === id); if(!n) return null; list = n.kids; } return n; };
+function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNode(path)) path.pop(); setPath = path; }   // a node with sections shows them as the next row
+const SET_ALIAS = {profile: ["profile", "details"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile", "sig"], numbers: ["profile", "numbers"], account: ["profile", "account"],
+  styles: ["prefs", "styles"], obs: ["prefs", "obs"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], email: ["prefs", "email"]};
+function openSettings(sec){ if(typeof sec === "string" && sec){ setOpen(sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]); } else setPath = [];
+  renderSettings(); $("profDlg").hidden = false; }
 const openProfile = openSettings;   // older call sites ("fill in your profile")
 function renderSettings(){
   const signed = typeof ACC !== "undefined" && ACC.user, accOn = typeof ACC !== "undefined" && (ACC.pk || ACC.test);
@@ -63,13 +79,40 @@ function renderSettings(){
     `<p class="hint">Field: Job info · Evaluate · Create Map · Review, for phones and tablets on site. Office: Job info · Create Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
     `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone</button></div><p class="hint">App version ${esc(String(typeof APP_VER !== "undefined" ? APP_VER : "").replace("osm-shell-v", ""))} — new versions load by themselves.</p>`;
   parts.device = h;
-  if(!SET_SECS.some(x => x[0] === setSec)) setSec = "profile";
-  $("profT").textContent = "Settings"; $("profBack").hidden = true;   // tabs instead of a menu (user's sketch, 2026-12-04)
-  for(const b of $("profTabs").querySelectorAll("button[data-sec]")) b.setAttribute("aria-selected", String(b.dataset.sec === setSec));
-  $("profBody").innerHTML = parts[setSec];
-  $("profBody").scrollTop = 0; if(setSec === "profile") rnRender(); }
-$("profBack").addEventListener("click", () => { setSec = "profile"; renderSettings(); });
-$("profTabs").addEventListener("click", ev => { const b = ev.target.closest("button[data-sec]"); if(!b || b.dataset.sec === setSec) return; setSec = b.dataset.sec; renderSettings(); });
+  // split the long pages into the tree's sections by their headings
+  const byH4 = html => { const out = {}, re = /<h4>([\s\S]*?)<\/h4>/g; let m, last = null, at = 0, lead = "";
+    while((m = re.exec(html))){ if(last) out[last] = html.slice(at, m.index); else lead = html.slice(0, m.index); last = m[1].replace(/&amp;/g, "&").trim(); at = re.lastIndex; }
+    if(last) out[last] = html.slice(at); out[""] = lead; return out; };
+  const secs = {...byH4(parts.profile), ...byH4(parts.prefs)};
+  const libBox = $("libBody"), libHome = $("libDlg").querySelector(".dbox");
+  if(libBox.parentNode !== libHome) libHome.insertBefore(libBox, $("libFoot"));   // the library lives in its own box unless a Styles / Observations tab borrows it
+  const cur = setNode(setPath), open = !setPath.length || (cur && cur.kids), leafN = open ? null : cur;
+  const rowPath = open ? setPath : setPath.slice(0, -1), row = rowPath.length ? setNode(rowPath).kids : SET_TREE, sel = open ? null : setPath[setPath.length - 1];
+  $("profTabs").innerHTML = row.map(n => `<button type="button" role="tab" data-sid="${n.id}" aria-selected="${n.id === sel}">${esc(n.t)}${n.kids ? ' <i aria-hidden="true">›</i>' : ""}</button>`).join("");
+  // the path: in the side menu under Settings (tablets and computers), and as the title where there is no side menu
+  const crumbs = [{t: "Settings", p: []}]; for(let i = 0; i < setPath.length; i++){ const n = setNode(setPath.slice(0, i + 1)); crumbs.push({t: n.t, p: setPath.slice(0, i + 1), leaf: !n.kids && i === setPath.length - 1}); }
+  const sideOn = document.body.classList.contains("jdesk") && document.body.classList.contains("jobsopen");
+  $("profT").innerHTML = sideOn ? "Settings" : crumbs.map((c, i) => c.leaf ? `<span>${esc(c.t)}</span>` : `<button type="button" class="crumb" data-sp="${c.p.join("/")}">${esc(c.t)}</button>`).join(`<i class="csep" aria-hidden="true">›</i>`);
+  $("profBack").hidden = true;
+  const side = $("jsSetPath"); if(side){ side.hidden = !sideOn || !setPath.length;
+    side.innerHTML = crumbs.slice(1).map((c, i) => `<button type="button" data-sp="${c.p.join("/")}" style="padding-left:${18 + i*12}px"${c.leaf ? ' aria-current="true"' : ""}>${esc(c.t)}</button>`).join(""); }
+  let body = "";
+  if(!leafN) body = `<p class="hint setpick">Pick a section above.</p>`;
+  else if(leafN.lib) body = `<div id="setLibSlot"></div>`;
+  else if(leafN.h4) body = `<h4>${esc(leafN.h4)}</h4>` + (secs[leafN.h4] || "");
+  else if(leafN.id === "device") body = parts.device;
+  if(leafN && leafN.id === "styles") body = (secs[""] ? `<div class="hint">${secs[""].replace(/<div class="row">[\s\S]*?<\/div>/, "")}</div>` : "") + body;
+  $("profBody").innerHTML = body;
+  if(leafN && leafN.lib){ $("setLibSlot").replaceWith(libBox); libKind = leafN.lib; libEditing = null; libBackTo = null; renderLibrary(); }
+  $("profBody").scrollTop = 0; if(leafN && leafN.id === "numbers") rnRender(); }
+$("profBack").addEventListener("click", () => { setPath = []; renderSettings(); });
+$("profTabs").addEventListener("click", ev => { const b = ev.target.closest("button[data-sid]"); if(!b) return; const cur = setNode(setPath), open = !setPath.length || (cur && cur.kids);
+  setOpen([...(open ? setPath : setPath.slice(0, -1)), b.dataset.sid]); renderSettings(); });
+const setCrumb = ev => { const b = ev.target.closest("[data-sp]"); if(!b) return; const p = b.dataset.sp ? b.dataset.sp.split("/") : [];
+  setOpen(p);
+  renderSettings(); };
+$("profT").addEventListener("click", setCrumb); $("jsSetPath").addEventListener("click", setCrumb);
+$("profClose").addEventListener("click", () => { $("jsSetPath").hidden = true; const lb = $("libBody"), home = $("libDlg").querySelector(".dbox"); if(lb.parentNode !== home) home.insertBefore(lb, $("libFoot")); });
 $("profBody").addEventListener("click", async ev => { const sb = ev.target.closest("button[data-sec]"); if(sb){ setSec = sb.dataset.sec; renderSettings(); return; }
   const b = ev.target.closest("button[data-set]"); if(!b) return; const a = b.dataset.set;
   if(a === "sync"){ await syncNow(); renderSettings(); }

@@ -38,12 +38,12 @@ async def main():
       localStorage.setItem('osm1-contacts', JSON.stringify([{id:'c1',name:'Pat Designer',email:'pat@example.com'},{id:'c2',name:'Lee Builder',company:'Lee Homes',email:'lee@example.com'}]));})()""")
     await A.wait_for_timeout(500)
     # Settings → Preferences → Email settings
-    await A.evaluate("openSettings('prefs')"); await A.wait_for_selector("#profDlg:not([hidden])"); await A.wait_for_timeout(300)
+    await A.evaluate("openSettings('email')"); await A.wait_for_selector("#profDlg:not([hidden])"); await A.wait_for_timeout(300)
     check(await A.evaluate(topmost("#setEmailTpl")) and "Hello [Client]" in await A.input_value("#setEmailTpl"), "Preferences has Email settings with the standard message")
     await A.screenshot(path=SH+"email_prefs_tablet.png")
     await A.fill("#setEmailTpl", "Hi [Client],\n\nYour soil report for [Address] is attached.\n\nThanks,\n[My name]\n[Company]"); await A.wait_for_timeout(200)
     await A.evaluate("openSettings('profile')"); await A.wait_for_timeout(300)
-    await A.fill('#profBody [data-p="name"]', "Test Evaluator"); await A.fill('#profBody [data-p="cert"]', "SE-0000")
+    await A.fill('#profBody [data-p="name"]', "Test Evaluator"); await A.fill('#profBody [data-p="cert"]', "SE-0000"); await A.evaluate("openSettings('sig')"); await A.wait_for_timeout(300)
     for k, f in [("sig", "/tmp/testimg/signature.jpg"), ("stamp", "/tmp/testimg/stamp.jpg")]:
       async with A.expect_file_chooser() as fc: await A.evaluate(f"document.querySelector('[data-img=\"{k}\"]').click()")
       await (await fc.value).set_files(f); await A.wait_for_timeout(1500)

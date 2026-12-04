@@ -143,8 +143,8 @@ async function signCheck(){
   if(!withHz.length) block.push(["No test hole has horizons yet", "review"]);
   if(!profile.name) block.push(["Your name — Settings → Evaluator profile", "settings"]);
   if(!profile.cert) block.push(["Your certification # — Settings → Evaluator profile", "settings"]);
-  if(!profile.sigImg) block.push(["Your signature picture — Settings → Evaluator profile", "settings"]);
-  if(!profile.stampImg) block.push(["Your stamp / seal picture — Settings → Evaluator profile", "settings"]);
+  if(!profile.sigImg) block.push(["Your signature picture — Settings → Evaluator Profile → Signature & Stamp", "settings-sig"]);
+  if(!profile.stampImg) block.push(["Your stamp / seal picture — Settings → Evaluator Profile → Signature & Stamp", "settings-sig"]);
   const jm = jobMissing().filter(x => x !== "evaluator name" && x !== "certification #");
   if(jm.length) warn.push(["Job info is missing: " + jm.join(", "), "job"]);
   for(const h of holes()){ const f = h.field;
@@ -171,7 +171,7 @@ async function openSign(){
   h += `<p class="sgmsg" id="signMsg" hidden></p>`;
   $("signBody").innerHTML = h; $("signGo").textContent = "Sign & finalize"; $("signGo").disabled = !!block.length; }
 $("signBody").addEventListener("click", ev => { const b = ev.target.closest("[data-go]"); if(!b) return; const g = b.dataset.go; $("signDlg").hidden = true;
-  if(g === "settings") openSettings("profile"); if(g === "signin") openAccount(); if(g === "job") openJob(false); if(g === "map") setMode("map");
+  if(g === "settings") openSettings("profile"); if(g === "settings-sig") openSettings("sig"); if(g === "signin") openAccount(); if(g === "job") openJob(false); if(g === "map") setMode("map");
   if(g === "review"){ if(curMode() !== "finalize") setMode("finalize"); const n = finFields.findIndex(F => F.req && F.get() === ""); if(n >= 0) feOpen(n); } });
 $("signBody").addEventListener("input", ev => { if(ev.target.id === "signReason" && meta.report){ meta.report.reason = ev.target.value; saveLogSoon(); } });
 function signMsg(t, bad){ const m = $("signMsg"); if(!m) return; m.hidden = !t; m.textContent = t || ""; m.classList.toggle("bad", !!bad); }

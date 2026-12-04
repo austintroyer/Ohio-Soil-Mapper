@@ -557,12 +557,19 @@ body.jdesk.jobsopen #profDlg{left:240px!important}
 #profDlg .setbody{flex:1;max-height:none!important;overflow-y:auto!important;padding:16px max(16px,env(safe-area-inset-right)) 24px 16px;align-content:start}
 #profDlg .setbody>*{max-width:720px}
 .setmenu{display:grid;gap:10px;max-width:720px}
+/* Settings path in the side menu, under Settings (user, 2026-12-04) */
+.jsspath{display:grid;gap:1px;margin:0 0 4px}.jsspath[hidden]{display:none}
+.jsspath button{all:unset;display:block;padding:6px 10px;border-radius:8px;color:#d9cbb8;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jsspath button::before{content:"› ";color:#a8957f}.jsspath button:hover{background:rgba(255,255,255,.08);color:#fff}.jsspath button[aria-current="true"]{color:#fff;background:rgba(255,255,255,.1)}
+#profT .crumb{all:unset;cursor:pointer;color:var(--blue)}@media (max-width:600px){#profT:has(.crumb){font-size:15px;line-height:1.35}}#profT .csep{font-style:normal;color:var(--muted);margin:0 6px;font-weight:500}#profT span{color:var(--ink)}
+.settabs button i{font-style:normal;color:var(--muted);margin-left:2px}.setpick{margin-top:6px}
+#profBody .libbody{max-width:720px}
 /* Settings (user's sketch, 2026-12-04): "Settings" across the top, then three tabs — Evaluator Profile, Preferences, This Device — and the chosen one below */
 .settabs{display:flex;gap:0;padding:0 16px;border-bottom:1px solid var(--line);background:#fff;overflow-x:auto}
 .settabs button{all:unset;box-sizing:border-box;padding:12px 18px;font-size:15.5px;font-weight:700;color:var(--muted);cursor:pointer;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;margin-bottom:-1px;white-space:nowrap}
 .settabs button[aria-selected="true"]{color:var(--ink);background:#fff;border-color:var(--line);border-bottom:1px solid #fff}
 .settabs button:focus-visible{outline:2px solid var(--blue)}
-@media (max-width:480px){.settabs{padding:0 6px}.settabs button{padding:11px 10px;font-size:14px}}
+@media (max-width:600px){.settabs{padding:6px 6px 0;flex-wrap:wrap;overflow:visible;gap:2px}.settabs button{padding:9px 10px;font-size:14px}}
 .setitem{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:12px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
 .setitem b{font-size:18px}.setitem span{grid-row:2;color:var(--muted);font-size:14px}.setitem i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:28px;color:var(--muted)}
 .setitem:hover,.setitem:focus-visible{border-color:var(--soil);outline:none}
@@ -1246,7 +1253,7 @@ h4.bad{color:var(--red)}
 <div class="jobspage" id="jobsPage" hidden>
   <aside class="jpside" id="jpSide" aria-label="Sections">
     <div class="jpsbrand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b></div>
-    <nav class="jpsnav"><button type="button" class="on" id="jsAll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>All jobs</button><button type="button" id="jsCt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Clients</button><button type="button" id="jsSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Settings</button></nav>
+    <nav class="jpsnav"><button type="button" class="on" id="jsAll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>All jobs</button><button type="button" id="jsCt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Clients</button><button type="button" id="jsSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Settings</button><div class="jsspath" id="jsSetPath" hidden></div></nav>
     <div class="jpsacc" id="jsAcc"></div>
   </aside>
   <div class="jphead">

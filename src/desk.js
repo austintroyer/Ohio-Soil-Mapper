@@ -47,7 +47,7 @@ function jsNavSync(){ const at = !$("profDlg").hidden ? "jsSet" : !$("ctDlg").hi
   for(const id of ["jsAll", "jsCt", "jsSet"]){ $(id).classList.toggle("on", id === at); if(id === at) $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current"); } }
 $("jsAll").addEventListener("click", () => { jsCloseDrawers(); $("jobsQ").value = ""; jobsFilter = "all"; renderJobs(); });
 $("jsCt").addEventListener("click", () => { if(!$("ctDlg").hidden) return; jsCloseDrawers(); openContacts(); });
-$("jsSet").addEventListener("click", () => { if(!$("profDlg").hidden) return; jsCloseDrawers(); openSettings(); });
+$("jsSet").addEventListener("click", () => { if(!$("profDlg").hidden){ openSettings(); return; } jsCloseDrawers(); openSettings(); });   // Settings again = back to the top
 { const mo = new MutationObserver(jsNavSync); for(const id of ["profDlg", "ctDlg", "ceDlg"]) mo.observe($(id), {attributes: true, attributeFilter: ["hidden"]}); }
 $("jsAcc").addEventListener("click", ev => { if(ev.target.closest("button")) openAccount(); });
 function jsAccRender(){ const el = $("jsAcc"); if(!el) return; const u = typeof ACC !== "undefined" && ACC.user;

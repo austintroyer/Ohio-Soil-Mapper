@@ -48,6 +48,7 @@ async def main():
     # Settings: profile, signature and stamp pictures, next report number
     await A.evaluate("[...document.querySelectorAll('[data-go=\"settings\"]')][0].click()"); await A.wait_for_selector("#profDlg:not([hidden])"); await A.wait_for_timeout(500)
     await A.fill('#profBody [data-p="name"]', "Test Evaluator"); await A.fill('#profBody [data-p="cert"]', "SE-0000")
+    await A.evaluate("openSettings('sig')"); await A.wait_for_timeout(300)   # Settings → Evaluator Profile → Signature & Stamp
     for k, f in [("sig", "/tmp/testimg/signature.jpg"), ("stamp", "/tmp/testimg/stamp.jpg")]:
       async with A.expect_file_chooser() as fc: await A.evaluate(f"document.querySelector('[data-img=\"{k}\"]').click()")
       await (await fc.value).set_files(f); await A.wait_for_timeout(1500)
@@ -61,9 +62,10 @@ async def main():
     print("  % see-through / % solid ink:", alpha)
     check(alpha["sigImg"][0] > 60 and alpha["sigImg"][1] > 2 and alpha["stampImg"][0] > 40, "paper taken out of the pictures (mostly see-through, ink kept)")
     await A.fill('#profBody [data-p="stampText"]', "Certified Soil Evaluator\nSE-0000 · Test County")
-    await A.wait_for_selector("#rnIn"); check(await A.input_value("#rnIn") == "0001", "next report number starts at 0001")
+    await A.evaluate("openSettings('numbers')"); await A.wait_for_selector("#rnIn"); check(await A.input_value("#rnIn") == "0001", "next report number starts at 0001")
     await A.fill("#rnIn", "0007"); await tap("#rnSave"); await A.wait_for_timeout(400); print("  ", await A.inner_text("#rnMsg"))
-    await A.evaluate("document.getElementById('imgMsg').scrollIntoView()"); await A.screenshot(path=SH+"settings_sig_phone.png")
+    await A.evaluate("openSettings('sig')"); await A.wait_for_timeout(200); await A.evaluate("document.getElementById('imgMsg').scrollIntoView()"); await A.screenshot(path=SH+"settings_sig_phone.png")
+    await A.evaluate("openSettings('sig')"); await A.wait_for_timeout(200)
     check(await A.evaluate(topmost("[data-img=\"sig\"]")), "Replace signature button visible in Settings")
     await tap("#profClose"); await A.wait_for_timeout(300)
     # sign
@@ -138,7 +140,7 @@ async def main():
     # numbering: can't go back onto a used number; next is 0008
     r = await B.evaluate("fetch('/api/report-number?year='+new Date().getFullYear(),{headers:{authorization:'Bearer test:signer'}}).then(r=>r.json())"); print("  counter:", r)
     check(r["next"] == 8 and r["used"] == 7, "next number is 0008 after signing 0007")
-    await B.evaluate("openSettings('profile')"); await B.wait_for_selector("#rnIn"); await B.fill("#rnIn", "5"); await B.click("#rnSave"); await B.wait_for_timeout(300)
+    await B.evaluate("openSettings('numbers')"); await B.wait_for_selector("#rnIn"); await B.fill("#rnIn", "5"); await B.click("#rnSave"); await B.wait_for_timeout(300)
     msg = await B.inner_text("#rnMsg"); print("  ", msg); check("already been used" in msg, "setting the number back onto a used one is refused")
     await B.screenshot(path=SH+"settings_sig_desktop.png")
     print("errors:", ea, eb)

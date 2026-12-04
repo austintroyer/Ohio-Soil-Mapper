@@ -11,7 +11,7 @@ async def main():
     A, ea = await device(b, "setuser")
     menu = await A.evaluate("[...document.querySelectorAll('#fileMenu button')].filter(b=>!b.hidden).map(b=>b.textContent)")
     print("⋯ menu now:", menu)
-    await A.tap("#jobsSet"); await A.wait_for_selector("#profDlg:not([hidden])"); await A.wait_for_timeout(200); await A.tap('#profTabs [data-sec="profile"]'); await A.wait_for_timeout(200)
+    await A.tap("#jobsSet"); await A.wait_for_selector("#profDlg:not([hidden])"); await A.wait_for_timeout(200); await A.evaluate("openSettings('profile')"); await A.wait_for_timeout(200)
     print("Settings sections:", await A.evaluate("[...document.querySelectorAll('#profBody h4')].map(h=>h.textContent)"))
     await A.screenshot(path="/home/claude/shots/settings_phone.png")
     await A.fill('#profBody [data-p="name"]', "Austin T."); await A.fill('#profBody [data-p="cert"]', "SE-1234"); await A.fill('#profBody [data-p="company"]', "Salt Creek Septic")
