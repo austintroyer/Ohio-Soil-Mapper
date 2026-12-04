@@ -967,7 +967,7 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   if(typeof syncPPBar === "function") syncPPBar(); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
   if(m !== "job"){ ppPhone = false; $("jobDlg").hidden = true; if(typeof marker !== "undefined") marker = null; }   // the red search dot goes away after Job info (user)   // Job info belongs to the Job info tab (user)   // computers: Job info is the Job info tab's own column
-  if(m === "job") openJob(false);
+  if(m === "job"){ if(typeof selId !== "undefined" && selId != null){ selId = null; selVtx = -1; if(typeof propsOpenFor !== "undefined") propsOpenFor = null; renderPanel(); schedule(); } if(typeof hidePinMenu === "function") hidePinMenu(); if($("holePop")) $("holePop").hidden = true; if($("pastPop")) $("pastPop").hidden = true; openJob(false); }
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
   if(m === "map") note("Soil map: draw the map, then Create map → Add map to report.", 5000); }

@@ -424,6 +424,7 @@ function rect3(a, b, c){   // first side a→b (any angle), width = c's distance
 function segDistPx(p, a, b){ const dx = b[0]-a[0], dy = b[1]-a[1], L = dx*dx + dy*dy; let t = L ? ((p[0]-a[0])*dx + (p[1]-a[1])*dy)/L : 0; t = Math.max(0, Math.min(1, t));
   return Math.hypot(p[0] - a[0] - t*dx, p[1] - a[1] - t*dy); }
 function hitTest(px, py, tol){
+  if(typeof curMode === "function" && curMode() === "job") return null;   // Job info (user, 2026-12-04): test holes, pins and drawings on the map can't be touched there
   const e = ext(), r = resAt(view.z), P = [px, py];
   const s = items.find(i => i.id === selId);
   if(s){ let best = null;
