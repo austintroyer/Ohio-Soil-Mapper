@@ -18,7 +18,7 @@ async def main():
     await pg.click("#jobsNew"); await pg.fill("#jnIn", "Office Job"); await pg.click("#jnGo"); await pg.wait_for_timeout(400)
     tabs = await pg.evaluate(TABS); print("  tabs:", tabs)
     check(tabs == ["Job info", "Map", "Review"], "tabs are Job info · Map · Review (no Evaluate)")
-    check(await pg.is_hidden("#jobDone") and not await pg.is_hidden("#ppCard"), "new job: Job info has no bottom buttons; the find-parcel panel is up")
+    check(await pg.is_hidden("#jobDone") and not await pg.is_hidden("#ppBar") and await pg.get_attribute("#ppSel", "aria-pressed") == "false", "new job: Job info has no bottom buttons; the parcel note with Select parcel (off) is up")
     await pg.click('#oTop [data-mode="map"]'); await pg.wait_for_timeout(300)
     await pg.click("#oJob"); await pg.wait_for_selector("#jnDlg:not([hidden])")
     check(await pg.inner_text("#jnT") == "Rename job" and await pg.input_value("#jnIn") == "Office Job", "clicking the job name in the top bar renames the job")

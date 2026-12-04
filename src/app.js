@@ -786,7 +786,12 @@ function layoutToolbar(){
 addEventListener("resize", layoutToolbar);
 /* the round buttons on the right: if they'd run off the screen (or under the bottom panel), wrap them into a second column */
 function fitTools(){ const t = document.querySelector(".tools"); if(!t) return;
-  t.style.gridAutoFlow = ""; t.style.gridTemplateRows = "";
+  t.style.gridAutoFlow = ""; t.style.gridTemplateRows = ""; t.style.removeProperty("top");
+  /* an upright tablet: the search (and the Job info tab's parcel note under it) reaches the round map buttons — they step down below it */
+  { const se = document.querySelector(".search"), b0 = [...t.children].find(b => b.offsetParent);
+    if(se && b0 && getComputedStyle(se).display !== "none"){ const a = se.querySelector(".sbar").getBoundingClientRect(), pb = $("ppBar"),
+        bot = pb && !pb.hidden ? pb.getBoundingClientRect().bottom : a.bottom, tr = b0.getBoundingClientRect();
+      if(a.right > tr.left - 4 && a.left < tr.right && tr.top < bot + 6) t.style.setProperty("top", Math.round(bot + 10) + "px", "important"); } }
   const bs = [...t.children].filter(b => b.offsetParent); if(bs.length < 2) return;
   const r0 = bs[0].getBoundingClientRect(), gap = parseFloat(getComputedStyle(t).rowGap) || 8, sh = $("sheet"), sr = sh.getBoundingClientRect();
   let limit = innerHeight - 8; if(!wide() && sh.offsetParent && sr.top < innerHeight - 4) limit = Math.min(limit, sr.top - 8);

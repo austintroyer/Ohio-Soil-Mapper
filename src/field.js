@@ -216,8 +216,8 @@ function openJob(isNew, msg){
     `<div class="clsave"><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client list" : "Save to client list"}</button></div><hr class="jdiv">`;
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl]')) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
-  $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Go to Evaluate"; jobTop(); syncEditBtn();
-  $("jobDlg").hidden = false; setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30);
+  $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Go to Evaluate"; jobTop();
+  $("jobDlg").hidden = false; syncPPBar(); setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30);
 }
 /* where Job info starts: just under the phone's top bar / the tablet's title + steps, so they always show (user) */
 function jobTop(){ if(document.body.classList.contains("office")) return; let top = 0;
@@ -892,7 +892,8 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   $("evalBar").hidden = m !== "evaluate"; if(m !== "evaluate") measClear(); if(typeof schedule === "function") schedule();
   if(typeof layoutToolbar === "function") requestAnimationFrame(layoutToolbar);
   if(m !== "finalize" && !$("finView").hidden && !(m === "map" && finOnly != null)) closeFin();
-  if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select"); }
+  if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select");
+  if(typeof syncPPBar === "function") syncPPBar(); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
   if(m !== "job"){ if(ppOn) endParcelPick(); $("jobDlg").hidden = true; }   // Job info belongs to the Job info tab (user)   // computers: Job info is the Job info tab's own column
   if(m === "job") openJob(false);

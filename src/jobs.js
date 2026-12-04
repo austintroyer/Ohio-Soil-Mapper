@@ -65,7 +65,7 @@ async function openJobs(){
   jobsList = (await JOBS.all()).filter(r => !r.deleted && !(typeof ACC !== "undefined" && ACC.user && r.owner && r.owner !== ACC.user.id)).sort((a, b) => b.updated - a.updated);
   const cur = jobsList.findIndex(r => r.id === meta.jobId); if(cur > 0) jobsList.unshift(jobsList.splice(cur, 1)[0]);   // the job you're on comes first
   if(ppOn) endParcelPick(); $("jobDlg").hidden = true;   // nothing of the job stays on top of the Jobs page
-  $("jobsPage").hidden = false; document.body.classList.add("jobsopen"); renderJobs(); if(typeof jsAccRender === "function") jsAccRender(); if(typeof renderORight === "function") renderORight();
+  $("jobsPage").hidden = false; document.body.classList.add("jobsopen"); syncPPBar(); renderJobs(); if(typeof jsAccRender === "function") jsAccRender(); if(typeof renderORight === "function") renderORight();
   if(typeof syncSet === "function") syncSet(syncMsg || ""); }
 /* status (user): In progress until the report is signed, then Completed with its report number */
 let jobsFilter = (() => { try { return localStorage.getItem(KEY + "-jobsfilter") || "all"; } catch(e){ return "all"; } })();
@@ -102,7 +102,7 @@ function renderJobs(){
 $("jobsBody").addEventListener("click", ev => { if(ev.target.closest("[data-today]")){ jobsFilter = "visits"; renderJobs(); } });
 $("jobsFilt").addEventListener("click", ev => { const b = ev.target.closest("button[data-f]"); if(!b) return; jobsFilter = b.dataset.f;
   try { localStorage.setItem(KEY + "-jobsfilter", jobsFilter); } catch(e){} renderJobs(); });
-function closeJobs(){ $("jobsPage").hidden = true; document.body.classList.remove("jobsopen"); if(typeof deskRender === "function") deskRender(); }
+function closeJobs(){ $("jobsPage").hidden = true; document.body.classList.remove("jobsopen"); syncPPBar(); if(typeof deskRender === "function") deskRender(); }
 async function dupJob(id){
   await jobsSaveCurrent();
   const r = await JOBS.get(id); if(!r || !r.data) return;
@@ -170,7 +170,8 @@ function openRename(){ jnRename = true; $("jnT").textContent = "Rename job"; $("
 async function jnStart(){ if(jnRename){ const v = $("jnIn").value.trim(); $("jnDlg").hidden = true; if(v && v !== meta.name){ meta.name = v; touched(); await jobsSaveCurrent(); if(typeof deskRender === "function") deskRender(); } return; }
   const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
   $("jnDlg").hidden = true; await jobsSaveCurrent(); closeJobs(); startBlankJob(); meta.name = name; meta.mode = "job"; jobLastSaved = "";
-  applyMode(); touched(); await jobsSaveCurrent(); jobFlowNew = true; startParcelPick(); }
+  applyMode(); touched(); await jobsSaveCurrent(); jobFlowNew = true; ppCounty(); openJob(false); syncPPBar();
+  if(document.body.classList.contains("office")) setTimeout(() => $("q").focus(), 60); }   // computers: type the address straight away; Select parcel starts off (user)
 
 /* New job step 2 (user): find the parcel(s) for the evaluation — search the address / parcel #, or tap parcels on the map (tap again to remove).
    Use parcel fills in what it can from the parcels (parcel #, property address + city/ZIP, county, township), then Job info opens for the applicant;
@@ -179,28 +180,31 @@ async function jnStart(){ if(jnRename){ const v = $("jnIn").value.trim(); $("jnD
 var ppOn = false, jobFlowNew = false;
 /* computers and tablets: Job info stays up beside the map while you pick parcels; phones need the whole screen for the map */
 function wideJob(){ return document.body.classList.contains("office") || innerWidth >= 820; }
-/* Job info's "Edit parcels" button (user, 2026-12-03): on = click/tap parcels to pick or unpick them; again = locked in */
-function syncEditBtn(){ const b = $("jobEdit"); if(!b) return; b.setAttribute("aria-pressed", String(ppOn)); b.classList.toggle("on", ppOn); b.textContent = ppOn ? "Lock parcels" : "Edit parcels"; b.disabled = reportLocked(); }
+/* Job info tab (user, 2026-12-03): a small permanent note right under the map search — "Find job parcel and select it to copy report info" —
+   with a Select parcel button that switches parcel picking on and off (off by default, new jobs too). Phones: Job info covers the map, so its
+   header has the Select parcel button; on, the map shows with the search and the note, and switching it off goes back to Job info. */
+function syncEditBtn(){ const lk = reportLocked();
+  for(const b of [$("jobEdit"), $("ppSel")]){ if(!b) continue; b.setAttribute("aria-pressed", String(ppOn)); b.classList.toggle("on", ppOn); b.textContent = "Select parcel"; b.disabled = lk;
+    b.title = lk ? "Signed report — start a revision to change the parcel" : ppOn ? "Parcel selection is on — press again to turn it off" : "Turn on parcel selection, then click the job's parcel(s)"; }
+  if($("jobEdit")) $("jobEdit").hidden = wideJob(); }
+function syncPPBar(){ const show = typeof curMode === "function" && curMode() === "job" && $("jobsPage").hidden && (wideJob() || ppOn);
+  $("ppBar").hidden = !show; if(show && meta.address && !$("q").value) $("q").value = meta.address; syncEditBtn();
+  if(typeof fitTools === "function") requestAnimationFrame(fitTools); }
+/* a new job's search starts in the county last searched ("" = all of Ohio) */
+function ppCounty(){ let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}
+  if(c !== null && (c === "" || COUNTIES.includes(c))){ $("county").value = c; markCounty(); } }
+addEventListener("resize", () => { if(ppOn && !wideJob() && !$("jobDlg").hidden) endParcelPick(); syncPPBar(); });
 function startParcelPick(){
-  if(wideJob() && $("jobDlg").hidden) openJob(false);   // the job's fields stay beside the panel
-  ppOn = true; document.body.classList.add("ppick"); if(!wideJob()) $("jobDlg").hidden = true;
-  if(document.body.classList.contains("office")) $("ppSlot").append(document.querySelector(".search"));   // computers: the search sits in the panel
+  if(reportLocked()){ lockedNote(); return; }
+  if(wideJob() && $("jobDlg").hidden) openJob(false);   // the job's fields stay beside the map
+  ppOn = true; document.body.classList.add("ppick"); if(!wideJob()){ $("jobDlg").hidden = true; openSearch(true); }
   if(!$("L_parcels").checked){ $("L_parcels").checked = true; $("L_parcels").dispatchEvent(new Event("change")); }
-  { let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}   // the county last searched ("" = all of Ohio); first time: all of Ohio
-    if(c !== null && (c === "" || COUNTIES.includes(c))){ $("county").value = c; markCounty(); } }
+  ppCounty();
   if(meta.address && !$("q").value) $("q").value = meta.address;
   ppKey = [...selected.keys()].sort().join(","); ppSeq++;   // parcels already on the job: nothing to refill until the picks change
-  setTool("parcel"); $("ppJob").textContent = meta.name || ""; renderPP(); $("ppCard").hidden = false; openSearch();  syncEditBtn(); }
-function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); $("ppCard").hidden = true; if(tool === "parcel") setTool("select"); closeSearch(); syncEditBtn();
-  const sr = document.querySelector(".search"); if(sr && sr.parentNode === $("ppSlot")) document.body.append(sr); }
-function renderPP(){ if(!ppOn) return; const fs = [...selected.values()], ul = $("ppList"); ul.textContent = "";
-  for(const f of fs){ const li = document.createElement("li"), d = document.createElement("div"), b = document.createElement("b"), sp = document.createElement("span"), x = document.createElement("button");
-    b.textContent = f.a.LocalParcelID || "(no parcel #)"; sp.textContent = [situsParts(f.a.SitusAddressAll).street, f.a.County ? titleCase(f.a.County) + " Co." : "", f.a.LandArea ? Number(f.a.LandArea).toFixed(2) + " ac" : ""].filter(Boolean).join(" · ");
-    x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove parcel " + (f.a.LocalParcelID || "")); x.addEventListener("click", () => { const before = snap(); selected.delete(f.id); commit(before); });
-    d.append(b, sp); li.append(d, x); ul.append(li); }
-  const tp = matchMedia("(pointer: coarse)").matches ? "Tap" : "Click", tl = tp.toLowerCase();
-  $("ppHow").textContent = fs.length ? `Filled in. ${tp} another parcel to add it, or ${tl} one again to remove it.` : `Search an address, owner or parcel #${document.body.classList.contains("office") ? "" : " above"}, or ${tl} the parcel on the map — it fills in the job right away. ${tl[0].toUpperCase() + tl.slice(1)} one again to remove it.`;
-  renderPPInfo(fs); ppAutoFill(fs); }
+  setTool("parcel"); syncPPBar(); }
+function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); if(tool === "parcel") setTool("select"); closeSearch(); syncPPBar(); }
+function renderPP(){ if(ppOn) ppAutoFill([...selected.values()]); }
 /* clicking a parcel fills in Job info straight away (user, 2026-12-03 — no Use parcel / Skip): the fields that came from parcels follow
    the parcels picked now; anything typed by hand is kept */
 var ppKey = "", ppSeq = 0;
@@ -213,18 +217,10 @@ async function ppAutoFill(fs){ if(!ppOn || reportLocked()) return; const key = f
   jobFieldsRefresh(); touched(); jobsSaveCurrent(); }
 function jobFieldsRefresh(){ for(const el of $("jobBody").querySelectorAll("[data-j]")){ const k = el.dataset.j; if(el === document.activeElement) continue;
     el.value = meta[k] || ""; el.classList.toggle("sug", !!(meta._auto && meta._auto[k])); } }
-/* what the job will get from the chosen parcels — blank until one is picked, then filled in as you pick (owner and township are looked up) */
+/* owner and township looked up once per parcel, shared by the quick clicks while picking */
 const ppLook = new Map();   // parcel id → {twp, owner} (undefined while looking)
 function ppLookup(f){ if(ppLook.has(f.id)) return ppLook.get(f.id); const rec = {}; ppLook.set(f.id, rec);
-  rec.p = Promise.all([twpAtParcel(f), ownerOf(f.a.County, f.a.LocalParcelID).catch(() => "")]).then(([twp, owner]) => { rec.twp = twp || ""; rec.owner = owner || ""; rec.done = true; if(ppOn) renderPPInfo([...selected.values()]); return rec; }); return rec; }
-function renderPPInfo(fs){ const uniq = a => [...new Set(a.filter(Boolean))], lk = fs.map(ppLookup), waiting = lk.some(r => !r.done);
-  const sit = fs.map(f => situsParts(f.a.SitusAddressAll)).find(p => p.street) || {street: "", line2: ""}, mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
-  const acres = fs.reduce((a, f) => a + (Number(f.a.LandArea) || 0), 0);
-  const v = (label, val, wait, wide) => `<div${wide ? ' class="wide"' : ""} title="${esc(val || "")}"><span>${label}</span><b class="${val ? "" : wait && fs.length ? "wait" : "none"}">${esc(val || (wait && fs.length ? "looking up…" : "—"))}</b></div>`;
-  $("ppInfo").innerHTML = v("Parcel #", uniq(fs.map(f => clean(f.a.LocalParcelID))).join(", ")) + v("Property address", sit.street) + v("City, state ZIP", sit.line2) +
-    v("County", uniq(fs.map(f => f.a.County ? titleCase(f.a.County) : "")).join(", ")) + v("Township", uniq(lk.map(r => r.twp)).join(", "), waiting) +
-    v("Owner (applicant)", uniq(lk.map(r => r.owner)).join(", "), waiting) + v("Acres", acres ? acres.toFixed(2) + " ac" : "") +
-    v("Owner's mailing address", mail ? mail.street + ", " + mail.line2 : ""); }
+  rec.p = Promise.all([twpAtParcel(f), ownerOf(f.a.County, f.a.LocalParcelID).catch(() => "")]).then(([twp, owner]) => { rec.twp = twp || ""; rec.owner = owner || ""; rec.done = true; return rec; }); return rec; }
 /* "817  SYLVAN SHORES DR  SOUTH VIENNA 45369" → street "817 Sylvan Shores Dr", line 2 "South Vienna, OH 45369" (the statewide layer has no separate city/ZIP fields) */
 const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV","PO","RR","LLC"]);
 const addrCase = t => titleCase(t).replace(/\b[A-Za-z]+\b/g, w => ADDR_UP.has(w.toUpperCase()) ? w.toUpperCase() : w);
@@ -256,10 +252,10 @@ async function fillFromParcels(fs, meta){   // meta: where to write (a scratch c
   const mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
   if(mail && !meta.clientId){ put("appAddr", mail.street); put("appAddr2", mail.line2); }
   return got; }
-function ppFinish(){ endParcelPick(); openJob(false); }
-$("ppBack").addEventListener("click", ppFinish);
-$("jobEdit").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } if(ppOn) endParcelPick(); else { touched(); startParcelPick(); } });
-$("ppSearch").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
+function ppToggle(){ if(reportLocked()){ lockedNote(); return; }
+  if(ppOn){ endParcelPick(); if(!wideJob()) openJob(false); } else { touched(); startParcelPick(); } }
+$("ppSel").addEventListener("click", ppToggle);
+$("jobEdit").addEventListener("click", ppToggle);
 $("county").addEventListener("change", () => { try { localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
 $("jnGo").addEventListener("click", jnStart);
 $("jnX").addEventListener("click", () => { $("jnDlg").hidden = true; });

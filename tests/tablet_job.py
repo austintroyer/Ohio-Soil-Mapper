@@ -1,4 +1,4 @@
-# Tablet + phone (user, 2026-12-03): the Job info tab always shows Job info (never the old panel), under the app's header; Edit parcels / Lock parcels.
+# Tablet + phone (user, 2026-12-03): the Job info tab always shows Job info (never the old panel), under the app's header; a small note under the search with a Select parcel switch (off by default).
 # Was copied from ppcard.py: Applicant from the parcel (owner name + mailing address when it reads like a real address), saved clients (save / pick / type the
 # name), and the Job info labels. State services are faked.
 import asyncio, json, math, urllib.parse
@@ -32,22 +32,31 @@ async def run(b, W, H, tag):
     await pg.tap("#jobsNew"); await pg.fill("#jnIn", "Tablet job"); await pg.tap("#jnGo"); await pg.wait_for_timeout(800)
     wide = W >= 820; hdr = "#modeBar" if wide else "#topBar"
     check(await pg.evaluate(topmost(f'{hdr} [data-mode="job"]')), f"{tag}: the app's header (Job info / Evaluate / Review / Map) shows above Job info")
-    if wide: check(not await pg.is_hidden("#jobDlg") and await pg.inner_text("#jobEdit") == "Lock parcels", f"{tag}: a new job opens with Job info and parcel editing on")
+    TOOLS = "[...document.querySelectorAll('.tools > *')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&(t===b||b.contains(t))})"
+    if wide:
+      check(not await pg.is_hidden("#jobDlg") and await pg.evaluate(topmost("#ppSel")) and await pg.evaluate(topmost("#ppMsg")) and await pg.evaluate(topmost("#q")), f"{tag}: a new job opens Job info with the search and the parcel note beside it, all visible")
+      check(await pg.get_attribute("#ppSel", "aria-pressed") == "false" and await pg.evaluate("__osm.tool") != "parcel", f"{tag}: Select parcel starts off")
+    else:
+      check(not await pg.is_hidden("#jobDlg") and await pg.evaluate(topmost("#jobEdit")), f"{tag}: Job info has a Select parcel button in its header")
     await pg.evaluate(f"__osm.view = {{cx:{X0+S/2}, cy:{Y0+S/2}, z:18}}"); await pg.wait_for_timeout(1200)
     xy = await pg.evaluate(f"__osm.scr({X0+S/2},{Y0+S/2})")
     if wide:   # the parcel has to be in the part of the map Job info doesn't cover
       px = (await pg.evaluate(f"__osm.scr({X0+S},{Y0})"))[0] - (await pg.evaluate(f"__osm.scr({X0},{Y0})"))[0]
       want = (430 + W) / 2; await pg.evaluate(f"__osm.view = {{cx:{X0+S/2} - ({want} - {xy[0]})*{S}/{px}, cy:{Y0+S/2}, z:18}}"); await pg.wait_for_timeout(1200)
       xy = await pg.evaluate(f"__osm.scr({X0+S/2},{Y0+S/2})")
+      await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(800)
+      check(await pg.evaluate("__osm.selected.size") == 0, f"{tag}: with Select parcel off, a tap doesn't pick the parcel")
+    await pg.tap("#ppSel" if wide else "#jobEdit"); await pg.wait_for_timeout(500)
+    check(await pg.evaluate("__osm.tool") == "parcel" and await pg.get_attribute("#ppSel", "aria-pressed") == "true" and await pg.evaluate(topmost("#ppSel")), f"{tag}: Select parcel turns picking on")
+    check(await pg.evaluate(TOOLS), f"{tag}: the round map buttons aren't hidden behind the search or the note")
     await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(1200)
     check(await pg.evaluate("__osm.meta.parcel") == "12-34567.000", f"{tag}: tapping a parcel on the map picks it and fills Job info")
-    await pg.tap("#jobEdit" if wide else "#ppBack"); await pg.wait_for_timeout(500)
-    check(not await pg.is_hidden("#jobDlg") and await pg.inner_text("#jobEdit") == "Edit parcels", f"{tag}: Lock parcels locks them in; Job info shows")
-    await pg.touchscreen.tap(*xy) if wide else None; await pg.wait_for_timeout(400)
-    check(await pg.evaluate("__osm.selected.size") == 1, f"{tag}: once locked, a tap doesn't change the parcels")
-    await pg.tap("#jobEdit"); await pg.wait_for_timeout(500)
-    check(await pg.evaluate("__osm.tool") == "parcel" and await pg.is_hidden("#jobDlg") != wide, f"{tag}: Edit parcels turns picking back on" + (" with Job info still showing" if wide else " (map shown)"))
-    await pg.tap("#jobEdit" if wide else "#ppBack"); await pg.wait_for_timeout(400)
+    await pg.tap("#ppSel"); await pg.wait_for_timeout(500)
+    check(not await pg.is_hidden("#jobDlg") and await pg.get_attribute("#ppSel", "aria-pressed") == "false" and await pg.evaluate("__osm.tool") != "parcel", f"{tag}: Select parcel again turns it off; Job info shows")
+    if wide:
+      await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(400)
+      check(await pg.evaluate("__osm.selected.size") == 1, f"{tag}: once off, a tap doesn't change the parcels")
+    await pg.screenshot(path=f"/home/claude/shots/tablet_job_{tag}_note.png")
     await pg.tap("#jobDone"); await pg.wait_for_timeout(500)
     check(await pg.evaluate("document.body.dataset.mode") == "evaluate" and await pg.is_hidden("#jobDlg"), f"{tag}: the bottom button goes on to Evaluate")
     await pg.tap(f'{hdr} [data-mode="job"]'); await pg.wait_for_timeout(600)

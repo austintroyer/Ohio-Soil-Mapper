@@ -130,8 +130,9 @@ const markCounty = () => $("county").classList.toggle("empty", !$("county").valu
 markCounty();
 $("county").addEventListener("change", () => { markCounty(); $("f").classList.remove("need"); if($("status").classList.contains("err") && $("q").value.trim()) $("f").requestSubmit(); });
 $("q").addEventListener("input", () => { if(!$("q").value){ $("sres").hidden = true; } });
-function openSearch(){ document.body.classList.add("searching"); layoutToolbar(); $("searchBtn").setAttribute("aria-expanded", "true"); setTimeout(() => { $("q").focus(); $("q").select(); }, 30); }
-function closeSearch(){ document.body.classList.remove("searching"); layoutToolbar(); $("searchBtn").setAttribute("aria-expanded", "false"); $("sres").hidden = true; $("q").blur(); }
+function openSearch(noFocus){ document.body.classList.add("searching"); layoutToolbar(); $("searchBtn").setAttribute("aria-expanded", "true"); if(noFocus === true) return; setTimeout(() => { $("q").focus(); $("q").select(); }, 30); }
+function closeSearch(){ if(typeof ppOn !== "undefined" && ppOn && !wideJob()){ $("sres").hidden = true; $("q").blur(); return; }   // phones picking parcels: the search and its Select parcel note stay up
+  document.body.classList.remove("searching"); layoutToolbar(); $("searchBtn").setAttribute("aria-expanded", "false"); $("sres").hidden = true; $("q").blur(); }
 $("map").addEventListener("pointerdown", () => { if(document.body.classList.contains("searching")) closeSearch(); });   // tap the map = put the search away (user)
 $("searchBtn").addEventListener("click", () => document.body.classList.contains("searching") ? closeSearch() : openSearch());
 $("q").addEventListener("keydown", ev => { if(ev.key === "Escape") closeSearch(); });
@@ -160,9 +161,9 @@ async function pick(a, zoom){
   if(!f){ try { const j = await post(PARCELS, {objectIds: a.OBJECTID, outFields: FIELDS.join(","), returnGeometry:"true", outSR: 102100});
       const g = (j.features||[])[0]; if(g && g.geometry) f = addPoly(store.parcels, a.OBJECTID, g.attributes, g.geometry.rings); } catch(e){ status(e.message, true); } }
   if(!f) return;
-  if(ppOn){   /* finding the job's parcels: a result only takes you there; clicking parcels on the map picks them */
-    marker = [(f.bb[0] + f.bb[2])/2, (f.bb[1] + f.bb[3])/2]; if(tool !== "parcel") setTool("parcel");
-    fitParcels([f]); status(`Found it — ${mouseMode ? "click" : "tap"} the parcel(s) on the map to pick them.`); if(document.body.classList.contains("searching")) setTimeout(closeSearch, 600); return; }
+  if(ppOn || curMode() === "job"){   /* Job info tab: a result only takes you there; with Select parcel on, clicking parcels on the map picks them */
+    marker = [(f.bb[0] + f.bb[2])/2, (f.bb[1] + f.bb[3])/2]; const cl = mouseMode ? "click" : "tap";
+    fitParcels([f]); status(ppOn ? `Found it — ${cl} the parcel(s) on the map to pick them.` : `Found it — press Select parcel, then ${cl} the parcel.`); if(document.body.classList.contains("searching")) setTimeout(closeSearch, 600); return; }
   const before = snap(); selected.set(f.id, f); subjectChanged(f); commit(before);
   if(zoom) fitParcels([f]); else schedule();
   if(zoom && document.body.classList.contains("searching")) setTimeout(closeSearch, 600);   // picked from the search: put the search away

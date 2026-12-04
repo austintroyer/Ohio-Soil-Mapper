@@ -21,7 +21,7 @@ async def main():
       # a new job next door
       await pg.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await pg.wait_for_selector("#jobsPage:not([hidden])")
       await tap("#jobsNew"); await pg.fill("#jnIn", "New Neighbour Job"); await tap("#jnGo"); await pg.wait_for_timeout(400)
-      await tap("#ppBack"); await pg.wait_for_timeout(200); await tap("#jobDone"); await pg.wait_for_timeout(200)
+      await tap("#jobDone"); await pg.wait_for_timeout(200)
       await tap(f'{bar} [data-mode="evaluate"]'); await pg.wait_for_timeout(200)
       await pg.evaluate("(()=>{const c=__osm.toMerc(-81.9, 40.8);__osm.view={cx:c[0],cy:c[1],z:18};})()"); await pg.wait_for_timeout(900)
       r = await pg.evaluate("(()=>{const r=document.getElementById('map').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")

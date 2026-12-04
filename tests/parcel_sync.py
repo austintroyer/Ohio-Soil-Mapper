@@ -37,7 +37,7 @@ async def main():
     pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     notes = []; await pg.expose_function("noteSeen", lambda t: notes.append(t))
     await pg.goto("http://localhost:8787/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-county','Wayne'); localStorage.setItem('osm1-testuser','racer'); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache')"); await pg.reload(); await pg.wait_for_timeout(1500)
-    await pg.click("#jobsNew"); await pg.fill("#jnIn", "Race job"); await pg.click("#jnGo"); await pg.wait_for_timeout(800)
+    await pg.click("#jobsNew"); await pg.fill("#jnIn", "Race job"); await pg.click("#jnGo"); await pg.wait_for_timeout(800); await pg.click("#ppSel"); await pg.wait_for_timeout(300)   # Select parcel (off by default)
     await pg.evaluate("__osm.syncNow()"); await pg.wait_for_timeout(1500)
     await pg.evaluate(f"__osm.view = {{cx:{X0+S}, cy:{Y0+S/2}, z:18}}"); await pg.wait_for_timeout(1200)
     a = await pg.evaluate(f"__osm.scr({X0+S/2},{Y0+S/2})"); c = await pg.evaluate(f"__osm.scr({X0+1.5*S},{Y0+S/2})")
