@@ -9,7 +9,7 @@ function layoutPref(){ try { return localStorage.getItem(LAYOUT_KEY) || "auto"; 
 function officeAuto(){ return matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches && innerWidth >= 1024; }
 function isOffice(){ const p = layoutPref(); return p === "office" ? true : p === "field" ? false : officeAuto(); }
 function applyLayout(){ const off = isOffice(), was = document.body.classList.contains("office"); document.body.classList.toggle("office", off);
-  const num = off ? {job: 1, map: 2, finalize: 3} : {job: 1, evaluate: 2, finalize: 3, map: 4};
+  const num = off ? {job: 1, map: 2, finalize: 3} : {job: 1, evaluate: 2, map: 3, finalize: 4}   // Review last (user, 2026-12-03 night);
   for(const b of document.querySelectorAll("#modeBar button[data-mode], #topBar button[data-mode]")){ const i = b.querySelector("i"); if(i && num[b.dataset.mode]) i.textContent = num[b.dataset.mode]; }
   if(typeof deskLayout === "function") deskLayout();
   if(was !== off){ if(!off) closeDock(); if(typeof applyMode === "function"){ applyMode(); if(typeof renderPanel === "function") renderPanel(); } } }

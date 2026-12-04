@@ -60,7 +60,7 @@ async def main():
     # switch layout in Settings
     await pg.evaluate("document.querySelector('#fileMenu [data-act=\"settings\"]').click()"); await pg.wait_for_selector("#profDlg:not([hidden])")
     await pg.evaluate("document.querySelector('input[name=layout][value=field]').click()"); await pg.wait_for_timeout(300)
-    check(await pg.evaluate(TABS) == ["1Job info", "2Evaluate", "3Review", "4Create Map"], "Settings → Field brings Evaluate back on this computer")
+    check(await pg.evaluate(TABS) == ["1Job info", "2Evaluate", "3Create Map", "4Review"], "Settings → Field brings Evaluate back on this computer")
     await pg.evaluate("document.querySelector('input[name=layout][value=auto]').click()"); await pg.wait_for_timeout(200); await pg.click("#profClose")
     print("  errors", errs); 
     if errs: fails.append("errors")
@@ -68,7 +68,7 @@ async def main():
     ph = await b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); q = await ph.new_page()
     await q.goto(U); await q.evaluate("localStorage.clear(); localStorage.setItem('osm1-nohome','1')"); await q.reload(); await q.wait_for_timeout(600)
     t = await q.evaluate("[...document.querySelectorAll('#topBar button[data-mode]')].filter(b=>b.offsetParent).map(b=>b.textContent)")
-    check(not await q.evaluate("document.body.classList.contains('office')") and t == ["1Job info", "2Evaluate", "3Review", "4Create Map"], "phones keep the field layout with Evaluate")
+    check(not await q.evaluate("document.body.classList.contains('office')") and t == ["1Job info", "2Evaluate", "3Create Map", "4Review"], "phones keep the field layout with Evaluate")
     await b.close()
   print("\nFAILED:" if fails else "\nALL OK", fails if fails else "")
 asyncio.run(main())

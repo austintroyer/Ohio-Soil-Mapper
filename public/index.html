@@ -864,7 +864,7 @@ h4.bad{color:var(--red)}
   </div>
 
   <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
-    <button type="button" class="more jobsbtn" id="topJobs" aria-label="All jobs" title="All jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Create Map</button>
+    <button type="button" class="more jobsbtn" id="topJobs" aria-label="All jobs" title="All jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="map" role="tab"><i>3</i>Create Map</button><button type="button" data-mode="finalize" role="tab"><i>4</i>Review</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="holepop pastpop" id="pastPop" hidden role="dialog" aria-label="Past test hole"></div>
@@ -918,7 +918,7 @@ h4.bad{color:var(--red)}
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs" id="brandJobs">All jobs</button></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Create Map</button>
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="map" role="tab"><i>3</i>Create Map</button><button type="button" data-mode="finalize" role="tab"><i>4</i>Review</button>
   </div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
@@ -6229,7 +6229,7 @@ function renderSettings(){
     `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
   const lp = layoutPref();
   h += `<h4>This device</h4><div class="fld"><span>Layout</span><div class="seg" role="radiogroup" aria-label="Layout">${[["auto", "Automatic"], ["field", "Field"], ["office", "Office"]].map(([v, l]) => `<label><input type="radio" name="layout" value="${v}"${lp === v ? " checked" : ""}>${l}</label>`).join("")}</div></div>` +
-    `<p class="hint">Field: Job info · Evaluate · Review · Create Map, for phones and tablets on site. Office: Job info · Create Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
+    `<p class="hint">Field: Job info · Evaluate · Create Map · Review, for phones and tablets on site. Office: Job info · Create Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
     `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone</button></div>`;
   $("profBody").innerHTML = h; rnRender(); }
 $("profBody").addEventListener("click", async ev => { const b = ev.target.closest("button[data-set]"); if(!b) return; const a = b.dataset.set;
@@ -6933,7 +6933,7 @@ function layoutPref(){ try { return localStorage.getItem(LAYOUT_KEY) || "auto"; 
 function officeAuto(){ return matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches && innerWidth >= 1024; }
 function isOffice(){ const p = layoutPref(); return p === "office" ? true : p === "field" ? false : officeAuto(); }
 function applyLayout(){ const off = isOffice(), was = document.body.classList.contains("office"); document.body.classList.toggle("office", off);
-  const num = off ? {job: 1, map: 2, finalize: 3} : {job: 1, evaluate: 2, finalize: 3, map: 4};
+  const num = off ? {job: 1, map: 2, finalize: 3} : {job: 1, evaluate: 2, map: 3, finalize: 4}   // Review last (user, 2026-12-03 night);
   for(const b of document.querySelectorAll("#modeBar button[data-mode], #topBar button[data-mode]")){ const i = b.querySelector("i"); if(i && num[b.dataset.mode]) i.textContent = num[b.dataset.mode]; }
   if(typeof deskLayout === "function") deskLayout();
   if(was !== off){ if(!off) closeDock(); if(typeof applyMode === "function"){ applyMode(); if(typeof renderPanel === "function") renderPanel(); } } }
