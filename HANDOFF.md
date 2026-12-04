@@ -18,8 +18,8 @@ Live: https://fragrant-king-2f22.saltcreekseptic.workers.dev (Cloudflare Worker,
 - `wrangler.jsonc` — Cloudflare Workers Builds deploys `./public` on every push to `main`.
 
 ## Making a change
-1. Edit `src/…`, run `python3 src/assemble.py`.
-2. Bump `CACHE = "osm-shell-vNN"` in `public/sw.js` (so phones/tablets drop the old copy).
+1. Edit `src/…`.
+2. Bump `CACHE = "osm-shell-vNN"` in `public/sw.js` **first**, then run `python3 src/assemble.py` (it copies that version into the page as `APP_VER`; open apps compare it with the live sw.js and reload themselves — once per version — when it differs).
 3. Serve `public/` on :8765 and run the tests.
 4. Commit + push to `main`.
 5. **Confirm it actually published** (user wants this every time): check the commit's Cloudflare check run
@@ -250,3 +250,5 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 ## Contour elevation squares cached on our server (user, 2026-12-03 night, v130; worker/dem.js, tests/dem_cache.py)
 - The app still draws contours itself (interval + smoothing stay), but each contour tile's elevation square (dz 13–16, 397×397 F32 TIFF, LZ77) is now asked from **GET /api/dem/<dz>/<tx>/<ty>** first (`fetchDEMgrid(..., tile)` in engine.js), falling back to USGS directly if that fails or doesn't match the size. The Worker computes exactly the app's bbox (`demBox`, checked against engine.js arithmetic), serves only squares over Ohio, and answers from R2 (binding `DEM_TILES`, **not added yet — needs R2 switched on in the Cloudflare account first, or deploys would fail**), else Cloudflare's cache, else fetches USGS once and keeps it (cache + R2 when bound). Responses are immutable-cached in browsers too.
 - **Next (user said yes, waiting on him to switch R2 on):** add `"r2_buckets": [{"binding": "DEM_TILES", "bucket_name": "soil-mapper-dem"}]` to wrangler.jsonc, then a GitHub Action that pre-fills every Ohio square: fetch dz16 from USGS politely (~10 at a time), derive dz15–13 by downsampling (or fetch them), upload through the Worker with GitHub's OIDC token like the search index. Rough size 100–200 GB (~540k dz16 + ~180k lower), ~$1.5–3/month on R2; 1–3 days of runs.
+
+- **Apps update themselves (v131, user: the tablet kept showing an old copy):** assemble.py embeds `APP_VER` (= sw.js CACHE); on start, on coming back to the front and every 15 min the app reads the live sw.js (no-store) and, if the version differs, updates the service worker, refetches the page and reloads when nothing is being typed and no screen is open (`osm1-updtried` = once per version). sw.js shell requests use `cache: "no-cache"`. Settings → This device shows the app version.
