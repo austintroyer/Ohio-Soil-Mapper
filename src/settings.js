@@ -33,7 +33,7 @@ async function settingsSync(uid){
 let setSec = "";
 const SET_SECS = [["profile", "Evaluator profile", "Your account, name, company, certification, signature and stamp, report numbers"],
   ["prefs", "Preferences", "Land use choices, limiting conditions, email message, Styles library and Observations library — saved with your account"], ["device", "This device", "Layout, test GPS, install the app, app version"]];
-function openSettings(sec){ setSec = typeof sec === "string" ? sec : ""; renderSettings(); $("profDlg").hidden = false; }
+function openSettings(sec){ setSec = typeof sec === "string" && SET_SECS.some(x => x[0] === sec) ? sec : "profile"; renderSettings(); $("profDlg").hidden = false; }
 const openProfile = openSettings;   // older call sites ("fill in your profile")
 function renderSettings(){
   const signed = typeof ACC !== "undefined" && ACC.user, accOn = typeof ACC !== "undefined" && (ACC.pk || ACC.test);
@@ -63,11 +63,13 @@ function renderSettings(){
     `<p class="hint">Field: Job info · Evaluate · Create Map · Review, for phones and tablets on site. Office: Job info · Create Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
     `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone</button></div><p class="hint">App version ${esc(String(typeof APP_VER !== "undefined" ? APP_VER : "").replace("osm-shell-v", ""))} — new versions load by themselves.</p>`;
   parts.device = h;
-  const sec = SET_SECS.find(x => x[0] === setSec);
-  $("profT").textContent = sec ? sec[1] : "Settings"; $("profBack").hidden = !sec;
-  $("profBody").innerHTML = sec ? parts[sec[0]] : `<div class="setmenu">` + SET_SECS.map(([k, t, d]) => `<button type="button" class="setitem" data-sec="${k}"><b>${t}</b><span>${d}</span><i aria-hidden="true">›</i></button>`).join("") + `</div>`;
+  if(!SET_SECS.some(x => x[0] === setSec)) setSec = "profile";
+  $("profT").textContent = "Settings"; $("profBack").hidden = true;   // tabs instead of a menu (user's sketch, 2026-12-04)
+  for(const b of $("profTabs").querySelectorAll("button[data-sec]")) b.setAttribute("aria-selected", String(b.dataset.sec === setSec));
+  $("profBody").innerHTML = parts[setSec];
   $("profBody").scrollTop = 0; if(setSec === "profile") rnRender(); }
-$("profBack").addEventListener("click", () => { setSec = ""; renderSettings(); });
+$("profBack").addEventListener("click", () => { setSec = "profile"; renderSettings(); });
+$("profTabs").addEventListener("click", ev => { const b = ev.target.closest("button[data-sec]"); if(!b || b.dataset.sec === setSec) return; setSec = b.dataset.sec; renderSettings(); });
 $("profBody").addEventListener("click", async ev => { const sb = ev.target.closest("button[data-sec]"); if(sb){ setSec = sb.dataset.sec; renderSettings(); return; }
   const b = ev.target.closest("button[data-set]"); if(!b) return; const a = b.dataset.set;
   if(a === "sync"){ await syncNow(); renderSettings(); }

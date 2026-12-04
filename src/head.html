@@ -557,6 +557,12 @@ body.jdesk.jobsopen #profDlg{left:240px!important}
 #profDlg .setbody{flex:1;max-height:none!important;overflow-y:auto!important;padding:16px max(16px,env(safe-area-inset-right)) 24px 16px;align-content:start}
 #profDlg .setbody>*{max-width:720px}
 .setmenu{display:grid;gap:10px;max-width:720px}
+/* Settings (user's sketch, 2026-12-04): "Settings" across the top, then three tabs — Evaluator Profile, Preferences, This Device — and the chosen one below */
+.settabs{display:flex;gap:0;padding:0 16px;border-bottom:1px solid var(--line);background:#fff;overflow-x:auto}
+.settabs button{all:unset;box-sizing:border-box;padding:12px 18px;font-size:15.5px;font-weight:700;color:var(--muted);cursor:pointer;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;margin-bottom:-1px;white-space:nowrap}
+.settabs button[aria-selected="true"]{color:var(--ink);background:#fff;border-color:var(--line);border-bottom:1px solid #fff}
+.settabs button:focus-visible{outline:2px solid var(--blue)}
+@media (max-width:480px){.settabs{padding:0 6px}.settabs button{padding:11px 10px;font-size:14px}}
 .setitem{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:12px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
 .setitem b{font-size:18px}.setitem span{grid-row:2;color:var(--muted);font-size:14px}.setitem i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:28px;color:var(--muted)}
 .setitem:hover,.setitem:focus-visible{border-color:var(--soil);outline:none}
@@ -1265,6 +1271,7 @@ h4.bad{color:var(--red)}
 <div class="dlg" id="profDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="profT">
     <div class="sethead"><button type="button" class="btn alt sm" id="profBack" hidden aria-label="Back to Settings">‹ Settings</button><h3 id="profT">Settings</h3><button type="button" class="btn sm" id="profClose">Done</button></div>
+    <div class="settabs" id="profTabs" role="tablist" aria-label="Settings sections"><button type="button" role="tab" data-sec="profile">Evaluator Profile</button><button type="button" role="tab" data-sec="prefs">Preferences</button><button type="button" role="tab" data-sec="device">This Device</button></div>
     <div id="profBody" class="setbody"></div>
   </div>
 </div>
