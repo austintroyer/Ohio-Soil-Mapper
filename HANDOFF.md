@@ -392,3 +392,4 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - v201: the search box empties after a result is picked, on a new job or another job opening, and the job's address isn't put back in it
   (clearSearchBox, search.js; test search_clear.py). The signed PDF has no "Signed <date>" note. The stamp sits on the "Certification Stamp
   or Certification #" blank (centred at x 715) — directly above the certification # when that's printed too; its wording to its left.
+- v202: a completed job's ⋯ menu starts with View report (same as the green-check report button).

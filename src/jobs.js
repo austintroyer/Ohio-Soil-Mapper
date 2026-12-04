@@ -113,7 +113,7 @@ async function dupJob(id){
   if(typeof syncSoon === "function") syncSoon();
   await openJobs(); jobsToast("Duplicated — the copy is marked “(copy)”. Rename it from its ⋯ button."); }
 function jobsToast(t){ const m = $("jobsMsg"); m.textContent = t; m.hidden = false; clearTimeout(jobsToast.t); jobsToast.t = setTimeout(() => { m.hidden = true; }, 4000); }
-/* Jobs page (user, 2026-12-04): each job has one ⋯ button (no separate Duplicate / Delete buttons) opening a small menu — Rename, Documents, Duplicate,
+/* Jobs page (user, 2026-12-04): each job has one ⋯ button (no separate Duplicate / Delete buttons) opening a small menu — (View report when completed), Rename, Documents, Duplicate,
    Delete. Delete asks first, inside the same small menu. */
 async function delWarn(id){ const r = await JOBS.get(id); if(!r) return ""; const rp = r.data && r.data.meta && r.data.meta.report;
   return `Its test holes${rp ? " and signed report" : ""} will be deleted too${typeof syncSignedIn === "function" && syncSignedIn() ? ", and from your account" : ""}. This can't be undone.`; }
@@ -133,11 +133,13 @@ function jmPlace(btn){ const m = $("jobMenu"), b = btn.getBoundingClientRect(), 
   m.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.right - w)) + "px";
   m.style.top = (b.bottom + 4 + h <= innerHeight - 8 ? b.bottom + 4 : Math.max(8, b.top - h - 4)) + "px"; }
 function jmOpen(btn){ const id = btn.dataset.jm; if(jmId === id && !$("jobMenu").hidden){ jmClose(); return; } jmId = id; jmBtn = btn; const m = $("jobMenu");
-  m.innerHTML = `<button type="button" role="menuitem" data-a="rename">Rename</button><button type="button" role="menuitem" data-a="docs">Documents</button><button type="button" role="menuitem" data-a="dup">Duplicate</button><button type="button" role="menuitem" class="del" data-a="del">Delete…</button>`;
+  const rec = jobsList.find(r => r.id === id), done = !!(rec && jobStatus(recMeta(rec)).done);   // completed: View report, same as the green-check button (user)
+  m.innerHTML = (done ? `<button type="button" role="menuitem" data-a="report">View report</button>` : "") + `<button type="button" role="menuitem" data-a="rename">Rename</button><button type="button" role="menuitem" data-a="docs">Documents</button><button type="button" role="menuitem" data-a="dup">Duplicate</button><button type="button" role="menuitem" class="del" data-a="del">Delete…</button>`;
   m.hidden = false; jmPlace(btn); }
 let jmBtn = null;
 $("jobMenu").addEventListener("click", async ev => { ev.stopPropagation(); const b = ev.target.closest("button[data-a]"); if(!b || !jmId) return; const id = jmId, a = b.dataset.a;
   if(a === "rename"){ jmClose(); renameJob(id); }
+  else if(a === "report"){ jmClose(); openJobReport(id); }
   else if(a === "docs"){ jmClose();   // the job's Documents, straight from the Jobs page (user, 2026-12-04); that job becomes the open one
     if(id !== meta.jobId){ await openJobRec(id); $("jobDlg").hidden = true; renderJobs(); }
     await openDocs(); }
