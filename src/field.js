@@ -921,6 +921,15 @@ $("logBody").addEventListener("toggle", ev => { const d = ev.target; if(d.datase
 $("logDlg").addEventListener("keydown", ev => { if(ev.key === "Escape"){ if(pickSt){ closePicker(); return; } closeLog(); } });
 
 /* ---- evaluator profile dialog ---- */
+/* the evaluator's choice for the form's "Certification Stamp or Certification #" box (user, 2026-12-04): stamp, certification #, or both */
+const certShow = () => ["stamp", "cert"].includes(profile.certShow) ? profile.certShow : "both";
+const useStamp = () => certShow() !== "cert", useCertNo = () => certShow() !== "stamp";
+/* phone numbers written the usual way (user, 2026-12-04): (330) 555-0123; anything that isn't 7 or 10 digits stays as typed */
+function fmtPhone(v){ const t = String(v || "").trim(); if(!t) return ""; let d = t.replace(/\D/g, ""); if(d.length === 11 && d[0] === "1") d = d.slice(1);
+  if(/[a-wyz]/i.test(t.replace(/ext?\.?|x/ig, ""))) return t;
+  if(d.length === 10) return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; if(d.length === 7) return `${d.slice(0, 3)}-${d.slice(3)}`; return t; }
+document.addEventListener("focusout", ev => { const el = ev.target; if(!el || el.tagName !== "INPUT" || !(el.type === "tel" || el.inputMode === "tel" || el.dataset.p === "phone")) return;
+  const v = fmtPhone(el.value); if(v !== el.value){ el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); } }, true);
 const PF = [["company","Company"],["name","Evaluator name"],["addr1","Street address"],["addr2","City, state ZIP"],["phone","Phone"],["cert","Certification #"]];
 $("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); } });   // Settings screen (settings.js)
 $("profClose").addEventListener("click", () => { $("profDlg").hidden = true; if(logId) renderLog(); });
@@ -981,13 +990,13 @@ function formPage(it, hz, part){
   const P = pdfPage(792, 612), f = fieldOf(it), [lat, lon] = llOf(it.pts[0]); P.tmpl = 0;
   const v = (x, line, s, max) => P.text(x, line - 2.2, s, 9, {max});
   const left = [[83.8, meta.county], [95.5, meta.township], [107.2, meta.address], [118.8, meta.address2], [130.2, meta.client], [142.2, meta.appAddr], [153.8, meta.appAddr2],
-    [165.2, meta.appPhone], [177.0, meta.parcel], [188.8, String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, "") + (part ? ` (continued)` : "")], [200.2, `${lat.toFixed(6)}, ${lon.toFixed(6)}`]];
+    [165.2, fmtPhone(meta.appPhone)], [177.0, meta.parcel], [188.8, String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, "") + (part ? ` (continued)` : "")], [200.2, `${lat.toFixed(6)}, ${lon.toFixed(6)}`]];
   for(const [y, s] of left) v(127, y, s || "", 127);
   const mx = {pit: 131, auger: 167, probe: 216}[f.method]; if(mx) P.text(mx, 208.8, "X", 9, {b: true, align: "c"});
   const mid = [[83.8, f.landuse], [95.5, f.landform], [107.2, f.position], [118.8, f.slope ? String(f.slope).replace(/%$/, "") + "%" : ""], [130.2, f.shape],
     [153.8, f.date], [165.2, profile.company || profile.name], [177.0, profile.company ? profile.name : ""], [188.8, profile.addr1], [200.2, profile.addr2]];
   for(const [y, s] of mid) v(378, y, s || "", 130);
-  v(664, 153.8, profile.cert || "", 100); v(560, 200.2, profile.phone || "", 200);
+  v(664, 153.8, useCertNo() ? profile.cert || "" : "", 100); v(560, 200.2, fmtPhone(profile.phone), 200);
   const X = ODH_COLS, up = s => String(s || "").toUpperCase();
   hz.forEach((z, r) => { const y = ODH_ROWS[r] + 15.2;
     const vals = odhRowVals(z);
@@ -1186,7 +1195,7 @@ function missingFor(it){ const f = it.field || {hz: []}, out = [];
   return out; }
 function jobMissing(){ const out = [], need = [["address","property address"],["client","applicant name"],["county","county"],["township","township"],["parcel","lot / parcel #"]];
   for(const [k, l] of need) if(!meta[k]) out.push(l);
-  for(const [k, l] of [["name","evaluator name"],["cert","certification #"]]) if(!profile[k]) out.push(l);
+  for(const [k, l] of [["name","evaluator name"], ...(useCertNo() ? [["cert","certification #"]] : [])]) if(!profile[k]) out.push(l);
   return out; }
 const odhRowVals = z => { const up = s => String(s || "").toUpperCase();
   return [z.hz, z.top !== "" || z.bot !== "" ? `${z.top}-${z.bot}` : "", z.matrix, z.conc, z.depl, up(z.tex), z.clay, z.frag, z.grade,
@@ -1204,7 +1213,7 @@ function finPageFields(it, rows, start, cont){
   const pF = (k, label, req) => ({label: label + " (your evaluator profile — every report)", shared: true, get: () => profile[k] || "", set: v => { profile[k] = v; saveProfile(); }, req});
   const fF = (k, label, opts) => ({label, get: () => f[k] ?? "", set: v => { f[k] = v; if(f.sug) f.sug = f.sug.filter(x => x !== k); }, opts, sug: () => (f.sug || []).includes(k)});
   const left = [[83.8, mF("county", "County", 1)], [95.5, mF("township", "Township / Sec.", 1)], [107.2, mF("address", "Property address", 1)], [118.8, mF("address2", "Property address (line 2)")],
-    [130.2, mF("client", "Applicant name", 1)], [142.2, mF("appAddr", "Applicant address")], [153.8, mF("appAddr2", "Applicant address (line 2)")], [165.2, mF("appPhone", "Applicant phone #")], [177.0, mF("parcel", "Lot / parcel #", 1)],
+    [130.2, mF("client", "Applicant name", 1)], [142.2, mF("appAddr", "Applicant address")], [153.8, mF("appAddr2", "Applicant address (line 2)")], [165.2, {...mF("appPhone", "Applicant phone #"), text: () => fmtPhone(meta.appPhone)}], [177.0, mF("parcel", "Lot / parcel #", 1)],
     [188.8, {label: "Test hole #", get: () => String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, ""), set: v => { v = String(v).replace(/^(TH|T\.H\.)\s*/i, "").trim(); it.label = v ? "TH " + v : "Test hole"; }, show: v => v + (cont ? " (continued)" : "")}],
     [200.2, {label: "Latitude / longitude", ro: "To change the location, move the test hole on the map (Evaluate → hold and drag it).", get: () => llOf(it.pts[0]).map(n => n.toFixed(6)).join(", ")}]];
   for(const [y, d] of left) F.push({...L(y, 127, 133), ...d, nav: hdr});
@@ -1214,8 +1223,8 @@ function finPageFields(it, rows, start, cont){
     [165.2, pF(profile.company ? "company" : "name", profile.company ? "Evaluator company" : "Evaluator name", !profile.company)], [177.0, profile.company ? pF("name", "Evaluator name", 1) : {label: "Evaluator (2nd line)", ro: "Add a company in your evaluator profile and your name moves to this line.", get: () => ""}],
     [188.8, pF("addr1", "Evaluator address")], [200.2, pF("addr2", "Evaluator address (line 2)")]];
   for(const [y, d] of mid) F.push({...L(y, 378, 136), ...d, nav: hdr});
-  F.push({...L(153.8, 664, 106), ...pF("cert", "Certification #", 1), nav: hdr});
-  F.push({...L(200.2, 560, 210), ...pF("phone", "Evaluator phone #"), nav: hdr});
+  if(useCertNo()) F.push({...L(153.8, 664, 106), ...pF("cert", "Certification #", 1), nav: hdr});   // stamp only: the box holds the stamp
+  F.push({...L(200.2, 560, 210), ...pF("phone", "Evaluator phone #"), text: () => fmtPhone(profile.phone), nav: hdr});
   const X = ODH_COLS;
   rows.forEach((z, r) => { const i = start + r, y0 = ODH_ROWS[r], y1 = ODH_ROWS[r + 1], vals = z ? odhRowVals(z) : [];
     FORM_COLS.forEach((c, col) => { const other = c.k === "other";

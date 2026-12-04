@@ -52,7 +52,7 @@ async def main():
     await pg.screenshot(path="/home/claude/shots/applicant_phone.png")
     await pg.tap('[data-cl="save"]'); await pg.wait_for_timeout(300)
     cts = await pg.evaluate("JSON.parse(localStorage.getItem('osm1-contacts'))"); print("  saved:", cts)
-    check(len(cts) == 1 and cts[0]["addr"] == "PO Box 77" and cts[0]["phone"] == "330-555-0123", "Save as client keeps name, address and phone (no role)")
+    check(len(cts) == 1 and cts[0]["addr"] == "PO Box 77" and cts[0]["phone"] == "(330) 555-0123", "Save as client keeps name, address and phone (no role)")
     check(await pg.inner_text('[data-cl="save"]') == "Update client list", "…and the button becomes Update client list")
     await pg.tap("#jobDone"); await pg.wait_for_timeout(300)
     # a repeat customer: new job, pick from Saved clients
@@ -66,13 +66,13 @@ async def main():
     await pg.tap("#clDrop [data-cid]"); await pg.wait_for_timeout(400)
     check(await pg.evaluate("!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)"), "picking a client doesn't bring the keyboard up (user, 2026-12-04)")
     m2 = await pg.evaluate("({c:__osm.meta.client,a:__osm.meta.appAddr,a2:__osm.meta.appAddr2,p:__osm.meta.appPhone})"); print("  picked:", m2)
-    check(m2 == {"c": "Michael J & Sarah Miller", "a": "PO Box 77", "a2": "Smithville, OH 44677", "p": "330-555-0123"} and not await pg.is_hidden("#jobDlg"), "picking the client fills name, address, city, phone")
+    check(m2 == {"c": "Michael J & Sarah Miller", "a": "PO Box 77", "a2": "Smithville, OH 44677", "p": "(330) 555-0123"} and not await pg.is_hidden("#jobDlg"), "picking the client fills name, address, city, phone")
     # typing the name of a saved client fills the rest
     await pg.tap("#jobDone"); await pg.tap("#topJobs"); await pg.tap("#jobsNew"); await pg.fill("#jnIn", "Typed job"); await pg.tap("#jnGo"); await pg.wait_for_timeout(400); await pg.wait_for_timeout(300)
     await pg.fill('[data-j="client"]', "zzz"); await pg.wait_for_timeout(150)
     check(await pg.is_hidden("#clDrop"), "typing a one-time name that matches no saved client hides the list")
     await pg.fill('[data-j="client"]', "Michael J & Sarah Miller"); await pg.press('[data-j="client"]', "Tab"); await pg.wait_for_timeout(300)
-    check(await pg.evaluate("__osm.meta.appPhone") == "330-555-0123", "typing a saved client's name fills the rest")
+    check(await pg.evaluate("__osm.meta.appPhone") == "(330) 555-0123", "typing a saved client's name fills the rest")
     # the official form keeps its own labels
     print("  errors", errs)
     if errs: fails.append("errors")

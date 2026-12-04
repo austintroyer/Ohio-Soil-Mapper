@@ -35,11 +35,11 @@ const SET_SECS = [["profile", "Evaluator profile", "Your account, name, company,
   ["prefs", "Preferences", "Land use choices, limiting conditions, email message, Styles library and Observations library — saved with your account"], ["device", "This device", "Layout, test GPS, install the app, app version"]];
 /* Settings is a tree (user's sketches, 2026-12-04): the tab row shows one level; picking a tab with its own sections opens those as the next
    row ("keeps opening up"); the path shows in the side menu under Settings (and in the title on phones) to jump back up.
-   Settings → Evaluator Profile (Profile · Signature & Stamp · Report Numbers · Account) · Preferences (Styles · Observations ·
+   Settings → Evaluator Profile (Profile · Signature & Stamp · Account) · Preferences (Styles · Observations ·
    Soil Report Menus (Land Use / Vegetation · Limiting Conditions) · Email) · This Device */
 let setPath = [];   // ids from the top, e.g. ["prefs", "menus", "landuse"]; [] = the top row with nothing picked
 const SET_TREE = [
-  {id: "profile", t: "Evaluator Profile", kids: [{id: "details", t: "Profile", h4: "Evaluator profile"}, {id: "sig", t: "Signature & Stamp", h4: "Signature & stamp"}, {id: "numbers", t: "Report Numbers", h4: "Report numbers"}, {id: "account", t: "Account", h4: "Account"}]},
+  {id: "profile", t: "Evaluator Profile", kids: [{id: "details", t: "Profile", h4: "Evaluator profile"}, {id: "sig", t: "Signature & Stamp", h4: "Signature & stamp"}, {id: "account", t: "Account", h4: "Account"}]},
   {id: "prefs", t: "Preferences", kids: [{id: "styles", t: "Styles", lib: "line"}, {id: "obs", t: "Observations", lib: "obs"},
     {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}, {id: "matrix", t: "Matrix Color", h4: "Matrix Color"}, {id: "conc", t: "Concentrations", h4: "Concentrations"}, {id: "depl", t: "Depletions", h4: "Depletions"}]},
     {id: "email", t: "Email", h4: "Email settings"}]},
@@ -47,7 +47,7 @@ const SET_TREE = [
 const setNode = path => { let list = SET_TREE, n = null; for(const id of path){ n = (list || []).find(x => x.id === id); if(!n) return null; list = n.kids; } return n; };
 function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNode(path)) path.pop();   // the first tab is always picked, at every level (user)
   let n = setNode(path); if(!path.length){ path = [SET_TREE[0].id]; n = SET_TREE[0]; } while(n && n.kids){ path.push(n.kids[0].id); n = n.kids[0]; } setPath = path; }
-const SET_ALIAS = {profile: ["profile", "details"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile", "sig"], numbers: ["profile", "numbers"], account: ["profile", "account"],
+const SET_ALIAS = {profile: ["profile", "details"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile", "sig"], account: ["profile", "account"],
   styles: ["prefs", "styles"], obs: ["prefs", "obs"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"], email: ["prefs", "email"]};
 function openSettings(sec){ setOpen(typeof sec === "string" && sec ? (sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]) : []);
   renderSettings(); $("profDlg").hidden = false; }
@@ -115,7 +115,7 @@ function renderSettings(){
   if(leafN && leafN.id === "styles") body = (secs[""] ? `<div class="hint">${secs[""].replace(/<div class="row">[\s\S]*?<\/div>/, "")}</div>` : "") + body;
   $("profBody").innerHTML = body;
   if(leafN && leafN.lib){ $("setLibSlot").replaceWith(libBox); libKind = leafN.lib; libEditing = null; libBackTo = null; renderLibrary(); }
-  $("profBody").scrollTop = 0; if(leafN && leafN.id === "numbers") rnRender(); }
+  $("profBody").scrollTop = 0; }   // no Report Numbers section any more (user, 2026-12-04)
 $("profBack").addEventListener("click", () => { setOpen([]); renderSettings(); });
 $("profTabs").addEventListener("click", ev => { const b = ev.target.closest("button[data-sid]"); if(!b) return; setOpen([...setPath.slice(0, +b.dataset.lv), b.dataset.sid]); renderSettings(); });
 const setCrumb = ev => { const b = ev.target.closest("[data-sp]"); if(!b) return; const p = b.dataset.sp ? b.dataset.sp.split("/") : [];
@@ -150,5 +150,5 @@ $("profBody").addEventListener("input", ev => { if(ev.target.id !== "setEmailTpl
   try { if(v.trim() && v !== EMAIL_TPL_DEF) localStorage.setItem(EMAIL_TPL_KEY, v); else localStorage.removeItem(EMAIL_TPL_KEY); } catch(e){}
   clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });
 let setTplT = 0;
-$("profBody").addEventListener("change", ev => { if(ev.target.name === "limblank"){ try { localStorage.setItem(LIMBLANK_KEY, ev.target.value); } catch(e){} if(typeof syncSoon === "function") syncSoon(); touched(); } if(ev.target.dataset.set === "sim") simSet(ev.target.checked); if(ev.target.name === "layout") setLayout(ev.target.value); });
+$("profBody").addEventListener("change", ev => { if(ev.target.name === "certshow"){ profile.certShow = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings(); return; } if(ev.target.name === "limblank"){ try { localStorage.setItem(LIMBLANK_KEY, ev.target.value); } catch(e){} if(typeof syncSoon === "function") syncSoon(); touched(); } if(ev.target.dataset.set === "sim") simSet(ev.target.checked); if(ev.target.name === "layout") setLayout(ev.target.value); });
 $("jobsSet").addEventListener("click", openSettings);

@@ -81,12 +81,12 @@ function revLines(info){ return [];   // revisions aren't tracked any more (user
   for(const wd of words){ const t = line ? line + " " + wd : wd; if(tw(t, 8, true) > 560 && line){ out.push(line); line = wd; if(out.length >= 2) break; } else line = t; }
   if(line && out.length < 2) out.push(line); return out; }
 async function decoratePages(pages, info){
-  const sig = await pdfImg(profile.sigImg), stp = await pdfImg(profile.stampImg), L = sigLayout(sig, stp);
+  const sig = await pdfImg(profile.sigImg), stp = useStamp() ? await pdfImg(profile.stampImg) : null, L = sigLayout(sig, stp);
   const label = `Report ${info.no}`;
   for(const P of pages){
     if(P.form){
       P.text(765, 24, label, 9, {b: true, align: "r"});
-      P.image("Stp", stp, L.stp.x, L.stp.y, L.stp.w, L.stp.h);
+      if(L.stp) P.image("Stp", stp, L.stp.x, L.stp.y, L.stp.w, L.stp.h);
       for(const l of L.words) P.text(l.x, l.y, l.t, 8);
       P.image("Sig", sig, L.sig.x, L.sig.y, L.sig.w, L.sig.h);
       P.text(765, 173.2, "Signed " + fmtDay(info.at), 7.5, {align: "r"});
@@ -95,7 +95,7 @@ async function decoratePages(pages, info){
       const wd = tw(label, 8, true); P.rect(P.w - 22 - wd, 6, wd + 8, 14, {fill: 1, stroke: false}); P.text(P.w - 18, 16.5, label, 8, {b: true, align: "r"}); }
   } }
 /* the same, drawn over the Review pages while the report is signed */
-function signedOverlayHTML(){ const rp = meta.report, L = sigLayout(profile.sigImg, profile.stampImg), at = (rp.versions || []).slice(-1)[0] || {at: rp.at};
+function signedOverlayHTML(){ const rp = meta.report, L = sigLayout(profile.sigImg, useStamp() ? profile.stampImg : null), at = (rp.versions || []).slice(-1)[0] || {at: rp.at};
   let h = `<span class="t b sgo" style="right:${792 - 765}px;top:${24 - 9*0.8}px;font-size:9px">Report ${esc(rp.no)}</span>`;
   if(L.stp) h += `<img class="sgo" alt="" src="${profile.stampImg.src}" style="left:${L.stp.x}px;top:${L.stp.y}px;width:${L.stp.w}px;height:${L.stp.h}px">`;
   for(const l of L.words) h += `<span class="t sgo" style="left:${l.x}px;top:${l.y - 8*0.8}px;font-size:8px">${esc(l.t)}</span>`;
@@ -142,9 +142,9 @@ async function signCheck(){
   const withHz = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!withHz.length) block.push(["No test hole has horizons yet", "review"]);
   if(!profile.name) block.push(["Your name — Settings → Evaluator profile", "settings"]);
-  if(!profile.cert) block.push(["Your certification # — Settings → Evaluator profile", "settings"]);
+  if(!profile.cert && useCertNo()) block.push(["Your certification # — Settings → Evaluator profile", "settings"]);
   if(!profile.sigImg) block.push(["Your signature picture — Settings → Evaluator Profile → Signature & Stamp", "settings-sig"]);
-  if(!profile.stampImg) block.push(["Your stamp / seal picture — Settings → Evaluator Profile → Signature & Stamp", "settings-sig"]);
+  if(!profile.stampImg && useStamp()) block.push(["Your stamp / seal picture — Settings → Evaluator Profile → Signature & Stamp", "settings-sig"]);
   const jm = jobMissing().filter(x => x !== "evaluator name" && x !== "certification #");
   if(jm.length) warn.push(["Job info is missing: " + jm.join(", "), "job"]);
   for(const h of holes()){ const f = h.field;
@@ -231,10 +231,13 @@ function sigSettingsHTML(){
   const slot = (k, key, title, none) => { const im = profile[key];
     return `<div class="imgslot"><b>${title}</b><div class="imgprev${im ? "" : " none"}">${im ? `<img alt="${title}" src="${im.src}">` : none}</div>` +
       `<div class="row"><button type="button" class="btn alt sm" data-img="${k}">${im ? "Replace" : "Add image"}</button>${im ? `<button type="button" class="btn alt sm" data-imgx="${k}">Remove</button>` : ""}</div></div>`; };
-  return `<h4>Signature &amp; stamp</h4><p class="hint">Both are required to sign reports. Take a photo of your signature and your stamp on plain white paper, or pick a picture file — the paper is taken out so only the ink prints.</p>` +
-    `<div class="imgslots">${slot("sig", "sigImg", "Signature", "No signature yet")}${slot("stamp", "stampImg", "Stamp / seal", "No stamp yet")}</div><p class="hint" id="imgMsg" hidden></p>` +
-    fld("Wording next to the stamp", `<textarea class="inp" data-p="stampText" rows="2" placeholder="e.g. Certified Soil Evaluator · SE-1234">${esc(profile.stampText || "")}</textarea>`) +
-    `<h4>Report numbers</h4><div id="rnBox"><p class="hint">…</p></div>`; }
+  const cs = certShow();
+  return `<h4>Signature &amp; stamp</h4>` +
+    `<div class="fld"><span>The form's "Certification Stamp or Certification #" box gets</span><div class="seg" role="radiogroup" aria-label="Stamp or certification number">` +
+      [["stamp", "Stamp"], ["cert", "Certification #"], ["both", "Both"]].map(([v, l]) => `<label><input type="radio" name="certshow" value="${v}"${cs === v ? " checked" : ""}>${l}</label>`).join("") + `</div></div>` +
+    `<p class="hint">${cs === "cert" ? "Your signature is required to sign reports; the certification # (Evaluator Profile → Profile) goes in the box." : cs === "stamp" ? "Your signature and stamp are required to sign reports; the certification # is left off the form." : "Your signature, stamp and certification # are all required to sign reports."} Take a photo on plain white paper, or pick a picture file — the paper is taken out so only the ink prints.</p>` +
+    `<div class="imgslots">${slot("sig", "sigImg", "Signature", "No signature yet")}${cs !== "cert" ? slot("stamp", "stampImg", "Stamp / seal", "No stamp yet") : ""}</div><p class="hint" id="imgMsg" hidden></p>` +
+    fld("Wording next to the stamp", `<textarea class="inp" data-p="stampText" rows="2" placeholder="e.g. Certified Soil Evaluator · SE-1234">${esc(profile.stampText || "")}</textarea>`); }
 let imgKind = "sig";
 async function rnRender(){ const box = $("rnBox"); if(!box) return; const y = new Date().getFullYear();
   if(!(typeof ACC !== "undefined" && ACC.user)){ box.innerHTML = `<p class="hint">Report numbers (${y}-0001, ${y}-0002 …) come from your account — sign in to see or change the next one.</p>`; return; }

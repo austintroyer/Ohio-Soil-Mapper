@@ -139,11 +139,12 @@ let jmBtn = null;
 $("jobMenu").addEventListener("click", async ev => { ev.stopPropagation(); const b = ev.target.closest("button[data-a]"); if(!b || !jmId) return; const id = jmId, a = b.dataset.a;
   if(a === "rename"){ jmClose(); renameJob(id); }
   else if(a === "dup"){ jmClose(); dupJob(id); }
-  else if(a === "del"){ const r = await JOBS.get(id); const m = $("jobMenu");
-    m.innerHTML = `<p class="jmq"><b>Delete “${esc(r ? r.name : "this job")}”?</b><span>${esc(await delWarn(id))}</span></p><div class="jmrow"><button type="button" data-a="no">Cancel</button><button type="button" class="delgo" data-a="yes">Delete</button></div>`;
-    if(jmBtn) jmPlace(jmBtn); }
-  else if(a === "no") jmClose();
-  else if(a === "yes"){ jmClose(); delJob(id); } });
+  else if(a === "del"){ jmClose(); const r = await JOBS.get(id);   // a big box in the middle of the screen asks first (user, 2026-12-04)
+    $("jdT").textContent = `Delete “${r ? r.name : "this job"}”?`; $("jdS").textContent = await delWarn(id); $("jobDelDlg").dataset.id = id; $("jobDelDlg").hidden = false; } });
+$("jobDelDlg").addEventListener("click", ev => { const d = $("jobDelDlg"), b = ev.target.closest("[data-a]");
+  if(ev.target === d || (b && b.dataset.a === "no")){ d.hidden = true; return; }
+  if(b && b.dataset.a === "yes"){ d.hidden = true; delJob(d.dataset.id); } });
+document.addEventListener("keydown", ev => { if(ev.key === "Escape" && !$("jobDelDlg").hidden) $("jobDelDlg").hidden = true; });
 document.addEventListener("pointerdown", ev => { const m = $("jobMenu"); if(m && !m.hidden && !m.contains(ev.target) && !ev.target.closest("[data-jm]")) jmClose(); });
 document.addEventListener("keydown", ev => { if(ev.key === "Escape" && !$("jobMenu").hidden) jmClose(); });
 $("jobsBody").addEventListener("scroll", jmClose, true);
@@ -166,11 +167,11 @@ function qjParse(t){   // a pasted text message: pull out a phone number and an 
   if(rest.length) out.note = rest.join(" "); return out; }
 $("qjPaste").addEventListener("click", async () => { let t = ""; try { t = await navigator.clipboard.readText(); } catch(e){}
   if(!t){ $("qjMsg").hidden = false; $("qjMsg").textContent = "Nothing to paste — copy the text message first (or long-press a box and Paste)."; return; }
-  const p = qjParse(t); if(p.phone && !$("qjPhone").value) $("qjPhone").value = p.phone; if(p.addr && !$("qjAddr").value) $("qjAddr").value = p.addr;
+  const p = qjParse(t); if(p.phone && !$("qjPhone").value) $("qjPhone").value = fmtPhone(p.phone); if(p.addr && !$("qjAddr").value) $("qjAddr").value = p.addr;
   if(p.note) $("qjNote").value = [$("qjNote").value, p.note].filter(Boolean).join(" ");
   $("qjMsg").hidden = false; $("qjMsg").textContent = p.phone || p.addr ? "Filled in from the text — check it." : "Couldn't find a phone number or address in it — it went in the note."; });
 async function qjSave(){
-  const name = $("qjName").value.trim(), phone = $("qjPhone").value.trim(), addr = $("qjAddr").value.trim(), note = $("qjNote").value.trim();
+  const name = $("qjName").value.trim(), phone = fmtPhone($("qjPhone").value), addr = $("qjAddr").value.trim(), note = $("qjNote").value.trim();
   if(!name && !phone && !addr){ $("qjMsg").hidden = false; $("qjMsg").textContent = "Put in at least a name, phone or address."; return; }
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), [lon, lat] = toLL(view.cx, view.cy);
   const m = {title: "Soil Evaluation Map", jobId: id, mode: "job", quick: true, client: name, appPhone: phone, address: addr, note, name: [name, addr].filter(Boolean).join(" – ") || phone};

@@ -21,7 +21,7 @@ async def main():
       await pg.evaluate("[...document.querySelectorAll('.jobcard')].find(c=>c.innerText.includes('Jones Farm')).querySelector('[data-jm]').click()"); await pg.wait_for_timeout(200); await pg.click('#jobMenu [data-a="dup"]')
       await pg.wait_for_timeout(500); print(tag, "| after duplicate:", await names(), "|", await pg.inner_text("#jobsMsg"))
       await pg.evaluate("[...document.querySelectorAll('.jobcard')].find(c=>c.innerText.includes('Brown Lot')).querySelector('[data-jm]').click()"); await pg.wait_for_timeout(200)
-      await pg.click('#jobMenu [data-a="del"]'); await pg.wait_for_timeout(300); await pg.click('#jobMenu [data-a="yes"]'); await pg.wait_for_timeout(500)
+      await pg.click('#jobMenu [data-a="del"]'); await pg.wait_for_timeout(300); await pg.click('#jobDelDlg [data-a="yes"]'); await pg.wait_for_timeout(500)
       print(tag, "| after deleting Brown Lot:", await names())
       await pg.screenshot(path=f"/home/claude/shots/jobs_page_{tag}.png")
       await pg.evaluate("[...document.querySelectorAll('.jobcard')].find(c=>c.innerText.includes('Jones Farm (copy)')).click()"); await pg.wait_for_timeout(500)
