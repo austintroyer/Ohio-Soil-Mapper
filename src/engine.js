@@ -615,6 +615,7 @@ function jobPins(e, r){ const groups = [];
     ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(x + 14, y - 30, w + 12, 20); ctx.strokeStyle = SUBJECT; ctx.lineWidth = 1.5; ctx.strokeRect(x + 14, y - 30, w + 12, 20); ctx.fillStyle = "#2f2419"; ctx.fillText(t, x + 20, y - 20); }
   ctx.restore(); }
 function drawScale(r, aer){
+  if(!EXP && typeof soilHere === "function") soilHere();   // Evaluate: the soil you're standing in
   if(!EXP && meas) drawMeas(ext(), r);
   if(!EXP && typeof drawSumLabels === "function") drawSumLabels(ext(), r);   // test hole summaries (office.js), screen only
   const lat = toLL(view.cx, view.cy)[1], ftPerPx = r*Math.cos(lat*Math.PI/180)/US_FT, target = ftPerPx*110;

@@ -756,7 +756,7 @@ function clickMap(px, py, ev){
     toggleParcelAt(px, py); return; }
   if(ppOn && tool === "select" && ppDoubleTap(px, py)) return;   // Job info tab: double-tap a parcel to pick / unpick it (user)
   if(tool === "select"){ if(selId !== null){ selId = null; selVtx = -1; renderPanel(); schedule(); }
-    if($("L_soils").checked && view.z >= LMIN.soils){ const [x, y] = toMap(px, py);   // what soil is here?
+    if($("L_soils").checked && view.z >= LMIN.soils && curMode() !== "evaluate"){ const [x, y] = toMap(px, py);   // what soil is here? (Evaluate shows the soil you're standing in instead)
       for(const s of store.soils.values()) if(x >= s.bb[0] && x <= s.bb[2] && y >= s.bb[1] && y <= s.bb[3] && pip(s.rings, x, y)){
         showSoil(s); return; } }
     $("soilPop").hidden = true; }
@@ -1172,6 +1172,16 @@ function showSoil(s){
   $("soilMeta").textContent = [s.drain, s.hydric && "Hydric: " + String(s.hydric).toLowerCase()].filter(Boolean).join("  ·  ");
   $("soilPop").hidden = false; }
 $("soilX").addEventListener("click", () => $("soilPop").hidden = true);
+/* Evaluate with the soil survey on (user, 2026-12-04): a very small tag beside the layers button always says which soil you're standing in */
+let soilHereKey = "";
+function soilHere(){ const tag = $("soilHere"); if(!tag) return;
+  const on = curMode() === "evaluate" && $("L_soils").checked && typeof me !== "undefined" && me && me.x != null;
+  let s = null; if(on) for(const u of store.soils.values()) if(me.x >= u.bb[0] && me.x <= u.bb[2] && me.y >= u.bb[1] && me.y <= u.bb[3] && pip(u.rings, me.x, me.y)){ s = u; break; }
+  const txt = !on ? "" : s ? `${s.sym || "?"} · ${s.name || "Unnamed map unit"}` : view.z >= LMIN.soils ? "Soil here: loading…" : "Soil here: zoom in";
+  const lb = $("layersBtn").getBoundingClientRect(), key = txt + "|" + Math.round(lb.top) + "|" + Math.round(lb.left);
+  if(key === soilHereKey) return; soilHereKey = key;
+  tag.hidden = !txt; if(!txt) return; tag.textContent = txt; tag.title = s ? [s.name, s.drain, s.hydric && "Hydric: " + String(s.hydric).toLowerCase()].filter(Boolean).join(" · ") : "";
+  tag.style.top = Math.round(lb.top + (lb.height - 26)/2) + "px"; tag.style.right = Math.round(innerWidth - lb.left + 6) + "px"; }
 $("L_soils").addEventListener("change", () => { if(!$("L_soils").checked) $("soilPop").hidden = true; });
 
 /* Polyline / Rectangle start in the last style you used (either tool, menu or side panel); the top style if you haven't picked one yet */

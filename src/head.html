@@ -531,6 +531,7 @@ body:not(.office) .evalbar{top:auto!important;bottom:max(30px,calc(env(safe-area
 #layDlg .opt .num select{min-height:28px;padding:0 4px}#layDlg .foot{font-size:10.5px;margin-top:6px;line-height:1.3}
 .where{display:grid;gap:5px;margin:2px 0 4px}.where[hidden],.where .wxy[hidden]{display:none}.where .wh{font-size:13px;font-weight:700;color:var(--muted)}
 .where .seg label{min-height:38px}.where .werr{color:#b42318;font-size:13px;font-weight:600}.where .werr:empty{display:none}
+.soilhere{position:fixed;z-index:8;height:26px;line-height:26px;padding:0 9px;border-radius:13px;background:rgba(20,16,12,.82);color:#fff;font:700 12px Figtree,system-ui,sans-serif;white-space:nowrap;max-width:min(52vw,320px);overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 1px 6px rgba(0,0,0,.3)}.soilhere[hidden]{display:none}
 #jobDlg .jobrow{display:flex;gap:8px}#jobDlg .jobrow .btn{flex:1}
 /* tablets (user, 2026-12-03 night): Job info fits without scrolling — same order, a little tighter */
 @media (min-width:820px){body:not(.office) #jobBody{gap:5px!important}body:not(.office) #jobBody .inp{min-height:35px;height:35px;padding:3px 10px;font-size:15px}
@@ -884,6 +885,7 @@ h4.bad{color:var(--red)}
   </div>
   <div class="holepop pastpop" id="pastPop" hidden role="dialog" aria-label="Past test hole"></div>
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
+  <div class="soilhere" id="soilHere" hidden role="status" aria-label="Soil you are standing in"></div>
   <div class="measbar" id="measBar" hidden role="status"><span id="measInfo"></span><button type="button" class="btn alt sm" id="measUndo" aria-label="Remove the last point">Undo last point</button><button type="button" class="btn measstop" id="measStop">Stop Measuring</button></div>
   <div class="evalbar" id="evalBar" hidden>
     <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add test hole</button>
