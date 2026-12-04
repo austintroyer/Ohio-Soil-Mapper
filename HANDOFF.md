@@ -368,3 +368,5 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - Soil log: no Date line (the date still fills in — today or the first hole's — and shows on the report in Review).
 - v193: Job Map street map is OpenStreetMap's standard map (tile.openstreetmap.org, credited "© OpenStreetMap contributors"; the USGS
   topo looked like an old atlas — user). Fine for light use; a paid tile plan with the same look once many evaluators use the app.
+- v194: Job Map — the picked stops are a small bar on the right of the map (#jmFoot .jmside: number, name, ✕; "Open in Google Maps";
+  Clear); no Open job. A blue dot for your location (the app's GPS fix, else watchPosition while the Job Map is open). Fit leaves room for the bar.

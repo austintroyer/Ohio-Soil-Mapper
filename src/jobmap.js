@@ -2,7 +2,7 @@
    A map of all the evaluator's jobs, from the Jobs page (side menu: Job Map, under All Jobs; phones: the map button in the title bar).
    Each job is a pin — at its first test hole, else its subject parcel, else its address (looked up in Ohio's address points, kept in
    KEY-jmgeo). Pin colours: not visited yet (no test holes) red, in progress blue, completed (signed) green. Show: Not visited yet (default),
-   Completed or All. Tap pins to pick the stops in order, then "Open route in Google Maps" opens directions from where you are through them
+   Completed or All. Tap pins to pick the stops in order (a small list on the right), then "Open in Google Maps" opens directions from where you are through them
    (Google takes about 10 stops per link, so more are split into several routes). A street map (OpenStreetMap) or the Ohio aerial. */
 const JM_GEO_KEY = KEY + "-jmgeo", JM_STOPS = 10;
 /* the street map: OpenStreetMap's own map (modern, like Google's; the USGS one looked like an old atlas — user). Free with the credit shown;
@@ -10,7 +10,7 @@ const JM_GEO_KEY = KEY + "-jmgeo", JM_STOPS = 10;
 const JM_BASE = {street: {max: 19, url: (z, y, x) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, attr: "© OpenStreetMap contributors", link: "https://www.openstreetmap.org/copyright"},
   aerial: {max: 19, url: (z, y, x) => `https://maps.ohio.gov/image/rest/services/osip_most_current_cache/MapServer/tile/${z}/${y}/${x}`, attr: "Imagery © OGRIP OSIP"}};
 const JM_COL = {todo: "#d9480f", prog: "#1d58b0", done: "#1d8a3e"}, JM_LBL = {todo: "Not visited yet", prog: "In progress", done: "Completed"};
-let jm = {v: null, show: "todo", base: "street", jobs: [], sel: [], tiles: new Map(), raf: 0, moved: false};
+let jm = {v: null, show: "todo", base: "street", jobs: [], sel: [], tiles: new Map(), raf: 0, moved: false, me: null, watch: null};
 try { jm.show = localStorage.getItem(KEY + "-jmshow") || "todo"; jm.base = localStorage.getItem(KEY + "-jmbase") || "street"; } catch(e){}
 const jmGeo = () => { try { return JSON.parse(localStorage.getItem(JM_GEO_KEY) || "{}") || {}; } catch(e){ return {}; } };
 const jmRes = z => 2*O/256/2**z;
@@ -29,15 +29,20 @@ async function openJobMap(){
   const all = (await JOBS.all()).filter(r => !r.deleted && r.data && !(typeof ACC !== "undefined" && ACC.user && r.owner && r.owner !== ACC.user.id));
   jm.jobs = all.map(r => ({id: r.id, name: ncAddr(r.name || jobName(r.data.meta || {})), m: recMeta(r), st: jmState(r), at: jmWhere(r)}));
   jm.sel = jm.sel.filter(id => jm.jobs.some(j => j.id === id));
-  $("jmDlg").hidden = false; jm.moved = false; jmBar(); jmFit(); jmDraw(); jmFoot(); jmLookup(); }
+  $("jmDlg").hidden = false; jm.moved = false; jmBar(); jmFit(); jmDraw(); jmFoot(); jmLookup(); jmLocate(); }
+/* your own spot: a little blue dot (user, 2026-12-04) — the app's GPS fix if it has one, else asked for while the Job Map is open */
+function jmLocate(){ if(typeof me !== "undefined" && me && me.lat != null && !me.fake){ jm.me = {lat: me.lat, lon: me.lon}; jmSoon(); }
+  if(!navigator.geolocation || jm.watch != null) return;
+  try { jm.watch = navigator.geolocation.watchPosition(p => { jm.me = {lat: p.coords.latitude, lon: p.coords.longitude}; jmSoon(); }, () => {}, {enableHighAccuracy: false, maximumAge: 60000, timeout: 20000}); } catch(e){} }
+function jmStopLocate(){ if(jm.watch != null){ try { navigator.geolocation.clearWatch(jm.watch); } catch(e){} jm.watch = null; } }
 function jmShown(){ return jm.jobs.filter(j => j.at && j.at.lat != null && (jm.show === "all" || j.st === jm.show)); }
 function jmBar(){ for(const b of $("jmShow").querySelectorAll("input")) b.checked = b.value === jm.show;
   $("jmBase").textContent = jm.base === "street" ? "Aerial" : "Street map"; const B = JM_BASE[jm.base]; $("jmAttr").innerHTML = B.link ? `<a href="${B.link}" target="_blank" rel="noopener">${esc(B.attr)}</a>` : esc(B.attr); }
 function jmFit(){ const W = $("jmMap").clientWidth || innerWidth, H = $("jmMap").clientHeight || innerHeight, ps = jmShown().map(j => toMerc(j.at.lon, j.at.lat));
   if(!ps.length){ const c = toMerc(-82.7, 40.3); jm.v = {cx: c[0], cy: c[1], z: 7}; return; }
   const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
-  // room around the pins: the + / − buttons and the Aerial button (left, right), the pin's own height (top), its name to the right
-  const L = 64, R = 150, T = 70, Bm = 24, z = Math.max(6, Math.min(15, Math.log2(2*O/256/Math.max(bw/Math.max(80, W - L - R), bh/Math.max(80, H - T - Bm), 1e-9)))), r = jmRes(z);
+  // room around the pins: the Aerial button (left), the stops bar on the right, the pin's own height (top)
+  const L = 64, R = (W <= 600 ? 150 : 190) + 24, T = 70, Bm = 24, z = Math.max(6, Math.min(15, Math.log2(2*O/256/Math.max(bw/Math.max(80, W - L - R), bh/Math.max(80, H - T - Bm), 1e-9)))), r = jmRes(z);
   jm.v = {cx: (Math.max(...xs) + Math.min(...xs))/2 + (R - L)/2*r, cy: (Math.max(...ys) + Math.min(...ys))/2 + (Bm - T)/2*r, z}; }
 const jmScr = (x, y) => { const r = jmRes(jm.v.z), M = $("jmMap"); return [M.clientWidth/2 + (x - jm.v.cx)/r, M.clientHeight/2 - (y - jm.v.cy)/r]; };
 function jmSoon(){ if(!jm.raf) jm.raf = requestAnimationFrame(() => { jm.raf = 0; jmDraw(); }); }
@@ -59,14 +64,16 @@ function jmDraw(){ if($("jmDlg").hidden || !jm.v) return; const M = $("jmMap"), 
     h += `<button type="button" class="jpin${k >= 0 ? " on" : ""}" data-jid="${esc(j.id)}" style="transform:translate(${Math.round(sx)}px,${Math.round(sy)}px)" aria-label="${esc(j.name)} — ${JM_LBL[j.st]}${k >= 0 ? ", stop " + (k + 1) : ""}" aria-pressed="${k >= 0}">` +
       `<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31s10-11.2 10-18.5A10 10 0 0 0 2 12.5C2 19.8 12 31 12 31z" fill="${JM_COL[j.st]}" stroke="#fff" stroke-width="2"/></svg>` +
       `<i>${k >= 0 ? k + 1 : ""}</i>${labels ? `<span>${esc(j.name)}</span>` : ""}</button>`; }
+  if(jm.me){ const [mx, my] = jmScr(...toMerc(jm.me.lon, jm.me.lat)); if(mx > -20 && my > -20 && mx < W + 20 && my < H + 20) h = `<span class="jmme" style="transform:translate(${Math.round(mx)}px,${Math.round(my)}px)" aria-label="You are here"></span>` + h; }
   P.innerHTML = h; }
+/* the picked stops: a small bar on the right of the map (user, 2026-12-04 — compact, no Open job) */
 function jmFoot(){ const stops = jm.sel.map(id => jm.jobs.find(j => j.id === id)).filter(Boolean), F = $("jmFoot");
-  if(!stops.length){ F.innerHTML = `<p class="hint">Tap the jobs you want to go to — in the order you'll visit them — then open the route in Google Maps.</p>`; return; }
+  F.classList.toggle("empty", !stops.length);
+  if(!stops.length){ F.innerHTML = `<p class="jmtip">Tap jobs to plan a route</p>`; return; }
   const routes = []; for(let i = 0; i < stops.length; i += JM_STOPS) routes.push([i, Math.min(stops.length, i + JM_STOPS)]);
-  F.innerHTML = `<ol class="jmstops">${stops.map((j, i) => `<li><b>${i + 1}</b><div><span class="jmn">${esc(j.name)}</span><span>${esc([j.m.address, j.m.address2].filter(Boolean).join(", ") || JM_LBL[j.st])}</span></div>` +
-      `<button type="button" class="btn alt sm" data-jopen="${esc(j.id)}">Open job</button><button type="button" class="jbtn" data-jrm="${esc(j.id)}" aria-label="Take ${esc(j.name)} off the route">✕</button></li>`).join("")}</ol>` +
-    `<div class="row jmgo">${routes.map(([a, b], k) => `<button type="button" class="btn" data-jroute="${k}">${routes.length > 1 ? `Route ${k + 1} (stops ${a + 1}–${b})` : "Open route in Google Maps"}</button>`).join("")}<button type="button" class="btn alt" data-jclear="1">Clear</button></div>` +
-    (routes.length > 1 ? `<p class="hint">Google Maps takes ${JM_STOPS} stops per route, so it's split — Route 2 starts at stop ${JM_STOPS}.</p>` : `<p class="hint">Google Maps opens with directions from where you are; you can change or reorder the stops there.</p>`); }
+  F.innerHTML = `<div class="jmcard"><ol class="jmstops">${stops.map((j, i) => `<li><b>${i + 1}</b><span class="jmn" title="${esc(j.name)}">${esc(j.name)}</span><button type="button" data-jrm="${esc(j.id)}" aria-label="Take ${esc(j.name)} off the route">✕</button></li>`).join("")}</ol>` +
+    routes.map(([a, b], k) => `<button type="button" class="btn sm jmgo" data-jroute="${k}" title="Directions in Google Maps from where you are">${routes.length > 1 ? `Route ${k + 1} (${a + 1}–${b})` : "Open in Google Maps"}</button>`).join("") +
+    `<button type="button" class="jmclr" data-jclear="1">Clear</button></div>`; }
 function jmRouteURL(k){ const stops = jm.sel.map(id => jm.jobs.find(j => j.id === id)).filter(Boolean), pt = j => `${j.at.lat.toFixed(6)},${j.at.lon.toFixed(6)}`;
   const a = k*JM_STOPS, part = stops.slice(a, a + JM_STOPS), from = k ? stops[a - 1] : null;
   const q = new URLSearchParams({api: "1", destination: pt(part[part.length - 1]), travelmode: "driving"});
@@ -110,8 +117,8 @@ $("jmBase").addEventListener("click", () => { jm.base = jm.base === "street" ? "
 $("jmFoot").addEventListener("click", async ev => { const b = ev.target.closest("button"); if(!b) return;
   if(b.dataset.jrm){ jm.sel = jm.sel.filter(id => id !== b.dataset.jrm); jmDraw(); jmFoot(); }
   if(b.dataset.jclear){ jm.sel = []; jmDraw(); jmFoot(); }
-  if(b.dataset.jroute != null) window.open(jmRouteURL(+b.dataset.jroute), "_blank");
-  if(b.dataset.jopen){ $("jmDlg").hidden = true; closeJobs(); if(b.dataset.jopen !== meta.jobId) await openJobRec(b.dataset.jopen); } });
-$("jmX").addEventListener("click", () => { $("jmDlg").hidden = true; });
+  if(b.dataset.jroute != null) window.open(jmRouteURL(+b.dataset.jroute), "_blank"); });
+$("jmX").addEventListener("click", () => { $("jmDlg").hidden = true; jmStopLocate(); });
+new MutationObserver(() => { if($("jmDlg").hidden) jmStopLocate(); }).observe($("jmDlg"), {attributes: true, attributeFilter: ["hidden"]});
 addEventListener("resize", () => { if(!$("jmDlg").hidden) jmSoon(); });
 $("jsMap").addEventListener("click", openJobMap); $("jobsMap").addEventListener("click", openJobMap);
