@@ -808,7 +808,7 @@ function fitTools(){ const t = document.querySelector(".tools"); if(!t) return;
   /* an upright tablet: the search (and the Job info tab's parcel note under it) reaches the round map buttons — they step down below it */
   { const b0 = [...t.children].find(b => b.offsetParent);
     if(b0){ const tr = b0.getBoundingClientRect(); let bot = 0;
-      for(const el of [document.querySelector(".search .sbar"), $("ppBar")]){ if(!el || !el.getClientRects().length) continue; const a = el.getBoundingClientRect();
+      for(const el of [document.querySelector(".search .sbar"), $("ppBar"), $("measBar")]){ if(!el || !el.getClientRects().length) continue; const a = el.getBoundingClientRect();
         if(a.width && a.right > tr.left - 4 && a.left < tr.right && a.top < tr.bottom + 200) bot = Math.max(bot, a.bottom); }
       if(bot && tr.top < bot + 6) t.style.setProperty("top", Math.round(bot + 10) + "px", "important"); } }
   const bs = [...t.children].filter(b => b.offsetParent); if(bs.length < 2) return;

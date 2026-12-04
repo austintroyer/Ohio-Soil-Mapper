@@ -516,6 +516,9 @@ body[data-mode=finalize] .search,body[data-mode=finalize] #searchBtn{display:non
   body:not(.office)[data-mode=finalize] .modebar{margin:0!important;box-shadow:0 2px 12px rgba(0,0,0,.35);background:#fff}}
 .brand .brandjobs{height:34px;padding:0 16px;font-size:14.5px;font-weight:700;border-width:1.5px;border-color:rgba(255,255,255,.6);border-radius:9px;margin-right:-6px}   /* bigger All jobs, same bar (user) */
 body:not(.office) .evalbar{top:auto!important;bottom:max(30px,calc(env(safe-area-inset-bottom) + 22px))!important;right:max(12px,env(safe-area-inset-right))!important;left:auto!important;transform:none!important}   /* Evaluate: Add test hole / observation bottom right (user) */
+.measbar{position:fixed;z-index:9;left:8px;top:74px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 3px 14px rgba(0,0,0,.35);font:700 15px Figtree,system-ui,sans-serif;color:var(--ink);white-space:nowrap;max-width:calc(100vw - 16px)}
+.measbar[hidden]{display:none}.measbar .measstop{background:#d92d20;border-color:#d92d20;color:#fff;min-height:42px;padding:0 16px;font-weight:800}.measbar #measUndo{min-height:42px}
+.measbar.tight{flex-wrap:wrap;justify-content:center;white-space:normal;padding:6px}.measbar.tight #measInfo{flex:1 0 100%;text-align:center}
 #jobDlg .jobrow{display:flex;gap:8px}#jobDlg .jobrow .btn{flex:1}
 /* tablets (user, 2026-12-03 night): Job info fits without scrolling — same order, a little tighter */
 @media (min-width:820px){body:not(.office) #jobBody{gap:5px!important}body:not(.office) #jobBody .inp{min-height:35px;height:35px;padding:3px 10px;font-size:15px}
@@ -869,6 +872,7 @@ h4.bad{color:var(--red)}
   </div>
   <div class="holepop pastpop" id="pastPop" hidden role="dialog" aria-label="Past test hole"></div>
   <div class="holepop" id="holePop" hidden role="dialog" aria-label="Test hole"><b id="hpT"></b><button type="button" class="btn sm" id="hpOpen">Open report</button><button type="button" class="btn sm red" id="hpDel">Delete</button><span id="hpHint">Hold &amp; drag the pin to move it</span></div>
+  <div class="measbar" id="measBar" hidden role="status"><span id="measInfo"></span><button type="button" class="btn alt sm" id="measUndo" aria-label="Remove the last point">Undo last point</button><button type="button" class="btn measstop" id="measStop">Stop Measuring</button></div>
   <div class="evalbar" id="evalBar" hidden>
     <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add test hole</button>
     <button type="button" class="btn alt" id="evObs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Add observation</button>
@@ -901,7 +905,7 @@ h4.bad{color:var(--red)}
   <div class="ctip" id="ctip" hidden></div>
   <div class="drawbar" id="drawbar" hidden>
     <div class="t"><b id="dbT">Polyline</b><span id="dbS"></span> <span class="len" id="dbL"></span></div>
-    <button type="button" id="dbUndo">Undo point</button>
+    <button type="button" id="dbUndo">Undo last point</button>
     <button type="button" id="dbDone" class="go">Finish</button>
     <button type="button" id="dbX" aria-label="Cancel drawing">✕</button>
   </div>

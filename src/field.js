@@ -967,34 +967,43 @@ $("map").addEventListener("pointerdown", hidePinMenu);
 // job screen: Done moves a new job on to the site evaluation
 $("jobDone").addEventListener("click", () => { if(meta.mode === "job") setMode("evaluate"); });
 
-/* ---- Evaluate: simple measure (user) — tap the ruler, tap two points: a line and the distance; the next tap anywhere clears it ---- */
-let meas = null;   // null = off, else {a, b} in map coordinates
+/* ---- Evaluate: measure (user, 2026-12-03 night) — tap the ruler, then keep tapping points: each leg shows its length and the red
+   Stop Measuring button (top centre, under the search bar) shows the total; tap it when you're done ---- */
+let meas = null;   // null = off, else {pts: [...]} in map coordinates
 function measDist(a, b){ const [lo1, la1] = toLL(a[0], a[1]), [lo2, la2] = toLL(b[0], b[1]), R = 6371008.8, rad = Math.PI/180;
   const h = Math.sin((la2 - la1)*rad/2)**2 + Math.cos(la1*rad)*Math.cos(la2*rad)*Math.sin((lo2 - lo1)*rad/2)**2;
   return 2*R*Math.asin(Math.sqrt(h))/0.3048; }   // feet
 const measTxt = ft => ft < 100 ? ft.toFixed(1) + " ft" : Math.round(ft).toLocaleString() + " ft";
-function measStart(){ meas = {a: null, b: null}; $("measBtn").setAttribute("aria-pressed", "true"); hidePinMenu(); note("Measure: tap the first point", 3000); schedule(); }
-function measClear(){ if(!meas) return; meas = null; $("measBtn").setAttribute("aria-pressed", "false"); schedule(); }
-function measTap(p){ if(!meas) return;
-  if(!meas.a){ meas.a = p; note("Now tap the second point", 3000); }
-  else if(!meas.b){ meas.b = p; note("Distance: " + measTxt(measDist(meas.a, meas.b)), 5000); }
-  else { measClear(); return; }
-  schedule(); }
-function drawMeas(e, r){ if(!meas || !meas.a) return;
-  const P = q => [(q[0] - e[0])/r, (e[3] - q[1])/r], A = P(meas.a);
-  ctx.save(); ctx.setLineDash([]); ctx.lineCap = "round";
-  if(meas.b){ const B = P(meas.b);
-    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffd400"; ctx.stroke();
-    for(const q of [A, B]){ ctx.beginPath(); ctx.arc(q[0], q[1], 5.5, 0, Math.PI*2); ctx.fillStyle = "#ffd400"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#000"; ctx.stroke(); }
-    const t = measTxt(measDist(meas.a, meas.b)), mx = (A[0] + B[0])/2, my = (A[1] + B[1])/2;
-    ctx.font = "800 15px Figtree, system-ui, sans-serif"; const w = ctx.measureText(t).width + 14;
-    ctx.fillStyle = "rgba(20,16,12,.88)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(mx - w/2, my - 26, w, 22, 11) : ctx.rect(mx - w/2, my - 26, w, 22); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, mx, my - 15); ctx.textAlign = "start"; ctx.textBaseline = "alphabetic"; }
-  else { ctx.beginPath(); ctx.arc(A[0], A[1], 5.5, 0, Math.PI*2); ctx.fillStyle = "#ffd400"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#000"; ctx.stroke(); }
-  ctx.restore(); }
+const measTotal = () => { let t = 0; for(let i = 1; i < meas.pts.length; i++) t += measDist(meas.pts[i-1], meas.pts[i]); return t; };
+function measBar(){ const bar = $("measBar"); if(!meas){ bar.hidden = true; if(typeof fitTools === "function") requestAnimationFrame(fitTools); return; }
+  const n = meas.pts.length; $("measInfo").textContent = n < 2 ? (n ? "Tap the next point" : "Tap the first point") : `Total ${measTxt(measTotal())}` + (n > 2 ? ` · ${n - 1} legs` : "");
+  bar.hidden = false;
+  const se = document.querySelector(".search .sbar"), sr = se && getComputedStyle(document.querySelector(".search")).display !== "none" ? se.getBoundingClientRect() : null;
+  const tb = $("topBar"), tr = tb && tb.offsetParent ? tb.getBoundingClientRect() : null;
+  bar.style.top = Math.round(Math.max(sr && sr.height ? sr.bottom : 0, tr ? tr.bottom : 0, 4) + 10) + "px";
+  // centred over the map (right of the side panel on tablets), never past the screen edge
+  const lo = innerWidth >= 820 && !document.body.classList.contains("office") ? 424 : 8, room = innerWidth - lo - 8;
+  bar.style.maxWidth = room + "px"; bar.classList.toggle("tight", room < 470);
+  bar.style.left = Math.round(lo + Math.max(0, (room - bar.offsetWidth)/2)) + "px";
+  if(typeof fitTools === "function") requestAnimationFrame(fitTools); }
+function measStart(){ meas = {pts: []}; $("measBtn").setAttribute("aria-pressed", "true"); hidePinMenu(); measBar(); schedule(); }
+function measClear(){ if(!meas) return; meas = null; $("measBtn").setAttribute("aria-pressed", "false"); measBar(); schedule(); }
+function measTap(p){ if(!meas) return; meas.pts.push(p); measBar(); schedule(); }
+function drawMeas(e, r){ if(!meas || !meas.pts.length) return;
+  const P = q => [(q[0] - e[0])/r, (e[3] - q[1])/r], S2 = meas.pts.map(P);
+  ctx.save(); ctx.setLineDash([]); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if(S2.length > 1){ ctx.beginPath(); S2.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+    ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffd400"; ctx.stroke(); }
+  for(const q of S2){ ctx.beginPath(); ctx.arc(q[0], q[1], 5.5, 0, Math.PI*2); ctx.fillStyle = "#ffd400"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#000"; ctx.stroke(); }
+  ctx.font = "800 14px Figtree, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for(let i = 1; i < S2.length; i++){ const A = S2[i-1], B = S2[i], t = measTxt(measDist(meas.pts[i-1], meas.pts[i])), mx = (A[0] + B[0])/2, my = (A[1] + B[1])/2, w = ctx.measureText(t).width + 14;
+    ctx.fillStyle = "rgba(20,16,12,.88)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(mx - w/2, my - 25, w, 21, 10) : ctx.rect(mx - w/2, my - 25, w, 21); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(t, mx, my - 14.5); }
+  ctx.textAlign = "start"; ctx.textBaseline = "alphabetic"; ctx.restore(); }
 $("measBtn").addEventListener("click", () => { if(meas) measClear(); else measStart(); });
-// once a distance is showing, a tap anywhere else (not just the map) puts it away
-document.addEventListener("pointerdown", ev => { if(meas && meas.b && !mapEl.contains(ev.target) && !$("measBtn").contains(ev.target)) measClear(); }, true);
+$("measStop").addEventListener("click", measClear);
+$("measUndo").addEventListener("click", () => { if(meas && meas.pts.length){ meas.pts.pop(); measBar(); schedule(); } });
+addEventListener("resize", () => { if(meas) measBar(); });
 
 /* ---- observations (anything else seen on site): GPS point + type + note ---- */
 const OBS_TYPES = ["Well", "Spring", "Tile outlet", "Ditch / swale", "Wet area", "Rock outcrop", "Drainage way", "Other"];

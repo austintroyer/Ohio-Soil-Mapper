@@ -1,30 +1,39 @@
+# Evaluate → measure (user, 2026-12-03 night): keep tapping points; each leg shows its length, the red Stop Measuring button
+# (top centre, under the search bar) shows the total and ends measuring. Phone, tablet (both ways) and computer.
 import asyncio, math
 from playwright.async_api import async_playwright
+fails = []
+def check(ok, what):
+  print(("  ok  " if ok else "  FAIL ") + what)
+  if not ok: fails.append(what)
+TOP = lambda sel: f"""(()=>{{const e=document.querySelector('{sel}');if(!e||e.closest('[hidden]'))return false;const r=e.getBoundingClientRect();if(!r.width)return false;const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&(t===e||e.contains(t))&&r.left>=0&&r.right<=innerWidth}})()"""
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-    for tag,w,h,mob in [("phone",390,844,True),("desktop",1400,900,False)]:
+    for tag,w,h,mob in [("phone",390,844,True),("tablet",1180,820,True),("tablet upright",820,1180,True),("desktop",1400,900,False)]:
       ctx = await b.new_context(viewport={"width":w,"height":h}, is_mobile=mob, has_touch=mob); pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
       await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(500)
-      vis = lambda sel: pg.evaluate(f"(()=>{{const e=document.querySelector('{sel}');return !!e && !!e.offsetParent}})()")
-      shown_map = await vis("#measBtn")
-      await (pg.tap if mob else pg.click)('#topBar [data-mode="evaluate"]' if mob else '#modeBar [data-mode="evaluate"]'); await pg.wait_for_timeout(200)
+      hdr = "#modeBar" if w >= 820 else "#topBar"; tap = pg.tap if mob else pg.click
+      await tap(f'{hdr} [data-mode="evaluate"]'); await pg.wait_for_timeout(200)
       await pg.evaluate("__osm.view = {cx: -9112346, cy: 4848475, z: 19}"); await pg.wait_for_timeout(200)
-      # a test hole in the way: tapping it while measuring must not open its box
-      await pg.evaluate("(()=>{const it=__osm.addPin([-9112346, 4848475],'TH 1','hole');})()")
-      shown_eval = await vis("#measBtn")
-      await (pg.tap if mob else pg.click)("#measBtn"); await pg.wait_for_timeout(100)
-      cx, cy = w/2, h/2
-      await pg.mouse.click(cx, cy); await pg.wait_for_timeout(100); await pg.mouse.click(cx + 150, cy); await pg.wait_for_timeout(200)
-      st = await pg.evaluate("(()=>{const v=__osm.view;return {z:v.z,cy:v.cy}})()")
-      r = 2*math.pi*6378137/256/2**st["z"]; lat = math.degrees(2*math.atan(math.exp(st["cy"]/6378137)) - math.pi/2)
-      expect = 150*r*math.cos(math.radians(lat))/0.3048
+      await tap("#measBtn"); await pg.wait_for_timeout(150)
+      check(await pg.evaluate(TOP("#measStop")) and (await pg.inner_text("#measStop")).strip() == "Stop Measuring", f"{tag}: red Stop Measuring button shows and isn't covered")
+      sb = await pg.evaluate("(()=>{const s=document.querySelector('.search');const v=getComputedStyle(s).display!=='none';const r=document.querySelector('.search .sbar').getBoundingClientRect(),m=document.getElementById('measBar').getBoundingClientRect();return {searchShown:v, below: !v || m.top >= r.bottom - 1, mid: Math.round(m.left + m.width/2)}})()"); print("  ", sb)
+      check(sb["below"], f"{tag}: it sits below the search bar")
+      cx, cy = (w + (424 if w >= 820 else 0))/2, h/2 + 60
+      pts = [(cx - 120, cy), (cx, cy), (cx, cy + 120), (cx + 100, cy + 120)]
+      for x, y in pts:
+        if mob: await pg.touchscreen.tap(x, y)
+        else: await pg.mouse.click(x, y)
+        await pg.wait_for_timeout(150)
+      info = await pg.inner_text("#measInfo"); print("  ", info)
+      check(info.startswith("Total") and "3 legs" in info, f"{tag}: four taps make three legs with a total")
+      check(await pg.evaluate("document.getElementById('measBtn').getAttribute('aria-pressed')") == "true", f"{tag}: still measuring after many taps")
       await pg.screenshot(path=f"/home/claude/shots/measure_{tag}.png")
-      note = await pg.evaluate("[...document.querySelectorAll('.mapnote')].map(n=>n.textContent).join(' ')")
-      box = await vis("#holePop")
-      await pg.mouse.click(cx - 100, cy + 120); await pg.wait_for_timeout(150)
-      print(tag, "| button in Map mode:", shown_map, "| in Evaluate:", shown_eval, "|", note.strip()[:40], "| expected ≈", round(expect, 1), "ft | hole box opened:", box,
-            "| after next tap -> measuring off:", await pg.evaluate("document.getElementById('measBtn').getAttribute('aria-pressed')"), errs)
+      await tap("#measStop"); await pg.wait_for_timeout(150)
+      check(await pg.evaluate("document.getElementById('measBtn').getAttribute('aria-pressed')") == "false" and await pg.is_hidden("#measBar"), f"{tag}: Stop Measuring ends it")
+      check(not errs, f"{tag}: no errors {errs}")
       await ctx.close()
     await b.close()
+  print("\nALL OK" if not fails else f"\n{len(fails)} FAILED")
 asyncio.run(main())
