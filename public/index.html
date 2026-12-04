@@ -2897,6 +2897,7 @@ function placePinLabels(e, r){
   }
 }
 function drawItems(e, r){
+  if(!EXP && typeof curMode === "function" && curMode() === "job") return;   // Job info (user, 2026-12-04): the map shows no test holes, pins or drawings there
   if(!EXP && typeof drawPast === "function") drawPast(e, r);   // your past test holes from other jobs (nearby.js) — screen only, under this job's items
   SZ = EXP ? 1 : annoScale();
   placePinLabels(e, r);

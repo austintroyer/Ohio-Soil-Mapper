@@ -24,7 +24,7 @@ async def run(b, w, h, mobile, name):
     print("   items:", await pg.evaluate("__osm.items.map(i=>i.label+'/'+i.kind+(i.obs?'/'+i.obs.type+':'+i.obs.note:''))"))
     await pg.click('.modebar [data-mode="finalize"]:visible, #topBar [data-mode="finalize"]:visible'); await pg.wait_for_selector("#finView:not([hidden])"); await pg.wait_for_timeout(300)
     print("   review:", await pg.evaluate("[...document.querySelectorAll('.fincap b')].map(b=>b.textContent).join(',')"), "| pages:", await pg.evaluate("document.querySelectorAll('.fpg').length"), "| orange (missing) spots:", await pg.evaluate("document.querySelectorAll('.ff.miss').length"))
-    await pg.click('.modebar [data-mode="map"]:visible, #topBar [data-mode="map"]:visible'); await pg.wait_for_timeout(150)
+    await pg.click('#finX'); await pg.wait_for_timeout(150)
     print("   map mode -> toolbar shown:", await vis("#toolbar"), "| evaluate bar shown:", await vis("#evalBar"))
     if name == "desktop":
       await pg.click("#tbMap"); await pg.wait_for_timeout(800); await pg.click("#pvRep")
@@ -34,7 +34,7 @@ async def run(b, w, h, mobile, name):
       print("   Add map to report:", m[:90]); await pg.keyboard.press("Escape"); await pg.wait_for_timeout(200)
     async with pg.expect_download(timeout=20000) as d:
       pg.once("dialog", lambda dl: asyncio.ensure_future(dl.accept()))
-      await pg.click("#fileBtn"); await pg.click('[data-act="report"]')
+      await pg.evaluate("document.querySelector('#fileMenu [data-act=report]').click()")   # the ⋯ menu is gone (user, 2026-12-04); the full report has no button yet
     dl = await d.value; await dl.save_as(f"/home/claude/shots/report_{name}.pdf"); print("   report:", dl.suggested_filename)
     await pg.screenshot(path=f"/home/claude/shots/mode_{name}.png")
     print("   errors", errs); await ctx.close()
