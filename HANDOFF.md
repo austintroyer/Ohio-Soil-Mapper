@@ -357,3 +357,12 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - Small keypad: no > and ✕ keys (Escape / tap outside). renderLogSafe never redraws the log under an open keypad or dropdown.
 - Test holes always first in "Test holes and points".
 - Tests: soil_labels.py (symbols, toggle, keypad keys, list order, Trash); sign.py updated.
+
+## v192 (2026-12-04)
+- Job Map (src/jobmap.js; Jobs page side menu "Job Map" under All Jobs, phones the map button in the title bar; full page #jmDlg):
+  a pin per job at its first test hole, else subject parcel centre, else its address (addressSearch on LBRS address points, cached in
+  KEY-jmgeo). Colours: not visited yet = no test holes (red), in progress (blue), completed = signed (green). Show: Not visited yet (default),
+  Completed, All (KEY-jmshow). Own small tile map (USGS Topo street / OSIP aerial, KEY-jmbase): drag, pinch, wheel, + / −, show all.
+  Tap pins = stops in order → Google Maps directions link (origin = current location; 10 stops per link, more split into Route 1, 2…;
+  a later route starts at the previous route's last stop). Open job from the stop list. Test: tests/job_map.py.
+- Soil log: no Date line (the date still fills in — today or the first hole's — and shows on the report in Review).

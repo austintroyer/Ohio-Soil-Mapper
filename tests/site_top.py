@@ -29,7 +29,7 @@ async def main():
       vals = await pg.evaluate("[...document.querySelectorAll('#logBody .sitetop .sl')].map(l=>l.innerText.replace(/\\s+/g,' ').trim())")
       print("  ", vals)
       check(pos and pos[0] < pos[1], f"{tag}: the site lines are above the horizon table ({pos})")
-      check(len(vals) == 7 and vals[0].startswith("Date:") and vals[4].startswith("Method:") and "cleared former building site" in vals[1] and "6-15" in vals[5], f"{tag}: Date and Method lines, the rest filled in from the map")
+      check(len(vals) == 6 and not any(v.startswith("Date:") for v in vals) and vals[3].startswith("Method:") and "cleared former building site" in vals[0] and "6-15" in vals[4], f"{tag}: a Method line, no Date line, the rest filled in from the map")
       check(await pg.evaluate("document.querySelectorAll('#logBody .sitetop .sv.sug').length") == 5, f"{tag}: shown as filled-in (ochre)")
       for k in ["landuse", "landform", "position", "slope", "shape"]: check(await pg.evaluate(TOP(f'#logBody [data-st="{k}"]')), f"{tag}: {k} visible")
       await pg.screenshot(path=f"/tmp/shots/sitetop_{tag.replace(' ','_')}.png")

@@ -42,12 +42,12 @@ $("jobsView").addEventListener("click", ev => { const b = ev.target.closest("but
 /* the sidebar shows where you are (user): Settings or Contacts while that drawer is open, else All jobs; any item closes the open drawer first */
 function jsCloseDrawers(){ if(!$("ceDlg").hidden) $("ceX").click(); if(!$("ctDlg").hidden) $("ctX").click(); if(!$("profDlg").hidden) $("profClose").click();
   for(const d of document.querySelectorAll(".dlg:not(.side)")) if(!d.hidden && d.id !== "jobDlg") d.hidden = true; }
-function jsNavSync(){ const at = !$("profDlg").hidden ? "jsSet" : !$("ctDlg").hidden || !$("ceDlg").hidden ? "jsCt" : "jsAll";
-  for(const id of ["jsAll", "jsCt", "jsSet"]){ $(id).classList.toggle("on", id === at); if(id === at) $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current"); } }
+function jsNavSync(){ const at = !$("profDlg").hidden ? "jsSet" : !$("ctDlg").hidden || !$("ceDlg").hidden ? "jsCt" : !$("jmDlg").hidden ? "jsMap" : "jsAll";
+  for(const id of ["jsAll", "jsMap", "jsCt", "jsSet"]){ $(id).classList.toggle("on", id === at); if(id === at) $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current"); } }
 $("jsAll").addEventListener("click", () => { jsCloseDrawers(); $("jobsQ").value = ""; jobsFilter = "all"; renderJobs(); });
 $("jsCt").addEventListener("click", () => { if(!$("ctDlg").hidden){ ctOpenId = null; renderContacts(); return; } jsCloseDrawers(); openContacts(); });   // Clients again = back to the list
 $("jsSet").addEventListener("click", () => { if(!$("profDlg").hidden){ openSettings(); return; } jsCloseDrawers(); openSettings(); });   // Settings again = back to the top
-{ const mo = new MutationObserver(jsNavSync); for(const id of ["profDlg", "ctDlg", "ceDlg"]) mo.observe($(id), {attributes: true, attributeFilter: ["hidden"]}); }
+{ const mo = new MutationObserver(jsNavSync); for(const id of ["profDlg", "ctDlg", "ceDlg", "jmDlg"]) mo.observe($(id), {attributes: true, attributeFilter: ["hidden"]}); }
 $("jsAcc").addEventListener("click", ev => { if(ev.target.closest("button")) openAccount(); });
 function jsAccRender(){ const el = $("jsAcc"); if(!el) return; const u = typeof ACC !== "undefined" && ACC.user;
   el.innerHTML = u ? `<span class="jsav">${esc((u.email || "?").charAt(0).toUpperCase())}</span><div><b>${esc(profile.name || u.email || "")}</b><span>${esc(u.email || "")}</span><span>${esc(typeof syncMsg !== "undefined" ? syncMsg : "")}</span></div>`

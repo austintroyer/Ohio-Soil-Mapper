@@ -499,7 +499,7 @@ $("logBody").addEventListener("keydown", ev => { const el = ev.target.closest &&
 $("logBody").addEventListener("focusout", ev => { const el = ev.target.closest && ev.target.closest("[data-sto]"); if(el && siteOther) setTimeout(() => { if(siteOther === el.dataset.sto) siteOtherDone(el); }, 0); });
 
 /* the site lines of the form, at the top of the soil log (user, 2026-12-04): filled in from the map (ochre) and changed with a tap */
-const SITE_TOP = [["date", "Date"], ["landuse", "Land Use / Vegetation"], ["landform", "Landform"], ["position", "Position on Landform"], ["method", "Method"], ["slope", "Percent Slope"], ["shape", "Shape of Slope"]];   // Date and Method added (user, 2026-12-04)
+const SITE_TOP = [["landuse", "Land Use / Vegetation"], ["landform", "Landform"], ["position", "Position on Landform"], ["method", "Method"], ["slope", "Percent Slope"], ["shape", "Shape of Slope"]];   // Method added; the date still fills itself in (today, or the first hole's) but isn't shown here — it's on the report in Review (user, 2026-12-04)
 const METHODS = [["pit", "Pit"], ["auger", "Auger"], ["probe", "Probe"]];
 const todayShort = () => new Date().toLocaleDateString("en-US", {month: "numeric", day: "numeric", year: "2-digit"});
 const SLOPES = ["0-2", "2-6", "6-12", "12-18", "18-25", "25-35", "35-50"];
@@ -511,7 +511,7 @@ function siteTopHTML(f){ const sug = k => (f.sug || []).includes(k), cell = ([k,
     const box = siteOther === k ? `<input class="sv inp" data-sto="${k}" value="${esc(v)}" autocomplete="off" enterkeyhint="done" aria-label="${label}">`
       : `<button type="button" class="sv${sug(k) ? " sug" : ""}${v === "" ? " empty" : ""}" data-st="${k}" aria-label="${label}: ${esc(shown || "not set")}">${esc(shown) || "&nbsp;"}</button>`;
     return `<div class="sl"><span>${label}:</span>${box}</div>`; };
-  return `<div class="sitetop"><div>${SITE_TOP.slice(0, 4).map(cell).join("")}</div><div>${SITE_TOP.slice(4).map(cell).join("")}</div></div>`; }
+  return `<div class="sitetop"><div>${SITE_TOP.slice(0, 3).map(cell).join("")}</div><div>${SITE_TOP.slice(3).map(cell).join("")}</div></div>`; }
 function openSitePicker(btn){ const k = btn.dataset.st, f = fieldOf(logHole()), cur = String(f[k] ?? "");
   if(k === "slope"){ openKeypad(btn, {title: "Percent slope", value: cur.replace(/%$/, "")}, t => siteSet("slope", t)); return; }   // straight to the small keypad (user, 2026-12-04)
   if(k === "method"){ placePicker(btn, [{v: "", l: "—"}, ...METHODS.map(([v, l]) => ({v, l}))], cur.toLowerCase(), {kind: "site", k}); return; }

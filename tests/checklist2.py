@@ -50,7 +50,7 @@ async def run(b, tag, W, H):
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"simgps\"]').click()"); await pg.wait_for_timeout(200)
   await pg.tap("#evHole"); await pg.wait_for_selector("#hnDlg:not([hidden])"); await pg.tap("#hnAdd"); await pg.wait_for_selector("#logDlg:not([hidden])"); await pg.wait_for_timeout(300)
   labels = await pg.evaluate("[...document.querySelectorAll('.sitetop .sl>span')].map(s=>s.textContent)")
-  check("Date:" in labels and "Method:" in labels, f"{tag}: soil log has Date and Method lines ({labels})")
+  check("Date:" not in labels and "Method:" in labels, f"{tag}: soil log has a Method line and no Date line ({labels})")
   await pg.evaluate("(()=>{const H=__osm.items.filter(i=>i.type==='pin')[0];Object.assign(H.field,{date:'11/30/26',method:'pit',landuse:'Pasture'});H.field.sug=[];H.field.hz=[{hz:'Ap',top:'0',bot:'9',matrix:'10YR 4/3',conc:'',depl:'',tex:'sil',clay:'20',frag:'2',grade:'2',size:'m',type:'sbk',cons:'fr',other:'',sug:[]}];__osm.commit(__osm.snap());renderLog();})()"); await pg.wait_for_timeout(300)
   meth = await pg.evaluate("document.querySelector('[data-st=\"method\"]').textContent"); check(meth == "Pit", f"{tag}: Method shows as a word ({meth})")
   dash = await pg.evaluate("[...document.querySelectorAll('.fz tr.blank')].slice(1).every(r=>!r.querySelector('td.dep b'))")
