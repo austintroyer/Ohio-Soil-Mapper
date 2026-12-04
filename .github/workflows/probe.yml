@@ -7,12 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
+          for u in "https://maps.ohio.gov/image/rest/services?f=json" "https://maps.ohio.gov/image/rest/services/Elevation?f=json" "https://maps.ohio.gov/arcgis/rest/services?f=json" "https://gis.ohiodnr.gov/arcgis/rest/services?f=json"; do echo "== $u"; curl -sS --max-time 40 "$u" | head -c 1500; echo; done
           DEM=https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer
-          echo "== service info"; curl -sS --max-time 60 "$DEM?f=json" | head -c 600; echo
-          echo "== exportImage tiff (Ohio North ft, 100x100)"
-          curl -sS --max-time 90 -o /tmp/d.tif -w "status %{http_code} type %{content_type} bytes %{size_download} time %{time_total}\n" -X POST "$DEM/exportImage" \
-            --data-urlencode "bbox=2193000,383000,2193300,383300" --data-urlencode "bboxSR=3734" --data-urlencode "imageSR=3734" --data-urlencode "size=100,100" \
-            --data-urlencode "format=tiff" --data-urlencode "pixelType=F32" --data-urlencode "noData=-9999" --data-urlencode "compression=None" \
-            --data-urlencode "interpolation=RSP_BilinearInterpolation" --data-urlencode "f=image"
-          python3 -c "import struct;b=open('/tmp/d.tif','rb').read();v=struct.unpack('<10000f',b[-40000:]);g=[x for x in v if x>-9000];print('values',len(g),'min',min(g) if g else None,'max',max(g) if g else None)"
-          for p in -81.95,40.79 -82.99,39.96 -84.5,39.1 -105.0,39.7; do echo "== identify $p"; curl -sS --max-time 60 "$DEM/identify?geometry=$p&geometryType=esriGeometryPoint&sr=4326&f=json" | head -c 160; echo; done
+          for i in 1 2 3; do curl -sS --max-time 60 -o /tmp/d.tif -w "try $i status %{http_code} bytes %{size_download} time %{time_total}\n" -X POST "$DEM/exportImage" --data-urlencode "bbox=2193000,383000,2193300,383300" --data-urlencode "bboxSR=3734" --data-urlencode "imageSR=3734" --data-urlencode "size=100,100" --data-urlencode "format=tiff" --data-urlencode "pixelType=F32" --data-urlencode "noData=-9999" --data-urlencode "f=image" || true; sleep 5; done
