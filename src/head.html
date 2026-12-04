@@ -913,6 +913,12 @@ h4.bad{color:var(--red)}
 .imgslots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:360px){.imgslots{grid-template-columns:1fr}}
 .imgslot{display:grid;gap:6px;align-content:start}.imgslot b{font-size:13.5px}
+.sgpv{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#fff;touch-action:none;width:100%;max-width:640px}
+.sgpvin{position:absolute;left:0;top:0;width:792px;height:612px;transform-origin:0 0}.sgform{position:absolute;left:0;top:0;width:792px;height:612px;pointer-events:none;user-select:none}
+.sgimg{position:absolute;cursor:grab;user-select:none;touch-action:none;outline:1px dashed transparent}.sgimg.on{outline:1.2px dashed #1d58b0;outline-offset:1px}.sgimg:active{cursor:grabbing}
+.sgt{position:absolute;font:8px Helvetica,Arial,sans-serif;white-space:nowrap;pointer-events:none;color:#111}
+.sgctl{display:flex;align-items:center;gap:8px;max-width:640px}.sgctl>span{width:38px;font-weight:600;font-size:13.5px}.sgctl input[type=range]{flex:1;min-width:0}.sgctl b{width:48px;text-align:right;font-size:13px}.sgctl .btn{min-width:40px}
+.sgpick{max-width:320px}
 .imgprev{height:96px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;padding:6px;background:#fff repeating-conic-gradient(#f3f0ec 0 25%,#fff 0 50%) 0 0/14px 14px}
 .imgprev img{max-width:100%;max-height:84px;object-fit:contain}.imgprev.none{color:var(--muted);font-size:13px;background:var(--soft)}
 .imgslot .row .btn{flex:1;min-height:36px;font-size:13.5px;padding:0 8px}

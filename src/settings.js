@@ -117,7 +117,7 @@ function renderSettings(){
   if(leafN && leafN.id === "styles") body = (secs[""] ? `<div class="hint">${secs[""].replace(/<div class="row">[\s\S]*?<\/div>/, "")}</div>` : "") + body;
   $("profBody").innerHTML = body;
   if(leafN && leafN.lib){ $("setLibSlot").replaceWith(libBox); libKind = leafN.lib; libEditing = null; libBackTo = null; renderLibrary(); }
-  $("profBody").scrollTop = 0; }   // no Report Numbers section any more (user, 2026-12-04)
+  $("profBody").scrollTop = 0; if($("sgPv")) requestAnimationFrame(sgPvDraw); }   // no Report Numbers section any more (user, 2026-12-04); the signature / stamp preview sizes itself once showing
 $("profBack").addEventListener("click", () => { setOpen([]); setLevel = 0; renderSettings(); });
 $("profTabs").addEventListener("click", ev => { if(ev.target.closest("[data-back]")){ setLevel = Math.max(0, setLevel - 1); renderSettings(); return; }
   const b = ev.target.closest("button[data-sid]"); if(!b) return; const L = setLevel, n = (L ? setNode(setPath.slice(0, L)).kids : SET_TREE).find(x => x.id === b.dataset.sid); if(!n) return;

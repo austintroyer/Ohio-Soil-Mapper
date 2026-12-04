@@ -733,7 +733,10 @@ function pdfPage(w, h){ const ops = [];
     line(x1, y1, x2, y2, lw = 0.6){ ops.push(`${lw} w ${x1.toFixed(2)} ${(h - y1).toFixed(2)} m ${x2.toFixed(2)} ${(h - y2).toFixed(2)} l S`); },
     rect(x, y, rw, rh, o = {}){ const cmd = `${x.toFixed(2)} ${(h - y - rh).toFixed(2)} ${rw.toFixed(2)} ${rh.toFixed(2)} re`;
       if(o.fill) ops.push(`${o.fill} g ${cmd} f 0 g`); if(o.stroke !== false) ops.push(`${o.lw || 0.6} w ${cmd} S`); },
-    image(name, im, x, y, iw, ih){ (P.xo = P.xo || {})[name] = im; ops.push(`q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${x.toFixed(2)} ${(h - y - ih).toFixed(2)} cm /${name} Do Q`); }};
+    image(name, im, x, y, iw, ih, rot){ (P.xo = P.xo || {})[name] = im;
+      if(!rot){ ops.push(`q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${x.toFixed(2)} ${(h - y - ih).toFixed(2)} cm /${name} Do Q`); return; }
+      const f = -rot*Math.PI/180, c = Math.cos(f), s = Math.sin(f), cx = x + iw/2, cy = h - y - ih/2;   // turned about its centre, clockwise as seen
+      ops.push(`q ${(iw*c).toFixed(4)} ${(iw*s).toFixed(4)} ${(-ih*s).toFixed(4)} ${(ih*c).toFixed(4)} ${(cx - (iw/2*c - ih/2*s)).toFixed(2)} ${(cy - (iw/2*s + ih/2*c)).toFixed(2)} cm /${name} Do Q`); }};
   return P; }
 function pdfBytes(pages){   // pages: {w,h,ops} drawn in their own (landscape) coordinates; tmpl = index of an ODH page used as the background
   const objs = [], add = s => { objs.push(s); return objs.length; };
