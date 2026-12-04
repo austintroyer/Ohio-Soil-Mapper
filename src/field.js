@@ -1135,7 +1135,10 @@ function finPageFields(it, rows, start, cont){
       F.push({x: X[col], y: y0, w: X[col + 1] - X[col], h: y1 - y0, tx: other ? X[12] + 3 : (X[col] + X[col + 1])/2, base: y0 + 15.2, size: other ? 7.5 : 9, max: X[col + 1] - X[col] - (other ? 6 : 4), align: other ? "" : "c",
         label: `${it.label || "Test hole"} · row ${i + 1} · ${HZ_LABEL[c.k]}`, row: i, k: c.k, req: !!z && NEED.some(([k]) => k === c.k),
         get: () => { const zz = f.hz[i]; return zz ? String(zz[c.k] ?? "") : ""; }, text: () => { const zz = f.hz[i]; return zz ? (c.k === "other" ? zz.other || "" : odhRowVals(zz)[col]) : ""; },
-        set: v => finSetHz(f, i, c.k, v), opts: c.opts ? [...(c.none ? [["", "none"]] : []), ...c.opts.map(o => [o, showV(c, o)])] : null, nav: true}); }); });
+        set: v => finSetHz(f, i, c.k, v), opts: c.opts && c.opts.length ? [...(c.none ? [["", "none"]] : []), ...c.opts.map(o => [o, showV(c, o)])] : null, nav: true,
+        // Review (user, 2026-12-04): the depth list starts from the horizon's top (0 on the first row), the same as the soil log in Evaluate
+        depthOpts: c.depth ? () => { const z = f.hz[i], top = i < f.hz.length ? (i ? numOr(f.hz[i - 1].bot) : numOr(z.top)) : (f.hz.length ? numOr(f.hz[f.hz.length - 1].bot) : 0), t0 = Math.floor(top ?? 0);
+          return Array.from({length: 72}, (_, k) => String(t0 + 1 + k)); } : null}); }); });
   if(!cont){
     LIMS.forEach(([k, name], r) => { const y0 = ODH_LIM[r], y1 = ODH_LIM[r + 1];
       F.push({x: 139, y: y0, w: 85, h: y1 - y0, tx: 180.7, base: y0 + 8.8, size: 8.5, max: 80, align: "c", label: name + " — depth to (in.), blank = NA", numeric: true,
@@ -1204,10 +1207,11 @@ function feOpen(n, typeIt){ const F = finFields[n]; if(!F) return; closePicker()
   if(F.ro){ finMsg(F.ro); return; }
   finAt = n; for(const b of $("finPages").querySelectorAll(".ff.on")) b.classList.remove("on"); const el = finEl(n); if(el) el.classList.add("on");
   /* Review (user, 2026-12-04): a cell with choices opens the same small dropdown as the soil log; a number opens the small keypad */
-  if(el && !typeIt && !F.remarks && F.opts && F.opts.length && !F.method){ $("finEd").hidden = true; finPad(); const cur = F.get(), o = F.opts.map(x => Array.isArray(x) ? x : [x, x]);
-    const its = [...(o.some(([v]) => v === "") ? [] : [{v: "", l: "—"}]), ...o.map(([v, l]) => ({v, l: l === "" ? "—" : l})), {v: "__other", l: "type…"}];
+  const fOpts = F.depthOpts ? F.depthOpts() : F.opts;
+  if(el && !typeIt && !F.remarks && fOpts && fOpts.length && !F.method){ $("finEd").hidden = true; finPad(); const cur = F.get(), o = fOpts.map(x => Array.isArray(x) ? x : [x, x]);
+    const its = [...(o.some(([v]) => v === "") ? [] : [{v: "", l: "—"}]), ...(cur && !o.some(([v]) => v === cur) ? [{v: cur, l: cur}] : []), ...o.map(([v, l]) => ({v, l: l === "" ? "—" : l})), {v: "__other", l: F.depthOpts ? "other…" : "type…"}];
     requestAnimationFrame(() => { finShow(n); requestAnimationFrame(() => placePicker(el, its, cur, {kind: "fin", n, body: $("finPages")})); }); return; }
-  if(el && !typeIt && !F.remarks && (NUMK.has(F.k) || F.numeric || F.label === "Percent slope") && matchMedia("(pointer: coarse)").matches){ $("finEd").hidden = true; finPad();
+  if(el && !F.remarks && (NUMK.has(F.k) || F.numeric || F.label === "Percent slope") && matchMedia("(pointer: coarse)").matches){   // also from "other…" in a list $("finEd").hidden = true; finPad();
     requestAnimationFrame(() => { finShow(n); requestAnimationFrame(() => openKeypad(el, {title: F.label, value: F.get() === "NA" ? "" : F.get(), na: !!F.numeric, gt: !!F.numeric}, v => { finAt = n; feSet(v, true).then(() => feStep(1)); })); }); return; }
   const ed = $("finEd"); ed.hidden = false; $("feLbl").textContent = F.label;
   const ta = $("feTa"), inp = $("feIn"), v = F.get();

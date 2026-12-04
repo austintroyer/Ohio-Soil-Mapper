@@ -874,6 +874,7 @@ function renderPanel(){
     counts.dim && `${counts.dim} dimension${counts.dim > 1 ? "s" : ""}`, counts.text && `${counts.text} label${counts.text > 1 ? "s" : ""}`].filter(Boolean);
   $("sumT").textContent = parts.length ? parts.slice(0, 3).join(" · ") : curMode() === "map" ? "Nothing drawn yet" : jobName(meta);
   $("sumS").textContent = [meta.address || meta.parcel || "", selected.size ? "subject parcel set" : ""].filter(Boolean).join(" · ") || (parts.length ? (parts.length > 3 ? parts.slice(3).join(" · ") : "Tap an item to edit it") : (curMode() === "map" ? "Import a soil report or start drawing" : "No test holes yet"));
+  { const P = $("props"); if(P.parentNode !== $("more")) $("more").prepend(P); }   // the settings box may sit inside the list (tablets/phones) — take it out before the list is rebuilt
   const L = $("ilist"); L.textContent = "";
   if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : (document.body.classList.contains("office") ? "No test holes yet. On <b>Create Map</b>, use <b>Add pin</b> (type Test hole), or <b>Import report</b>. Holes shot in the field on a phone show up here." : "Tap <b>Add test hole</b> at each test hole, or <b>Add observation</b> for anything else you see on the site.")}</p>`; }
   const groups = [["pin", "Test holes and points"], ["well", "Wells"], ["area", "Soil areas"], ["line", "Lines"], ["dim", "Dimensions"], ["text", "Labels"]];
@@ -898,8 +899,19 @@ function renderPanel(){
       row.append(z, x); L.append(row); } }
   renderProps(); positionProps(); modePanelHook();
 }
+/* tablets and phones (user, 2026-12-04): an item's settings open inside the list, right under the item you picked, instead of a box over the map */
+const propsInline = () => !document.body.classList.contains("office");
+let propsInlineAt = null;
 function positionProps(){
-  const box = $("props"); if(box.hidden) return;
+  const box = $("props"); if(box.hidden){ propsInlineAt = null; return; }
+  if(propsInline()){ box.style.removeProperty("--pt");
+    const row = $("ilist").querySelector(".irow.sel");
+    if(row && row.nextSibling !== box){ const a = document.activeElement, keep = a && box.contains(a) ? {el: a, s: a.selectionStart, e: a.selectionEnd} : null;
+      row.after(box); if(keep){ keep.el.focus({preventScroll: true}); try { keep.el.setSelectionRange(keep.s, keep.e); } catch(e){} } }
+    else if(!row && box.parentNode !== $("more")) $("more").prepend(box);
+    if(propsInlineAt !== propsFor){ propsInlineAt = propsFor; requestAnimationFrame(() => { const m = $("more"), r = (row || box).getBoundingClientRect(), mr = m.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if(r.top < mr.top || b.bottom > mr.bottom) m.scrollTop += Math.min(r.top - mr.top - 6, b.bottom - mr.bottom + 6) > 0 ? Math.min(r.top - mr.top - 6, b.bottom - mr.bottom + 6) : r.top - mr.top - 6; }); }
+    return; }
   if(!wide()){ box.style.removeProperty("--pt"); return; }
   const row = $("ilist").querySelector(".irow.sel"), more = $("more").getBoundingClientRect();
   const h = box.offsetHeight, minTop = 12, maxTop = innerHeight - h - 12;
@@ -909,7 +921,7 @@ function positionProps(){
   box.style.setProperty("--pt", top + "px");
   box.style.setProperty("--ay", Math.max(10, Math.min(h - 26, anchor - top - 8)) + "px");
 }
-$("more").addEventListener("scroll", positionProps);
+$("more").addEventListener("scroll", () => { if(!propsInline()) positionProps(); });
 addEventListener("resize", positionProps);
 function zoomTo(it){ const pts = it.leader ? [...it.pts, it.leader] : it.pts, b = bbox([pts]), p = Math.max(30, Math.max(b[2]-b[0], b[3]-b[1])*0.4); fit([b[0]-p, b[1]-p, b[2]+p, b[3]+p], 20); }
 let propsFor = null;
