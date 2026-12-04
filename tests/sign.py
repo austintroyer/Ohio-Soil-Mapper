@@ -1,4 +1,4 @@
-# Sign & finalize end to end: signature/stamp pictures, report numbers, lock, revision, signed PDFs kept + synced, job status.
+# Sign & finalize end to end: signature/stamp pictures, report numbers, no lock (edit after signing, Sign again keeps the number), signed PDFs kept + synced, job status.
 # needs: TEST_AUTH=yes-local-tests-only node tests/devserver.mjs 8787 <fresh db>; test pictures from tests/make_sig_imgs.py in /tmp/testimg
 import asyncio, subprocess, re, sys
 from playwright.async_api import async_playwright
@@ -83,29 +83,23 @@ async def main():
     check(re.search(r"Report \d{4}-0007", txt) and "Signed" in txt and "Certified Soil Evaluator" in txt, "PDF has the report number, signed date and stamp wording")
     check(nimg >= 4, f"PDF has the signature + stamp pictures (with see-through masks): {nimg} images")
     await tap("#signX"); await A.wait_for_timeout(300)
-    # locked
+    # signed, still editable
     check(await A.evaluate(topmost("#finBar")) and "Signed" in await A.inner_text("#finBar"), "Review shows the Signed bar on top")
-    check(not await A.evaluate("!document.getElementById('signFab').hidden"), "Sign button gone once signed")
-    check(await A.evaluate("document.querySelectorAll('.fin .sgo').length") >= 4, "Review pages show signature, stamp and number")
+    check(await A.evaluate("document.querySelectorAll('.fin .sgo').length") == 0, "Review pages aren't covered by a locked overlay")
     await A.screenshot(path=SH+"review_signed_phone.png")
     await A.evaluate("document.querySelector('.ff').click()"); await A.wait_for_timeout(200)
-    check(await A.evaluate("document.getElementById('finEd').hidden") and "locked" in await A.inner_text("#finMsg"), "tapping a value on a signed report doesn't open the editor")
-    check(await A.evaluate(topmost("#finMsg")), "the 'locked' message is visible")
-    await tap('#topBar [data-mode="evaluate"]'); await tap("#evHole"); await A.wait_for_timeout(200)
-    check(await A.evaluate("document.getElementById('hnDlg').hidden"), "can't add a test hole to a signed report")
-    n0 = await A.evaluate("__osm.items.length"); hid = await A.evaluate("__osm.items.find(i=>i.type==='pin').id")
-    await A.evaluate(f"__osm.selected; document.dispatchEvent(new Event('x'))")
+    check(not await A.evaluate("document.getElementById('finEd').hidden"), "tapping a value on a signed report still opens the editor")
+    await A.keyboard.press("Escape"); await A.wait_for_timeout(150)
     await tap('#topBar [data-mode="job"]'); await A.wait_for_selector("#jobDlg:not([hidden])")
-    check(await A.evaluate("[...document.querySelectorAll('#jobBody input')].every(i=>i.disabled)"), "Job info is read-only while signed")
-    await A.screenshot(path=SH+"jobinfo_locked_phone.png"); await tap("#jobDone"); await A.wait_for_timeout(200)
-    # unlock to edit (user, 2026-12-03 night: no revision tracking)
+    check(not await A.evaluate("[...document.querySelectorAll('#jobBody input')].every(i=>i.disabled)"), "Job info can still be changed after signing")
+    await tap("#jobDone"); await A.wait_for_timeout(200)
+    # signing doesn't lock (user, 2026-12-04): edit freely, Sign again keeps the number
     await tap('#topBar [data-mode="finalize"]'); await A.wait_for_timeout(300)
-    check("Unlock to edit" in await A.inner_text("#finBar") and "Download PDF" in await A.inner_text("#finBar") and "revision" not in (await A.inner_text("#finBar")).lower(), "signed bar: Send, Download PDF, Unlock to edit — no revisions")
-    await A.evaluate("document.querySelector('[data-sb=\"rev\"]').click()"); await A.wait_for_timeout(300)
-    check(await A.evaluate("__osm.meta.report.state") == "revising" and await A.is_hidden("#revDlg") and await A.evaluate("!!document.querySelector('[data-sb=\"cancel\"]')"), "Unlock to edit unlocks straight away (no reason asked); Lock again offered while nothing changed")
+    check("Download PDF" in await A.inner_text("#finBar") and "Unlock" not in await A.inner_text("#finBar") and "revision" not in (await A.inner_text("#finBar")).lower(), "signed bar: Send report, Download PDF — nothing to unlock")
+    check(not await A.evaluate("reportLocked()"), "a signed report isn't locked")
     await A.evaluate("(()=>{const H=__osm.items.find(i=>i.type==='pin');H.field.hz[2].cons='fi';__osm.commit(__osm.snap());})()"); await A.wait_for_timeout(500)
     await tap('#topBar [data-mode="job"]'); await tap("#jobDone"); await tap('#topBar [data-mode="finalize"]'); await A.wait_for_timeout(300)
-    check(await A.evaluate(topmost("#signFab")) and (await A.inner_text("#signFab")).strip() == "Sign & finalize", "button says Sign & finalize again")
+    check(await A.evaluate(topmost("#signFab")) and (await A.inner_text("#signFab")).strip() == "Sign again" and "Changed since it was signed" in await A.inner_text("#finBar"), "after a change: Sign again, and the bar says it changed since signing")
     await tap("#signFab"); await A.wait_for_selector("#signDlg:not([hidden])"); await A.wait_for_timeout(300)
     check(not await A.evaluate("!!document.getElementById('signReason')"), "no revision reason asked")
     A.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
@@ -138,15 +132,13 @@ async def main():
     await B.click(".jobcard"); await B.wait_for_timeout(500)
     await B.click('#modeBar [data-mode="finalize"]'); await B.wait_for_timeout(500)
     await B.screenshot(path=SH+"review_signed_desktop.png")
-    check(await B.evaluate(topmost("#finBar button[data-sb=\"rev\"]")) and await B.evaluate(topmost("#finBar b")), "desktop: Signed bar text and Unlock to edit visible (not behind the search bar or side panel)")
-    await B.evaluate("document.querySelector('.ff').click()"); await B.wait_for_timeout(200)
-    check(await B.evaluate(topmost("#finMsg")), "desktop: the 'locked' message is visible (not under the search bar)")
+    check(await B.evaluate(topmost("#finBar button[data-sb=\"dl\"]")) and await B.evaluate(topmost("#finBar b")), "desktop: Signed bar text and Download PDF visible (not behind the search bar or side panel)")
     fnB, txtB, _ = await pdf_text(B, lambda: B.evaluate("document.querySelector('[data-sb=\"dl\"]').click()"), "signed_deviceB.pdf")
     check(re.search(r"Report \d{4}-0007", txtB) and "Revision" not in txtB, "other device can download the signed report from the account")
     # numbering: can't go back onto a used number; next is 0008
     r = await B.evaluate("fetch('/api/report-number?year='+new Date().getFullYear(),{headers:{authorization:'Bearer test:signer'}}).then(r=>r.json())"); print("  counter:", r)
     check(r["next"] == 8 and r["used"] == 7, "next number is 0008 after signing 0007")
-    await B.evaluate("document.querySelector('#fileMenu [data-act=\"settings\"]').click()"); await B.wait_for_selector("#rnIn"); await B.fill("#rnIn", "5"); await B.click("#rnSave"); await B.wait_for_timeout(300)
+    await B.evaluate("openSettings('profile')"); await B.wait_for_selector("#rnIn"); await B.fill("#rnIn", "5"); await B.click("#rnSave"); await B.wait_for_timeout(300)
     msg = await B.inner_text("#rnMsg"); print("  ", msg); check("already been used" in msg, "setting the number back onto a used one is refused")
     await B.screenshot(path=SH+"settings_sig_desktop.png")
     print("errors:", ea, eb)

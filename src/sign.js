@@ -5,7 +5,8 @@
    A later change is a revision with a reason (Revision 2 replaces …); every signed PDF is kept on the device
    (IndexedDB rpt:<jobId>:<rev>) and backed up to the account (sync.js). Status: In progress until signed, then Completed. */
 function repName(r){ return r ? String(r.no) : ""; }   // no revision numbers (user, 2026-12-03 night)
-function reportLocked(){ return !!(meta.report && meta.report.state === "signed"); }
+/* signing doesn't lock anything any more (user, 2026-12-04): you can keep editing a signed report; Sign again makes a new signed PDF with the same number */
+function reportLocked(){ return false; }
 function jobStatus(m){ const r = m && m.report;
   if(r && r.state === "signed") return {done: true, label: "Completed · " + repName(r)};
   return {done: false, label: "In progress"}; }
@@ -109,10 +110,11 @@ async function nextReportNo(){ const r = await apiCall("POST", "/api/report-numb
 function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent", "docs"]) delete m[k];
   const s = JSON.stringify({m, items: p.items, sub: p.subject}); let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report;
-  if(rp && rp.state === "signed"){ bar.hidden = false; fab.hidden = true;
+  if(rp && rp.state === "signed"){ bar.hidden = false; const changed = rp.base ? rp.base !== contentHash() : false; fab.hidden = false; fab.textContent = "Sign again";
     const sent = (meta.sent || []).filter(s => s.rev === rp.rev).slice(-1)[0];
     bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed — report ${esc(repName(rp))}</b><span class="fbd">${fmtDate(rp.at)}${sent ? " · sent" + (sent.to ? " to " + esc(sent.to) : "") : ""}</span>` +
-      `<span class="fbacts"><button type="button" class="btn sm" data-sb="send">Send report</button><button type="button" class="btn alt sm" data-sb="dl">Download PDF</button><button type="button" class="btn alt sm" data-sb="rev">Unlock to edit</button></span>`; }
+      (changed ? `<span class="fbd">Changed since it was signed — Sign again to update the signed PDF.</span>` : "") +
+      `<span class="fbacts"><button type="button" class="btn sm" data-sb="send">Send report</button><button type="button" class="btn alt sm" data-sb="dl">Download PDF</button></span>`; }
   else if(rp && rp.state === "revising"){ bar.hidden = false; fab.hidden = false; fab.textContent = "Sign & finalize";
     bar.innerHTML = `<b>Report ${esc(rp.no)} unlocked</b><span class="fbd">Make your changes, then Sign &amp; finalize again — it keeps the same number.</span><span class="fbacts">` +
       (rp.base && rp.base === contentHash() ? `<button type="button" class="btn alt sm" data-sb="cancel">Lock again</button>` : "") + `</span>`; }
@@ -153,8 +155,8 @@ async function signCheck(){
   return {block, warn}; }
 async function openSign(){
   if(reportLocked()){ lockedNote(); return; }
-  feClose(); $("signDlg").hidden = false; $("signBody").innerHTML = `<p class="hint">Checking the report…</p>`; $("signGo").hidden = false; $("signGo").disabled = true; $("signX").textContent = "Cancel"; $("signX").classList.add("alt");
-  const rp = meta.report, revising = !!(rp && rp.state === "revising");
+  feClose(); $("signDlg").hidden = false; $("signFab").hidden = true; requestAnimationFrame(() => { if(typeof finRefit === "function") finRefit(); }); $("signBody").innerHTML = `<p class="hint">Checking the report…</p>`; $("signGo").hidden = false; $("signGo").disabled = true; $("signX").textContent = "Cancel"; $("signX").classList.add("alt");
+  const rp = meta.report, revising = !!(rp && rp.no && (rp.state === "revising" || rp.state === "signed"));   // signing again keeps the number
   $("signT").textContent = "Sign & finalize";
   const {block, warn} = await signCheck(); signState = {block, warn, revising};
   const li = ([t, go]) => `<li>${go ? `<button type="button" class="sgl" data-go="${go}">${esc(t)}<span aria-hidden="true">›</span></button>` : `<span class="sgl">${esc(t)}</span>`}</li>`;
@@ -164,8 +166,8 @@ async function openSign(){
   if(!block.length && !warn.length) h += `<p class="sgok">✓ Everything the report needs is filled in.</p>`;
   h += `<h4>Goes on every page</h4><div class="sgprev">${profile.stampImg ? `<img alt="Your stamp" src="${profile.stampImg.src}">` : `<span class="sgnone">No stamp yet</span>`}` +
     `${profile.sigImg ? `<img alt="Your signature" src="${profile.sigImg.src}">` : `<span class="sgnone">No signature yet</span>`}</div>` +
-    `<p class="hint">Signed by <b>${esc(profile.name || "—")}</b>${profile.cert ? " · cert # " + esc(profile.cert) : ""} · ${fmtDate(Date.now())} · report number ${revising ? `<b>${esc(rp.no)} Rev. ${rp.rev + 1}</b>` : "<b>given when you sign</b> (the next one from your account)"}.</p>` +
-    `<p class="hint">Signing locks the report: the forms, soil logs, test holes and job info can't change. To change it later, Unlock to edit and sign again — it keeps the same report number and replaces the signed PDF.</p>`;
+    `<p class="hint">Signed by <b>${esc(profile.name || "—")}</b>${profile.cert ? " · cert # " + esc(profile.cert) : ""} · ${fmtDate(Date.now())} · report number ${revising ? `<b>${esc(rp.no)}</b> (same number)` : "<b>given when you sign</b> (the next one from your account)"}.</p>` +
+    `<p class="hint">You can still change anything after signing. Tap Sign again to make a new signed PDF — it keeps the same report number and replaces the old one.</p>`;
   h += `<p class="sgmsg" id="signMsg" hidden></p>`;
   $("signBody").innerHTML = h; $("signGo").textContent = "Sign & finalize"; $("signGo").disabled = !!block.length; }
 $("signBody").addEventListener("click", ev => { const b = ev.target.closest("[data-go]"); if(!b) return; const g = b.dataset.go; $("signDlg").hidden = true;
@@ -186,7 +188,7 @@ async function doSign(){
     const {pages} = await reportPages(); await decoratePages(pages, info);
     const pdf = pdfBytes(pages), file = repFile(no, rev);
     if(await IDB.put(`rpt:${meta.jobId}:${rev}`, {pdf, no, rev, at, reason, file}) === false) throw new Error("Couldn't save the signed PDF on this device");
-    meta.report = {no, rev, at, state: "signed", versions: [{rev, at}]};   // only the latest signed PDF counts (user: no revision tracking)
+    meta.report = {no, rev, at, state: "signed", versions: [{rev, at}], base: contentHash()};   // only the latest signed PDF counts (user: no revision tracking)
     undo.length = redo.length = 0; touched(); jobLastSaved = ""; await jobsSaveCurrent();
     const r = await JOBS.get(meta.jobId); if(r) await JOBS.put({...r, reps: [...new Set([...(r.reps || []), rev])], repDirty: [...new Set([...(r.repDirty || []), rev])]});
     if(typeof syncSoon === "function") syncSoon(800);
@@ -198,7 +200,7 @@ async function doSign(){
     $("signGo").hidden = true; $("signX").textContent = "Done"; $("signX").classList.remove("alt");
   } catch(e){ signMsg(e.status === 401 ? "You're signed out — sign in, then try again." : (e.message || "Couldn't sign the report") + (navigator.onLine ? "" : " (no signal)"), true); btn.disabled = false; } }
 $("signGo").addEventListener("click", doSign);
-$("signX").addEventListener("click", () => { $("signDlg").hidden = true; });
+$("signX").addEventListener("click", () => { $("signDlg").hidden = true; if(typeof finRefit === "function") finRefit(); });
 $("signBody").addEventListener("click", ev => { if(ev.target.id === "signDl") downloadSigned(meta.report.rev); if(ev.target.id === "signSend"){ $("signDlg").hidden = true; openSend(); } });
 $("signFab").addEventListener("click", openSign);
 
