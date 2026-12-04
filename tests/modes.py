@@ -20,7 +20,7 @@ async def run(b, w, h, mobile, name):
       else: await pg.fill(sel, v); await pg.press(sel, "Enter")
       await pg.wait_for_timeout(30)
     await pg.keyboard.press("Escape"); await pg.click("#logClose")
-    await pg.click("#evObs"); await pg.wait_for_selector("#obsDlg:not([hidden])"); await pg.click('#obsBody button[data-v="Well"]'); await pg.fill("#obsNote", "dug well, 30 ft from house"); await pg.click("#obsDone")
+    await pg.click("#evObs"); await pg.wait_for_selector("#obsPick:not([hidden])"); await pg.evaluate("[...document.querySelectorAll('#opList button')].find(b=>b.innerText.trim()==='Spring').click()"); await pg.wait_for_timeout(400)
     print("   items:", await pg.evaluate("__osm.items.map(i=>i.label+'/'+i.kind+(i.obs?'/'+i.obs.type+':'+i.obs.note:''))"))
     await pg.click('.modebar [data-mode="finalize"]:visible, #topBar [data-mode="finalize"]:visible'); await pg.wait_for_selector("#finView:not([hidden])"); await pg.wait_for_timeout(300)
     print("   review:", await pg.evaluate("[...document.querySelectorAll('.fincap b')].map(b=>b.textContent).join(',')"), "| pages:", await pg.evaluate("document.querySelectorAll('.fpg').length"), "| orange (missing) spots:", await pg.evaluate("document.querySelectorAll('.ff.miss').length"))

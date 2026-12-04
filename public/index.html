@@ -1248,7 +1248,7 @@ h4.bad{color:var(--red)}
     <p class="ro" id="pvScaleNow" hidden></p>
     <div class="grid2" id="pvFields"></div>
     <p class="hint" id="pvMsg"></p>
-    <div class="row"><button class="btn ochre" id="pvRep" type="button">Add map to report</button></div>
+    <div class="row"><button class="btn ochre" id="pvRep" type="button">Add map to report</button><button class="btn alt" id="pvRepl" type="button" hidden>Replace last map</button></div>
   </aside>
 </div>
 
@@ -4409,7 +4409,7 @@ function openPreview(){
     `<label class="f full"><span>County / township line <span style="font-weight:500">(blank = automatic, - = none)</span></span><input class="inp" id="pvLoc" data-m="loc" value="${esc(meta.loc || "")}" autocomplete="off"></label>`;
   for(const el of $("pvFields").querySelectorAll("[data-m]"))
     el.addEventListener("input", () => { meta[el.dataset.m] = el.value; PV.dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 500); });
-  $("pvMsg").textContent = ""; $("pv").hidden = false; PV.open = true; PV.dirty = true; pvLoad();
+  $("pvMsg").textContent = ""; $("pv").hidden = false; PV.open = true; PV.dirty = true; pvLoad(); if(typeof pvRepLabels === "function") pvRepLabels();
   if(!PV.raf) PV.raf = requestAnimationFrame(pvLoop);
 }
 function closePreview(){ PV.open = false; $("pv").hidden = true; changed(); }
@@ -4463,7 +4463,7 @@ async function pvSave(kind){
     if(kind === "png"){ const blob = await new Promise(r => canvas.toBlob(r, "image/png")); saved = await writeOut(handle, blob, name, "image/png"); }
     else { const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)); const jpg = new Uint8Array(await blob.arrayBuffer());
       saved = await writeOut(handle, jpegPDF(jpg, canvas.width, canvas.height, L.pw*72, L.ph*72), name, "application/pdf"); }
-    try { if(!meta.jobId) meta.jobId = Date.now().toString(36); await keepMapForReport(canvas, L); } catch(e){}   // the finished map also goes into the job's report
+    try { if(!meta.jobId) meta.jobId = Date.now().toString(36); await keepMapForReport(canvas, L, false); } catch(e){}   // the finished map also goes into the job's report (replaces the last one)
     $("pvMsg").innerHTML = `<span class="ok">Saved ${esc(saved)}.</span>` + (notes.length ? ` <span class="bad">Note: ${esc(notes.join("; "))}.</span>` : "");
   } catch(e){ console.error(e); $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; }
   finally { exporting = false; btns.forEach(b => b.disabled = false); }
@@ -5649,31 +5649,48 @@ for(const id of ["logClose", "jobDone", "profClose", "obsDone", "obsDel"]) $(id)
 
 /* ---- 4 Soil map: keep the finished map with the job, then one report = forms, map, ODH data page ---- */
 const mapKey = () => "rmap:" + (meta.jobId || "job");
-async function keepMapForReport(canvas, L){
-  const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)), jpg = new Uint8Array(await blob.arrayBuffer());
-  await IDB.put(mapKey(), {jpg, w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72}); meta.mapSaved = new Date().toLocaleString(); touched();
-  if(typeof jobsMarkMap === "function") jobsMarkMap(Date.now()); }
-$("pvRep").addEventListener("click", async () => { const b = $("pvRep"); b.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
-  try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m); await keepMapForReport(canvas, L);
-    $("pvMsg").innerHTML = `<span class="ok">Map added to the report. ⋯ → Full report PDF puts it all together.</span>`; }
-  catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = false; } });
+/* more than one map in the report (user, 2026-12-03 night): map 1 is kept as before (rmap:<jobId>, synced as the job's map); maps 2, 3…
+   are kept like job files (meta.docs entries with kind "map" + size, bytes in doc:<jobId>:<id>, backed up with the files) */
+const extraMaps = () => (meta.docs || []).filter(d => d.kind === "map");
+async function mapCount(){ return (await IDB.get(mapKey(), Infinity) ? 1 : 0) + extraMaps().length; }
+async function allMaps(){ const out = [], m = await IDB.get(mapKey(), Infinity); if(m) out.push(m);
+  for(const d of extraMaps()){ const b = await docBytes(d); if(b) out.push({jpg: b, w: d.w, h: d.h, pw: d.pw, ph: d.ph}); } return out; }
+async function keepMapForReport(canvas, L, add){
+  const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)), jpg = new Uint8Array(await blob.arrayBuffer()), dims = {w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72};
+  const has1 = !!await IDB.get(mapKey(), Infinity), ex = extraMaps();
+  if(has1 && (add || ex.length)){   // a second, third… map — or replacing the last of those
+    const last = !add ? ex[ex.length - 1] : null, id = last ? last.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if(await IDB.put(`doc:${meta.jobId}:${id}`, {bytes: jpg}) === false) throw new Error("Couldn't save the map on this device");
+    const n = last ? ex.length + 1 : ex.length + 2, ent = {id, name: `Soil map ${n}.jpg`, type: "image/jpeg", size: jpg.length, at: Date.now(), kind: "map", ...dims};
+    meta.docs = last ? (meta.docs || []).map(d => d.id === id ? ent : d) : [...(meta.docs || []), ent];
+    meta.mapSaved = new Date().toLocaleString(); touched(); jobLastSaved = ""; await jobsSaveCurrent(); if(typeof docMark === "function") await docMark("docDirty", id); return n; }
+  await IDB.put(mapKey(), {jpg, ...dims}); meta.mapSaved = new Date().toLocaleString(); touched();
+  if(typeof jobsMarkMap === "function") jobsMarkMap(Date.now()); return 1; }
+async function pvRepLabels(){ const n = await mapCount(); $("pvRep").textContent = n ? "Add another map" : "Add map to report";
+  $("pvRepl").hidden = !n; $("pvRepl").textContent = n > 1 ? `Replace map ${n}` : "Replace the map"; }
+async function pvKeep(add){ const b = $("pvRep"), r = $("pvRepl"); b.disabled = r.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
+  try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m); const n = await keepMapForReport(canvas, L, add), tot = await mapCount();
+    $("pvMsg").innerHTML = `<span class="ok">Map ${n} ${add ? "added to" : "replaced in"} the report (${tot} map${tot > 1 ? "s" : ""} in all). Change the view and tap Add another map for one more. ⋯ → Full report PDF puts it all together.</span>`; }
+  catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = r.disabled = false; pvRepLabels(); } }
+$("pvRep").addEventListener("click", () => pvKeep(true));
+$("pvRepl").addEventListener("click", () => pvKeep(false));
 /* the whole report's pages: one front page per test hole (7 horizons each), the soil map picture, ODH's data page last */
 async function reportPages(){
-  const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length), m = await IDB.get(mapKey(), Infinity), pages = [];
+  const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length), maps = await allMaps(), pages = [];
   for(const h of list){ const hz = h.field.hz; for(let i = 0; i < hz.length; i += 7){ const P = formPage(h, hz.slice(i, i + 7), i > 0); P.form = true; pages.push(P); } }
-  if(m){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));
+  for(const m of maps){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));
     const P = pdfPage(Math.round(m.pw), Math.round(m.ph)); P.img = {bin, w: m.w, h: m.h}; pages.push(P); }
   pages.push(refPage());
-  return {pages, holes: list.length, map: !!m}; }
+  return {pages, holes: list.length, map: maps.length > 0, maps: maps.length}; }
 async function fullReport(){
   if(typeof reportLocked === "function" && reportLocked()){ downloadSigned(meta.report.rev); return; }   // signed: the signed PDF is the report
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet", 3500); return; }
-  const m = await IDB.get(mapKey(), Infinity);
+  const m = await mapCount();
   if(!m && !confirm("No soil map has been saved for this job yet (Create Map tab → Create map button → Add map to report). Make the report without the map?")) return;
   const r = await reportPages();
   save(pdfBytes(r.pages), fileBase() + "_soil_report.pdf", "application/pdf");
-  note(`Report saved (not signed yet): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.map ? ", soil map" : ""}, data page`, 4000); }
+  note(`Report saved (not signed yet): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.maps ? `, ${r.maps} soil map${r.maps > 1 ? "s" : ""}` : ""}, data page`, 4000); }
 
 /* ============================ jobs on this device (offline-first) ============================
    Every job is kept on the phone in its own IndexedDB database ("osm-jobs", never pruned), keyed by meta.jobId.
@@ -6376,7 +6393,7 @@ async function signCheck(){
     if(!f || !f.hz || !f.hz.length){ warn.push([`${h.label || "Test hole"} has no horizons — it won't be in the report`, "review"]); continue; }
     const miss = missingFor(h); if(miss.length) warn.push([`${h.label || "Test hole"} — ${miss.slice(0, 2).join("; ")}${miss.length > 2 ? ` (+${miss.length - 2} more rows)` : ""}`, "review"]);
     for(const c of holeChecks(h).slice(0, 4)) warn.push([`${h.label || "Test hole"} — ${c}`, "review"]); }
-  if(!await IDB.get(mapKey(), Infinity)) warn.push(["No soil map added — Create Map tab → Create map button → Add map to report", "map"]);
+  if(!await mapCount()) warn.push(["No soil map added — Create Map tab → Create map button → Add map to report", "map"]);
   return {block, warn}; }
 async function openSign(){
   if(reportLocked()){ lockedNote(); return; }
@@ -6594,13 +6611,13 @@ async function openDocs(){
   if(!meta.jobId){ meta.jobId = Date.now().toString(36); touched(); }
   await jobsSaveCurrent(); $("docDlg").hidden = false; $("docT").textContent = "Documents — " + jobName(meta); renderDocs(); }
 async function renderDocs(){
-  const rp = meta.report, docs = [...(meta.docs || [])].reverse(), map = await IDB.get(mapKey(), Infinity), signedIn = typeof ACC !== "undefined" && ACC.user;
+  const rp = meta.report, docs = [...(meta.docs || [])].filter(d => d.kind !== "map").reverse(), maps2 = extraMaps(), map = await IDB.get(mapKey(), Infinity), signedIn = typeof ACC !== "undefined" && ACC.user;
   const rec = await JOBS.get(meta.jobId), dirty = new Set((rec && rec.docDirty) || []);
   let h = `<h4>Signed reports</h4>`;
   if(rp && (rp.versions || []).length) h += `<ul class="replist">${[...rp.versions].reverse().slice(0, 1).map((v, i) => `<li><span class="dic pdf">PDF</span><div><div class="rlt"><b>${esc(rp.no)}</b>${i === 0 ? (rp.state === "signed" ? `<i class="jst done">current</i>` : `<i class="jst">revision ${rp.rev + 1} in progress</i>`) : `<i class="jst">replaced</i>`}</div>` +
       `<span>Signed ${fmtDate(v.at)}</span></div><button type="button" class="btn alt sm" data-rdl="${v.rev}">Download</button>${i === 0 && rp.state === "signed" ? `<button type="button" class="btn sm" data-dsend="1">Send</button>` : ""}</li>`).join("")}</ul>`;
   else h += `<p class="hint">Not signed yet — Review → Sign &amp; finalize. The signed report is kept here.</p>`;
-  h += `<h4>Soil map</h4>` + (map ? `<ul class="replist"><li><span class="dic img">MAP</span><div><b>Soil map picture</b><span>${meta.mapSaved ? "Added " + esc(meta.mapSaved) + " · " : ""}${fmtSize(map.jpg.length)} · goes in the report after the forms</span></div><button type="button" class="btn alt sm" data-mapdl="1">Download</button></li></ul>`
+  h += `<h4>Soil maps</h4>` + (map ? `<ul class="replist"><li><span class="dic img">MAP</span><div><b>Soil map 1</b><span>${meta.mapSaved ? "Added " + esc(meta.mapSaved) + " · " : ""}${fmtSize(map.jpg.length)} · goes in the report after the forms</span></div><button type="button" class="btn alt sm" data-mapdl="1">Download</button></li>${maps2.map((d, k) => `<li><span class="dic img">MAP</span><div><b>Soil map ${k + 2}</b><span>Added ${fmtDate(d.at)} · ${fmtSize(d.size || 0)}</span></div><button type="button" class="btn alt sm" data-dopen="${esc(d.id)}">Download</button><button type="button" class="jbtn del" data-ddel="${esc(d.id)}" aria-label="Delete soil map ${k + 2}" title="Delete">${JICON.del}</button></li>`).join("")}</ul>`
     : `<p class="hint">No soil map added yet — Create Map tab → Create map button → Add map to report.</p>`);
   h += `<h4>Files</h4><p class="hint">Site plan, permit application, anything the designer or client sends — a photo, a PDF or any file (10 MB most each). ${signedIn ? "Kept on this device and backed up to your account." : "Kept on this device — sign in to back them up."}</p>`;
   h += docs.length ? `<ul class="replist">${docs.map(d => `<li><span class="dic ${DOC_ICON(d.type || "").toLowerCase()}">${DOC_ICON(d.type || "")}</span><div><b class="dname">${esc(d.name)}</b><span>${fmtSize(d.size || 0)} · added ${fmtDate(d.at)}${signedIn ? (dirty.has(d.id) ? " · not backed up yet" : " · backed up") : ""}</span></div>` +
@@ -7085,7 +7102,7 @@ setTimeout(jobColumn, 300);
 if(wide()) sheet.classList.add("open");
 window.addEventListener("beforeunload", () => { clearTimeout(saveTimer); saveLocal(); });
 resize(); loadCounties(); applyMode(); if(curMode() === "finalize") openFin(); autoLocate(); accStart(); touched(); try { if(localStorage.getItem(KEY + "-nohome") !== "1") openJobs(); } catch(e){ openJobs(); } layoutToolbar(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(layoutToolbar);
-window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), formPDF: () => formPDF(), syncNow: () => syncNow(), jobsAll: () => JOBS.all(), get acc(){ return ACC; }, get past(){ return pastHoles; }, mailParts, ownerName, refreshPast: () => refreshPast(), get selId(){ return selId; }, get tool(){ return tool; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store, scr: (x, y) => { const r = resAt(view.z), e = ext(), b = mapEl.getBoundingClientRect(); return [b.left + (x - e[0])/r, b.top + (e[3] - y)/r]; }};
+window.__osm = {get items(){ return items; }, get me(){ return me; }, get locating(){ return watchId !== null; }, gpsStart: () => gpsStart(), pvSave: k => pvSave(k), mapCount: () => mapCount(), reportPages: () => reportPages().then(r => ({n: r.pages.length, maps: r.maps})), formPDF: () => formPDF(), syncNow: () => syncNow(), jobsAll: () => JOBS.all(), get acc(){ return ACC; }, get past(){ return pastHoles; }, mailParts, ownerName, refreshPast: () => refreshPast(), get selId(){ return selId; }, get tool(){ return tool; }, hit: (x, y) => { const h = hitTest(x, y, 14); return h ? h.kind + ":" + h.item.id : null; }, meta, readReport, linesFromItems, coordPairs, projectJSON, loadProject, get LIB(){ return LIB; }, PV, pvFrame, makeSheet, setTool, get view(){ return view; }, set view(v){ view = v; changed(); }, toMerc, addPin, commit, snap, fitItems, selected, store, scr: (x, y) => { const r = resAt(view.z), e = ext(), b = mapEl.getBoundingClientRect(); return [b.left + (x - e[0])/r, b.top + (e[3] - y)/r]; }};
 
 }
 </script>

@@ -1174,28 +1174,45 @@ for(const id of ["logClose", "jobDone", "profClose", "obsDone", "obsDel"]) $(id)
 
 /* ---- 4 Soil map: keep the finished map with the job, then one report = forms, map, ODH data page ---- */
 const mapKey = () => "rmap:" + (meta.jobId || "job");
-async function keepMapForReport(canvas, L){
-  const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)), jpg = new Uint8Array(await blob.arrayBuffer());
-  await IDB.put(mapKey(), {jpg, w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72}); meta.mapSaved = new Date().toLocaleString(); touched();
-  if(typeof jobsMarkMap === "function") jobsMarkMap(Date.now()); }
-$("pvRep").addEventListener("click", async () => { const b = $("pvRep"); b.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
-  try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m); await keepMapForReport(canvas, L);
-    $("pvMsg").innerHTML = `<span class="ok">Map added to the report. ⋯ → Full report PDF puts it all together.</span>`; }
-  catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = false; } });
+/* more than one map in the report (user, 2026-12-03 night): map 1 is kept as before (rmap:<jobId>, synced as the job's map); maps 2, 3…
+   are kept like job files (meta.docs entries with kind "map" + size, bytes in doc:<jobId>:<id>, backed up with the files) */
+const extraMaps = () => (meta.docs || []).filter(d => d.kind === "map");
+async function mapCount(){ return (await IDB.get(mapKey(), Infinity) ? 1 : 0) + extraMaps().length; }
+async function allMaps(){ const out = [], m = await IDB.get(mapKey(), Infinity); if(m) out.push(m);
+  for(const d of extraMaps()){ const b = await docBytes(d); if(b) out.push({jpg: b, w: d.w, h: d.h, pw: d.pw, ph: d.ph}); } return out; }
+async function keepMapForReport(canvas, L, add){
+  const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)), jpg = new Uint8Array(await blob.arrayBuffer()), dims = {w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72};
+  const has1 = !!await IDB.get(mapKey(), Infinity), ex = extraMaps();
+  if(has1 && (add || ex.length)){   // a second, third… map — or replacing the last of those
+    const last = !add ? ex[ex.length - 1] : null, id = last ? last.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if(await IDB.put(`doc:${meta.jobId}:${id}`, {bytes: jpg}) === false) throw new Error("Couldn't save the map on this device");
+    const n = last ? ex.length + 1 : ex.length + 2, ent = {id, name: `Soil map ${n}.jpg`, type: "image/jpeg", size: jpg.length, at: Date.now(), kind: "map", ...dims};
+    meta.docs = last ? (meta.docs || []).map(d => d.id === id ? ent : d) : [...(meta.docs || []), ent];
+    meta.mapSaved = new Date().toLocaleString(); touched(); jobLastSaved = ""; await jobsSaveCurrent(); if(typeof docMark === "function") await docMark("docDirty", id); return n; }
+  await IDB.put(mapKey(), {jpg, ...dims}); meta.mapSaved = new Date().toLocaleString(); touched();
+  if(typeof jobsMarkMap === "function") jobsMarkMap(Date.now()); return 1; }
+async function pvRepLabels(){ const n = await mapCount(); $("pvRep").textContent = n ? "Add another map" : "Add map to report";
+  $("pvRepl").hidden = !n; $("pvRepl").textContent = n > 1 ? `Replace map ${n}` : "Replace the map"; }
+async function pvKeep(add){ const b = $("pvRep"), r = $("pvRepl"); b.disabled = r.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
+  try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m); const n = await keepMapForReport(canvas, L, add), tot = await mapCount();
+    $("pvMsg").innerHTML = `<span class="ok">Map ${n} ${add ? "added to" : "replaced in"} the report (${tot} map${tot > 1 ? "s" : ""} in all). Change the view and tap Add another map for one more. ⋯ → Full report PDF puts it all together.</span>`; }
+  catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = r.disabled = false; pvRepLabels(); } }
+$("pvRep").addEventListener("click", () => pvKeep(true));
+$("pvRepl").addEventListener("click", () => pvKeep(false));
 /* the whole report's pages: one front page per test hole (7 horizons each), the soil map picture, ODH's data page last */
 async function reportPages(){
-  const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length), m = await IDB.get(mapKey(), Infinity), pages = [];
+  const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length), maps = await allMaps(), pages = [];
   for(const h of list){ const hz = h.field.hz; for(let i = 0; i < hz.length; i += 7){ const P = formPage(h, hz.slice(i, i + 7), i > 0); P.form = true; pages.push(P); } }
-  if(m){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));
+  for(const m of maps){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));
     const P = pdfPage(Math.round(m.pw), Math.round(m.ph)); P.img = {bin, w: m.w, h: m.h}; pages.push(P); }
   pages.push(refPage());
-  return {pages, holes: list.length, map: !!m}; }
+  return {pages, holes: list.length, map: maps.length > 0, maps: maps.length}; }
 async function fullReport(){
   if(typeof reportLocked === "function" && reportLocked()){ downloadSigned(meta.report.rev); return; }   // signed: the signed PDF is the report
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet", 3500); return; }
-  const m = await IDB.get(mapKey(), Infinity);
+  const m = await mapCount();
   if(!m && !confirm("No soil map has been saved for this job yet (Create Map tab → Create map button → Add map to report). Make the report without the map?")) return;
   const r = await reportPages();
   save(pdfBytes(r.pages), fileBase() + "_soil_report.pdf", "application/pdf");
-  note(`Report saved (not signed yet): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.map ? ", soil map" : ""}, data page`, 4000); }
+  note(`Report saved (not signed yet): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.maps ? `, ${r.maps} soil map${r.maps > 1 ? "s" : ""}` : ""}, data page`, 4000); }

@@ -134,7 +134,7 @@ function openPreview(){
     `<label class="f full"><span>County / township line <span style="font-weight:500">(blank = automatic, - = none)</span></span><input class="inp" id="pvLoc" data-m="loc" value="${esc(meta.loc || "")}" autocomplete="off"></label>`;
   for(const el of $("pvFields").querySelectorAll("[data-m]"))
     el.addEventListener("input", () => { meta[el.dataset.m] = el.value; PV.dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 500); });
-  $("pvMsg").textContent = ""; $("pv").hidden = false; PV.open = true; PV.dirty = true; pvLoad();
+  $("pvMsg").textContent = ""; $("pv").hidden = false; PV.open = true; PV.dirty = true; pvLoad(); if(typeof pvRepLabels === "function") pvRepLabels();
   if(!PV.raf) PV.raf = requestAnimationFrame(pvLoop);
 }
 function closePreview(){ PV.open = false; $("pv").hidden = true; changed(); }
@@ -188,7 +188,7 @@ async function pvSave(kind){
     if(kind === "png"){ const blob = await new Promise(r => canvas.toBlob(r, "image/png")); saved = await writeOut(handle, blob, name, "image/png"); }
     else { const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)); const jpg = new Uint8Array(await blob.arrayBuffer());
       saved = await writeOut(handle, jpegPDF(jpg, canvas.width, canvas.height, L.pw*72, L.ph*72), name, "application/pdf"); }
-    try { if(!meta.jobId) meta.jobId = Date.now().toString(36); await keepMapForReport(canvas, L); } catch(e){}   // the finished map also goes into the job's report
+    try { if(!meta.jobId) meta.jobId = Date.now().toString(36); await keepMapForReport(canvas, L, false); } catch(e){}   // the finished map also goes into the job's report (replaces the last one)
     $("pvMsg").innerHTML = `<span class="ok">Saved ${esc(saved)}.</span>` + (notes.length ? ` <span class="bad">Note: ${esc(notes.join("; "))}.</span>` : "");
   } catch(e){ console.error(e); $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; }
   finally { exporting = false; btns.forEach(b => b.disabled = false); }
