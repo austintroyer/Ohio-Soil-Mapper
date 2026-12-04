@@ -492,13 +492,27 @@ function siteHTML(it, f){ let h = "";
 
 /* ============ soil log = the report's own form (user, latest): click a cell -> dropdown -> jumps to the next cell. No soil-property autofill. ============ */
 const AUTO_SOIL = false;   // soil autofill (row presets, predicted redox, auto limits) is switched off for now; site details still fill in from the map
-const MUN = (list) => list.sort((a, b) => { const p = c => { const m = /^([\d.]+)(YR|Y|R|GY|G|N)\s+([\d.]+)\/(\d+)/.exec(c) || []; const hue = {"5YR": 0, "7.5YR": 1, "10YR": 2, "2.5Y": 3, "5Y": 4}[(m[1] || "") + (m[2] || "")] ?? 5; return hue*1000 + (+m[3] || 0)*10 + (+m[4] || 0); }; return p(a) - p(b); });
+const MUN = (list) => list.sort((a, b) => { const p = c => { const n = /^N\s*([\d.]+)\//.exec(c); if(n) return 8000 + (+n[1] || 0)*10;   // neutral (gley) colors: N 5/
+    const m = /^([\d.]+)(YR|Y|R|GY|G)\s+([\d.]+)\/(\d+)/.exec(c) || []; const hue = {"5YR": 0, "7.5YR": 1, "10YR": 2, "2.5Y": 3, "5Y": 4, "10Y": 5, "5GY": 6, "5G": 7}[(m[1] || "") + (m[2] || "")] ?? 9; return hue*1000 + (+m[3] || 0)*10 + (+m[4] || 0); }; return p(a) - p(b); });
+/* Matrix / concentration / depletion colors (user, 2026-12-04, checked against the NRCS Field Book v4.0 pp. 2-8 to 2-16): no in-between
+   chips (/5, /7), gley colors for wet soils, black manganese and red iron concentrations, and no high-chroma "depletion". Each list is the
+   evaluator's to change in Settings → Preferences → Soil Report Menus. */
+const COLOR_DEF = {
+  matrix: MUN(["10YR 2/1","10YR 3/1","10YR 3/2","10YR 3/3","10YR 3/4","10YR 4/1","10YR 4/2","10YR 4/3","10YR 4/4","10YR 4/6","10YR 5/1","10YR 5/2","10YR 5/3","10YR 5/4","10YR 5/6","10YR 6/1","10YR 6/2","10YR 6/3","10YR 6/4","10YR 7/1",
+    "2.5Y 4/1","2.5Y 4/2","2.5Y 4/3","2.5Y 4/4","2.5Y 5/2","2.5Y 5/3","2.5Y 5/4","2.5Y 6/1","7.5YR 4/4","7.5YR 5/4","7.5YR 5/6","7.5YR 5/8","7.5YR 6/6","5YR 5/4",
+    "10Y 5/1","10Y 6/1","5GY 5/1","5GY 6/1","5G 5/1","5G 6/1","N 4/","N 5/","N 6/"]),
+  conc: MUN(["10YR 4/6","10YR 5/6","10YR 5/8","10YR 6/6","10YR 6/8","2.5Y 4/3","2.5Y 4/4","2.5Y 5/4","2.5Y 5/6","7.5YR 4/6","7.5YR 5/6","7.5YR 5/8","7.5YR 6/6","7.5YR 6/8",
+    "5YR 4/6","5YR 5/6","5YR 5/8","10YR 3/3","10YR 3/4","7.5YR 3/4","7.5YR 4/4","10YR 2/1","7.5YR 2.5/1","N 2.5/"]),
+  depl: MUN(["10YR 5/1","10YR 5/2","10YR 6/1","10YR 6/2","10YR 6/3","10YR 7/1","10YR 7/2","2.5Y 4/2","2.5Y 5/1","2.5Y 5/2","2.5Y 6/1","2.5Y 6/2","2.5Y 7/1","2.5Y 7/2","5Y 5/1","5Y 6/1",
+    "10Y 6/1","5GY 6/1","5G 6/1","N 5/","N 6/","N 7/"])};
+const COLOR_KEY = k => KEY + "-col" + k;
+function colorList(k){ try { const a = JSON.parse(localStorage.getItem(COLOR_KEY(k)) || "null"); if(Array.isArray(a) && a.length) return a; } catch(e){} return COLOR_DEF[k].slice(); }
 const FORM_COLS = [
   {k: "hz", opts: [], other: true},
   {k: "bot", opts: [], other: true, depth: true},   // a list of depths starting just below the horizon's top (user, 2026-12-03 night)
-  {k: "matrix", opts: MUN(["10YR 2/1","10YR 3/1","10YR 3/2","10YR 3/3","10YR 3/4","10YR 4/1","10YR 4/2","10YR 4/3","10YR 4/4","10YR 4/6","10YR 5/1","10YR 5/2","10YR 5/3","10YR 5/4","10YR 5/5","10YR 5/6","10YR 6/1","10YR 6/2","10YR 6/3","10YR 6/4","10YR 7/1","2.5Y 4/1","2.5Y 4/2","2.5Y 4/3","2.5Y 4/4","2.5Y 5/2","2.5Y 5/3","2.5Y 5/4","2.5Y 5/5","2.5Y 6/1","7.5YR 4/4","7.5YR 5/4","7.5YR 5/6","7.5YR 5/8","7.5YR 6/6","5YR 5/4"]), other: true},
-  {k: "conc", none: true, opts: MUN(["10YR 4/6","10YR 5/6","10YR 5/7","10YR 5/8","10YR 6/6","2.5Y 4/3","2.5Y 4/4","2.5Y 5/4","2.5Y 5/5","7.5YR 4/6","7.5YR 5/6","7.5YR 5/7","7.5YR 5/8","7.5YR 6/6"]), other: true},
-  {k: "depl", none: true, opts: MUN(["10YR 5/1","10YR 5/2","10YR 6/1","10YR 6/2","10YR 6/3","10YR 7/1","10YR 7/2","2.5Y 4/2","2.5Y 5/1","2.5Y 5/2","2.5Y 6/1","2.5Y 7/1","5Y 4/6","5Y 5/1"]), other: true},
+  {k: "matrix", get opts(){ return colorList("matrix"); }, other: true},
+  {k: "conc", none: true, get opts(){ return colorList("conc"); }, other: true},
+  {k: "depl", none: true, get opts(){ return colorList("depl"); }, other: true},
   {k: "tex", opts: ["sil","sicl","l","cl","sic","scl","sl","c","si","fsl","ls","s","sc","cosl","vfsl","fs","cos","lfs","vfs","lcos","lvfs"], up: true},
   {k: "clay", opts: ["5","10","12","15","16","18","20","21","22","23","24","25","27","28","30","31","32","34","35","36","38","40","42","45","50","55","60"], other: true},
   {k: "frag", opts: ["0","1","2","3","5","7","10","15","20","25","30","35","40","45","50","60","70","80"], other: true},

@@ -1,7 +1,7 @@
 /* ============================ Settings: account, evaluator profile, preferences (user, 2026-12-02) ============================
    One screen (⋯ → Settings…, or the gear on the Jobs page). The evaluator profile and preferences are saved to the account
    so every signed-in device gets them; device-only things (test GPS, install) stay on the device. */
-const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", emailTpl: KEY + "-emailtpl", limBlank: KEY + "-limblank", landuse: KEY + "-landuse", hzlist: KEY + "-hzlist"};
+const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", emailTpl: KEY + "-emailtpl", limBlank: KEY + "-limblank", landuse: KEY + "-landuse", hzlist: KEY + "-hzlist", colmatrix: KEY + "-colmatrix", colconc: KEY + "-colconc", coldepl: KEY + "-coldepl"};
 function setSnapshot(){ const o = {}; for(const [k, ls] of Object.entries(SET_KEYS)){ try { const v = localStorage.getItem(ls); if(v != null) o[k] = v; } catch(e){} } return o; }
 function setApply(o){   // write account settings onto this device and into the running app
   for(const [k, ls] of Object.entries(SET_KEYS)) if(o[k] != null) try { localStorage.setItem(ls, o[k]); } catch(e){}
@@ -41,14 +41,15 @@ let setPath = [];   // ids from the top, e.g. ["prefs", "menus", "landuse"]; [] 
 const SET_TREE = [
   {id: "profile", t: "Evaluator Profile", kids: [{id: "details", t: "Profile", h4: "Evaluator profile"}, {id: "sig", t: "Signature & Stamp", h4: "Signature & stamp"}, {id: "numbers", t: "Report Numbers", h4: "Report numbers"}, {id: "account", t: "Account", h4: "Account"}]},
   {id: "prefs", t: "Preferences", kids: [{id: "styles", t: "Styles", lib: "line"}, {id: "obs", t: "Observations", lib: "obs"},
-    {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}]},
+    {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}, {id: "matrix", t: "Matrix Color", h4: "Matrix Color"}, {id: "conc", t: "Concentrations", h4: "Concentrations"}, {id: "depl", t: "Depletions", h4: "Depletions"}]},
     {id: "email", t: "Email", h4: "Email settings"}]},
   {id: "device", t: "This Device"}];
 const setNode = path => { let list = SET_TREE, n = null; for(const id of path){ n = (list || []).find(x => x.id === id); if(!n) return null; list = n.kids; } return n; };
-function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNode(path)) path.pop(); setPath = path; }   // a node with sections shows them as the next row
+function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNode(path)) path.pop();   // the first tab is always picked, at every level (user)
+  let n = setNode(path); if(!path.length){ path = [SET_TREE[0].id]; n = SET_TREE[0]; } while(n && n.kids){ path.push(n.kids[0].id); n = n.kids[0]; } setPath = path; }
 const SET_ALIAS = {profile: ["profile", "details"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile", "sig"], numbers: ["profile", "numbers"], account: ["profile", "account"],
-  styles: ["prefs", "styles"], obs: ["prefs", "obs"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], email: ["prefs", "email"]};
-function openSettings(sec){ if(typeof sec === "string" && sec){ setOpen(sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]); } else setPath = [];
+  styles: ["prefs", "styles"], obs: ["prefs", "obs"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"], email: ["prefs", "email"]};
+function openSettings(sec){ setOpen(typeof sec === "string" && sec ? (sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]) : []);
   renderSettings(); $("profDlg").hidden = false; }
 const openProfile = openSettings;   // older call sites ("fill in your profile")
 function renderSettings(){
@@ -65,9 +66,12 @@ function renderSettings(){
   h += `<div class="row"><button type="button" class="btn alt sm" data-set="lib">Styles library</button><button type="button" class="btn alt sm" data-set="obslib">Observations library</button></div>` +
     `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
   h += `<h4>Land Use / Vegetation</h4>` + fld("Your choices — one per line", `<textarea class="inp" id="setLanduse" rows="${Math.min(14, Math.max(6, landUses().length + 1))}" aria-label="Land use / vegetation choices">${esc(landUses().join("\n"))}</textarea>`) +
-    `<p class="hint">These are the choices in the soil log's Land Use / Vegetation list (Custom… is always there too).</p><div class="row"><button type="button" class="btn alt sm" data-set="ludef">Back to the standard list</button></div>`;
+    `<p class="hint">These are the choices in the soil log's Land Use / Vegetation list (Type… is always there too).</p><div class="row"><button type="button" class="btn alt sm" data-set="ludef">Back to the standard list</button></div>`;
   h += `<h4>Horizons</h4>` + fld("Your horizon names — one per line", `<textarea class="inp" id="setHzList" rows="${Math.min(14, Math.max(6, hzPrefs().length + 1))}" autocapitalize="none" spellcheck="false" placeholder="e.g.&#10;Ap&#10;Bt1&#10;Bt2" aria-label="Horizon names">${esc(hzPrefs().join("\n"))}</textarea>`) +
     `<p class="hint">Left empty, you type each horizon name in the soil log. Add names here and the Horizon box becomes a dropdown of them (Type… is always at the top for anything else).</p>`;
+  for(const [k, title, hint] of [["matrix", "Matrix Color", "the soil log's Matrix Color list"], ["conc", "Concentrations", "the redox Concentrations list"], ["depl", "Depletions", "the redox Depletions list"]])
+    h += `<h4>${title}</h4>` + fld("Munsell colors — one per line", `<textarea class="inp" data-col="${k}" rows="${Math.min(16, Math.max(8, colorList(k).length + 1))}" autocapitalize="characters" spellcheck="false" aria-label="${title} colors">${esc(colorList(k).join("\n"))}</textarea>`) +
+      `<p class="hint">The choices in ${hint} (Type… is always there too). Write them as on the Munsell chart, e.g. 10YR 5/6, or N 5/ for neutral gray.</p><div class="row"><button type="button" class="btn alt sm" data-set="coldef" data-k="${k}">Back to the standard list</button></div>`;
   { const lb = limBlankPref(); h += `<h4>Limiting conditions</h4><div class="fld"><span>When one isn't found, fill it in as</span><div class="seg" role="radiogroup" aria-label="Limiting conditions not found">` +
       [["na", "N/A"], ["deep", "&gt; deepest depth"]].map(([v, l]) => `<label><input type="radio" name="limblank" value="${v}"${lb === v ? " checked" : ""}>${l}</label>`).join("") + `</div></div>` +
       `<p class="hint">“&gt; deepest depth” uses the bottom of each test hole's profile, e.g. &gt;60. You can still type a depth (or pick N/A) on any line.</p>`; }
@@ -88,9 +92,14 @@ function renderSettings(){
   const secs = {...byH4(parts.profile), ...byH4(parts.prefs)};
   const libBox = $("libBody"), libHome = $("libDlg").querySelector(".dbox");
   if(libBox.parentNode !== libHome) libHome.insertBefore(libBox, $("libFoot"));   // the library lives in its own box unless a Styles / Observations tab borrows it
-  const cur = setNode(setPath), open = !setPath.length || (cur && cur.kids), leafN = open ? null : cur;
-  const rowPath = open ? setPath : setPath.slice(0, -1), row = rowPath.length ? setNode(rowPath).kids : SET_TREE, sel = open ? null : setPath[setPath.length - 1];
-  $("profTabs").innerHTML = row.map(n => `<button type="button" role="tab" data-sid="${n.id}" aria-selected="${n.id === sel}">${esc(n.t)}${n.kids ? ' <i aria-hidden="true">›</i>' : ""}</button>`).join("");
+  if(!setNode(setPath) || setNode(setPath).kids) setOpen(setPath);
+  const leafN = setNode(setPath);
+  // one row of tabs per level, the picked one highlighted (user, 2026-12-04): the top row, then the picked tab's sections, and so on
+  let rows = "", list = SET_TREE;
+  for(let d = 0; list; d++){ const pick = setPath[d];
+    rows += `<div class="strow l${d}" role="tablist">${list.map(n => `<button type="button" role="tab" data-lv="${d}" data-sid="${n.id}" aria-selected="${n.id === pick}">${esc(n.t)}</button>`).join("")}</div>`;
+    const n = list.find(x => x.id === pick); list = n && n.kids; }
+  $("profTabs").innerHTML = rows;
   // the path: in the side menu under Settings (tablets and computers), and as the title where there is no side menu
   const crumbs = [{t: "Settings", p: []}]; for(let i = 0; i < setPath.length; i++){ const n = setNode(setPath.slice(0, i + 1)); crumbs.push({t: n.t, p: setPath.slice(0, i + 1), leaf: !n.kids && i === setPath.length - 1}); }
   const sideOn = document.body.classList.contains("jdesk") && document.body.classList.contains("jobsopen");
@@ -107,9 +116,8 @@ function renderSettings(){
   $("profBody").innerHTML = body;
   if(leafN && leafN.lib){ $("setLibSlot").replaceWith(libBox); libKind = leafN.lib; libEditing = null; libBackTo = null; renderLibrary(); }
   $("profBody").scrollTop = 0; if(leafN && leafN.id === "numbers") rnRender(); }
-$("profBack").addEventListener("click", () => { setPath = []; renderSettings(); });
-$("profTabs").addEventListener("click", ev => { const b = ev.target.closest("button[data-sid]"); if(!b) return; const cur = setNode(setPath), open = !setPath.length || (cur && cur.kids);
-  setOpen([...(open ? setPath : setPath.slice(0, -1)), b.dataset.sid]); renderSettings(); });
+$("profBack").addEventListener("click", () => { setOpen([]); renderSettings(); });
+$("profTabs").addEventListener("click", ev => { const b = ev.target.closest("button[data-sid]"); if(!b) return; setOpen([...setPath.slice(0, +b.dataset.lv), b.dataset.sid]); renderSettings(); });
 const setCrumb = ev => { const b = ev.target.closest("[data-sp]"); if(!b) return; const p = b.dataset.sp ? b.dataset.sp.split("/") : [];
   setOpen(p);
   renderSettings(); };
@@ -122,11 +130,16 @@ $("profBody").addEventListener("click", async ev => { const sb = ev.target.close
   if(a === "out"){ $("profDlg").hidden = true; await syncNow();
     if(ACC.test){ try { localStorage.removeItem(KEY + "-testuser"); } catch(e){} ACC.test = null; ACC.user = null; syncSet(""); }
     else if(window.Clerk) await Clerk.signOut(); }
+  if(a === "coldef"){ try { localStorage.removeItem(COLOR_KEY(b.dataset.k)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "ludef"){ try { localStorage.removeItem(LANDUSE_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "tpldef"){ try { localStorage.removeItem(EMAIL_TPL_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "lib"){ $("profDlg").hidden = true; openLibrary(); }
   if(a === "obslib"){ $("profDlg").hidden = true; openLibrary("obs"); }
   if(a === "install" && window.__installApp) window.__installApp(); });
+$("profBody").addEventListener("input", ev => { const k = ev.target.dataset && ev.target.dataset.col; if(!k || !COLOR_DEF[k]) return;
+  const a = ev.target.value.split("\n").map(x => x.trim().replace(/\s+/g, " ")).filter(Boolean);
+  try { if(a.length && a.join("|") !== COLOR_DEF[k].join("|")) localStorage.setItem(COLOR_KEY(k), JSON.stringify(a)); else localStorage.removeItem(COLOR_KEY(k)); } catch(e){}
+  clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });
 $("profBody").addEventListener("input", ev => { if(ev.target.id !== "setHzList") return; const a = ev.target.value.split("\n").map(x => x.trim()).filter(Boolean);
   try { if(a.length) localStorage.setItem(HZ_LIST_KEY, JSON.stringify(a)); else localStorage.removeItem(HZ_LIST_KEY); } catch(e){}
   clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });

@@ -562,14 +562,17 @@ body.jdesk.jobsopen #profDlg{left:240px!important}
 .jsspath button{all:unset;display:block;padding:6px 10px;border-radius:8px;color:#d9cbb8;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jsspath button::before{content:"› ";color:#a8957f}.jsspath button:hover{background:rgba(255,255,255,.08);color:#fff}.jsspath button[aria-current="true"]{color:#fff;background:rgba(255,255,255,.1)}
 #profT .crumb{all:unset;cursor:pointer;color:var(--blue)}@media (max-width:600px){#profT:has(.crumb){font-size:15px;line-height:1.35}}#profT .csep{font-style:normal;color:var(--muted);margin:0 6px;font-weight:500}#profT span{color:var(--ink)}
-.settabs button i{font-style:normal;color:var(--muted);margin-left:2px}.setpick{margin-top:6px}
+.setpick{margin-top:6px}
 #profBody .libbody{max-width:720px}
 /* Settings (user's sketch, 2026-12-04): "Settings" across the top, then three tabs — Evaluator Profile, Preferences, This Device — and the chosen one below */
-.settabs{display:flex;gap:0;padding:0 16px;border-bottom:1px solid var(--line);background:#fff;overflow-x:auto}
-.settabs button{all:unset;box-sizing:border-box;padding:12px 18px;font-size:15.5px;font-weight:700;color:var(--muted);cursor:pointer;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;margin-bottom:-1px;white-space:nowrap}
-.settabs button[aria-selected="true"]{color:var(--ink);background:#fff;border-color:var(--line);border-bottom:1px solid #fff}
-.settabs button:focus-visible{outline:2px solid var(--blue)}
-@media (max-width:600px){.settabs{padding:6px 6px 0;flex-wrap:wrap;overflow:visible;gap:2px}.settabs button{padding:9px 10px;font-size:14px}}
+.settabs{display:block;padding:0;background:#fff}
+.strow{display:flex;flex-wrap:wrap;row-gap:4px;gap:0;padding:0 16px;border-bottom:1px solid var(--line)}
+.strow button{all:unset;box-sizing:border-box;padding:12px 18px;font-size:15.5px;font-weight:700;color:var(--muted);cursor:pointer;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;margin-bottom:-1px;white-space:nowrap}
+.strow button[aria-selected="true"]{color:var(--ink);background:#fff;border-color:var(--line);border-bottom:1px solid #fff}
+.strow.l1,.strow.l2{background:#faf7f2;padding-top:6px}.strow.l1 button,.strow.l2 button{padding:9px 14px;font-size:14.5px}
+.strow.l2{background:#f5f1ea}.strow.l1 button[aria-selected="true"],.strow.l2 button[aria-selected="true"]{background:#fff}
+.strow button:focus-visible{outline:2px solid var(--blue)}
+@media (max-width:600px){.strow{padding:6px 6px 0;flex-wrap:wrap;overflow:visible;gap:2px}.strow button,.strow.l1 button,.strow.l2 button{padding:8px 9px;font-size:13.5px}}
 .setitem{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:12px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
 .setitem b{font-size:18px}.setitem span{grid-row:2;color:var(--muted);font-size:14px}.setitem i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:28px;color:var(--muted)}
 .setitem:hover,.setitem:focus-visible{border-color:var(--soil);outline:none}
