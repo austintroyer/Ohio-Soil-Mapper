@@ -23,7 +23,7 @@ function startLocate(quiet){   // quiet = the always-on location on phones: no m
     if(first){ if(!quiet || !items.length){ view = {cx: x, cy: y, z: Math.max(view.z, 18)}; changed(); } if(!quiet) note(`Located — accurate to about ${Math.round(me.acc*3.28)} ft`); res(me); }
     else if(follow){ view.cx = x; view.cy = y; changedSoon(); }
     schedule();
-  }, err => { note(err.code === 1 ? "Location permission was denied — allow it in your browser settings" : "Couldn't get your location");
+  }, err => { if(err.code === 1) locDenied = true; if(!quiet || err.code === 1) note(err.code === 1 ? "Location permission was denied — allow it in your browser settings" : "Couldn't get your location");
     stopLocate(); rej(new Error(err.message || "location error")); },
   {enableHighAccuracy: true, maximumAge: 3000, timeout: 30000});
   follow = !quiet; setLocBtn();
@@ -41,8 +41,11 @@ document.addEventListener("click", forceFull, true);
 document.addEventListener("touchend", forceFull, true);
 /* phones and tablets: location is always on (user) — start at load, and again when the app comes back to the front */
 const alwaysLocate = () => matchMedia("(pointer: coarse)").matches;
-function autoLocate(){ if(alwaysLocate() && watchId === null && !simGps) startLocate(true).catch(() => {}); }
-document.addEventListener("visibilitychange", () => { if(!document.hidden) autoLocate(); });
+let locDenied = false;   // permission refused: don't keep asking (the Locate button / reopening the app tries again)
+function autoLocate(){ if(alwaysLocate() && watchId === null && !locDenied && !(typeof simGps !== "undefined" && simGps)) startLocate(true).catch(() => {}); }
+document.addEventListener("visibilitychange", () => { if(!document.hidden){ locDenied = false; autoLocate(); } });
+/* the blue dot from the start, in every stage (user, 2026-12-04: Create Map didn't show it until a test hole had been shot) */
+addEventListener("load", () => setTimeout(autoLocate, 300));
 $("locate").addEventListener("click", () => {
   if(watchId === null) startLocate().catch(() => {});
   else if(!follow){ follow = true; if(me){ view.cx = me.x; view.cy = me.y; changed(); } setLocBtn(); }
