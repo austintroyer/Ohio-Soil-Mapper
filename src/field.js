@@ -721,8 +721,14 @@ $("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; i
 $("profClose").addEventListener("click", () => { $("profDlg").hidden = true; if(logId) renderLog(); });
 
 /* ============================ ODH form PDF (vector, Times — like the form's own labels, user 2026-12-04) ============================ */
-/* Times-Roman / Times-Bold character widths (Adobe's metrics, per 1000), characters 32–255 — so sizes and wrapping match on every device */
-const TIMES_W = {"r":[250,333,408,500,500,833,778,180,333,333,500,564,250,333,250,278,500,500,500,500,500,500,500,500,500,500,278,278,564,564,564,444,921,722,667,667,722,611,556,722,722,333,389,722,611,889,722,722,556,722,667,556,611,722,722,944,722,722,611,333,278,333,469,500,333,444,500,444,500,444,333,500,500,278,278,500,278,778,500,500,500,500,333,389,278,500,500,722,500,500,444,480,200,480,541,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,250,333,500,500,500,500,200,500,333,760,276,500,564,333,760,333,400,564,500,500,333,500,453,250,333,500,310,500,750,750,750,444,722,722,722,722,722,722,889,667,611,611,611,611,333,333,333,333,722,722,722,722,722,722,722,564,722,722,722,722,722,722,556,500,444,444,444,444,444,444,667,444,444,444,444,444,278,278,278,278,500,500,500,500,500,500,500,564,500,500,500,500,500,500,500,500],"b":[250,333,555,500,500,1000,833,278,333,333,500,570,250,333,250,278,500,500,500,500,500,500,500,500,500,500,333,333,570,570,570,500,930,722,667,722,722,667,611,778,778,389,500,778,667,944,722,778,611,778,722,556,667,722,722,1000,722,722,667,333,278,333,581,500,333,500,556,444,556,444,333,500,556,278,333,556,278,833,556,500,556,556,444,389,333,556,500,722,500,500,444,394,220,394,520,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,250,333,500,500,500,500,220,500,333,747,300,500,570,333,747,333,400,570,500,500,333,556,540,250,333,500,330,500,750,750,750,500,722,722,722,722,722,722,1000,722,667,667,667,667,389,389,389,389,722,722,778,778,778,778,778,570,778,722,722,722,722,722,611,556,500,500,500,500,500,500,722,444,444,444,444,444,278,278,278,278,500,556,500,500,500,500,500,570,500,556,556,556,556,500,556,500]}, TW_MAP = {"–": 45, "—": 45, "’": 39, "‘": 39, "“": 34, "”": 34};
+/* The filled-in text's font is put inside the PDF (Liberation Serif, a Times look-alike, public/fonts/form-serif.ttf — SIL Open Font
+   License), so the saved PDF looks exactly like Review on every device: without it, PDF viewers swapped in their own, bigger font
+   (user, 2026-12-04). Widths per 1000 for characters 32–255: regular = that font's own; bold = Adobe Times-Bold. */
+const FORM_FONT = {"bbox":[-177,-216,942,859],"asc":891,"desc":-216,"cap":655};
+let formFontBin = null;
+const formFontP = fetch(new URL("fonts/form-serif.ttf", location.href)).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if(!b) return;
+  const u = new Uint8Array(b); let s = ""; for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); formFontBin = s; }).catch(() => {});
+const TIMES_W = {"r":[250,333,408,500,500,833,778,180,333,333,500,564,250,333,250,278,500,500,500,500,500,500,500,500,500,500,278,278,564,564,564,444,921,722,667,667,722,611,556,722,722,333,389,722,611,889,722,722,556,722,667,556,611,722,722,944,722,722,611,333,278,333,469,500,333,444,500,444,500,444,333,500,500,278,278,500,278,778,500,500,500,500,333,389,278,500,500,722,500,500,444,480,200,480,541,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,250,333,500,500,500,500,200,500,333,760,276,500,564,333,760,500,400,549,300,300,333,576,453,333,333,300,310,500,750,750,750,444,722,722,722,722,722,722,889,667,611,611,611,611,333,333,333,333,722,722,722,722,722,722,722,564,722,722,722,722,722,722,556,500,444,444,444,444,444,444,667,444,444,444,444,444,278,278,278,278,500,500,500,500,500,500,500,549,500,500,500,500,500,500,500,500],"b":[250,333,555,500,500,1000,833,278,333,333,500,570,250,333,250,278,500,500,500,500,500,500,500,500,500,500,333,333,570,570,570,500,930,722,667,722,722,667,611,778,778,389,500,778,667,944,722,778,611,778,722,556,667,722,722,1000,722,722,667,333,278,333,581,500,333,500,556,444,556,444,333,500,556,278,333,556,278,833,556,500,556,556,444,389,333,556,500,722,500,500,444,394,220,394,520,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,250,333,500,500,500,500,220,500,333,747,300,500,570,333,747,333,400,570,500,500,333,556,540,250,333,500,330,500,750,750,750,500,722,722,722,722,722,722,1000,722,667,667,667,667,389,389,389,389,722,722,778,778,778,778,778,570,778,722,722,722,722,722,611,556,500,500,500,500,500,500,722,444,444,444,444,444,278,278,278,278,500,556,500,500,500,500,500,570,500,556,556,556,556,500,556,500]}, TW_MAP = {"–": 45, "—": 45, "’": 39, "‘": 39, "“": 34, "”": 34};
 const tw = (s, size, bold) => { const W = bold ? TIMES_W.b : TIMES_W.r; let t = 0;
   for(const ch of String(s ?? "")){ const c = TW_MAP[ch] ?? ch.charCodeAt(0); t += c >= 32 && c < 256 ? W[c - 32] : 500; } return t*size/1000; };
 const pdfStr = s => "(" + String(s).replace(/[^\x20-\x7e\xa0-\xff]/g, c => ({"–":"-","—":"-","’":"'","‘":"'","“":'"',"”":'"',"±":"\xb1","°":"\xb0"}[c] || "?")).replace(/[\\()]/g, "\\$&") + ")";
@@ -745,6 +751,9 @@ function pdfBytes(pages){   // pages: {w,h,ops} drawn in their own (landscape) c
   add("<< /Type /Catalog /Pages 2 0 R >>"); add("PAGES");
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>");
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>");
+  if(formFontBin){ const ff = add(`<< /Length ${formFontBin.length} /Length1 ${formFontBin.length} >>\nstream\n${formFontBin}\nendstream`);
+    const fd = add(`<< /Type /FontDescriptor /FontName /OSMFSA+LiberationSerif /Flags 34 /FontBBox [${FORM_FONT.bbox.join(" ")}] /ItalicAngle 0 /Ascent ${FORM_FONT.asc} /Descent ${FORM_FONT.desc} /CapHeight ${FORM_FONT.cap} /StemV 80 /FontFile2 ${ff} 0 R >>`);
+    objs[2] = `<< /Type /Font /Subtype /TrueType /BaseFont /OSMFSA+LiberationSerif /FirstChar 32 /LastChar 255 /Widths [${TIMES_W.r.join(" ")}] /Encoding /WinAnsiEncoding /FontDescriptor ${fd} 0 R >>`; }
   const base = objs.length, fix = t => t.replace(/@@(\d+)@@/g, (m, n) => String(base + +n));
   if(pages.some(p => p.tmpl != null)) for(const o of ODH.objs) add(o.stream != null ? `${fix(o.head)}\nstream\n${atob(o.stream)}\nendstream` : fix(o.head));
   const stream = t => add(`<< /Length ${t.length} >>\nstream\n${t}\nendstream`), kids = [];
@@ -803,7 +812,7 @@ function formPage(it, hz, part){
   return P;
 }
 const refPage = () => { const P = pdfPage(612, 792); P.tmpl = 1; return P; };
-function formPDF(onlyId){
+async function formPDF(onlyId){ await formFontP;
   const list = (onlyId ? holes().filter(h => h.id === onlyId) : holes()).filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet — open a hole's soil log and add them first", 4000); return; }
   if(!profile.company && !profile.name && confirm("Your evaluator name, company and certification # go on the form. Fill in your profile now?")){ openProfile(); return; }
@@ -1231,6 +1240,7 @@ $("pvMaps").addEventListener("click", ev => { const t = ev.target.closest("butto
   if(t.dataset.mdel){ pvEdit = 0; pvDelMap(+t.dataset.mdel); } });
 /* the whole report's pages: one front page per test hole (7 horizons each), the soil map picture, ODH's data page last */
 async function reportPages(){
+  await formFontP;   // the font goes inside the PDF
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length), maps = await allMaps(), pages = [];
   for(const h of list){ const hz = h.field.hz; for(let i = 0; i < hz.length; i += 7){ const P = formPage(h, hz.slice(i, i + 7), i > 0); P.form = true; pages.push(P); } }
   for(const m of maps){ let bin = ""; for(let i = 0; i < m.jpg.length; i += 0x8000) bin += String.fromCharCode.apply(null, m.jpg.subarray(i, i + 0x8000));
