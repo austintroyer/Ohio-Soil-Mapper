@@ -84,7 +84,7 @@ function renderJobs(){ jmClose();
   for(const b of $("jobsView").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.v === (table ? "table" : "grid"));
   $("jobsBody").classList.toggle("jgrid", desk && !table); $("jobsBody").classList.toggle("jtab", table);
   if(table && list.length){ $("jobsBody").innerHTML = today + `<table class="jtable"><thead><tr><th>Job</th><th>Property</th><th>County</th><th>Status</th><th>Edited</th><th></th></tr></thead><tbody>${list.map(r => { const m = recMeta(r), st = jobStatus(m);
-      return `<tr data-jo="${esc(r.id)}" class="${r.id === meta.jobId ? "cur" : ""}" tabindex="0"><td><b>${esc(ncAddr(r.name))}</b>${m.client && m.client !== r.name ? `<span>${esc(m.client)}</span>` : ""}</td><td>${esc([m.address, m.address2].filter(Boolean).join(", "))}${m.parcel ? `<span>${esc(m.parcel)}</span>` : ""}</td><td>${esc(m.county || "")}</td>` +
+      return `<tr data-jo="${esc(r.id)}" class="${r.id === meta.jobId ? "cur" : ""}" tabindex="0"><td><b>${esc(ncAddr(r.name))}</b>${m.client && m.client !== r.name ? `<span>${esc(m.client)}</span>` : ""}</td><td>${esc([m.address, m.address2].filter(Boolean).join(", "))}</td><td>${esc(m.county || "")}</td>` +
         `<td><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></td><td>${when(r.updated)}</td>` +
         `<td class="jact">${st.done ? `<button type="button" class="jbtn jrep" data-jrep="${esc(r.id)}" aria-label="Signed report for ${esc(r.name)}" title="Signed report">${JICON.rep}</button>` : ""}<button type="button" class="jbtn" data-jm="${esc(r.id)}" aria-label="More for ${esc(r.name)}" aria-haspopup="menu" title="More">${JICON.more}</button></td></tr>`; }).join("")}</tbody></table>`; return; }
   $("jobsBody").innerHTML = today + (list.length ? list.map(r => { const m = recMeta(r);
@@ -337,8 +337,16 @@ async function openJobReport(id){
   if(!p){ $("jrView").innerHTML = `<p class="hint">${typeof ACC !== "undefined" && ACC.user ? "The signed report isn't on this device yet and couldn't be fetched — try again with signal." : "The signed report isn't on this device — sign in to get it from your account."}</p>`; return; }
   if(!jrSt || jrSt.id !== id) return;
   jrSt.pdf = p.pdf; jrSt.url = URL.createObjectURL(new Blob([p.pdf], {type: "application/pdf"}));
-  $("jrView").innerHTML = navigator.pdfViewerEnabled !== false && !/Android/i.test(navigator.userAgent) ? `<iframe title="Signed report" src="${jrSt.url}#view=FitH"></iframe>`
-    : `<div class="jrno"><p>This browser can't show the PDF here.</p><button type="button" class="btn alt" data-jr="open">Open the PDF</button></div>`; }
+  try { await jrRender(p.pdf, $("jrView"), id); }   // drawn by the app itself, so it shows on every tablet and phone (user, 2026-12-04: Android said it couldn't)
+  catch(e){ if(!jrSt || jrSt.id !== id) return;
+    $("jrView").innerHTML = navigator.pdfViewerEnabled ? `<iframe title="Signed report" src="${jrSt.url}#view=FitH"></iframe>`
+      : `<div class="jrno"><p>Couldn't show the report here just now.</p><button type="button" class="btn alt" data-jr="open">Open the PDF</button></div>`; } }
+/* PDF.js (Mozilla's PDF viewer, already in public/lib for Import soil report) draws each page of the signed report */
+async function jrRender(pdf, box, id){ const lib = await loadPdfjs(), doc = await lib.getDocument({data: pdf.slice()}).promise; if(!jrSt || jrSt.id !== id) return;
+  box.innerHTML = `<div class="jrpages"></div>`; const P = box.firstChild, W = Math.max(240, box.clientWidth - 24), dpr = Math.min(2, devicePixelRatio || 1);
+  for(let i = 1; i <= doc.numPages; i++){ const pg = await doc.getPage(i), v1 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: W/v1.width*dpr});
+    const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height); c.style.width = Math.round(vp.width/dpr) + "px"; c.setAttribute("aria-label", `Page ${i} of ${doc.numPages}`);
+    P.append(c); await pg.render({canvasContext: c.getContext("2d"), viewport: vp}).promise; if(!jrSt || jrSt.id !== id) return; } }
 function jrMsg(t, bad){ const e = $("jrMsg"); e.hidden = !t; e.textContent = t || ""; e.classList.toggle("bad", !!bad); }
 function jrClose(){ $("jrDlg").hidden = true; if(jrSt && jrSt.url) setTimeout(() => URL.revokeObjectURL(jrSt.url), 60000); jrSt = null; }
 /* email a signed report (user, 2026-12-04): subject "<street> Soil Report", to the applicant's email (the client picked in Job info), the PDF
@@ -352,10 +360,10 @@ function jrEmailText(m){ const street = String(m.address || "").trim(), where = 
   const body = [`Hello${m.client ? " " + m.client : ""},`, "", `Attached is the soil evaluation report${where ? " for " + where : ""}.`, "", "Thank you,", profile.name, profile.company, profile.phone].filter(v => v != null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return {subj, body}; }
 async function emailReport(m, pdf, name, msg){ m = {...m}; tidyMeta(m); const {subj, body} = jrEmailText(m), to = reportEmailTo(m), file = new File([pdf], name, {type: "application/pdf"});
-  let share = false; try { share = matchMedia("(pointer: coarse)").matches && !!navigator.canShare && navigator.canShare({files: [file]}); } catch(e){}
+  let share = false; try { share = !!navigator.share && (!navigator.canShare || navigator.canShare({files: [file]})); } catch(e){}   // attached, no download (user) — wherever the device can share files
   if(share){ if(to) try { await navigator.clipboard.writeText(to); } catch(e){}
-    try { await navigator.share({files: [file], title: subj, text: body}); msg(to ? `Pick Mail — ${to} is copied: paste it in the To line.` : "Pick Mail — the report is attached."); }
-    catch(e){ if(!e || e.name !== "AbortError") msg("Couldn't open the share sheet — use Download, then attach it in your email.", true); else msg(""); } return; }
+    try { await navigator.share({files: [file], title: subj, text: body}); msg(to ? `Pick Mail — ${to} is copied: paste it in the To line.` : "Pick Mail — the report is attached."); return; }
+    catch(e){ if(e && e.name === "AbortError"){ msg(""); return; } } }   // sharing failed: the email draft below instead
   save(pdf, name, "application/pdf");
   const q = s => encodeURIComponent(s), el = document.createElement("a"); el.href = `mailto:${q(to)}?subject=${q(subj)}&body=${q(body)}`; document.body.append(el); el.click(); el.remove();
   msg(`${name} downloaded — attach it to the email that just opened${to ? " (to " + to + ")" : ""}.`); }

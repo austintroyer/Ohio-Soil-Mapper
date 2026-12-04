@@ -385,3 +385,7 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - Offline aerials: a signed job keeps its offline aerial for a week after signing, then it's cleared (offPrune sweeps, also at start-up).
 - Job cards: "street, city · County" (no state / ZIP).
 - v199: job cards no longer say "· backed up" (only "· not backed up yet" while a job waits to back up).
+- v200: the completed-job report draws its pages itself with PDF.js (public/lib, the copy Import soil report uses; now in the service
+  worker's app files so it works with no signal) — Android said "this browser can't show the PDF". Email shares the PDF attached wherever the
+  device can share files (Android, iPad, Windows/Mac browsers that support it), and only falls back to download + email draft where it can't.
+  List view: no parcel # under the address.

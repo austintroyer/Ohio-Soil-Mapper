@@ -1,5 +1,5 @@
 # A completed job's report from All Jobs (user, 2026-12-04): a report button with a green check sits beside the ⋯ on signed jobs only;
-# it opens the signed report, with Download PDF and Email (share sheet with the PDF attached on phones/tablets; download + email draft
+# it opens the signed report (drawn by PDF.js, so it shows on Android too), with Download PDF and Email (share sheet with the PDF attached on phones/tablets; download + email draft
 # on a computer). Tablet, tablet upright, phone; grid and list.
 import asyncio
 from playwright.async_api import async_playwright
@@ -31,7 +31,9 @@ async def main():
       await pg.screenshot(path=f"/home/claude/shots/jobreport_list_{tag.replace(' ', '_')}.png")
       await pg.tap("[data-jrep]"); await pg.wait_for_selector("#jrDlg:not([hidden])"); await pg.wait_for_timeout(700)
       check(await pg.evaluate("document.getElementById('jobsPage').hidden") is False and "Signed Job" in await pg.inner_text("#jrT") and "Signed" in await pg.inner_text("#jrS"), f"{tag}: tapping it opens the report over All Jobs (the job doesn't open)")
-      shown = await pg.evaluate("!!document.querySelector('#jrView iframe') || !!document.querySelector('#jrView [data-jr=open]')"); check(shown, f"{tag}: the report shows (or an Open the PDF button where the browser can't show it)")
+      await pg.wait_for_selector("#jrView .jrpages canvas", timeout=15000)
+      pages = await pg.evaluate("(()=>{const c=document.querySelector('#jrView .jrpages canvas'),v=document.getElementById('jrView').getBoundingClientRect(),r=c.getBoundingClientRect();return [document.querySelectorAll('#jrView canvas').length,Math.round(r.width),Math.round(v.width)]})()")
+      check(pages[0] == 1 and pages[1] > pages[2]*0.8 and not await pg.evaluate("!!document.querySelector('#jrView .jrno')"), f"{tag}: the app draws the report's pages itself — no 'this browser can't show it' ({pages})")
       for sel in ['[data-jr="dl"]', '[data-jr="mail"]', '[data-jr="x"]']: check(await pg.evaluate(f"({VIS})(document.querySelector('#jrDlg {sel}'))"), f"{tag}: {sel} visible")
       await pg.screenshot(path=f"/home/claude/shots/jobreport_{tag.replace(' ', '_')}.png")
       async with pg.expect_download() as d: await pg.tap('#jrDlg [data-jr="dl"]')
