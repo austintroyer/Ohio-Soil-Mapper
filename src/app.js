@@ -881,6 +881,7 @@ snapOn = true;   // snapping is always on (hold Alt while clicking to place a po
 $("undoBtn").addEventListener("click", doUndo); $("redoBtn").addEventListener("click", doRedo);
 $("dbUndo").addEventListener("click", draftBack); $("dbDone").addEventListener("click", () => finishDraft()); $("dbX").addEventListener("click", () => { if(xyPicking) xyPickCancel(); else setTool("select"); });
 $("fitAll").addEventListener("click", fitItems);
+$("zoomIn").addEventListener("click", () => zoomAbout(W/2, H/2, 1)); $("zoomOut").addEventListener("click", () => zoomAbout(W/2, H/2, -1));
 function fitItems(){ const pts = items.flatMap(i => i.leader ? [...i.pts, i.leader] : i.pts).concat([...selected.values()].flatMap(f => f.rings.flat()));
   if(!pts.length){ note("Nothing drawn yet"); return; }
   const b = bbox([pts]), p = Math.max(25, Math.max(b[2]-b[0], b[3]-b[1])*0.18); fit([b[0]-p, b[1]-p, b[2]+p, b[3]+p], 20); }

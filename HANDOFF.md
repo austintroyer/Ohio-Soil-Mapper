@@ -421,3 +421,4 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - Pictures trimmed by ink percentiles (inkBox) so stray specks don't shrink them; older saved pictures re-trimmed once at start-up (t2 flag), size reset to 100 % if they shrank.
 - Sign & finalize window shows the same corner (look-only) instead of thumbnails.
 - Review: data page (odh-p2.png) shown last; no red ✕ (#finX removed); "Sign again" → "Re-sign & update".
+- v208: tablets get + / − zoom buttons under Layers and Fit (.tools .zb, coarse pointer ≥600 px wide); tests/zoom_btns.py.
