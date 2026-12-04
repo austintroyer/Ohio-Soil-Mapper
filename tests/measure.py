@@ -27,7 +27,7 @@ async def main():
         else: await pg.mouse.click(x, y)
         await pg.wait_for_timeout(150)
       info = await pg.inner_text("#measInfo"); print("  ", info)
-      check(info.startswith("Total") and "3 legs" in info, f"{tag}: four taps make three legs with a total")
+      check(info.startswith("Total") and "leg" not in info, f"{tag}: four taps give the overall length")
       check(await pg.evaluate("document.getElementById('measBtn').getAttribute('aria-pressed')") == "true", f"{tag}: still measuring after many taps")
       await pg.screenshot(path=f"/home/claude/shots/measure_{tag}.png")
       await tap("#measStop"); await pg.wait_for_timeout(150)

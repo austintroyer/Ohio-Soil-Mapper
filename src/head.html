@@ -496,7 +496,7 @@ body.office #jobDlg .dbox>.row:last-child{padding:8px 16px}body.office #jobDlg .
 #results .rrow{display:flex;align-items:center;gap:12px;padding:10px 14px}#results .ric{flex:none;width:22px;height:22px;color:var(--muted)}#results .ric svg{width:22px;height:22px;display:block}
 #results .rtx{flex:1;line-height:1.3}#results .rtx .pid{font-weight:500;overflow-wrap:anywhere}#results .rtx .pid b{font-weight:800}#results .rtx .meta{font-size:13.5px}
 body.office[data-mode=job] #sheet{display:none!important}body.office #jobAll{display:none}
-@media (min-width:820px){body.office.jobsopen .dlg:not(.side):not(.small):not(.log) .dbox{margin:0 0 0 240px;height:100dvh}}   /* All jobs page: drawers open beside the sidebar (no top bar there) */
+@media (min-width:820px){body.jdesk.jobsopen .dlg:not(.side):not(.small):not(.log) .dbox{margin:0 0 0 240px;height:100dvh}}   /* All jobs page: drawers open beside the sidebar (no top bar there) */
 .ctbar{flex-wrap:wrap}.ctbar .jpsearch{flex:1 1 180px}
 body.ppick .evalbar,body.ppick .toolbar{display:none!important}
 /* Job info tab: a small permanent note under the search with the Select parcel switch (user, 2026-12-03) */
@@ -716,25 +716,25 @@ body.office .evalbar{display:none!important}
   body.office .dlg:not(.side):not(.small):not(.log) .dbox>h3:first-child,body.office .dlg:not(.side):not(.small):not(.log) .dbox>.loghead:first-child{border-radius:0}
   body.office .dlg.side .dbox{margin-top:62px}
 }
-body.office .jobspage{grid-template-columns:240px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#f5f3ef}
-body.office .jpside{display:flex;flex-direction:column;grid-row:1/3;background:var(--soil);color:#fff;padding:14px 10px 10px;gap:16px;min-height:0}
+body.jdesk .jobspage{grid-template-columns:240px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#f5f3ef}
+body.jdesk .jpside{display:flex;flex-direction:column;grid-row:1/3;background:var(--soil);color:#fff;padding:14px 10px 10px;gap:16px;min-height:0}
 .jpsbrand{display:flex;align-items:center;gap:10px;padding:2px 6px}.jpsbrand img{width:30px;height:30px;border-radius:8px}.jpsbrand b{font-size:16px}
 .jpsnav{display:grid;gap:2px}.jpsnav button{all:unset;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:#e9dccb;font-weight:600;font-size:14px;cursor:pointer}
 .jpsnav button svg{width:19px;height:19px;flex:none}.jpsnav button:hover{background:rgba(255,255,255,.08);color:#fff}.jpsnav button.on{background:rgba(255,255,255,.15);color:#fff}.jpsnav button:focus-visible{outline:2px solid #fff}
 .jpsacc{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 6px 4px;border-top:1px solid rgba(255,255,255,.15);font-size:12.5px;min-width:0}
 .jpsacc div{display:grid;min-width:0}.jpsacc b{font-size:13.5px}.jpsacc span{color:#d9cbb8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jpsacc .hint{color:#d9cbb8}
 .jsav{flex:none;width:32px;height:32px;border-radius:50%;background:var(--ochre);color:#fff!important;display:grid;place-items:center;font-weight:800;font-size:14px}
-body.office .jphead{background:transparent;color:var(--ink);box-shadow:none;padding:26px 32px 6px;gap:14px}
-body.office .jptitle{display:none}
-body.office .jph1{display:block;margin:0 auto;font-size:28px;max-width:1240px;width:100%}
-body.office .jpbar,body.office .jpfilt{max-width:1240px}
-body.office .jpsearch{border:1px solid var(--line);max-width:420px}
-body.office .jpbar{justify-content:flex-start}body.office .jpbar #jobsQuick{margin-left:auto}
-body.office .qjbtn{color:var(--ink)!important;border-color:var(--line)!important;background:#fff!important}
-body.office .jpfilt{overflow:visible}body.office .jpfilt button{border-color:var(--line);color:var(--ink)}body.office .jpfilt button[aria-pressed=true]{background:var(--soil);color:#fff;border-color:var(--soil)}
-body.office .jpview{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;flex:none}
+body.jdesk .jphead{background:transparent;color:var(--ink);box-shadow:none;padding:26px 32px 6px;gap:14px}
+body.jdesk .jptitle{display:none}
+body.jdesk .jph1{display:block;margin:0 auto;font-size:28px;max-width:1240px;width:100%}
+body.jdesk .jpbar,body.jdesk .jpfilt{max-width:1240px}
+body.jdesk .jpsearch{border:1px solid var(--line);max-width:420px}
+body.jdesk .jpbar{justify-content:flex-start}body.jdesk .jpbar #jobsQuick{margin-left:auto}
+body.jdesk .qjbtn{color:var(--ink)!important;border-color:var(--line)!important;background:#fff!important}
+body.jdesk .jpfilt{overflow:visible}body.jdesk .jpfilt button{border-color:var(--line);color:var(--ink)}body.jdesk .jpfilt button[aria-pressed=true]{background:var(--soil);color:#fff;border-color:var(--soil)}
+body.jdesk .jpview{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;flex:none}
 .jpview button{border:0!important;border-radius:0!important;background:transparent!important;padding:0 14px;min-height:32px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;color:var(--muted)!important}.jpview button[aria-pressed=true]{background:var(--soft)!important;color:var(--ink)!important}
-body.office .jplist{max-width:1304px;padding:10px 32px 32px}
+body.jdesk .jplist{max-width:1304px;padding:10px 32px 32px}
 .jplist.jgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 .jgrid .jobcard{grid-template-columns:minmax(0,1fr) 40px 40px;padding:0;overflow:hidden;align-items:start;border-radius:14px}
 .jgrid .jobcard .jthumb{grid-column:1/-1;height:150px;border-bottom:1px solid var(--line)}

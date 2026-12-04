@@ -976,7 +976,7 @@ function measDist(a, b){ const [lo1, la1] = toLL(a[0], a[1]), [lo2, la2] = toLL(
 const measTxt = ft => ft < 100 ? ft.toFixed(1) + " ft" : Math.round(ft).toLocaleString() + " ft";
 const measTotal = () => { let t = 0; for(let i = 1; i < meas.pts.length; i++) t += measDist(meas.pts[i-1], meas.pts[i]); return t; };
 function measBar(){ const bar = $("measBar"); if(!meas){ bar.hidden = true; if(typeof fitTools === "function") requestAnimationFrame(fitTools); return; }
-  const n = meas.pts.length; $("measInfo").textContent = n < 2 ? (n ? "Tap the next point" : "Tap the first point") : `Total ${measTxt(measTotal())}` + (n > 2 ? ` · ${n - 1} legs` : "");
+  const n = meas.pts.length; $("measInfo").textContent = n < 2 ? (n ? "Tap the next point" : "Tap the first point") : `Total ${measTxt(measTotal())}`;
   bar.hidden = false;
   const se = document.querySelector(".search .sbar"), sr = se && getComputedStyle(document.querySelector(".search")).display !== "none" ? se.getBoundingClientRect() : null;
   const tb = $("topBar"), tr = tb && tb.offsetParent ? tb.getBoundingClientRect() : null;
@@ -996,9 +996,9 @@ function drawMeas(e, r){ if(!meas || !meas.pts.length) return;
     ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffd400"; ctx.stroke(); }
   for(const q of S2){ ctx.beginPath(); ctx.arc(q[0], q[1], 5.5, 0, Math.PI*2); ctx.fillStyle = "#ffd400"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#000"; ctx.stroke(); }
   ctx.font = "800 14px Figtree, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  for(let i = 1; i < S2.length; i++){ const A = S2[i-1], B = S2[i], t = measTxt(measDist(meas.pts[i-1], meas.pts[i])), mx = (A[0] + B[0])/2, my = (A[1] + B[1])/2, w = ctx.measureText(t).width + 14;
-    ctx.fillStyle = "rgba(20,16,12,.88)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(mx - w/2, my - 25, w, 21, 10) : ctx.rect(mx - w/2, my - 25, w, 21); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.fillText(t, mx, my - 14.5); }
+  if(S2.length > 1){ const B = S2[S2.length - 1], t = measTxt(measTotal()), w = ctx.measureText(t).width + 14;   // one label: the overall length, at the last point (user)
+    ctx.fillStyle = "rgba(20,16,12,.88)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(B[0] - w/2, B[1] - 32, w, 21, 10) : ctx.rect(B[0] - w/2, B[1] - 32, w, 21); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(t, B[0], B[1] - 21.5); }
   ctx.textAlign = "start"; ctx.textBaseline = "alphabetic"; ctx.restore(); }
 $("measBtn").addEventListener("click", () => { if(meas) measClear(); else measStart(); });
 $("measStop").addEventListener("click", measClear);
