@@ -1,0 +1,4 @@
+form-serif-regular.woff and form-serif-bold.woff are subsets of Liberation Serif 2.1.5
+(Regular and Bold), Copyright (c) 2012 Red Hat, Inc. Liberation is a trademark of Red Hat, Inc.
+Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+The license text is also kept in each font file's name table.

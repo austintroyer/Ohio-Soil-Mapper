@@ -86,6 +86,8 @@ async def main():
     check(rep["state"] == "signed" and "no" not in rep, "signed with no signal, no report number")
     await A.context.set_offline(False)
     await A.screenshot(path=SH+"signed_phone.png")
+    ov = await A.evaluate("(()=>{const e=document.querySelectorAll('#finPages .fin .fsg');return [e.length,[...e].map(i=>i.complete&&i.naturalWidth>0)]})()")
+    check(ov[0] >= 2 and all(ov[1]), f"Review shows the signature and stamp on the form right after signing (user, 2026-12-04) {ov}")
     check(await A.evaluate(topmost("#signDl")) and await A.evaluate(topmost("#signMail")), "signed panel: Download PDF and Email buttons")
     await A.evaluate("localStorage.setItem('osm1-contacts', JSON.stringify([{id:'cT',name:'Test Applicant',email:'applicant@example.com'}])); __osm.meta.clientId='cT'")
     # Email: the app's email screen, filled in (To = the applicant, Subject = street + Soil Report), the signed PDF attached
@@ -129,7 +131,7 @@ async def main():
     srv = await A.evaluate("fetch('/api/jobs',{headers:{authorization:'Bearer test:signer'}}).then(r=>r.json())")
     print("  account:", [(j["name"], j["reps"]) for j in srv["jobs"]])
     check(any(j["reps"] for j in srv["jobs"]), "signed PDF backed up to the account")
-    await A.evaluate("document.querySelector('#topBar [data-mode=\"map\"]').click()"); await A.wait_for_timeout(300); await tap("#topJobs"); await A.wait_for_selector("#jobsPage:not([hidden])"); await A.wait_for_timeout(300)
+    await tap("#finX"); await A.wait_for_timeout(300); await tap("#topJobs"); await A.wait_for_selector("#jobsPage:not([hidden])"); await A.wait_for_timeout(300)
     st = await A.evaluate("[...document.querySelectorAll('.jst')].map(e=>e.textContent)"); print("  job tags:", st)
     check("Completed" in st and not any("0001" in s for s in st), "job card shows Completed (no number)")
     await A.screenshot(path=SH+"jobs_status_phone.png")

@@ -103,6 +103,11 @@ async function decoratePages(pages, info){
       for(const l of L.words) P.text(l.x, l.y, l.t, 8, {align: "r"});
       P.image("Sig", sig, L.sig.x, L.sig.y, L.sig.w, L.sig.h, L.sig.r);
  } } }   // no "Signed <date>" beside the signature (user, 2026-12-04) — the form's own Date line has the date
+/* once signed, Review shows the signature, stamp and its wording on each form page right away, where the signed PDF has them (user, 2026-12-04) */
+function sigOverlayHTML(){ const rp = meta.report; if(!rp || rp.state !== "signed" || !profile.sigImg) return "";
+  const stp = useStamp() && profile.stampImg ? profile.stampImg : null, L = sigLayout(profile.sigImg, stp);
+  const im = (b, src, alt) => `<img class="fsg" src="${src}" alt="${alt}" draggable="false" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;transform:rotate(${b.r || 0}deg)">`;
+  return (L.stp ? im(L.stp, stp.src, "Your stamp") : "") + L.words.map(l => `<span class="fsgt" style="right:${792 - l.x}px;top:${l.y - 8*0.8}px">${esc(l.t)}</span>`).join("") + im(L.sig, profile.sigImg.src, "Your signature"); }
 /* ---- Review: the bar at the top once signed (Download PDF), and the Sign button — hidden while the Sign & finalize panel is open, so there is
    only ever one Sign button on screen (user, 2026-12-04). No draft PDF any more (user). ---- */
 function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent", "docs"]) delete m[k];
@@ -243,8 +248,8 @@ function sgPvDraw(box){ if(!(box instanceof Element)) box = $("sgPv"); const inn
   // the empty spots: where a picture of the usual shape would land
   const E = {sig: {x: 563, y: 151, w: 120, h: 30}, stp: (() => { const h = 62, bottom = useCertNo() ? 153.8 - 9.5 : 153.8 + 2; return {x: 715 - h/2, y: bottom - h, w: h, h}; })()};
   for(const b of inn.querySelectorAll("[data-sgadd]")){ const e = E[b.dataset.sgadd]; Object.assign(b.style, {left: e.x + "px", top: e.y + "px", width: e.w + "px", height: e.h + "px"}); }
-  inn.querySelector(".sgpvtxt").innerHTML = (useCertNo() && profile.cert ? `<span class="sgt" style="left:664px;top:${153.8 - 8*0.85}px">${esc(profile.cert)}</span>` : "") +
-    L.words.map(l => `<span class="sgt r" style="right:${792 - l.x}px;top:${l.y - 8*0.85}px">${esc(l.t)}</span>`).join("");
+  inn.querySelector(".sgpvtxt").innerHTML = (useCertNo() && profile.cert ? `<span class="sgt" style="left:664px;top:${153.8 - 2.2 - 8*0.8}px">${esc(profile.cert)}</span>` : "") +
+    L.words.map(l => `<span class="sgt r" style="right:${792 - l.x}px;top:${l.y - 8*0.8}px">${esc(l.t)}</span>`).join("");
   if(ro) return; const p = sgPos(sgPick); if($("sgSize")){ $("sgSize").value = Math.round(p.s*100); $("sgSizeV").textContent = Math.round(p.s*100) + "%"; $("sgRot").value = p.r; $("sgRotV").textContent = (Math.round(p.r*10)/10) + "°"; } }
 function sgSet(key, ch){ const f = key === "sig" ? "sigPos" : "stpPos", p = {...sgPos(key), ...ch};
   p.s = Math.max(0.4, Math.min(2.5, p.s)); p.r = Math.max(-45, Math.min(45, p.r)); p.dx = Math.max(-300, Math.min(300, p.dx)); p.dy = Math.max(-200, Math.min(200, p.dy));

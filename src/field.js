@@ -720,9 +720,11 @@ const PF = [["company","Company"],["name","Evaluator name"],["addr1","Street add
 $("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); } });   // Settings screen (settings.js)
 $("profClose").addEventListener("click", () => { $("profDlg").hidden = true; if(logId) renderLog(); });
 
-/* ============================ ODH form PDF (vector, Helvetica) ============================ */
-const mctx = document.createElement("canvas").getContext("2d");
-const tw = (s, size, bold) => { mctx.font = `${bold ? "bold " : ""}${size}px Arial, Helvetica, sans-serif`; return mctx.measureText(s).width; };
+/* ============================ ODH form PDF (vector, Times — like the form's own labels, user 2026-12-04) ============================ */
+/* Times-Roman / Times-Bold character widths (Adobe's metrics, per 1000), characters 32–255 — so sizes and wrapping match on every device */
+const TIMES_W = {"r":[250,333,408,500,500,833,778,180,333,333,500,564,250,333,250,278,500,500,500,500,500,500,500,500,500,500,278,278,564,564,564,444,921,722,667,667,722,611,556,722,722,333,389,722,611,889,722,722,556,722,667,556,611,722,722,944,722,722,611,333,278,333,469,500,333,444,500,444,500,444,333,500,500,278,278,500,278,778,500,500,500,500,333,389,278,500,500,722,500,500,444,480,200,480,541,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,250,333,500,500,500,500,200,500,333,760,276,500,564,333,760,333,400,564,500,500,333,500,453,250,333,500,310,500,750,750,750,444,722,722,722,722,722,722,889,667,611,611,611,611,333,333,333,333,722,722,722,722,722,722,722,564,722,722,722,722,722,722,556,500,444,444,444,444,444,444,667,444,444,444,444,444,278,278,278,278,500,500,500,500,500,500,500,564,500,500,500,500,500,500,500,500],"b":[250,333,555,500,500,1000,833,278,333,333,500,570,250,333,250,278,500,500,500,500,500,500,500,500,500,500,333,333,570,570,570,500,930,722,667,722,722,667,611,778,778,389,500,778,667,944,722,778,611,778,722,556,667,722,722,1000,722,722,667,333,278,333,581,500,333,500,556,444,556,444,333,500,556,278,333,556,278,833,556,500,556,556,444,389,333,556,500,722,500,500,444,394,220,394,520,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,250,333,500,500,500,500,220,500,333,747,300,500,570,333,747,333,400,570,500,500,333,556,540,250,333,500,330,500,750,750,750,500,722,722,722,722,722,722,1000,722,667,667,667,667,389,389,389,389,722,722,778,778,778,778,778,570,778,722,722,722,722,722,611,556,500,500,500,500,500,500,722,444,444,444,444,444,278,278,278,278,500,556,500,500,500,500,500,570,500,556,556,556,556,500,556,500]}, TW_MAP = {"–": 45, "—": 45, "’": 39, "‘": 39, "“": 34, "”": 34};
+const tw = (s, size, bold) => { const W = bold ? TIMES_W.b : TIMES_W.r; let t = 0;
+  for(const ch of String(s ?? "")){ const c = TW_MAP[ch] ?? ch.charCodeAt(0); t += c >= 32 && c < 256 ? W[c - 32] : 500; } return t*size/1000; };
 const pdfStr = s => "(" + String(s).replace(/[^\x20-\x7e\xa0-\xff]/g, c => ({"–":"-","—":"-","’":"'","‘":"'","“":'"',"”":'"',"±":"\xb1","°":"\xb0"}[c] || "?")).replace(/[\\()]/g, "\\$&") + ")";
 function pdfPage(w, h){ const ops = [];
   const P = {w, h, ops,
@@ -741,8 +743,8 @@ function pdfPage(w, h){ const ops = [];
 function pdfBytes(pages){   // pages: {w,h,ops} drawn in their own (landscape) coordinates; tmpl = index of an ODH page used as the background
   const objs = [], add = s => { objs.push(s); return objs.length; };
   add("<< /Type /Catalog /Pages 2 0 R >>"); add("PAGES");
-  add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-  add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  add("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>");
+  add("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>");
   const base = objs.length, fix = t => t.replace(/@@(\d+)@@/g, (m, n) => String(base + +n));
   if(pages.some(p => p.tmpl != null)) for(const o of ODH.objs) add(o.stream != null ? `${fix(o.head)}\nstream\n${atob(o.stream)}\nendstream` : fix(o.head));
   const stream = t => add(`<< /Length ${t.length} >>\nstream\n${t}\nendstream`), kids = [];
@@ -781,7 +783,7 @@ function formPage(it, hz, part){
   const left = [[83.8, meta.county], [95.5, meta.township], [107.2, meta.address], [118.8, meta.address2], [130.2, meta.client], [142.2, meta.appAddr], [153.8, meta.appAddr2],
     [165.2, fmtPhone(meta.appPhone)], [177.0, meta.parcel], [188.8, String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, "") + (part ? ` (continued)` : "")], [200.2, `${lat.toFixed(6)}, ${lon.toFixed(6)}`]];
   for(const [y, s] of left) v(127, y, s || "", 127);
-  const mx = {pit: 131, auger: 167, probe: 216}[f.method]; if(mx) P.text(mx, 208.8, "X", 9, {b: true, align: "c"});
+  const mx = {pit: 131, auger: 167, probe: 216}[f.method]; if(mx) P.text(mx, 210.6, "X", 9, {align: "c"});   // just above the line (user)
   const mid = [[83.8, f.landuse], [95.5, f.landform], [107.2, f.position], [118.8, f.slope ? String(f.slope).replace(/%$/, "") + "%" : ""], [130.2, f.shape],
     [153.8, f.date], [165.2, profile.company || profile.name], [177.0, profile.company ? profile.name : ""], [188.8, profile.addr1], [200.2, profile.addr2]];
   for(const [y, s] of mid) v(378, y, s || "", 130);
@@ -1058,7 +1060,7 @@ function remarkLines(s){ const words = String(s || "").split(/\s+/).filter(Boole
 function fitSize(s, size, max){ let sz = size; if(max) while(sz > 5 && tw(s, sz) > max) sz -= 0.25; return sz; }
 function finFieldHTML(F, n){ const raw = F.get(), shown = F.text ? F.text() : F.show ? F.show(raw) : raw, miss = F.req && raw === "";
   let inner = "";
-  if(F.method) inner = ({pit: 131, auger: 167, probe: 216}[raw] ? `<span class="t b" style="left:${({pit: 131, auger: 167, probe: 216}[raw]) - F.x - 3}px;top:${208.8 - F.y - 9*0.8}px;font-size:9px">X</span>` : "");
+  if(F.method) inner = ({pit: 131, auger: 167, probe: 216}[raw] ? `<span class="t c" style="left:${({pit: 131, auger: 167, probe: 216}[raw]) - F.x}px;top:${210.6 - F.y - 9*0.8}px;font-size:9px">X</span>` : "");
   else if(F.remarks) inner = remarkLines(raw).map((l, k) => `<span class="t" style="left:${F.tx - F.x}px;top:${F.base + k*11.5 - F.y - F.size*0.8}px;font-size:${F.size}px">${esc(l)}</span>`).join("");
   else if(shown !== ""){ const sz = fitSize(String(shown), F.size, F.max);
     inner = `<span class="t${F.align === "c" ? " c" : ""}${F.na && F.na() ? " na" : ""}" style="left:${F.tx - F.x}px;top:${F.base - F.y - sz*0.8}px;font-size:${sz}px">${esc(shown)}</span>`; }
@@ -1078,17 +1080,18 @@ async function renderFin(keepScroll = true){
       const Fs = finPageFields(it, rows, start, p > 0);
       h += `<div class="fpg" style="width:${792*finS}px;height:${612*finS}px"><div class="fin" style="transform:scale(${finS})"><img src="odh-p1.png" alt="" draggable="false">`;
       for(const F of Fs){ const n = finFields.length; F.hole = it.id; finFields.push(F); h += finFieldHTML(F, n); }
-      h += `</div></div>`; }); }
+      h += (typeof sigOverlayHTML === "function" ? sigOverlayHTML() : "") + `</div></div>`; }); }
   if(finOnly == null){ for(const u of finMapURLs) URL.revokeObjectURL(u); finMapURLs = [];   // the report's maps follow the test holes (user)
     (await allMaps()).forEach((m, i) => { const u = URL.createObjectURL(new Blob([m.jpg], {type: "image/jpeg"})); finMapURLs.push(u);
       h += `<div class="fincap"><b>Soil map ${i + 1}</b></div><div class="fpg img" style="width:${792*finS}px"><img src="${u}" alt="Soil map ${i + 1}" draggable="false" style="width:100%;display:block"></div>`; });
-    if(hs.length) h += `<div class="fincap"><b>Data page</b></div><div class="fpg img" style="width:${612*finS}px"><img src="odh-p2.png" alt="Data page (the form's reference page)" draggable="false" style="width:100%;display:block"></div>`; }   // the report's last page, as in the PDF (user, 2026-12-04)
+    if(hs.length) h += `<div class="finpp" style="width:${612*finS}px"><div class="fincap"><b>Data page</b></div><div class="fpg img" data-pw="612" style="width:${612*finS}px"><img src="odh-p2.png" alt="Data page (the form's reference page)" draggable="false" style="width:100%;display:block"></div></div>`; }   // the report's last page, as in the PDF (user, 2026-12-04)
   box.innerHTML = h + `</div>`; if(typeof renderSignBar === "function") renderSignBar();
   if(keepScroll){ box.scrollLeft = st[0]; box.scrollTop = st[1]; } }
 function finScale(s, ax, ay){   // zoom around a point of the page area (client coords)
   const box = $("finPages"), r = box.getBoundingClientRect(), old = finS; s = Math.max(0.3, Math.min(4, s)); if(Math.abs(s - old) < 1e-3) return;
   const px = (ax ?? r.left + r.width/2) - r.left, py = (ay ?? r.top + r.height/2) - r.top, cx = box.scrollLeft + px, cy = box.scrollTop + py;
-  finS = s; for(const pg of box.querySelectorAll(".fpg")){ pg.style.width = 792*s + "px"; if(!pg.classList.contains("img")) pg.style.height = 612*s + "px"; const inr = pg.firstElementChild; if(inr.classList.contains("fin")) inr.style.transform = `scale(${s})`; }
+  finS = s; for(const w of box.querySelectorAll(".finpp")) w.style.width = 612*s + "px";
+  for(const pg of box.querySelectorAll(".fpg")){ pg.style.width = (+pg.dataset.pw || 792)*s + "px"; if(!pg.classList.contains("img")) pg.style.height = 612*s + "px"; const inr = pg.firstElementChild; if(inr.classList.contains("fin")) inr.style.transform = `scale(${s})`; }
   box.scrollLeft = cx*s/old - px; box.scrollTop = cy*s/old - py; }
 function openFin(){ if(typeof dockReset === "function") dockReset(); finView().hidden = false; placeFin(); finS = null; finAt = -1; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
 function closeFin(){ feClose(); finView().hidden = true; if(typeof dockReset === "function") dockReset(); }
@@ -1098,7 +1101,7 @@ function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia
   v.style.top = "0px"; v.style.left = "0px";   // Review takes the whole screen, no header bar (user, 2026-12-04)
   /* Sign & finalize open (user, 2026-12-04): its list of what's missing sits beside the report, not over it */
   const sd = $("signDlg"); if(wideNow && sd && !sd.hidden){ const r = sd.querySelector(".dbox").getBoundingClientRect(); if(r.width && r.right < innerWidth - 300){ v.style.left = Math.round(r.right + 10) + "px"; v.style.top = "0px"; } } }
-// no red ✕ on Review any more (user, 2026-12-04) — the top bar goes back to the other tabs
+$("finX").addEventListener("click", () => { closePicker(); closeKeypad(); setMode("map"); });   // the red ✕, top right (user, 2026-12-04)
 function finRefit(){ if(!finOpen()) return; placeFin(); finS = null; renderFin(false); }
 addEventListener("resize", () => { if(finOpen()){ const fitWas = finS != null && Math.abs(finS - finFit.last) < 0.01; placeFin(); if(fitWas || finS == null) finScale(finFit()); finFit.last = finFit(); feDock(); } });
 /* ---- the editor docked at the bottom: label, a box to type in, and the usual choices; ‹ › walk the page ---- */
