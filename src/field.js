@@ -777,7 +777,7 @@ const ODH_ROWS = [293.2, 316.8, 339.8, 363.2, 386.5, 409.8, 433.2, 456.2];
 const ODH_LIM = [479.8, 491.2, 502.8, 514.8, 526.2, 537.8];
 function formPage(it, hz, part){
   const P = pdfPage(792, 612), f = fieldOf(it), [lat, lon] = llOf(it.pts[0]); P.tmpl = 0;
-  const v = (x, line, s, max) => P.text(x, line - 2.2, s, 9, {max});
+  const v = (x, line, s, max) => P.text(x, line - 2.2, s, 8, {max});   // the filled-in blanks a little smaller (user, 2026-12-04: 9 was too large)
   const left = [[83.8, meta.county], [95.5, meta.township], [107.2, meta.address], [118.8, meta.address2], [130.2, meta.client], [142.2, meta.appAddr], [153.8, meta.appAddr2],
     [165.2, fmtPhone(meta.appPhone)], [177.0, meta.parcel], [188.8, String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, "") + (part ? ` (continued)` : "")], [200.2, `${lat.toFixed(6)}, ${lon.toFixed(6)}`]];
   for(const [y, s] of left) v(127, y, s || "", 127);
@@ -1010,7 +1010,7 @@ const finView = () => $("finView");
 const finOpen = () => !finView().hidden;
 /* every editable spot on one front page, in the order Next walks through them (page coordinates = ODH points from the top-left) */
 function finPageFields(it, rows, start, cont){
-  const f = fieldOf(it), F = [], L = (y, x, w, o) => ({x: x - 3, y: y - 11.5, w, h: 12, tx: x, base: y - 2.2, size: 9, max: w - 6, ...o});
+  const f = fieldOf(it), F = [], L = (y, x, w, o) => ({x: x - 3, y: y - 11.5, w, h: 12, tx: x, base: y - 2.2, size: 8, max: w - 6, ...o});   // same size as the PDF
   const hdr = !cont;   // a (continued) page repeats the header for show; Next skips it
   const mF = (k, label, req) => ({label, shared: true, get: () => meta[k] || "", set: v => { meta[k] = v; confirmM(k); }, req, sug: () => !!(meta._auto && meta._auto[k])});
   const pF = (k, label, req) => ({label: label + " (your evaluator profile — every report)", shared: true, get: () => profile[k] || "", set: v => { profile[k] = v; saveProfile(); }, req});
