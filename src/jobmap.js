@@ -3,9 +3,11 @@
    Each job is a pin — at its first test hole, else its subject parcel, else its address (looked up in Ohio's address points, kept in
    KEY-jmgeo). Pin colours: not visited yet (no test holes) red, in progress blue, completed (signed) green. Show: Not visited yet (default),
    Completed or All. Tap pins to pick the stops in order, then "Open route in Google Maps" opens directions from where you are through them
-   (Google takes about 10 stops per link, so more are split into several routes). A street map (USGS, public) or the Ohio aerial. */
+   (Google takes about 10 stops per link, so more are split into several routes). A street map (OpenStreetMap) or the Ohio aerial. */
 const JM_GEO_KEY = KEY + "-jmgeo", JM_STOPS = 10;
-const JM_BASE = {street: {max: 16, url: (z, y, x) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/${z}/${y}/${x}`, attr: "USGS The National Map"},
+/* the street map: OpenStreetMap's own map (modern, like Google's; the USGS one looked like an old atlas — user). Free with the credit shown;
+   fine for a handful of evaluators — a paid tile plan (same look) once many use the app. */
+const JM_BASE = {street: {max: 19, url: (z, y, x) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, attr: "© OpenStreetMap contributors", link: "https://www.openstreetmap.org/copyright"},
   aerial: {max: 19, url: (z, y, x) => `https://maps.ohio.gov/image/rest/services/osip_most_current_cache/MapServer/tile/${z}/${y}/${x}`, attr: "Imagery © OGRIP OSIP"}};
 const JM_COL = {todo: "#d9480f", prog: "#1d58b0", done: "#1d8a3e"}, JM_LBL = {todo: "Not visited yet", prog: "In progress", done: "Completed"};
 let jm = {v: null, show: "todo", base: "street", jobs: [], sel: [], tiles: new Map(), raf: 0, moved: false};
@@ -30,7 +32,7 @@ async function openJobMap(){
   $("jmDlg").hidden = false; jm.moved = false; jmBar(); jmFit(); jmDraw(); jmFoot(); jmLookup(); }
 function jmShown(){ return jm.jobs.filter(j => j.at && j.at.lat != null && (jm.show === "all" || j.st === jm.show)); }
 function jmBar(){ for(const b of $("jmShow").querySelectorAll("input")) b.checked = b.value === jm.show;
-  $("jmBase").textContent = jm.base === "street" ? "Aerial" : "Street map"; $("jmAttr").textContent = JM_BASE[jm.base].attr; }
+  $("jmBase").textContent = jm.base === "street" ? "Aerial" : "Street map"; const B = JM_BASE[jm.base]; $("jmAttr").innerHTML = B.link ? `<a href="${B.link}" target="_blank" rel="noopener">${esc(B.attr)}</a>` : esc(B.attr); }
 function jmFit(){ const W = $("jmMap").clientWidth || innerWidth, H = $("jmMap").clientHeight || innerHeight, ps = jmShown().map(j => toMerc(j.at.lon, j.at.lat));
   if(!ps.length){ const c = toMerc(-82.7, 40.3); jm.v = {cx: c[0], cy: c[1], z: 7}; return; }
   const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);

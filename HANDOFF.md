@@ -366,3 +366,5 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
   Tap pins = stops in order → Google Maps directions link (origin = current location; 10 stops per link, more split into Route 1, 2…;
   a later route starts at the previous route's last stop). Open job from the stop list. Test: tests/job_map.py.
 - Soil log: no Date line (the date still fills in — today or the first hole's — and shows on the report in Review).
+- v193: Job Map street map is OpenStreetMap's standard map (tile.openstreetmap.org, credited "© OpenStreetMap contributors"; the USGS
+  topo looked like an old atlas — user). Fine for light use; a paid tile plan with the same look once many evaluators use the app.
