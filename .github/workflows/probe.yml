@@ -10,5 +10,4 @@ jobs:
           mkdir -p t
           for zxy in 12/1117/1541 12/1118/1541 12/1117/1542 12/1118/1542 15/8939/12330; do f=t/$(echo $zxy | tr / _).png
             curl -sS --max-time 30 -A "OhioSoilMapper-probe/1.0" -H "Referer: https://fragrant-king-2f22.saltcreekseptic.workers.dev/" -o $f -w "$zxy %{http_code} %{content_type} %{size_download}\n" https://tile.openstreetmap.org/$zxy.png; done
-      - uses: actions/upload-artifact@v4
-        with: {name: tiles, path: t}
+          for f in t/12_1117_1541.png t/12_1118_1541.png t/12_1117_1542.png t/12_1118_1542.png; do echo "B64 $f $(base64 -w0 $f)"; done
