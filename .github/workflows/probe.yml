@@ -1,4 +1,5 @@
 # Looks at what the state map services actually return (field values, formats) — run by hand when an answer from them seems off.
+# 2026-12-04: road names in a small village (Fredericksburg, Wayne County) — which roads each service has there, and their names.
 name: Probe state services
 on: workflow_dispatch
 jobs:
@@ -6,10 +7,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          P=https://services2.arcgis.com/MlJ0G8iWUyC7jAmu/arcgis/rest/services/OhioStatewidePacels_full_view/FeatureServer/0/query
-          O=https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer/4/query
-          echo "== OGRIP parcels in Wayne"; curl -sS "$P" --data-urlencode "where=County LIKE 'WAY%'" -d outFields=County,LocalParcelID,SitusAddressAll -d returnGeometry=false -d resultRecordCount=3 -d f=json | head -c 1200; echo
-          PIN=$(curl -sS "$P" --data-urlencode "where=County LIKE 'WAY%'" -d outFields=LocalParcelID -d returnGeometry=false -d resultRecordCount=1 -d f=json | python3 -c "import sys,json;print(json.load(sys.stdin)['features'][0]['attributes']['LocalParcelID'])")
-          echo "== ODNR for PIN $PIN"; curl -sS "$O" --data-urlencode "where=PIN = '$PIN'" -d outFields=COUNTY,PIN,OWNER1 -d returnGeometry=false -d f=json | head -c 800; echo
-          echo "== ODNR COUNTY='WAYNE' AND PIN IN"; curl -sS "$O" --data-urlencode "where=COUNTY = 'WAYNE' AND PIN IN ('$PIN')" -d outFields=COUNTY,PIN,OWNER1 -d returnGeometry=false -d f=json | head -c 800; echo
-          echo "== ODNR COUNTY='Wayne' AND PIN IN"; curl -sS "$O" --data-urlencode "where=COUNTY = 'Wayne' AND PIN IN ('$PIN')" -d outFields=COUNTY,PIN,OWNER1 -d returnGeometry=false -d f=json | head -c 800; echo
+          ENV='{"xmin":-81.880,"ymin":40.668,"xmax":-81.855,"ymax":40.686,"spatialReference":{"wkid":4326}}'
+          L=https://maps.ohio.gov/arcgis/rest/services/Hosted/Ohio_Statewide_LBRS_Centerlines/FeatureServer/0/query
+          echo "== LBRS centerlines (names, vertices)"
+          curl -sS "$L" --data-urlencode "geometry=$ENV" -d geometryType=esriGeometryEnvelope -d inSR=4326 -d spatialRel=esriSpatialRelIntersects -d "outFields=objectid,str_pre,str_name,str_type,str_suffix,rd_num,jurisdic" -d returnGeometry=true -d outSR=102100 -d geometryPrecision=1 -d f=json \
+            | python3 -c "import sys,json;d=json.load(sys.stdin);fs=d.get('features',[]);print('error' if 'error' in d else '', d.get('error',''), 'features:',len(fs),'exceeded:',d.get('exceededTransferLimit'));import collections;c=collections.Counter();
+          [c.update([' '.join(str(f['attributes'].get(k) or '') for k in ('str_pre','str_name','str_type','str_suffix')).strip() + ' | ' + str(f['attributes'].get('jurisdic'))]) for f in fs];print('\n'.join(f'{n}  x{k}' for n,k in sorted(c.items())))"
+          echo "== LBRS segment lengths (m) for a few village streets"
+          curl -sS "$L" --data-urlencode "geometry=$ENV" -d geometryType=esriGeometryEnvelope -d inSR=4326 -d spatialRel=esriSpatialRelIntersects -d "outFields=str_name,str_type" -d returnGeometry=true -d outSR=102100 -d geometryPrecision=1 -d f=json \
+            | python3 -c "import sys,json,math;d=json.load(sys.stdin);
+          for f in d.get('features',[])[:60]:
+            p=f['geometry']['paths'];segs=[math.hypot(a[0]-b[0],a[1]-b[1]) for q in p for a,b in zip(q,q[1:])];print(f['attributes'].get('str_name'),f['attributes'].get('str_type'),'pieces',len(segs),'longest straight piece m',round(max(segs) if segs else 0),'total m',round(sum(segs)))"
+          for R in https://tims.dot.state.oh.us/ags/rest/services/Roadway_Information/Road_Inventory/MapServer/0/query https://services6.arcgis.com/tuxY7TQIaDhLWARO/ArcGIS/rest/services/Road_Inventory/FeatureServer/0/query; do
+            echo "== ODOT $R"
+            curl -sS --max-time 60 "$R" --data-urlencode "geometry=$ENV" -d geometryType=esriGeometryEnvelope -d inSR=4326 -d spatialRel=esriSpatialRelIntersects -d outFields='*' -d returnGeometry=false -d f=json \
+              | python3 -c "import sys,json;d=json.load(sys.stdin);fs=d.get('features',[]);print(d.get('error',''),'features:',len(fs));print(sorted(fs[0]['attributes'].keys()) if fs else '');import collections;print(collections.Counter(str(f['attributes'].get('STREET_NAME',f['attributes'].get('STREET_NAM')))+' '+str(f['attributes'].get('STREET_SUFFIX_CD',f['attributes'].get('STREET_SUF'))) for f in fs))" || true
+          done
