@@ -997,10 +997,10 @@ const measTxt = ft => ft < 100 ? ft.toFixed(1) + " ft" : Math.round(ft).toLocale
 const measLine = () => meas.hover && meas.pts.length ? [...meas.pts, meas.hover] : meas.pts;
 const measTotal = () => { const P = measLine(); let t = 0; for(let i = 1; i < P.length; i++) t += measDist(P[i-1], P[i]); return t; };
 let measHT = 0;
-function measHoverAt(p){ if(!meas || !meas.pts.length) return; meas.hover = p; scheduleItems(); if(!measHT) measHT = requestAnimationFrame(() => { measHT = 0; if(meas) $("measInfo").textContent = `Total ${measTxt(measTotal())}`; }); }
+function measHoverAt(p){ if(!meas || !meas.pts.length || meas.done) return; meas.hover = p; scheduleItems(); if(!measHT) measHT = requestAnimationFrame(() => { measHT = 0; if(meas) $("measInfo").textContent = `Total ${measTxt(measTotal())}`; }); }
 function measHoverOff(){ if(meas && meas.hover){ meas.hover = null; measBar(); scheduleItems(); } }
 function measBar(){ const bar = $("measBar"); if(!meas){ bar.hidden = true; if(typeof fitTools === "function") requestAnimationFrame(fitTools); return; }
-  const n = measLine().length; $("measInfo").textContent = n < 2 ? (meas.pts.length ? "Tap the next point" : "Tap the first point") : `Total ${measTxt(measTotal())}`;
+  const n = measLine().length; $("measInfo").textContent = n < 2 ? (meas.pts.length ? "Tap the next point · double-tap to end" : "Tap the first point") : `Total ${measTxt(measTotal())}` + (meas.done ? " · tap to measure again" : "");
   bar.hidden = false;
   const se = document.querySelector(".search .sbar"), sr = se && getComputedStyle(document.querySelector(".search")).display !== "none" ? se.getBoundingClientRect() : null;
   const tb = $("topBar"), tr = tb && tb.offsetParent ? tb.getBoundingClientRect() : null;
@@ -1012,7 +1012,12 @@ function measBar(){ const bar = $("measBar"); if(!meas){ bar.hidden = true; if(t
   if(typeof fitTools === "function") requestAnimationFrame(fitTools); }
 function measStart(){ meas = {pts: []}; $("measBtn").setAttribute("aria-pressed", "true"); hidePinMenu(); measBar(); schedule(); }
 function measClear(){ if(!meas) return; meas = null; $("measBtn").setAttribute("aria-pressed", "false"); measBar(); schedule(); }
-function measTap(p){ if(!meas) return; meas.pts.push(p); meas.hover = null; measBar(); schedule(); }
+/* a double tap / double click ends the line (user, 2026-12-04): it stays on the map with its total; the next tap starts a new line */
+let measT0 = null;
+function measTap(p){ if(!meas) return; const now = Date.now(), r = resAt(view.z), last = meas.pts[meas.pts.length - 1];
+  if(meas.done){ meas.pts = []; meas.done = false; }
+  else if(last && measT0 && now - measT0 < 450 && Math.hypot(p[0] - last[0], p[1] - last[1])/r < 30){ measT0 = null; meas.done = true; meas.hover = null; measBar(); schedule(); return; }
+  measT0 = now; meas.pts.push(p); meas.hover = null; measBar(); schedule(); }
 function drawMeas(e, r){ if(!meas || !meas.pts.length) return;
   const P = q => [(q[0] - e[0])/r, (e[3] - q[1])/r], S2 = measLine().map(P), hov = !!(meas.hover && meas.pts.length);
   ctx.save(); ctx.setLineDash([]); ctx.lineCap = "round"; ctx.lineJoin = "round";

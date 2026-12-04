@@ -724,7 +724,7 @@ const up = ev => {
 mapEl.addEventListener("pointerup", up); mapEl.addEventListener("pointercancel", up);
 mapEl.addEventListener("pointerleave", () => { if(typeof measHoverOff === "function") measHoverOff(); if(!ptrs.size){ $("coords").textContent = ""; if(draft && !draft.touch){ hover = null; schedule(); } } });
 mapEl.addEventListener("wheel", ev => { ev.preventDefault(); const [x, y] = rel(ev); zoomAbout(x, y, -ev.deltaY*(ev.deltaMode === 1 ? 0.05 : 0.0022)); if(draft && hover){ hover = pointAt(x, y, ev); } }, {passive:false});
-mapEl.addEventListener("dblclick", ev => { ev.preventDefault(); if(draft){ if(draft.type === "polyline" || draft.type === "area") finishDraft(); return; } if(tool === "select" && !ppOn){ const [x, y] = rel(ev); if(!hitTest(x, y, 9)) zoomAbout(x, y, 1); } });   // Job info tab: a double-click picks the parcel instead
+mapEl.addEventListener("dblclick", ev => { ev.preventDefault(); if(draft){ if(draft.type === "polyline" || draft.type === "area") finishDraft(); return; } if(tool === "select" && !ppOn && !(typeof meas !== "undefined" && meas)){ const [x, y] = rel(ev); if(!hitTest(x, y, 9)) zoomAbout(x, y, 1); } });   // Job info tab: a double-click picks the parcel instead
 mapEl.addEventListener("contextmenu", ev => { if(draft){ ev.preventDefault(); draftBack(); } });
 new ResizeObserver(resize).observe(mapEl);
 
