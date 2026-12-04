@@ -345,3 +345,15 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
   CORS OK, 0.2 s), USGS (meters) only as a fallback with a retry. f.terrAt marks a hole whose terrain came in; opening the log of a hole
   without it tries again. Test: tests/slope_osip.py. (Contours still use /api/dem then USGS.)
 - Create Map's Create map button now reads "Add map to report" (two lines on phones); hints updated.
+
+## v191 (2026-12-04)
+- Trash (app.js, after deleteItem): deleted map items go to meta.trash ({at, it}) and are restored from "Trash (n)" at the bottom of the item
+  list (#trashDlg); entries older than 30 days drop off (trashList); an item back by Undo leaves the Trash; trashed ids are never reused
+  (loadProject's nextId counts them). Deleting a test hole with data still asks first, now saying it goes to the Trash.
+- Soil survey symbols always on screen: viewLabelPoint() (engine.js) puts the symbol inside the visible part of a soil area when its usual
+  spot is off screen; s.vlab is where it was drawn (soilLabelAt uses it). Layers → Labels → "Soil survey symbols" (T_soils) turns them off.
+- Review: only one Sign button — the floating one hides while the Sign & finalize panel is open. Download draft PDF removed (and the
+  "Not signed yet" bar; the bar shows only once signed).
+- Small keypad: no > and ✕ keys (Escape / tap outside). renderLogSafe never redraws the log under an open keypad or dropdown.
+- Test holes always first in "Test holes and points".
+- Tests: soil_labels.py (symbols, toggle, keypad keys, list order, Trash); sign.py updated.

@@ -78,22 +78,18 @@ async function decoratePages(pages, info){
       for(const l of L.words) P.text(l.x, l.y, l.t, 8);
       P.image("Sig", sig, L.sig.x, L.sig.y, L.sig.w, L.sig.h);
       P.text(765, 173.2, "Signed " + fmtDay(info.at), 7.5, {align: "r"}); } } }
-/* a report downloaded before signing says so on every page, top right on a white tab (user, 2026-12-04: Download draft PDF) */
-function draftMark(pages){ const t = "DRAFT — not signed", wd = tw(t, 9, true);
-  for(const P of pages){ const W = P.form ? 792 : P.w; P.rect(W - 24 - wd, 6, wd + 10, 16, {fill: 1, stroke: false}); P.text(W - 19, 18, t, 9, {b: true, align: "r"}); } }
-/* ---- Review: the bar at the top — not signed yet (Download draft PDF) or signed (Download PDF) — and the Sign button ---- */
+/* ---- Review: the bar at the top once signed (Download PDF), and the Sign button — hidden while the Sign & finalize panel is open, so there is
+   only ever one Sign button on screen (user, 2026-12-04). No draft PDF any more (user). ---- */
 function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent", "docs"]) delete m[k];
   const s = JSON.stringify({m, items: p.items, sub: p.subject}); let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
-function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report; bar.hidden = false; fab.hidden = false;
-  if(rp && rp.state === "signed"){ const changed = rp.base ? rp.base !== contentHash() : false; fab.textContent = "Sign again";
+function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report; fab.hidden = !$("signDlg").hidden;
+  if(rp && rp.state === "signed"){ bar.hidden = false; const changed = rp.base ? rp.base !== contentHash() : false; fab.textContent = "Sign again";
     bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed</b><span class="fbd">${fmtDate(rp.at)}</span>` +
       (changed ? `<span class="fbd">Changed since it was signed — Sign again to update the signed PDF.</span>` : "") +
-      `<span class="fbacts">${changed ? `<button type="button" class="btn alt sm" data-sb="draft">Download draft PDF</button>` : ""}<button type="button" class="btn sm" data-sb="dl">Download PDF</button></span>`; }
-  else { fab.textContent = "Sign & finalize";
-    bar.innerHTML = `<b>Not signed yet</b><span class="fbacts"><button type="button" class="btn alt sm" data-sb="draft">Download draft PDF</button></span>`; } }
+      `<span class="fbacts"><button type="button" class="btn sm" data-sb="dl">Download PDF</button></span>`; }
+  else { fab.textContent = "Sign & finalize"; bar.hidden = true; bar.textContent = ""; } }
 $("finBar").addEventListener("click", ev => { const b = ev.target.closest("[data-sb]"); if(!b) return; const a = b.dataset.sb;
-  if(a === "dl") downloadSigned(meta.report.rev);
-  if(a === "draft") fullReport(); });
+  if(a === "dl") downloadSigned(meta.report.rev); });
 
 /* ---- the Sign & finalize screen: what's missing (blocks signing), what to check (warnings), then sign ---- */
 let signState = null;

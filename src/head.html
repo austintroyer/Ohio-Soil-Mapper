@@ -767,7 +767,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}
+#signDlg,#docDlg,#trashDlg,#qjDlg,#ctDlg{z-index:11}
 /* ===== computer (office) layout like Emlid Flow 360 (user): full-width top bar, item list left, map, job details right; Jobs page with a sidebar ===== */
 .otop,.oright-panel,.jpside,.jph1,.jpview{display:none}
 body.office .otop{display:flex;position:fixed;left:0;right:0;top:0;height:52px;z-index:8;background:var(--soil);color:#fff;align-items:center;gap:14px;padding:0 8px 0 12px;box-shadow:0 1px 0 rgba(0,0,0,.35)}
@@ -875,7 +875,8 @@ body.dockopen .tools{right:calc(min(760px,52vw) + 12px)!important}body.dockopen 
 .qjbody .fld{display:grid;gap:4px}.qjbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}.qjbody #qjPaste{justify-self:start}
 .dic{flex:none;width:40px;height:40px;border-radius:9px;background:var(--soft);color:var(--muted);display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.03em}
 .dic.pdf{background:#fde4e1;color:#a3261d}.dic.img{background:#e3eefc;color:#1d58b0}
-.replist .dname{overflow-wrap:anywhere}.replist .jbtn{width:40px;height:40px}
+.replist .dname{overflow-wrap:anywhere}
+.trashbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:8px 12px;border-radius:10px;border:1px dashed var(--line);color:var(--muted);font-weight:600;font-size:14px;cursor:pointer}.trashbtn svg{width:18px;height:18px}.trashbtn:hover{background:var(--soft)}.replist .jbtn{width:40px;height:40px}
 /* job status (user): In progress / Completed */
 .jt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}.jt b{min-width:0;max-width:100%}
 .jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:#f1ece6;color:#5e5144;white-space:nowrap;letter-spacing:.01em}
@@ -1075,7 +1076,7 @@ h4.bad{color:var(--red)}
 <div class="pickpop" id="pickPop" role="listbox" hidden></div>
 <div class="kpad" id="kpad" hidden role="dialog" aria-label="Number keypad"><div class="kph"><span id="kpT"></span><b id="kpV"></b></div>
   <div class="kpg"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete">⌫</button></div>
-  <div class="kpf"><button type="button" data-k="-" id="kpDash" aria-label="Dash">–</button><button type="button" data-k=">" id="kpGT">&gt;</button><button type="button" data-k="x" aria-label="Cancel">✕</button><button type="button" data-k="ok" class="ok">OK</button></div></div>
+  <div class="kpf"><button type="button" data-k="-" id="kpDash" aria-label="Dash">–</button><button type="button" data-k="ok" class="ok">OK</button></div></div>
 <div class="dlg jobdel" id="jobDelDlg" hidden><div class="dbox" role="alertdialog" aria-modal="true" aria-labelledby="jdT" aria-describedby="jdS">
   <div class="jdicon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
   <h3 id="jdT">Delete this job?</h3><p id="jdS"></p>
@@ -1190,6 +1191,13 @@ h4.bad{color:var(--red)}
     <div class="bar"><i id="offBar"></i></div>
     <p class="hint" id="offMsg"></p>
     <div class="row"><button type="button" class="btn alt" id="offX">Stop</button></div>
+  </div>
+</div>
+<div class="dlg small" id="trashDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="trashT">
+    <h3 id="trashT">Trash</h3>
+    <div id="trashBody" class="setbody"></div>
+    <div class="row"><button type="button" class="btn alt" id="trashEmpty">Empty Trash</button><button type="button" class="btn" id="trashX">Done</button></div>
   </div>
 </div>
 <div class="dlg" id="docDlg" hidden>
@@ -1314,6 +1322,7 @@ h4.bad{color:var(--red)}
     <label class="opt"><input type="checkbox" id="T_ppn"> Parcel numbers</label>
     <label class="opt"><input type="checkbox" id="T_roads" checked> Road names</label>
     <label class="opt"><input type="checkbox" id="T_contours" checked> Contour elevations</label>
+    <label class="opt"><input type="checkbox" id="T_soils" checked> Soil survey symbols</label>
     <p class="foot">Aerials: OGRIP OSIP. Contours: USGS 3DEP lidar. Parcels and roads: OGRIP statewide layers. Lines from these services are approximate and not a survey.</p>
   </div>
 </div>

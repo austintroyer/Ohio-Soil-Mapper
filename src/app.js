@@ -79,7 +79,7 @@ function loadProject(o){
   if(!o || o.app !== "ohio-soil-mapper") throw new Error("That file isn't a Soil Mapper map.");
   const m = p => toMerc(p[0], p[1]);
   items = (o.items || []).map(it => ({...it, pts: it.pts.map(m), leader: it.leader ? m(it.leader) : null}));
-  nextId = items.reduce((n, it) => Math.max(n, it.id + 1), 1);
+  nextId = [...items, ...((o.meta && o.meta.trash) || []).map(x => x.it || {})].reduce((n, it) => Math.max(n, (+it.id || 0) + 1), 1);   // a number in the Trash is never handed out again
   selected.clear(); for(const f of o.subject || []){ const rings = f.rings.map(r => r.map(m)); selected.set(f.id, {id: f.id, a: f.a, rings, bb: bbox(rings), c: centroid(bigRing(rings))}); }
   for(const k of Object.keys(meta)) delete meta[k]; Object.assign(meta, {title: "Soil Evaluation Map"}, o.meta || {});
   selId = null; selVtx = -1; undo.length = redo.length = 0;
@@ -800,9 +800,31 @@ document.addEventListener("keydown", ev => {
 /* a test hole whose soil log has anything filled in asks first, however it's deleted (user, 2026-12-04) */
 function holeHasData(it){ const f = it && it.field; if(!f) return false;
   return (f.hz || []).some(h => h && Object.entries(h).some(([k, v]) => v != null && String(v).trim() !== "" && k !== "id")) || !!(f.notes && String(f.notes).trim()); }
-function deleteItem(id, asked){ const it0 = items.find(i => i.id === id);
-  if(!asked && it0 && it0.type === "pin" && (it0.kind || "hole") === "hole" && holeHasData(it0) && !confirm(`Delete ${it0.label || "this test hole"}? Its soil report has data in it, and that will be deleted too.`)) return;
-  const before = snap(); items = items.filter(i => i.id !== id); if(selId === id){ selId = null; selVtx = -1; } commit(before); }
+function deleteItem(id, asked){ const it0 = items.find(i => i.id === id); if(!it0) return;
+  if(!asked && it0.type === "pin" && (it0.kind || "hole") === "hole" && holeHasData(it0) && !confirm(`Delete ${it0.label || "this test hole"}? It goes to the Trash with its soil report — you can restore it for 30 days.`)) return;
+  trashPut(it0);
+  const before = snap(); items = items.filter(i => i.id !== id); if(selId === id){ selId = null; selVtx = -1; } commit(before);
+  note(`${it0.label || TYPE_NAME[it0.type] || "Item"} moved to the Trash`, 3000); }
+/* ---- Trash (user, 2026-12-04): anything deleted from the map — test holes (with their soil report), observations, pins, lines, areas,
+   labels — goes to the job's Trash (meta.trash, kept and synced with the job) and can be restored; it empties itself after 30 days. ---- */
+const TRASH_DAYS = 30;
+function trashList(){ const now = Date.now(), ids = new Set(items.map(i => i.id));   // an item that came back by Undo isn't in the Trash any more
+  const t = (meta.trash || []).filter(x => x && x.it && now - x.at < TRASH_DAYS*864e5 && !ids.has(x.it.id));
+  if(t.length !== (meta.trash || []).length) meta.trash = t; return t; }
+function trashPut(it){ meta.trash = [...trashList(), {at: Date.now(), it: JSON.parse(JSON.stringify(it))}]; }
+function trashRestore(k){ const t = trashList(), x = t[k]; if(!x) return; const it = JSON.parse(JSON.stringify(x.it));
+  if(items.some(i => i.id === it.id)) it.id = nextId++;
+  const before = snap(); items.push(it); meta.trash = t.filter((_, i) => i !== k); selId = it.id; selVtx = -1; commit(before);
+  note(`${it.label || TYPE_NAME[it.type] || "Item"} restored`, 2500); renderTrash(); }
+function trashWhat(it){ return it.type === "pin" ? (it.priv ? "Private pin" : (it.kind || "hole") === "hole" ? "Test hole" + (it.field && (it.field.hz || []).length ? " · with its soil report" : "") : it.kind === "well" ? "Well" : "Observation") : TYPE_NAME[it.type] || "Item"; }
+function renderTrash(){ const t = trashList(), B = $("trashBody"); if(!B) return;
+  B.innerHTML = t.length ? `<ul class="replist">${t.map((x, k) => ({x, k})).reverse().map(({x, k}) => `<li><div><b>${esc(x.it.label || TYPE_NAME[x.it.type] || "Item")}</b><span>${esc(trashWhat(x.it))} · deleted ${fmtDate(x.at)} · goes for good ${fmtDate(x.at + TRASH_DAYS*864e5)}</span></div><button type="button" class="btn sm" data-tr="${k}">Restore</button></li>`).join("")}</ul>`
+    : `<p class="hint">The Trash is empty. Anything you delete from the map comes here for 30 days.</p>`;
+  $("trashEmpty").hidden = !t.length; }
+function openTrash(){ renderTrash(); $("trashDlg").hidden = false; }
+$("trashBody").addEventListener("click", ev => { const b = ev.target.closest("[data-tr]"); if(b) trashRestore(+b.dataset.tr); });
+$("trashX").addEventListener("click", () => { $("trashDlg").hidden = true; });
+$("trashEmpty").addEventListener("click", () => { if(!confirm("Empty the Trash? Everything in it is deleted for good.")) return; meta.trash = []; touched(); renderTrash(); });
 function deleteVertex(){ const it = items.find(i => i.id === selId); if(!it || selVtx < 0) return;
   const min = it.type === "poly" ? 3 : it.type === "line" ? 2 : 99; if(it.pts.length <= min){ note(`A ${TYPE_NAME[it.type].toLowerCase()} needs at least ${min} points`); return; }
   const before = snap(); it.pts.splice(selVtx, 1); selVtx = -1; commit(before); }
@@ -889,6 +911,7 @@ function renderPanel(){
   const groups = [["pin", "Test holes and points"], ["well", "Wells"], ["area", "Soil areas"], ["line", "Lines"], ["dim", "Dimensions"], ["text", "Labels"]];
   for(const [g, title] of groups){
     const list = items.filter(i => g === "area" ? closedType(i.type) : i.type === g); if(!list.length) continue;
+    if(g === "pin"){ const isH = i => (i.kind || "hole") === "hole" && !i.priv; list.sort((a, b) => isH(b) - isH(a)); }   // test holes always first (user, 2026-12-04); the rest keep their order
     const h = document.createElement("h4"); h.textContent = title; L.append(h);
     for(const it of list){
       const row = document.createElement("div"); row.className = "irow" + (it.id === selId ? " sel" : ""); row.tabIndex = 0; row.setAttribute("role", "button");
@@ -910,6 +933,8 @@ function renderPanel(){
       const z = document.createElement("button"); z.type = "button"; z.innerHTML = ICON_ZOOM; z.title = "Zoom to parcel"; z.setAttribute("aria-label", "Zoom to parcel"); z.addEventListener("click", ev => { ev.stopPropagation(); fitParcels([f]); });
       const x = document.createElement("button"); x.type = "button"; x.innerHTML = ICON_TRASH; x.className = "del"; x.title = "Remove subject parcel"; x.setAttribute("aria-label", "Remove subject parcel"); x.addEventListener("click", ev => { ev.stopPropagation(); const b = snap(); selected.delete(f.id); commit(b); });
       row.append(z, x); L.append(row); } }
+  { const n = trashList().length; if(n){ const tb = document.createElement("button"); tb.type = "button"; tb.className = "trashbtn"; tb.innerHTML = ICON_TRASH + `<span>Trash (${n})</span>`;
+      tb.setAttribute("aria-label", `Trash: ${n} deleted item${n > 1 ? "s" : ""}`); tb.addEventListener("click", openTrash); L.append(tb); } }
   renderProps(); positionProps(); modePanelHook();
 }
 /* tablets and phones (user, 2026-12-04): an item's settings open inside the list, right under the item you picked, instead of a box over the map */
@@ -1168,7 +1193,7 @@ function save(bytes, name, type){
 $("layersBtn").addEventListener("click", () => { $("layDlg").hidden = !$("layDlg").hidden; });
 $("layClose").addEventListener("click", () => $("layDlg").hidden = true);
 $("layDlg").addEventListener("click", ev => { if(ev.target === $("layDlg")) $("layDlg").hidden = true; });
-const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","L_past","L_thsum","T_ppn","T_roads","T_contours","cint"];
+const LAYER_IDS = ["L_parcels","L_roads","L_contours","L_soils","L_townships","L_counties","L_past","L_thsum","T_ppn","T_roads","T_contours","T_soils","cint"];
 try { const s = JSON.parse(localStorage.getItem(KEY + "-layers") || "{}");
   for(const k of LAYER_IDS) if(s[k] != null){ if($(k).type === "checkbox") $(k).checked = s[k]; else $(k).value = s[k]; }
   if(s.basemap){ const el = document.querySelector(`input[name=basemap][value=${s.basemap}]`); if(el) el.checked = true; } } catch(e){}
@@ -1184,10 +1209,10 @@ for(const evn of ["keydown", "keyup"]) addEventListener(evn, ev => { if(ev.key !
 /* ---- soil label → full description (user, 2026-12-04): tap a soil symbol on the map and a box in the middle of the screen describes the map
    unit from the USDA soil survey (SSURGO via Soil Data Access): name, slope, drainage, hydric, flooding, ponding, water table, bedrock,
    hydrologic group, the septic tank absorption field rating and why, and the soils (components) that make it up ---- */
-function soilLabelAt(px, py){ if(!$("L_soils").checked || view.z < LMIN.soils) return null;
+function soilLabelAt(px, py){ if(!$("L_soils").checked || !$("T_soils").checked || view.z < LMIN.soils) return null;
   const e = ext(), r = resAt(view.z); let best = null, bd = 1e9; ctx.save(); ctx.font = "700 12.5px Figtree, system-ui, sans-serif";
-  for(const s of store.soils.values()){ if(!s.sym || !vis(s.bb, e) || (s.bb[2]-s.bb[0])/r < 26) continue;
-    const sx = (s.lab[0]-e[0])/r, sy = (e[3]-s.lab[1])/r, hw = ctx.measureText(s.sym).width/2 + 12, dx = Math.abs(px - sx), dy = Math.abs(py - sy);
+  for(const s of store.soils.values()){ if(!s.sym || !s.vlab || !vis(s.bb, e)) continue;   // where its label is drawn right now
+    const sx = (s.vlab[0]-e[0])/r, sy = (e[3]-s.vlab[1])/r, hw = ctx.measureText(s.sym).width/2 + 12, dx = Math.abs(px - sx), dy = Math.abs(py - sy);
     if(dx <= hw && dy <= 16){ const d = dx + dy; if(d < bd){ bd = d; best = s; } } }
   ctx.restore(); return best; }
 const soilInfoCache = new Map();

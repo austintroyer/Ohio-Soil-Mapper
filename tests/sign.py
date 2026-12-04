@@ -1,4 +1,4 @@
-# Sign & finalize end to end: signature/stamp pictures, draft PDF before signing, signing with no signal, no report numbers, no lock (edit after signing, Sign again replaces the PDF), signed PDFs kept + synced, job status.
+# Sign & finalize end to end: signature/stamp pictures, one Sign button, signing with no signal, no report numbers, no lock (edit after signing, Sign again replaces the PDF), signed PDFs kept + synced, job status.
 # needs: TEST_AUTH=yes-local-tests-only node tests/devserver.mjs 8787 <fresh db>; test pictures from tests/make_sig_imgs.py in /tmp/testimg
 import asyncio, subprocess, re, sys
 from playwright.async_api import async_playwright
@@ -39,17 +39,12 @@ async def main():
     # Review: the Sign button is there and on top
     await A.evaluate("document.querySelector('#topBar [data-mode=\"finalize\"]').click()"); await A.wait_for_selector("#finView:not([hidden])"); await A.wait_for_timeout(400)
     check(await A.evaluate(topmost("#signFab")), "Review shows a visible Sign & finalize button")
-    bar0 = await A.inner_text("#finBar")
-    check("Not signed yet" in bar0 and await A.evaluate(topmost('#finBar [data-sb="draft"]')), f"Review bar: Not signed yet + a visible Download draft PDF ({bar0!r})")
-    await A.screenshot(path=SH+"review_draft_phone.png")
-    A.once("dialog", lambda d: asyncio.ensure_future(d.accept()))   # no soil map yet: make it anyway
-    fnd, txtd, _ = await pdf_text(A, lambda: A.evaluate("document.querySelector('[data-sb=\"draft\"]').click()"), "draft.pdf")
-    print("  draft file:", fnd)
-    check("DRAFT" in txtd and "not signed" in txtd and "DRAFT" in fnd, "draft PDF says DRAFT — not signed (file name too)")
-    check(not re.search(r"Report \d{4}-\d{4}", txtd), "no report number on the draft")
+    check(await A.evaluate("document.getElementById('finBar').hidden") and not await A.evaluate("!!document.querySelector('[data-sb=\"draft\"]')"), "not signed yet: no top bar, no draft PDF (user, 2026-12-04)")
     await tap("#signFab"); await A.wait_for_selector("#signDlg:not([hidden])"); await A.wait_for_timeout(300)
     blk = await A.evaluate("[...document.querySelectorAll('.sglist.blk .sgl')].map(e=>e.textContent)")
     print("  blockers:", blk)
+    nsign = await A.evaluate("[...document.querySelectorAll('button')].filter(b=>b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden'&&/^Sign/.test(b.textContent.trim())).length")
+    check(nsign == 1, f"with the Sign & finalize panel open there's only one Sign button ({nsign})")
     check(not any("Sign in" in x or "signal" in x.lower() for x in blk), "no sign-in / no-signal blocker")
     check(any("signature" in x for x in blk) and any("stamp" in x for x in blk) and any("name" in x for x in blk), "check blocks signing without name / signature / stamp")
     check(await A.evaluate("document.getElementById('signGo').disabled"), "Sign button disabled while something blocks it")

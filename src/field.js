@@ -337,7 +337,9 @@ function applyPreset(f, i, val){
 
 
 let logPending = false;   // background updates (map look-ups) never redraw under the evaluator's typing
-function renderLogSafe(){ const a = document.activeElement; if(a && $("logBody").contains(a) && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")){ logPending = true; return; } renderLog(); }
+function renderLogSafe(){ const a = document.activeElement;   // never redraw under typing, an open dropdown or the small keypad (the slope arriving from the map closed the keypad)
+  if((a && $("logBody").contains(a) && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")) || (typeof kpSt !== "undefined" && kpSt) || (typeof pickSt !== "undefined" && pickSt)){ logPending = true; return; } renderLog(); }
+const logFlush = () => setTimeout(() => { if(logPending && logId && !kpSt && !pickSt){ logPending = false; renderLog(); } }, 0);
 $("logBody").addEventListener("focusout", () => setTimeout(() => { const a = document.activeElement; if(logPending && !(a && $("logBody").contains(a) && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT"))){ logPending = false; if(logId) renderLog(); } }, 0));
 
 function copyHole(it, src){ const f = fieldOf(it);
@@ -390,7 +392,7 @@ const hzDeep = f => { const d = Math.max(-Infinity, ...f.hz.map(z => numOr(Strin
 
 /* ---- small picker that opens right below (or above) the cell, instead of the phone's full-screen list ---- */
 let pickSt = null;
-function closePicker(){ if(pickSt && pickSt.btn) pickSt.btn.classList.remove("picking"); pickSt = null; const p = $("pickPop"); p.hidden = true; p.innerHTML = ""; }
+function closePicker(){ if(pickSt && pickSt.btn) pickSt.btn.classList.remove("picking"); pickSt = null; const p = $("pickPop"); p.hidden = true; p.innerHTML = ""; logFlush(); }
 function limDepthItems(f){ const deep = hzDeep(f), set = new Set();
   for(const z of f.hz) for(const v of [z.top, z.bot]) if(v !== "" && v != null && String(v) !== "0") set.add(String(v));
   return [{v: "__deep", l: deep != null ? ">" + deep : ">depth of hole"}, {v: "N/A", l: "N/A"}, ...[...set].sort((a, b) => +a - +b).map(v => ({v, l: v})), {v: "__other", l: "other…"}]; }
@@ -460,12 +462,12 @@ document.addEventListener("pointerdown", ev => { if(pickSt && !$("pickPop").cont
 /* ---- a small number keypad (user, 2026-12-04): depths and other numbers without the phone's half-screen keyboard — Review and the soil log ---- */
 let kpSt = null;
 function openKeypad(anchor, o, done, cancel){ closeKeypad(); const k = $("kpad"); kpSt = {anchor, done, cancel, v: String(o.value ?? "")};
-  $("kpT").textContent = o.title || ""; $("kpGT").hidden = !o.gt; kpSt.dash = true; kpShow(); k.hidden = false;   // a dash key always (user, 2026-12-04: it replaced NA)
+  $("kpT").textContent = o.title || ""; kpSt.dash = true; kpShow(); k.hidden = false;   // a dash key always (it replaced NA); no > or ✕ keys — tap outside to finish (user, 2026-12-04)
   const r = anchor.getBoundingClientRect(), w = k.offsetWidth, h = k.offsetHeight;
   let top = r.bottom + 4; if(top + h > innerHeight - 6) top = Math.max(6, r.top - h - 4);
   k.style.top = Math.round(top) + "px"; k.style.left = Math.round(Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width/2 - w/2))) + "px";
   if(anchor.classList) anchor.classList.add("picking"); }
-function closeKeypad(){ if(!kpSt) return; const a = kpSt.anchor; if(a && a.classList) a.classList.remove("picking"); kpSt = null; $("kpad").hidden = true; }
+function closeKeypad(){ if(!kpSt) return; const a = kpSt.anchor; if(a && a.classList) a.classList.remove("picking"); kpSt = null; $("kpad").hidden = true; logFlush(); }
 function kpShow(){ $("kpV").textContent = kpSt.v || "\u00a0"; }
 $("kpad").addEventListener("click", ev => { const b = ev.target.closest("button"); if(!b || !kpSt) return; const k = b.dataset.k;
   if(k === "ok"){ const s = kpSt; closeKeypad(); s.done(s.v.trim()); return; }
@@ -480,7 +482,7 @@ $("kpad").addEventListener("click", ev => { const b = ev.target.closest("button"
 document.addEventListener("pointerdown", ev => { if(kpSt && !$("kpad").contains(ev.target) && ev.target !== kpSt.anchor){ const s = kpSt; closeKeypad(); if(s.typed) s.done(s.v.trim()); else if(s.cancel) s.cancel(); } }, true);
 addEventListener("keydown", ev => { if(!kpSt) return; if(ev.key === "-" && kpSt.dash){ ev.preventDefault(); $("kpad").querySelector('[data-k="-"]').click(); return; } if(/^[0-9.]$/.test(ev.key)){ ev.preventDefault(); $("kpad").querySelector(`[data-k="${ev.key}"]`).click(); }
   else if(ev.key === "Backspace"){ ev.preventDefault(); $("kpad").querySelector('[data-k="del"]').click(); } else if(ev.key === "Enter"){ ev.preventDefault(); $("kpad").querySelector('[data-k="ok"]').click(); }
-  else if(ev.key === "Escape"){ ev.preventDefault(); $("kpad").querySelector('[data-k="x"]').click(); } }, true);
+  else if(ev.key === "Escape"){ ev.preventDefault(); const st = kpSt; closeKeypad(); if(st && st.cancel) st.cancel(); } }, true);
 $("logBody").addEventListener("scroll", () => { if(pickSt && !pickSt.placing && Date.now() - (pickSt.at || 0) > 300) closePicker(); }, {passive: true});
 /* limiting conditions in the soil log (user, 2026-12-04): on a touch screen a tap opens the small keypad, not the phone keyboard */
 function limKeypad(el){ const f = fieldOf(logHole()), k = el.dataset.lv, r = +el.closest("tr").dataset.r;
@@ -915,7 +917,7 @@ function openPinReport(it){ hidePinMenu(); if(it.priv) return; if((it.kind || "h
 function hidePinMenu(){ pinMenuFor = null; const p = $("holePop"); if(p) p.hidden = true; }
 $("hpOpen").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return; if((it.kind || "hole") === "hole") openLog(id); else openObs(id); });
 $("hpDel").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return;
-  if(confirm(`Delete ${it.label || "this point"}${holeHasData(it) ? "? Its soil report has data in it, and that will be deleted too." : "?"}`)) deleteItem(id, true); });
+  if(confirm(`Delete ${it.label || "this point"}? It goes to the Trash${holeHasData(it) ? " with its soil report" : ""} — you can restore it for 30 days.`)) deleteItem(id, true); });
 $("map").addEventListener("wheel", hidePinMenu, {passive: true});
 $("map").addEventListener("pointerdown", hidePinMenu);
 // job screen: Done moves a new job on to the site evaluation
@@ -1232,6 +1234,6 @@ async function fullReport(){
   if(!list.length){ note("No test hole has horizons yet", 3500); return; }
   const m = await mapCount();
   if(!m && !confirm("No soil map has been saved for this job yet (Create Map tab → Add map to report). Make the report without the map?")) return;
-  const r = await reportPages(); if(typeof draftMark === "function") draftMark(r.pages);   // "DRAFT — not signed" on every page (user, 2026-12-04)
-  save(pdfBytes(r.pages), fileBase() + "_soil_report_DRAFT.pdf", "application/pdf");
-  note(`Draft report saved (not signed): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.maps ? `, ${r.maps} soil map${r.maps > 1 ? "s" : ""}` : ""}, data page`, 4000); }
+  const r = await reportPages();
+  save(pdfBytes(r.pages), fileBase() + "_soil_report.pdf", "application/pdf");
+  note(`Report saved (not signed): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.maps ? `, ${r.maps} soil map${r.maps > 1 ? "s" : ""}` : ""}, data page`, 4000); }

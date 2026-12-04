@@ -147,6 +147,17 @@ function interiorPoint(rings){   // a spot inside the polygon for its label: mid
     for(let i = 0; i + 1 < xs.length; i += 2){ const w = xs[i+1] - xs[i]; if(!best || w > best.w) best = {w, p: [(xs[i] + xs[i+1])/2, y]}; } }
   return best ? best.p : centroid(rings[0]);
 }
+/* the soil symbol always on screen (user, 2026-12-04): when the polygon's usual label spot is off screen, a spot inside the part of the
+   polygon that is showing — the middle of its widest run across the visible area */
+function viewLabelPoint(s, e, r){ const m = 40*r, x0 = e[0] + m, x1 = e[2] - m, y0 = Math.max(e[1] + m, s.bb[1]), y1 = Math.min(e[3] - m, s.bb[3]);
+  if(s.lab[0] >= x0 && s.lab[0] <= x1 && s.lab[1] >= e[1] + m && s.lab[1] <= e[3] - m) return s.lab;
+  if(y1 <= y0) return null; let best = null;
+  for(const f of [0.5, 0.3, 0.7, 0.15, 0.85]){ const y = y0 + (y1 - y0)*f, xs = [];
+    for(const rg of s.rings) for(let i = 0, j = rg.length - 1; i < rg.length; j = i++){ const [ax, ay] = rg[i], [bx, by] = rg[j];
+      if((ay > y) !== (by > y)) xs.push(ax + (y - ay)*(bx - ax)/(by - ay)); }
+    xs.sort((a, b) => a - b);
+    for(let i = 0; i + 1 < xs.length; i += 2){ const a = Math.max(xs[i], x0), b = Math.min(xs[i+1], x1), w = b - a; if(w > 0 && (!best || w > best.w)) best = {w, p: [(a + b)/2, y]}; } }
+  return best && best.w/r >= 26 ? best.p : null; }
 function addSoil(id, sym, name, drain, hydric, rings){
   if(store.soils.has(id) || !rings.length) return;
   store.soils.set(id, {id, sym: String(sym || "").trim(), name: String(name || "").trim(), drain: drain || "", hydric: hydric || "", rings, bb: bbox(rings), lab: interiorPoint(rings)});
@@ -596,9 +607,11 @@ function render(){
     for(const [name, c] of byName){ c.list.sort((a, b) => a.d - b.d);
       for(const k of c.list.slice(0, 40)) if(label(name, k.mx, k.my, {...L, size: k.small ? 12 : RS, bold: true, angle: k.ang, color: aer ? "#fff7d6" : "#7c2d12"})) break; }
   }
-  if(on("L_soils") && view.z >= LMIN.soils) for(const s of store.soils.values()){
-    if(!s.sym || !vis(s.bb, e) || (s.bb[2]-s.bb[0])/r < 26) continue;
-    label(s.sym, (s.lab[0]-e[0])/r, (e[3]-s.lab[1])/r, {...L, size: 12.5, bold: true, color: aer ? "#ffe14d" : "#7c2d12"}); }
+  if(on("L_soils") && on("T_soils") && view.z >= LMIN.soils) for(const s of store.soils.values()){   // the symbols can be turned off: Layers → Labels (user)
+    s.vlab = null; if(!s.sym || !vis(s.bb, e) || (s.bb[2]-s.bb[0])/r < 26) continue;
+    const p = viewLabelPoint(s, e, r); if(!p) continue;
+    if(label(s.sym, (p[0]-e[0])/r, (e[3]-p[1])/r, {...L, size: 12.5, bold: true, color: aer ? "#ffe14d" : "#7c2d12"}) !== false) s.vlab = p; }
+  else for(const s of store.soils.values()) s.vlab = null;
   if(on("T_contours") && CL.length) contourLadder(CL, e, r, {...L, size: 11, color: aer ? "#ffd9a8" : "#7a4a14"});
   if(anyParcelLabel && !$("T_selonly").checked && on("L_parcels") && view.z >= LMIN.parcelLabels){
     for(const f of store.parcels.values()){ if(selected.has(f.id) || !vis(f.bb, e)) continue;
