@@ -23,8 +23,7 @@ const types = {".html": "text/html", ".js": "text/javascript", ".png": "image/pn
 const ASSETS = {fetch: async req => { let p = decodeURIComponent(new URL(req.url).pathname); if(p.endsWith("/")) p += "index.html";
   const f = path.join(root, p); if(!f.startsWith(root) || !fs.existsSync(f)) return new Response("Not found", {status: 404});
   return new Response(fs.readFileSync(f), {headers: {"content-type": types[path.extname(f)] || "application/octet-stream"}}); }};
-const env = {DB, IDXA, IDXP, IDXO, ASSETS, CLERK_PK: "", TEST_AUTH: "yes-local-tests-only", OFFLINE: false,
-  ...(process.env.MAIL_API ? {MAIL_API: process.env.MAIL_API, RESEND_API_KEY: "test-key", MAIL_FROM: "Reports <reports@example.test>"} : {})};   // tests/email_report.py: a fake email service
+const env = {DB, IDXA, IDXP, IDXO, ASSETS, CLERK_PK: "", TEST_AUTH: "yes-local-tests-only", OFFLINE: false};
 
 http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);

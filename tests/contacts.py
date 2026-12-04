@@ -33,7 +33,7 @@ async def main():
     await A.tap("#ctX"); await A.tap(".jobcard"); await A.wait_for_timeout(400)
     await A.tap('#topBar [data-mode="job"]'); await A.wait_for_selector("#jobDlg:not([hidden])")
     check(not await A.evaluate("!!document.querySelector('#jobBody .rgrow, #jobBody [data-rg]')"), "Job info has no Report goes to row (user)")
-    await A.evaluate("(()=>{const c=JSON.parse(localStorage.getItem('osm1-contacts'))[0]; __osm.meta.designerId=c.id; __osm.meta.designerName=c.name})()")
+    await A.evaluate("(()=>{const c=JSON.parse(localStorage.getItem('osm1-contacts'))[0]; __osm.meta.clientId=c.id; __osm.meta.client=c.name})()")
     await A.tap("#jobDone"); await A.wait_for_timeout(500)
     await A.evaluate("document.querySelector('#fileMenu [data-act=\"contacts\"]').click()"); await A.wait_for_selector("#ctDlg:not([hidden])"); await A.wait_for_timeout(200)
     await A.tap(".cthead"); await A.wait_for_timeout(200)

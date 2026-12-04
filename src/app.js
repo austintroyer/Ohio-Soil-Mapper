@@ -655,13 +655,11 @@ mapEl.addEventListener("pointerdown", ev => {
     const h = hitTest(p[0], p[1], tolFor(ev));
     if(h){ const it = h.item;
       if(it.type === "pin" && curMode() !== "map") h.kind = "body";
-      if(h.kind === "vtx" && typeof holeLocked === "function" && holeLocked(it)) h.kind = "body";   // field modes: a pin is one target (tap = actions, hold = move)
       if(h.kind === "mid"){ drag = {kind: "mid", item: it, i: h.i, before: snap(), started: false}; }
       else if(h.kind === "vtx"){ drag = {kind: "vtx", item: it, i: h.i, before: snap(), started: false, glue: gluedEnds(it)}; selVtx = h.i; }
       else if(h.kind === "leader"){ drag = {kind: "leader", item: it, before: snap(), started: false}; }
       else { drag = {kind: "body", item: it, before: snap(), start: toMap(p[0], p[1]), orig: it.pts.map(q => q.slice()), lead: it.leader && it.leader.slice(), started: false, wasSel: selId === it.id, glue: gluedEnds(it)};
-        if(typeof holeLocked === "function" && holeLocked(it)){ drag.hold = true; drag.armed = false; }   // signed report: its test holes never move (a drag pans the map)
-        else if(it.type === "pin" && curMode() !== "map"){ hidePinMenu(); const d0 = drag; drag.hold = true; drag.armed = false;   // field modes: a pin only moves after a press-and-hold
+        if(it.type === "pin" && curMode() !== "map"){ hidePinMenu(); const d0 = drag; drag.hold = true; drag.armed = false;   // field modes: a pin only moves after a press-and-hold
           setTimeout(() => { if(drag === d0 && !d0.started && (tPan ? moved < 8 : tMax < SLOP)){ d0.armed = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} note(`Moving ${it.label || "point"} — drag it, then let go`, 2500); } }, 450); }
         if(selId !== it.id){ selId = it.id; selVtx = -1; renderPanel(); } }
       schedule(); return; }
@@ -790,7 +788,6 @@ document.addEventListener("keydown", ev => {
   const k = ev.key.toLowerCase();
   if((ev.ctrlKey || ev.metaKey) && k === "z"){ ev.preventDefault(); ev.shiftKey ? doRedo() : doUndo(); return; }
   if((ev.ctrlKey || ev.metaKey) && k === "y"){ ev.preventDefault(); doRedo(); return; }
-  if((ev.ctrlKey || ev.metaKey) && k === "s"){ ev.preventDefault(); saveFile(); return; }
   if(ev.ctrlKey || ev.metaKey || ev.altKey) return;
   if(k === "enter" && draft){ if(draft.type === "polyline" || draft.type === "area") finishDraft(); return; }
   if((k === "delete" || k === "backspace") && !draft && selId !== null){ ev.preventDefault(); if(selVtx >= 0) deleteVertex(); else deleteItem(selId); return; }
@@ -803,7 +800,7 @@ document.addEventListener("keydown", ev => {
 /* a test hole whose soil log has anything filled in asks first, however it's deleted (user, 2026-12-04) */
 function holeHasData(it){ const f = it && it.field; if(!f) return false;
   return (f.hz || []).some(h => h && Object.entries(h).some(([k, v]) => v != null && String(v).trim() !== "" && k !== "id")) || !!(f.notes && String(f.notes).trim()); }
-function deleteItem(id, asked){ const it0 = items.find(i => i.id === id); if(typeof holeLocked === "function" && holeLocked(it0)){ lockedNote(); return; }
+function deleteItem(id, asked){ const it0 = items.find(i => i.id === id);
   if(!asked && it0 && it0.type === "pin" && (it0.kind || "hole") === "hole" && holeHasData(it0) && !confirm(`Delete ${it0.label || "this test hole"}? Its soil report has data in it, and that will be deleted too.`)) return;
   const before = snap(); items = items.filter(i => i.id !== id); if(selId === id){ selId = null; selVtx = -1; } commit(before); }
 function deleteVertex(){ const it = items.find(i => i.id === selId); if(!it || selVtx < 0) return;
@@ -1015,9 +1012,6 @@ function renderProps(){
   /* the test hole's soil report opens from the report button on its row in the list (user, 2026-12-04) — no Soil log line here */
   if(selVtx >= 0 && (it.type === "line" || it.type === "poly")) h += `<button class="btn alt sm" type="button" data-act="delvtx">Remove selected point</button>`;
   box.innerHTML = h;
-  if(typeof holeLocked === "function" && holeLocked(it)){   // signed report: the hole's name and place are on it (sign.js)
-    for(const el of box.querySelectorAll('[data-k="label"], #pLat, #pLon, [data-act="del"]')) el.disabled = true;
-    box.insertAdjacentHTML("beforeend", `<p class="hint">On signed report ${esc(repName(meta.report))} — its name and place can't change. Review → Unlock to edit to change them.</p>`); }
   // fade whatever doesn't apply right now
   const fades = () => {
     const f = $("rFillPct"); if(f) f.classList.toggle("off", (st.fill || "none") === "none");
@@ -1157,9 +1151,6 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "docs") openDocs(); if(a === "rename") openRename();
   if(a === "contacts") openContacts();
   if(a === "offline") saveOffline();
-  if(a === "export") openExport();
-  if(a === "open") $("openFile").click();
-  if(a === "save") saveFile();
   if(a === "import") $("importFile").click();
   if(a === "styles") openLibrary();
   if(a === "form") formPDF();
@@ -1168,9 +1159,6 @@ $("fileMenu").addEventListener("click", ev => { const a = ev.target.dataset && e
   if(a === "simgps") simSet(!simGps);
   if(a === "install" && window.__installApp) window.__installApp(); });
 function fileBase(){ const s = [meta.client, meta.address || meta.parcel].filter(Boolean).join(" ") || "soil-map"; return s.replace(/[^A-Za-z0-9 _.-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 60) || "soil-map"; }
-function saveFile(){ save(new TextEncoder().encode(JSON.stringify(projectJSON(), null, 1)), fileBase() + ".soilmap.json", "application/json"); note("Map file saved"); }
-$("openFile").addEventListener("change", async () => { const f = $("openFile").files[0]; $("openFile").value = ""; if(!f) return;
-  try { const before = snap(); loadProject(JSON.parse(await f.text())); undo.push(before); touched(); fitItems(); note("Opened " + f.name); } catch(e){ alert(e.message || "Couldn't open that file."); } });
 function save(bytes, name, type){
   const url = URL.createObjectURL(bytes instanceof Blob ? bytes : new Blob([bytes], {type}));
   const el = document.createElement("a"); el.href = url; el.download = name; document.body.append(el); el.click(); el.remove();

@@ -10,7 +10,7 @@ async function refreshPast(){
     const m = r.data.meta || {};
     for(const it of r.data.items || []){ if(it.type !== "pin" || (it.kind || "hole") !== "hole" || !it.field || !(it.field.hz || []).length) continue;
       const [lon, lat] = it.pts[0], p = toMerc(lon, lat);
-      out.push({job: r.id, jobName: r.name, label: it.label || "Test hole", lon, lat, p, f: it.field, date: it.field.date || "", no: m.report ? repName(m.report) : "", county: m.county || ""}); } }
+      out.push({job: r.id, jobName: r.name, label: it.label || "Test hole", lon, lat, p, f: it.field, date: it.field.date || "", county: m.county || ""}); } }
   pastHoles = out; pastFor = meta.jobId; if(typeof schedule === "function") schedule(); }
 function pastOn(){ return $("L_past").checked && curMode() !== "map"; }
 function drawPast(e, r){
@@ -30,7 +30,7 @@ function pastSummary(f){ const up = s => String(s || "").toUpperCase();
   const lim = ["pswt", "restrictive"].map(k => { try { const l = limOf(f, k); return l.v && !l.blank ? `${k === "pswt" ? "PSWT" : "Restrictive"} ${l.v}` : ""; } catch(e){ return ""; } }).filter(Boolean).join(" · ");
   return {hz, lim}; }
 function showPast(h, px, py){ const pop = $("pastPop"), s = pastSummary(h.f); pop.dataset.job = h.job;
-  pop.innerHTML = `<b>${esc(h.label)} — ${esc(h.jobName)}</b><span>${esc([h.date, h.county ? h.county + " Co." : "", h.no ? "report " + h.no : ""].filter(Boolean).join(" · "))}</span>` +
+  pop.innerHTML = `<b>${esc(h.label)} — ${esc(h.jobName)}</b><span>${esc([h.date, h.county ? h.county + " Co." : ""].filter(Boolean).join(" · "))}</span>` +
     `<span class="pph">${esc(s.hz)}</span>${s.lim ? `<span>${esc(s.lim)}</span>` : ""}<div class="row"><button type="button" class="btn sm" data-pjob="1">Open job</button><button type="button" class="btn alt sm" data-px="1">Close</button></div>`;
   pop.hidden = false; const w = pop.offsetWidth, hg = pop.offsetHeight;
   pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, px - w/2)) + "px"; pop.style.top = (py + 14 + hg < innerHeight - 8 ? py + 14 : Math.max(8, py - 20 - hg)) + "px"; }

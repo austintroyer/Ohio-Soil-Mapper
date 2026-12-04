@@ -37,8 +37,6 @@ async def tour(b, tag, mob):
   await tap("#signFab"); await pg.wait_for_selector("#signDlg:not([hidden])"); await shot(pg, f"{tag}_14_signready")
   pg.once("dialog", lambda d: asyncio.ensure_future(d.accept())); await tap("#signGo"); await pg.wait_for_function("document.getElementById('signT').textContent==='Signed'", timeout=15000); await shot(pg, f"{tag}_15_signed")
   await tap("#signX"); await shot(pg, f"{tag}_16_review_signed")
-  await pg.evaluate("document.querySelector('[data-sb=\"send\"]').click()"); await pg.wait_for_selector("#sendDlg:not([hidden])"); await shot(pg, f"{tag}_17_send"); await tap("#sendX")
-  await pg.evaluate("document.querySelector('[data-sb=\"list\"]').click()"); await shot(pg, f"{tag}_18_signedreports"); await tap("#repX")
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"docs\"]').click()"); await shot(pg, f"{tag}_19_documents"); await tap("#docX")
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"contacts\"]').click()"); await tap("#ctNew"); await pg.fill("#ce_name", "Pat Example"); await pg.fill("#ce_email", "pat@example.com"); await pg.fill("#ce_phone", "330-555-0177")
   await shot(pg, f"{tag}_20_contact_edit"); await tap("#ceGo"); await shot(pg, f"{tag}_21_contacts"); await tap("#ctX")

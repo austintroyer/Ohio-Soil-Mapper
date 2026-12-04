@@ -1,4 +1,4 @@
-# Sign & finalize end to end: signature/stamp pictures, report numbers, no lock (edit after signing, Sign again keeps the number), signed PDFs kept + synced, job status.
+# Sign & finalize end to end: signature/stamp pictures, draft PDF before signing, signing with no signal, no report numbers, no lock (edit after signing, Sign again replaces the PDF), signed PDFs kept + synced, job status.
 # needs: TEST_AUTH=yes-local-tests-only node tests/devserver.mjs 8787 <fresh db>; test pictures from tests/make_sig_imgs.py in /tmp/testimg
 import asyncio, subprocess, re, sys
 from playwright.async_api import async_playwright
@@ -39,9 +39,18 @@ async def main():
     # Review: the Sign button is there and on top
     await A.evaluate("document.querySelector('#topBar [data-mode=\"finalize\"]').click()"); await A.wait_for_selector("#finView:not([hidden])"); await A.wait_for_timeout(400)
     check(await A.evaluate(topmost("#signFab")), "Review shows a visible Sign & finalize button")
+    bar0 = await A.inner_text("#finBar")
+    check("Not signed yet" in bar0 and await A.evaluate(topmost('#finBar [data-sb="draft"]')), f"Review bar: Not signed yet + a visible Download draft PDF ({bar0!r})")
+    await A.screenshot(path=SH+"review_draft_phone.png")
+    A.once("dialog", lambda d: asyncio.ensure_future(d.accept()))   # no soil map yet: make it anyway
+    fnd, txtd, _ = await pdf_text(A, lambda: A.evaluate("document.querySelector('[data-sb=\"draft\"]').click()"), "draft.pdf")
+    print("  draft file:", fnd)
+    check("DRAFT" in txtd and "not signed" in txtd and "DRAFT" in fnd, "draft PDF says DRAFT — not signed (file name too)")
+    check(not re.search(r"Report \d{4}-\d{4}", txtd), "no report number on the draft")
     await tap("#signFab"); await A.wait_for_selector("#signDlg:not([hidden])"); await A.wait_for_timeout(300)
     blk = await A.evaluate("[...document.querySelectorAll('.sglist.blk .sgl')].map(e=>e.textContent)")
     print("  blockers:", blk)
+    check(not any("Sign in" in x or "signal" in x.lower() for x in blk), "no sign-in / no-signal blocker")
     check(any("signature" in x for x in blk) and any("stamp" in x for x in blk) and any("name" in x for x in blk), "check blocks signing without name / signature / stamp")
     check(await A.evaluate("document.getElementById('signGo').disabled"), "Sign button disabled while something blocks it")
     await A.screenshot(path=SH+"sign_check_blocked_phone.png")
@@ -74,14 +83,16 @@ async def main():
     print("  warnings:", warn)
     check(not await A.evaluate("document.querySelector('.sglist.blk')") and any("soil map" in x for x in warn), "only warnings left (no soil map)")
     await A.screenshot(path=SH+"sign_check_ok_phone.png")
+    await A.context.set_offline(True)   # no signal on site: signing still works (user, 2026-12-04)
     A.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
     await tap("#signGo"); await A.wait_for_function("document.getElementById('signT').textContent==='Signed'", timeout=15000)
-    rep = await A.evaluate("__osm.meta.report"); print("  report:", {k: rep[k] for k in ("no", "rev", "state")})
-    check(rep["no"].endswith("-0001") and rep["state"] == "signed", "signed with the next number from the account (…-0001)")
+    rep = await A.evaluate("__osm.meta.report"); print("  report:", rep)
+    check(rep["state"] == "signed" and "no" not in rep, "signed with no signal, no report number")
+    await A.context.set_offline(False)
     await A.screenshot(path=SH+"signed_phone.png")
     fn, txt, imgs = await pdf_text(A, lambda: A.evaluate("document.getElementById('signDl').click()"), "signed1.pdf")
     print("  file:", fn); nimg = len([l for l in imgs.splitlines()[2:] if l.strip()])
-    check(re.search(r"Report \d{4}-0001", txt) and "Signed" in txt and "Certified Soil Evaluator" in txt, "PDF has the report number, signed date and stamp wording")
+    check(not re.search(r"Report \d{4}-\d{4}", txt) and "DRAFT" not in txt and "Signed" in txt and "Certified Soil Evaluator" in txt, "PDF has the signed date and stamp wording, no report number")
     check(nimg >= 4, f"PDF has the signature + stamp pictures (with see-through masks): {nimg} images")
     await tap("#signX"); await A.wait_for_timeout(300)
     # signed, still editable
@@ -96,8 +107,8 @@ async def main():
     await tap("#jobDone"); await A.wait_for_timeout(200)
     # signing doesn't lock (user, 2026-12-04): edit freely, Sign again keeps the number
     await A.evaluate("document.querySelector('#topBar [data-mode=\"finalize\"]').click()"); await A.wait_for_timeout(300)
-    check("Download PDF" in await A.inner_text("#finBar") and "Unlock" not in await A.inner_text("#finBar") and "revision" not in (await A.inner_text("#finBar")).lower(), "signed bar: Send report, Download PDF — nothing to unlock")
-    check(not await A.evaluate("reportLocked()"), "a signed report isn't locked")
+    check("Download PDF" in await A.inner_text("#finBar") and "Unlock" not in await A.inner_text("#finBar") and "revision" not in (await A.inner_text("#finBar")).lower(), "signed bar: Download PDF — nothing to unlock")
+    check("Email" not in await A.inner_text("#finBar") and not await A.evaluate("!!document.getElementById('sendDlg')"), "no Email report anywhere (user: removed for now)")
     await A.evaluate("(()=>{const H=__osm.items.find(i=>i.type==='pin');H.field.hz[2].cons='fi';__osm.commit(__osm.snap());})()"); await A.wait_for_timeout(500)
     await A.evaluate("document.querySelector('#topBar [data-mode=\"job\"]').click()"); await tap("#jobDone"); await A.evaluate("document.querySelector('#topBar [data-mode=\"finalize\"]').click()"); await A.wait_for_timeout(300)
     check(await A.evaluate(topmost("#signFab")) and (await A.inner_text("#signFab")).strip() == "Sign again" and "Changed since it was signed" in await A.inner_text("#finBar"), "after a change: Sign again, and the bar says it changed since signing")
@@ -107,8 +118,8 @@ async def main():
     await tap("#signGo"); await A.wait_for_function("document.getElementById('signT').textContent==='Signed'", timeout=15000)
     fn2, txt2, _ = await pdf_text(A, lambda: A.evaluate("document.getElementById('signDl').click()"), "signed2.pdf")
     print("  file:", fn2)
-    check("Revision" not in txt2 and re.search(r"Report \d{4}-0001", txt2), "re-signed PDF keeps the number, no revision wording")
-    check((await A.evaluate("__osm.meta.report.no")).endswith("0001") and len(await A.evaluate("__osm.meta.report.versions")) == 1, "same report number; only the latest kept")
+    check("Revision" not in txt2 and not re.search(r"Report \d{4}-\d{4}", txt2), "re-signed PDF: no number, no revision wording")
+    check(len(await A.evaluate("__osm.meta.report.versions")) == 1, "only the latest signed PDF kept")
     await tap("#signX"); await A.wait_for_timeout(200)
     # account: backup + status on the Jobs page
     await A.evaluate("__osm.syncNow()"); await A.wait_for_timeout(500); await A.evaluate("__osm.syncNow()"); await A.wait_for_timeout(500)
@@ -117,7 +128,7 @@ async def main():
     check(any(j["reps"] for j in srv["jobs"]), "signed PDF backed up to the account")
     await tap("#finX"); await A.wait_for_timeout(300); await tap("#topJobs"); await A.wait_for_selector("#jobsPage:not([hidden])"); await A.wait_for_timeout(300)
     st = await A.evaluate("[...document.querySelectorAll('.jst')].map(e=>e.textContent)"); print("  job tags:", st)
-    check(any("Completed" in s and "0001" in s and "Rev" not in s for s in st), "job card shows Completed · report number")
+    check("Completed" in st and not any("0001" in s for s in st), "job card shows Completed (no number)")
     await A.screenshot(path=SH+"jobs_status_phone.png")
     check(await A.evaluate(topmost('#jobsFilt [data-f="done"]')), "status filter visible")
     # second device on the same account gets the job, its status and the signed PDFs
@@ -127,18 +138,15 @@ async def main():
     await B.click('#jobsFilt [data-f="done"]'); await B.wait_for_timeout(100)
     names = await B.evaluate("[...document.querySelectorAll('#jobsBody .jobcard b')].map(e=>e.textContent)"); print("  device B completed:", names)
     check(names == ["Test Job One"], "other device: job listed under Completed")
-    await B.fill("#jobsQ", "0001"); await B.wait_for_timeout(100)
-    check(await B.evaluate("document.querySelectorAll('#jobsBody .jobcard').length") == 1, "search by report number finds it")
+    await B.fill("#jobsQ", "test job"); await B.wait_for_timeout(100)
+    check(await B.evaluate("document.querySelectorAll('#jobsBody .jobcard').length") == 1, "search by name finds it")
     await B.screenshot(path=SH+"jobs_status_desktop.png")
     await B.click(".jobcard"); await B.wait_for_timeout(500)
     await B.click('#modeBar [data-mode="finalize"]'); await B.wait_for_timeout(500)
     await B.screenshot(path=SH+"review_signed_desktop.png")
     check(await B.evaluate(topmost("#finBar button[data-sb=\"dl\"]")) and await B.evaluate(topmost("#finBar b")), "desktop: Signed bar text and Download PDF visible (not behind the search bar or side panel)")
     fnB, txtB, _ = await pdf_text(B, lambda: B.evaluate("document.querySelector('[data-sb=\"dl\"]').click()"), "signed_deviceB.pdf")
-    check(re.search(r"Report \d{4}-0001", txtB) and "Revision" not in txtB, "other device can download the signed report from the account")
-    # numbering: can't go back onto a used number; next is 0008
-    r = await B.evaluate("fetch('/api/report-number?year='+new Date().getFullYear(),{headers:{authorization:'Bearer test:signer'}}).then(r=>r.json())"); print("  counter:", r)
-    check(r["next"] == 2 and r["used"] == 1, "next number is 0002 after signing 0001")
+    check("Signed" in txtB and "Revision" not in txtB, "other device can download the signed report from the account")
     await B.screenshot(path=SH+"settings_sig_desktop.png")
     print("errors:", ea, eb)
     if ea or eb: fails.append("page errors")

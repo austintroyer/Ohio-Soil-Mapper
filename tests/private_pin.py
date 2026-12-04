@@ -36,14 +36,7 @@ async def main():
       check(await pg.evaluate("__osm.items.filter(i=>i.type==='pin'&&!i.priv).length") == 1, f"{tag}: the observation is a normal item")
       # tap a private pin: the little menu says private, no Open
       await pg.evaluate("(()=>{const it=__osm.items.find(i=>i.priv);__osm.view={...__osm.view,cx:it.pts[0][0],cy:it.pts[0][1]}})()"); await pg.wait_for_timeout(400)
-      # designer files leave them out
-      await mode("map"); await pg.wait_for_timeout(300)
-      await pg.evaluate("document.querySelector('#fileMenu [data-act=\"export\"]').click()"); await pg.wait_for_timeout(200)
-      async with pg.expect_download() as d: await pg.evaluate("document.querySelector('#expDlg [data-exp=\"csv\"]').click()")
-      csv = open(await (await d.value).path()).read()
-      async with pg.expect_download() as d: await pg.evaluate("document.querySelector('#expDlg [data-exp=\"dxf\"]').click()")
-      dxf = open(await (await d.value).path()).read()
-      check("Spring" in csv and "Gas line" not in csv and "Spring" in dxf and "Gas line" not in dxf, f"{tag}: the designer's CSV and DXF leave the private pins out")
+      await mode("map"); await pg.wait_for_timeout(300)   # (the designer export was removed — user, 2026-12-04)
       check("Gas line" in await pg.inner_text("#ilist") if await pg.evaluate("!!document.getElementById('ilist').offsetParent") else True, f"{tag}: Create Map still lists them (to draw over)")
       check(errs == [], f"{tag}: no errors {errs}")
       await ctx.close()

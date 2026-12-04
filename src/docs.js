@@ -1,7 +1,6 @@
 /* ============================ the job's Documents area (user, 2026-12-03) ============================
    One place per job for everything that goes with it: the signed reports (every version), the soil map picture, files added to
-   the job (site plan, permit application, anything the designer or client sends — photo, PDF, any file) and the list of who the
-   report was sent to. Files: the list lives in the job (meta.docs = [{id, name, type, size, at}], so it syncs with the job);
+   the job (site plan, permit application, anything the designer or client sends — photo, PDF, any file). Files: the list lives in the job (meta.docs = [{id, name, type, size, at}], so it syncs with the job);
    the bytes are kept on the device (IndexedDB doc:<jobId>:<docId>) and backed up to the account (job record docDirty →
    sync PUT /api/jobs/:id/docs/:doc; deletes queued in docGone). Another device fetches a file when it's opened. */
 const DOC_MAX = 10e6;
@@ -23,8 +22,8 @@ async function renderDocs(){
   const rp = meta.report, docs = [...(meta.docs || [])].filter(d => d.kind !== "map").reverse(), maps2 = extraMaps(), map = await map1(), signedIn = typeof ACC !== "undefined" && ACC.user;
   const rec = await JOBS.get(meta.jobId), dirty = new Set((rec && rec.docDirty) || []);
   let h = `<h4>Signed reports</h4>`;
-  if(rp && (rp.versions || []).length) h += `<ul class="replist">${[...rp.versions].reverse().slice(0, 1).map((v, i) => `<li><span class="dic pdf">PDF</span><div><div class="rlt"><b>${esc(rp.no)}</b>${i === 0 ? (rp.state === "signed" ? `<i class="jst done">current</i>` : `<i class="jst">revision ${rp.rev + 1} in progress</i>`) : `<i class="jst">replaced</i>`}</div>` +
-      `<span>Signed ${fmtDate(v.at)}</span></div><button type="button" class="btn alt sm" data-rdl="${v.rev}">Download</button>${i === 0 && rp.state === "signed" ? `<button type="button" class="btn sm" data-dsend="1">Send</button>` : ""}</li>`).join("")}</ul>`;
+  if(rp && (rp.versions || []).length) h += `<ul class="replist">${[...rp.versions].reverse().slice(0, 1).map((v, i) => `<li><span class="dic pdf">PDF</span><div><div class="rlt"><b>Signed report</b><i class="jst done">current</i></div>` +
+      `<span>Signed ${fmtDate(v.at)}</span></div><button type="button" class="btn alt sm" data-rdl="${v.rev}">Download</button></li>`).join("")}</ul>`;
   else h += `<p class="hint">Not signed yet — Review → Sign &amp; finalize. The signed report is kept here.</p>`;
   h += `<h4>Soil maps</h4>` + (map ? `<ul class="replist"><li><span class="dic img">MAP</span><div><b>Soil map 1</b><span>${meta.mapSaved ? "Added " + esc(meta.mapSaved) + " · " : ""}${fmtSize(map.jpg.length)} · goes in the report after the forms</span></div><button type="button" class="btn alt sm" data-mapdl="1">Download</button></li>${maps2.map((d, k) => `<li><span class="dic img">MAP</span><div><b>Soil map ${k + 2}</b><span>Added ${fmtDate(d.at)} · ${fmtSize(d.size || 0)}</span></div><button type="button" class="btn alt sm" data-dopen="${esc(d.id)}">Download</button><button type="button" class="jbtn del" data-ddel="${esc(d.id)}" aria-label="Delete soil map ${k + 2}" title="Delete">${JICON.del}</button></li>`).join("")}</ul>`
     : `<p class="hint">No soil map added yet — Create Map tab → Create map button → Add map to report.</p>`);
@@ -32,8 +31,6 @@ async function renderDocs(){
   h += docs.length ? `<ul class="replist">${docs.map(d => `<li><span class="dic ${DOC_ICON(d.type || "").toLowerCase()}">${DOC_ICON(d.type || "")}</span><div><b class="dname">${esc(d.name)}</b><span>${fmtSize(d.size || 0)} · added ${fmtDate(d.at)}${signedIn ? (dirty.has(d.id) ? " · not backed up yet" : " · backed up") : ""}</span></div>` +
       `<button type="button" class="btn alt sm" data-dopen="${esc(d.id)}">Open</button><button type="button" class="jbtn del" data-ddel="${esc(d.id)}" aria-label="Delete ${esc(d.name)}" title="Delete">${JICON.del}</button></li>`).join("")}</ul>` : "";
   h += `<div class="row"><button type="button" class="btn alt" data-dadd="1">+ Add files</button></div><p class="hint" id="docMsg" hidden></p>`;
-  const sent = [...(meta.sent || [])].reverse();
-  if(sent.length) h += `<h4>Sent</h4><ul class="replist">${sent.map(s => `<li><div><b>${esc(s.to || "(address typed in the mail app)")}</b><span>${fmtDate(s.at)} · ${esc(rp ? rp.no : "")}${s.rev > 1 ? " Rev. " + s.rev : ""} · ${s.how === "link" ? (s.off ? "link (turned off)" : "link") : "PDF attached"}</span></div></li>`).join("")}</ul>`;
   $("docBody").innerHTML = h; }
 function docMsg(t, bad){ const m = $("docMsg"); if(!m) return; m.hidden = !t; m.textContent = t || ""; m.classList.toggle("bad", !!bad); }
 async function addDocs(files){
@@ -49,7 +46,6 @@ $("docBody").addEventListener("click", async ev => {
   const t = ev.target.closest("button"); if(!t) return;
   if(t.dataset.dadd){ $("docFile").value = ""; $("docFile").click(); }
   if(t.dataset.rdl) downloadSigned(+t.dataset.rdl);
-  if(t.dataset.dsend){ $("docDlg").hidden = true; openSend(); }
   if(t.dataset.mapdl){ const m = await IDB.get(mapKey(), Infinity); if(m) save(new Blob([m.jpg], {type: "image/jpeg"}), fileBase() + "_soil_map.jpg", "image/jpeg"); }
   if(t.dataset.dopen){ const d = (meta.docs || []).find(x => x.id === t.dataset.dopen); if(!d) return;
     docMsg("Opening…"); const b = await docBytes(d);

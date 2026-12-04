@@ -58,7 +58,7 @@ async function syncNow(){
       if(!(r.repDirty || []).length || r.deleted || !r.rev || (r.owner && r.owner !== uid)) continue;
       for(const v of r.repDirty){ const p = await IDB.get(`rpt:${r.id}:${v}`, Infinity); let ok = !p;   // gone from the device: nothing to send
         if(p){ const t = await accToken(); const res = await fetch(`/api/jobs/${encodeURIComponent(r.id)}/reports/${v}`, {method: "PUT", body: p.pdf,
-            headers: {authorization: "Bearer " + t, "content-type": "application/pdf", "x-report-at": String(p.at || Date.now()), "x-report-meta": encodeURIComponent(JSON.stringify({no: p.no, file: p.file, reason: p.reason || "", at: p.at}))}});
+            headers: {authorization: "Bearer " + t, "content-type": "application/pdf", "x-report-at": String(p.at || Date.now()), "x-report-meta": encodeURIComponent(JSON.stringify({file: p.file, at: p.at}))}});
           ok = res.ok; }
         if(ok){ const now = await JOBS.get(r.id); if(now) await JOBS.put({...now, repDirty: (now.repDirty || []).filter(x => x !== v)}); } }
     }

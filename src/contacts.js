@@ -1,7 +1,6 @@
 /* ============================ Clients (called Contacts in the code; renamed by the user 2026-12-03) ============================
    Designers, contractors, clients, health-department staff… Repeat designers and installers are most of the business.
-   Kept with the evaluator's settings (localStorage osm1-contacts, synced to the account like the profile). Each contact shows their jobs (jobs where they're the "Report goes to" contact, or that were sent to their email).
-   Job info → "Report goes to" picks one (meta.designerId / designerName); the Send screen starts with their email. */
+   Kept with the evaluator's settings (localStorage osm1-contacts, synced to the account like the profile). Each contact shows their jobs (jobs where they're the applicant, picked from the client list in Job info). */
 const CT_KEY = KEY + "-contacts";
 function contacts(){ try { const a = JSON.parse(localStorage.getItem(CT_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
 function saveContacts(a){ try { localStorage.setItem(CT_KEY, JSON.stringify(a)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); }
@@ -12,8 +11,7 @@ async function openContacts(pick, title){ ctPick = pick || null; ctOpenId = null
   $("ctDlg").hidden = false; renderContacts();   // open straight away; each contact's jobs fill in a moment later
   ctJobs = (await JOBS.all()).filter(r => !r.deleted && r.data); renderContacts(); }
 let ctJobs = [];
-function jobsOf(c){ const em = String(c.email || "").toLowerCase();
-  return ctJobs.filter(r => { const m = r.data.meta || {}; return m.designerId === c.id || (em && (m.sent || []).some(s => String(s.to || "").toLowerCase() === em)); }); }
+function jobsOf(c){ return ctJobs.filter(r => { const m = r.data.meta || {}; return m.clientId === c.id || m.designerId === c.id; }); }
 function renderContacts(){
   const q = $("ctQ").value.trim().toLowerCase(), all = contacts().sort((a, b) => ctLabel(a).localeCompare(ctLabel(b)));
   let list = q ? all.filter(c => [c.name, c.company, c.email, c.phone, String(c.phone || "").replace(/\D/g, ""), c.addr, c.addr2, c.note].join(" ").toLowerCase().includes(q)) : all;
@@ -34,7 +32,6 @@ function ctSave(){ const id = $("ceDlg").dataset.id, v = k => $("ce_" + k).value
   if(!c.name && !c.email && !c.phone){ $("ceMsg").hidden = false; $("ceMsg").textContent = "Put in at least a name or company, an email or a phone."; return; }
   if(c.email && !/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(c.email)){ $("ceMsg").hidden = false; $("ceMsg").textContent = "That email address doesn't look right."; return; }
   const all = contacts(), i = all.findIndex(x => x.id === c.id); if(i >= 0) all[i] = c; else all.push(c); saveContacts(all);
-  if(meta.designerId === c.id){ meta.designerName = ctLabel(c); touched(); }
   $("ceDlg").hidden = true; ctOpenId = c.id; if(!$("ctDlg").hidden) renderContacts(); if(ceDone){ const f = ceDone; ceDone = null; f(c); } }
 let ceDone = null;
 $("ctBody").addEventListener("click", async ev => { const b = ev.target.closest("[data-cto],[data-cted],[data-ctjob],[data-ctpick]"); if(!b) return;
@@ -68,7 +65,7 @@ document.addEventListener("pointerdown", ev => { const d = $("clDrop"); if(d && 
 let clAt = -1;
 function clDrop(q){ const d = $("clDrop"); if(!d) return; const n = String(q || "").trim().toLowerCase();
   const list = contacts().filter(c => c.name && (!n || c.name.toLowerCase().includes(n) || String(c.addr || "").toLowerCase().includes(n))).sort((a, b) => a.name.localeCompare(b.name));
-  if(!list.length || reportLocked()){ clHide(); return; }
+  if(!list.length){ clHide(); return; }
   clAt = -1; d.innerHTML = list.map(c => `<button type="button" role="option" data-cid="${esc(c.id)}" tabindex="-1">${esc(c.name)}</button>`).join("");
   d.hidden = false; const el = $("jobBody").querySelector('[data-j="client"]'); if(el) el.setAttribute("aria-expanded", "true"); }
 function clHide(){ const d = $("clDrop"); if(d) d.hidden = true; clAt = -1; const el = $("jobBody").querySelector('[data-j="client"]'); if(el) el.setAttribute("aria-expanded", "false"); }
@@ -84,12 +81,3 @@ $("jobBody").addEventListener("keydown", ev => { if(ev.target.dataset.j !== "cli
   else if(ev.key === "Enter" && clAt >= 0){ ev.preventDefault(); clPick(os[clAt].dataset.cid); }
   else if(ev.key === "Escape"){ ev.stopPropagation(); clHide(); } });
 
-/* Job info: who the report goes to */
-function rgHTML(){ const c = meta.designerId && ctById(meta.designerId);
-  return `<div class="rgrow"><span class="rglab">Report goes to</span>${meta.designerId ? `<span class="rgname"><b>${esc(c ? ctLabel(c) : meta.designerName || "Client")}</b>${c && c.email ? `<span>${esc(c.email)}</span>` : ""}</span><button type="button" class="btn alt sm" data-rg="pick">Change</button><button type="button" class="btn alt sm" data-rg="clear">Remove</button>`
-    : `<span style="flex:1"></span><button type="button" class="btn alt sm" data-rg="pick">Pick client</button><button type="button" class="btn alt sm" data-rg="new">+ New</button>`}</div>`; }
-function rgSet(c){ meta.designerId = c ? c.id : ""; meta.designerName = c ? ctLabel(c) : ""; touched(); jobsSaveCurrent(); openJob(false); }
-$("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[data-rg]"); if(!b) return; const a = b.dataset.rg;
-  if(a === "clear") rgSet(null);
-  if(a === "pick"){ $("jobDlg").hidden = true; openContacts(c => rgSet(c)); }
-  if(a === "new"){ ceDone = c => rgSet(c); ctEdit({}); } });

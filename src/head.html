@@ -375,8 +375,6 @@ details.job .grid2{margin-top:6px}
 .ll{display:flex;gap:6px;align-items:center}
 .jobline{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 10px}.jobline div{flex:1;display:grid}.jobline span{font-size:13px;color:var(--muted)}
 #jobBody h4{margin:6px 0 0;font-size:15px}
-.quick{position:sticky;top:-10px;z-index:2;background:#fff;padding:6px 0 4px;display:grid;gap:4px}
-.quick .inp{font-size:17px;min-height:48px}.quick .btn{min-height:48px}.quick .mic.on{background:var(--red);color:#fff;border-color:var(--red)}
 .hrow{display:flex;gap:10px;align-items:center;text-align:left;width:100%;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font:inherit;color:var(--ink)}
 .hrow b{min-width:44px;font-size:16px}.hrow span{flex:1;font-size:14px;color:var(--muted)}.hrow i{font-style:normal;font-size:22px;color:var(--muted)}
 .tblwrap{overflow-x:auto;border:2px solid #222;border-radius:4px;-webkit-overflow-scrolling:touch}
@@ -414,24 +412,13 @@ details.job .grid2{margin-top:6px}
 }
 @media (min-width:600px) and (max-height:500px){   /* phone on its side: tighter header, more rows on screen */
  .loghead{padding:6px 12px}.loghead h3{font-size:15px}.loghead .btn{min-height:32px}
- .quick{padding:2px 0}.quick .inp,.quick .btn{min-height:38px;font-size:15px}.quick .hint{display:none}
  .logbody{padding:6px 10px 16px;gap:6px}
 }
-.qt{border-collapse:collapse;width:100%;background:#fff;font:15px Figtree,system-ui,sans-serif}
-.qt th{font-size:12px;font-weight:700;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:2px solid var(--line)}.qt th span{font-weight:500}
-.qt td{border-bottom:1px solid var(--line);padding:2px 3px;height:52px}
-.qt .c{width:100%;min-height:46px;border:1px solid var(--line);border-radius:9px;background:#fff;font:16px Figtree,system-ui,sans-serif;color:var(--ink);padding:0 6px}
-.qt select.c{-webkit-appearance:none;appearance:none;text-align:center;text-align-last:center}.qt .c.sug{color:var(--ochre);font-style:italic}.qt .up{text-transform:uppercase;font-weight:700}
-.qt td.dep{white-space:nowrap;width:30%}.qt td.dep span{display:inline-block;min-width:26px;text-align:right;font-size:16px}.qt td.dep b{font-weight:400;padding:0 4px}.qt td.dep .c{width:58px;text-align:center}.qt td.dep .top{width:46px}
-.qt td:nth-child(2){width:22%}.qt td:nth-child(3){width:24%}.qt td.x{width:36px}.qt td.x button{border:0;background:none;color:var(--red);width:34px;height:44px;font-size:16px;cursor:pointer}
-.qt tr.blank .c{border-style:dashed}
 .lims2{display:grid;gap:6px}.lim2{display:grid;grid-template-columns:1fr;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .lim2 .chk{font-weight:700;min-height:40px}.lim2 .chk input{width:22px;height:22px}.lim2 .nf{font-size:13px;color:var(--muted)}
 .lim2:not(.on){grid-template-columns:1fr auto;align-items:center}.lim2.on{background:#f5f2ee}
 .lim2 .ll .num{width:80px;text-align:center}.lim2 .u{color:var(--muted)}
 @media (min-width:600px){.lim2.on{grid-template-columns:1fr auto 1.2fr;align-items:center}}
-.copyrow{display:flex;gap:8px;align-items:center;background:#eef5ff;border:1px solid #c9dcf7;border-radius:12px;padding:8px 10px}
-.copyrow span{font-weight:700;white-space:nowrap}.copyrow select{flex:1;min-width:0;min-height:44px}.copyrow .btn{min-height:44px}
 /* the soil-profile form (fz) and its limiting-conditions table */
 .fz th b{font-weight:700}.fz td .c{font-size:15px}.fz tr.blank td{background:#fafafa}
 .fz .k-hz{width:6%}.fz .k-dep{width:9%}.fz .k-mx,.fz .k-cx,.fz .k-dx{width:9%}.fz .k-tx{width:6%}.fz .k-cl{width:6%}.fz .k-fr{width:6.5%}.fz .k-gd{width:5%}.fz .k-sz{width:6%}.fz .k-ty{width:8%}.fz .k-cs{width:7%}.fz .k-ot{width:auto}.fz .k-del{width:3%}
@@ -453,7 +440,6 @@ details.job .grid2{margin-top:6px}
 .modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
 body:not([data-mode=map]) #toolbar{display:none!important}
 #jobBody h4{margin:6px 0 -2px}
-.jvisit{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto;gap:8px;align-items:end}
 .ibtn{width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:9px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.ibtn svg{width:20px;height:20px}.ibtn:disabled{opacity:.4;cursor:default}.ibtn:hover:not(:disabled){background:var(--soft)}
 .clwrap{position:relative}.clwrap .inp{width:100%;padding-right:46px}
 /* the saved-clients button (user, 2026-12-04): looks like its own button, same place at the right end of the box */
@@ -466,8 +452,8 @@ body.office #jobBody{grid-template-columns:minmax(0,1fr)!important;gap:4px!impor
 body.office #jobBody .g2,body.office #jobBody .g2.q{display:contents}
 body.office #jobBody .fl{grid-template-columns:172px minmax(0,1fr);align-items:center;column-gap:10px}
 body.office #jobBody .fl>span{margin:0;font-size:12.5px;line-height:1.2}
-body.office #jobBody .jvisit{display:flex;align-items:center;gap:6px}body.office #jobBody .jvisit>.fl:first-child{flex:1;min-width:0}
-body.office #jobBody .jvisit>.fl:nth-child(2){flex:0 0 128px;grid-template-columns:auto minmax(0,1fr);column-gap:6px}body.office #jobBody .jvisit .inp{padding:4px 5px;font-size:13.5px}
+
+
 body.office #jobBody h4{margin:8px 0 0!important}body.office #jobBody .apphead{margin-top:4px!important}
 body.office #jobBody .clsave{margin-top:0}body.office #jobDlg .dbox>.row:last-child{display:none}
 /* Job info as the user drew it (2026-12-03): centred section titles, label right-aligned beside each box, divider lines */
@@ -493,7 +479,7 @@ body[data-mode=map] .search,body[data-mode=map] #searchBtn{display:none!importan
 @media (max-width:819px){body:not(.office) #jobDlg{top:var(--jtop,0px)}body:not(.office) #jobDlg .dbox{max-height:calc(100dvh - var(--jtop,0px))!important;height:calc(100dvh - var(--jtop,0px))!important}}
 @media (min-width:820px){body:not(.office) #jobDlg .dbox{margin-top:var(--jtop,12px)!important;height:calc(100dvh - var(--jtop,12px) - 12px)!important}}
 #jobBody .clsave{display:flex;justify-content:flex-end;margin-top:-2px}body.office #jobBody .clsave .btn{min-height:30px;padding:0 10px;font-size:13px}
-.rglab{font-size:12.5px;font-weight:600;color:var(--muted);flex:none}.jnote{min-height:40px;resize:vertical}
+.jnote{min-height:40px;resize:vertical}
 /* computers: Job info fits without scrolling (user) — a wider column with fields in pairs */
 @media (min-width:820px){body.office #jobDlg .dbox{width:420px!important}}
 body.office[data-mode=job] .search,body.office[data-mode=job]:not(.searching) .search{left:432px!important}body.office[data-mode=job] .busy{left:432px!important}
@@ -501,7 +487,7 @@ body.office #jobBody{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-ga
 body.office #jobBody>.half,body.office #jobBody .g2>.fl{grid-column:auto}body.office #jobBody .g2:not(.q){display:contents}body.office #jobBody .g2.q{grid-column:auto;gap:8px}
 body.office #jobBody{gap:5px!important}body.office #jobBody .inp{min-height:34px;padding:4px 9px;font-size:14.5px}body.office #jobBody .fl>span{font-size:12px;margin-bottom:1px}
 body.office #jobBody h4{margin:6px 0 -1px;font-size:14px}body.office #jobBody .apphead{margin-top:6px}body.office #jobBody .apphead .btn{min-height:30px;padding:0 10px;font-size:13px}
-body.office #jobBody .ibtn{width:34px;height:34px}body.office #jobBody .jnote{min-height:34px}body.office #jobBody .rgrow .btn{min-height:30px;padding:0 10px;font-size:13px}
+body.office #jobBody .ibtn{width:34px;height:34px}body.office #jobBody .jnote{min-height:34px}
 body.office #jobDlg .dbox>.row:last-child{padding:8px 16px}body.office #jobDlg .dbox>.row:last-child .btn{min-height:40px}#jobBody .apphead{display:flex;align-items:center;gap:6px;margin-top:6px}#jobBody .apphead h4{flex:1;margin:0}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
 .sres.sugs #status:empty{display:none}
 #results .rrow{display:flex;align-items:center;gap:12px;padding:10px 14px}#results .ric{flex:none;width:22px;height:22px;color:var(--muted)}#results .ric svg{width:22px;height:22px;display:block}
@@ -771,7 +757,7 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
 #profDlg,#jobDlg,#hnDlg,#jnDlg,#libDlg{z-index:12}
-#signDlg,#repDlg,#sendDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}
+#signDlg,#docDlg,#qjDlg,#ctDlg{z-index:11}
 /* ===== computer (office) layout like Emlid Flow 360 (user): full-width top bar, item list left, map, job details right; Jobs page with a sidebar ===== */
 .otop,.oright-panel,.jpside,.jph1,.jpview{display:none}
 body.office .otop{display:flex;position:fixed;left:0;right:0;top:0;height:52px;z-index:8;background:var(--soil);color:#fff;align-items:center;gap:14px;padding:0 8px 0 12px;box-shadow:0 1px 0 rgba(0,0,0,.35)}
@@ -780,7 +766,7 @@ body.office .otop{display:flex;position:fixed;left:0;right:0;top:0;height:52px;z
 .ocrumb button{all:unset;cursor:pointer;color:#e9dccb;white-space:nowrap;border-radius:4px}.ocrumb button:hover{color:#fff;text-decoration:underline}.ocrumb button:focus-visible{outline:2px solid #fff}
 .ocrumb #oJob{color:#fff;font-weight:700;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 /* inside a job, the way out is a big Back (user, 2026-12-04) — it goes to All jobs */
-.brand .brandjobs.bigback{height:42px;padding:0 18px 0 14px;font-size:17px;font-weight:800;background:#fff;color:var(--soil);border:0;border-radius:11px;margin-right:-4px}
+.brand .brandjobs.bigback{height:34px;padding:0 15px 0 12px;font-size:15.5px;font-weight:800;background:#fff;color:var(--soil);border:0;border-radius:9px;margin-right:0}   /* a little inside the bar's edges (user) */
 #topJobs.bigback{background:var(--soil)!important;color:#fff!important;border-radius:11px}#topJobs.bigback svg{width:24px;height:24px}
 .ocrumb #oAll.bigback{background:#fff;color:var(--soil);font-weight:800;font-size:15.5px;padding:7px 16px 7px 12px;border-radius:10px;text-decoration:none}.ocrumb #oAll.bigback:hover{background:#f1ebe3;text-decoration:none}
 .otop .jst{background:rgba(255,255,255,.14);color:#f3e9dc;flex:none}.otop .jst.done{background:#2f7d46;color:#fff}
@@ -847,14 +833,13 @@ body.jdesk .jplist{max-width:1304px;padding:10px 32px 32px}
 .jgrid .jobcard .jc{padding:12px 4px 14px 14px}.jgrid .jobcard .jbtn{margin-top:6px}
 .jthumb{position:relative;overflow:hidden;background:#eef0eb}.jthumb svg{width:100%;height:100%;display:block}
 .jthumb.empty{display:grid;place-items:center;color:var(--muted);font-size:12.5px;background:repeating-linear-gradient(135deg,#f1efea 0 10px,#ecebe5 10px 20px)}
-.jgrid .jtoday,.jgrid .jempty{grid-column:1/-1}
+.jgrid .jempty{grid-column:1/-1}
 .jplist.jtab{display:block}@media (min-width:820px){body:not(.office) .jpview{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;flex:none}body:not(.office) .jpview button{min-height:36px!important}}   /* tablets too (user) */
 .jtable{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
 .jtable th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);background:#faf8f5}
 .jtable td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}.jtable tr:last-child td{border-bottom:0}.jtable td span{display:block;font-size:12.5px;color:var(--muted)}
 .jtable tr[data-jo]{cursor:pointer}.jtable tr[data-jo]:hover{background:#faf8f5}.jtable tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--ochre)}
 .jtable .jact{white-space:nowrap;width:1%}.jtable .jbtn{width:36px;height:36px}
-.jtoday{margin-bottom:2px}
 /* office layout (computers): no Evaluate step; Job info · Map · Review; the soil log docks beside the map */
 body.office [data-mode="evaluate"]{display:none!important}
 body.office .modebar{grid-template-columns:repeat(3,1fr)}body.office #modeBar [data-mode="map"],body.office #topBar [data-mode="map"]{order:2}body.office #modeBar [data-mode="finalize"],body.office #topBar [data-mode="finalize"]{order:3}
@@ -863,7 +848,7 @@ body.office .modebar{grid-template-columns:repeat(3,1fr)}body.office #modeBar [d
 .findock{display:flex;align-items:center;gap:10px;background:#fff;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);z-index:2}
 .findock .fdt{display:grid;min-width:0;flex:1}.findock b{font-size:15px}.findock span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fdx{border:0;background:transparent;width:36px;height:36px;border-radius:9px;font-size:24px;line-height:1;color:var(--muted);cursor:pointer}.fdx:hover{background:var(--soft);color:var(--ink)}
-body.dockopen .tools{right:calc(min(760px,52vw) + 12px)!important}body.dockopen #props{display:none!important}   /* the docked log replaces the style panel; Pin style swaps back */#offDlg,#expDlg{z-index:13}#ceDlg{z-index:13}
+body.dockopen .tools{right:calc(min(760px,52vw) + 12px)!important}body.dockopen #props{display:none!important}   /* the docked log replaces the style panel; Pin style swaps back */#offDlg{z-index:13}#ceDlg{z-index:13}
 .ctbar{display:flex;gap:8px;align-items:center}.ctsearch{border:1px solid var(--line)}.ctbar .btn{flex:none;white-space:nowrap}
 .ctlist{display:grid;gap:8px;align-content:start}
 .ctcard{border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
@@ -874,22 +859,18 @@ body.dockopen .tools{right:calc(min(760px,52vw) + 12px)!important}body.dockopen 
 .ctmore{grid-column:1/-1;display:grid;gap:8px;padding:0 12px 12px}
 .ctacts{display:flex;gap:6px;flex-wrap:wrap}.ctacts .btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;min-height:38px}.ctacts svg{width:17px;height:17px}
 .ctjobs{list-style:none;margin:0;padding:0;display:grid;gap:4px}.ctjobs button{all:unset;box-sizing:border-box;width:100%;display:flex;gap:8px;align-items:baseline;padding:7px 10px;border-radius:8px;background:var(--soft);cursor:pointer}.ctjobs span{font-size:12.5px;color:var(--muted);margin-left:auto}
-.rgrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rgname{display:grid;flex:1;min-width:0}.rgname span{font-size:12.5px;color:var(--muted)}
+
 .qjbtn{display:flex;align-items:center;gap:6px;background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important;padding:0 12px}.qjbtn svg{width:18px;height:18px;flex:none}
 @media (max-width:430px){.qjbtn span{display:none}.qjbtn{padding:0 11px}}
 .qjbody .fld{display:grid;gap:4px}.qjbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}.qjbody #qjPaste{justify-self:start}
 .dic{flex:none;width:40px;height:40px;border-radius:9px;background:var(--soft);color:var(--muted);display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.03em}
 .dic.pdf{background:#fde4e1;color:#a3261d}.dic.img{background:#e3eefc;color:#1d58b0}
-.replist .dname{overflow-wrap:anywhere}.replist .jbtn{width:40px;height:40px}#revDlg{z-index:12}
-.sendbody .fld{display:grid;gap:4px}.sendbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}
-.sendbody .seg label{flex:1;text-align:center;padding:8px 6px;font-weight:600;font-size:14px;cursor:pointer}.sendbody .seg input{position:absolute;opacity:0;pointer-events:none}
-.sendbody textarea{font-size:15px;line-height:1.4}
-.sdgo{display:flex;gap:8px;flex-wrap:wrap}.sdgo .btn{flex:1 1 180px}.sdgo .btn:disabled{opacity:.45;cursor:default}
-/* job status (user): In progress / Completed with the report number */
+.replist .dname{overflow-wrap:anywhere}.replist .jbtn{width:40px;height:40px}
+/* job status (user): In progress / Completed */
 .jt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}.jt b{min-width:0;max-width:100%}
 .jst{flex:none;font-style:normal;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:#f1ece6;color:#5e5144;white-space:nowrap;letter-spacing:.01em}
 .jst.done{background:#e2f2e6;color:#1d6b33}.jst.qk{background:transparent;color:#5e5144;box-shadow:inset 0 0 0 1px #d9cfc3}.jst.vis{background:#e6eefb;color:#1f4f9a}
-.jtoday{all:unset;box-sizing:border-box;display:block;width:100%;background:#e6eefb;color:#173f7c;border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer}
+
 .prow{display:flex;gap:6px;flex-wrap:wrap}.prow .btn{flex:0 0 auto!important}.jtel{color:var(--blue);font-weight:600;text-decoration:none}
 .jpfilt{display:flex;gap:6px;max-width:900px;width:100%;margin:0 auto;overflow-x:auto;scrollbar-width:none}
 .jpfilt button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;min-height:34px;padding:0 11px;font:600 13.5px Figtree,system-ui,sans-serif;cursor:pointer}
@@ -917,16 +898,15 @@ h4.bad{color:var(--red)}
 .replist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .replist li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .replist li>div{display:grid;gap:2px;min-width:0;flex:1}.replist li span{font-size:12.5px;color:var(--muted)}.replist .rlt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-/* Settings: signature / stamp pictures, report numbers */
+/* Settings: signature / stamp pictures */
 .imgslots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:360px){.imgslots{grid-template-columns:1fr}}
 .imgslot{display:grid;gap:6px;align-content:start}.imgslot b{font-size:13.5px}
 .imgprev{height:96px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;padding:6px;background:#fff repeating-conic-gradient(#f3f0ec 0 25%,#fff 0 50%) 0 0/14px 14px}
 .imgprev img{max-width:100%;max-height:84px;object-fit:contain}.imgprev.none{color:var(--muted);font-size:13px;background:var(--soft)}
 .imgslot .row .btn{flex:1;min-height:36px;font-size:13.5px;padding:0 8px}
-.rnrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.rnrow label{font-weight:600;font-size:14px;margin-right:4px}.rnrow span{font-weight:700}
-.rnrow .inp{width:84px;flex:none;font-variant-numeric:tabular-nums}
-.lockmsg{background:#dff3e3;color:#1d6b33;border-radius:9px;padding:8px 10px}
+
+
 .jpmsg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:rgba(47,36,25,.94);color:#fff;border-radius:12px;padding:9px 14px;font-size:13.5px;max-width:calc(100% - 24px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
 @media (max-width:430px){.topbar button i{display:none}.topbar button{font-size:13px}}
 .setbody{display:grid;gap:8px;max-height:68dvh;overflow-y:auto}.setbody h4{margin:10px 0 0;font-size:15px}.setbody h4:first-child{margin-top:0}.setbody p{margin:0}
@@ -1049,7 +1029,6 @@ h4.bad{color:var(--red)}
 </section>
 
 <input type="file" id="importFile" accept=".pdf,application/pdf,image/*" multiple hidden>
-<input type="file" id="openFile" accept=".json,application/json" hidden>
 
 <div class="menu" id="fileMenu" role="menu" hidden>
   <button type="button" role="menuitem" data-act="jobs">All jobs</button>
@@ -1060,12 +1039,9 @@ h4.bad{color:var(--red)}
   <hr>
   <button type="button" role="menuitem" data-act="report">Full report PDF</button>
   <button type="button" role="menuitem" data-act="form">Soil evaluation forms PDF</button>
-  <button type="button" role="menuitem" data-act="export">Export for the designer</button>
   <hr>
   <button type="button" role="menuitem" data-act="offline">Save job for offline</button>
   <button type="button" role="menuitem" data-act="import">Import soil report</button>
-  <button type="button" role="menuitem" data-act="open">Open map file</button>
-  <button type="button" role="menuitem" data-act="save">Save map file</button>
   <hr>
   <button type="button" role="menuitem" data-act="settings">Settings</button>
   <button type="button" role="menuitem" data-act="simgps" id="simItem" hidden>Simulate GPS (testing)</button>
@@ -1084,7 +1060,6 @@ h4.bad{color:var(--red)}
 <datalist id="dxList"><option value="10YR 6/2"><option value="10YR 6/1"><option value="2.5Y 6/2"><option value="2.5Y 6/1"><option value="10YR 5/2"></datalist>
 <datalist id="szList"><option value="vf"><option value="f"><option value="m"><option value="m/co"><option value="co"><option value="vc"><option value="tn"><option value="tk"></datalist>
 <datalist id="tyList"><option value="gr"><option value="gr/sbk"><option value="sbk"><option value="abk"><option value="pl"><option value="pr"><option value="pr/pl"><option value="m"><option value="sg"></datalist>
-<datalist id="hzNames"><option value="A"><option value="Ap"><option value="AB"><option value="BE"><option value="B"><option value="Bt"><option value="Bt1"><option value="Bt2"><option value="Bt3"><option value="Btg"><option value="Bx"><option value="Btx"><option value="BC"><option value="BCt"><option value="BCx"><option value="C"><option value="Cd"><option value="R"></datalist>
 <datalist id="luList"><option value="hay field"><option value="corn field"><option value="soybean stubble"><option value="pasture"><option value="mowed grass"><option value="lawn"><option value="woods"><option value="brush"><option value="crop field"></datalist>
 <div class="pickpop" id="pickPop" role="listbox" hidden></div>
 <div class="kpad" id="kpad" hidden role="dialog" aria-label="Number keypad"><div class="kph"><span id="kpT"></span><b id="kpV"></b></div>
@@ -1157,22 +1132,6 @@ h4.bad{color:var(--red)}
     <div class="row"><button type="button" class="btn alt" id="signX">Cancel</button><button type="button" class="btn" id="signGo">Sign &amp; finalize</button></div>
   </div>
 </div>
-<div class="dlg small" id="revDlg" hidden>
-  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="revT">
-    <h3 id="revT">Start revision</h3>
-    <p class="hint" id="revHint">What's changing and why? It's printed on the revised report, e.g. “Designer asked for a fourth test hole”.</p>
-    <textarea class="inp" id="revIn" rows="3" aria-label="Reason for the revision"></textarea>
-    <p class="hint">The signed report is kept. The job unlocks so you can make the changes, then sign the revision.</p>
-    <div class="row"><button type="button" class="btn alt" id="revX">Cancel</button><button type="button" class="btn" id="revGo">Start revision</button></div>
-  </div>
-</div>
-<div class="dlg" id="repDlg" hidden>
-  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="repT">
-    <h3 id="repT">Signed reports</h3>
-    <div id="repBody" class="setbody"></div>
-    <div class="row"><button type="button" class="btn" id="repX">Done</button></div>
-  </div>
-</div>
 <input type="file" id="imgFile" accept="image/*" hidden>
 <input type="file" id="docFile" multiple hidden>
 <div class="dlg" id="qjDlg" hidden>
@@ -1221,41 +1180,11 @@ h4.bad{color:var(--red)}
     <div class="row"><button type="button" class="btn alt" id="offX">Stop</button></div>
   </div>
 </div>
-<div class="dlg small" id="expDlg" hidden>
-  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="expT">
-    <h3 id="expT">Export for the designer</h3>
-    <p class="hint">Coordinates in <b id="expZone"></b>, US survey feet.</p>
-    <div class="row"><button type="button" class="btn" data-exp="dxf">DXF (Vectorworks / CAD)</button></div>
-    <p class="hint">Subject parcel, nearby parcels, test holes, observations, wells, soil areas, lines and the contours loaded on the map — each on its own layer.</p>
-    <div class="row"><button type="button" class="btn alt" data-exp="csv">Points CSV (Emlid Flow / GIS)</button></div>
-    <p class="hint">Test holes, observations and wells with longitude/latitude and State Plane feet.</p>
-    <p class="hint" id="expMsg" hidden></p>
-    <div class="row"><button type="button" class="btn" data-exp="x">Done</button></div>
-  </div>
-</div>
 <div class="dlg" id="docDlg" hidden>
   <div class="dbox wide" role="dialog" aria-modal="true" aria-labelledby="docT">
     <h3 id="docT">Documents</h3>
     <div id="docBody" class="setbody"></div>
     <div class="row"><button type="button" class="btn" id="docX">Done</button></div>
-  </div>
-</div>
-<div class="dlg" id="sendDlg" hidden>
-  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="sendT">
-    <h3 id="sendT">Email report</h3>
-    <div class="setbody sendbody">
-      <label class="fld"><span>Saved client</span><select class="inp" id="sdCt" aria-label="Saved client"></select></label>
-      <label class="fld"><span>To</span><input class="inp" id="sdTo" type="email" inputmode="email" autocomplete="email" list="sdList" placeholder="designer@example.com"></label>
-      <datalist id="sdList"></datalist>
-      <div class="seg" role="radiogroup" aria-label="How to send"><label><input type="radio" name="sdHow" value="pdf" checked>Attach the PDF</label><label><input type="radio" name="sdHow" value="link">Send a link</label></div>
-      <label class="fld"><span>Subject</span><input class="inp" id="sdSub" autocomplete="off"></label>
-      <label class="fld"><span>Message</span><textarea class="inp" id="sdMsg" rows="7"></textarea></label>
-      <p class="hint" id="sdHint"></p>
-      <div class="sdgo" id="sdGo"></div>
-      <p class="sgmsg" id="sdOut" hidden></p>
-      <div id="sdSent"></div>
-    </div>
-    <div class="row"><button type="button" class="btn" id="sendX">Done</button></div>
   </div>
 </div>
 <div class="fined" id="finEd" hidden>
@@ -1272,10 +1201,10 @@ h4.bad{color:var(--red)}
   <div class="jphead">
     <h1 class="jph1">All jobs</h1>
     <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsCt" aria-label="Clients" title="Clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-    <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
+    <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name or address" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
-    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><button type="button" data-f="visits">Visits <span></span></button><span class="jpview" id="jobsView" role="group" aria-label="View"><button type="button" data-v="grid">Grid</button><button type="button" data-v="table">List</button></span></div>
+    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><span class="jpview" id="jobsView" role="group" aria-label="View"><button type="button" data-v="grid">Grid</button><button type="button" data-v="table">List</button></span></div>
   </div>
   <div class="jplist" id="jobsBody"></div>
   <div class="jpmsg" id="jobsMsg" hidden></div>

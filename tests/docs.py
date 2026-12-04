@@ -1,4 +1,4 @@
-# Documents area: add files to a job, backed up to the account, opened on another device, deleted everywhere.
+# Documents area (opened from the job's ⋯ menu on the Jobs page, user 2026-12-04): add files to a job, backed up to the account, opened on another device, deleted everywhere.
 # needs: TEST_AUTH=yes-local-tests-only node tests/devserver.mjs 8787 <fresh db>
 import asyncio, os
 from playwright.async_api import async_playwright
@@ -24,9 +24,13 @@ async def main():
     await A.tap('#topBar [data-mode="job"]'); await A.wait_for_selector("#jobDlg:not([hidden])")
     check(not await A.evaluate("!!document.querySelector('#jobDlg #jobDocs')"), "Job info has no Documents button")
     await A.tap("#jobDone"); await A.wait_for_selector("#jobDlg", state="hidden"); await A.wait_for_timeout(300)
-    await A.tap("#topMenu"); await A.wait_for_selector("#fileMenu:not([hidden])")
-    await A.screenshot(path="/home/claude/shots/docs_menu.png"); check(await A.evaluate(topmost('#fileMenu [data-act=\"docs\"]')), "the ⋯ menu has a visible Documents item")
-    await A.tap('#fileMenu [data-act="docs"]'); await A.wait_for_selector("#docDlg:not([hidden])"); await A.wait_for_timeout(300)
+    await A.tap("#topJobs"); await A.wait_for_selector("#jobsPage:not([hidden])"); await A.wait_for_timeout(300)
+    await A.tap(".jobcard [data-jm]"); await A.wait_for_selector("#jobMenu:not([hidden])")
+    items = await A.evaluate("[...document.querySelectorAll('#jobMenu button')].map(b=>b.textContent)"); print("  job menu:", items)
+    check(items == ["Rename", "Documents", "Duplicate", "Delete…"], "job ⋯ menu: Rename, Documents, Duplicate, Delete…")
+    await A.screenshot(path="/home/claude/shots/docs_menu.png"); check(await A.evaluate(topmost('#jobMenu [data-a=\"docs\"]')), "the job's ⋯ menu has a visible Documents item")
+    await A.tap('#jobMenu [data-a="docs"]'); await A.wait_for_selector("#docDlg:not([hidden])"); await A.wait_for_timeout(300)
+    check(await A.evaluate(topmost("#docX")) and "Docs Job" in await A.inner_text("#docT"), "Documents opens on top of the Jobs page, for that job")
     t = await A.inner_text("#docBody"); check("Not signed yet" in t and "No soil map" in t, "empty job: says how to get a signed report and a soil map")
     async with A.expect_file_chooser() as fc: await A.tap('[data-dadd]')
     await (await fc.value).set_files(["/tmp/docfiles/site plan.pdf", "/tmp/docfiles/permit.jpg"]); await A.wait_for_timeout(800)
@@ -35,12 +39,14 @@ async def main():
     await A.screenshot(path=SH+"docs_phone.png")
     check(await A.evaluate(topmost("[data-dadd]")), "Add files button visible")
     await A.evaluate("__osm.syncNow()"); await A.wait_for_timeout(800); await A.evaluate("__osm.syncNow()"); await A.wait_for_timeout(600)
-    await A.tap("#docX"); await A.evaluate("document.querySelector('#fileMenu [data-act=\"docs\"]').click()"); await A.wait_for_timeout(400)
+    await A.tap("#docX"); check(not await A.evaluate("document.getElementById('jobsPage').hidden"), "closing Documents leaves you on the Jobs page")
+    await A.tap(".jobcard [data-jm]"); await A.tap('#jobMenu [data-a="docs"]'); await A.wait_for_timeout(400)
     check("backed up" in await A.inner_text("#docBody") and "not backed up" not in await A.inner_text("#docBody"), "files backed up to the account")
     B, eb = await device(b, "docuser", False)
     await B.evaluate("__osm.syncNow()"); await B.wait_for_timeout(1000)
-    await B.click("#brandJobs"); await B.wait_for_selector("#jobsPage:not([hidden])"); await B.wait_for_timeout(300); await B.click(".jobcard"); await B.wait_for_timeout(500)
-    await B.evaluate("document.querySelector('#fileMenu [data-act=\"docs\"]').click()"); await B.wait_for_selector("#docDlg:not([hidden])"); await B.wait_for_timeout(300)
+    await B.click("#brandJobs"); await B.wait_for_selector("#jobsPage:not([hidden])"); await B.wait_for_timeout(300)
+    await B.wait_for_timeout(1200); jm = B.locator(".jobcard", has_text="Docs Job").first.locator("[data-jm]"); await jm.scroll_into_view_if_needed(); await B.wait_for_timeout(300); await jm.click(); await B.wait_for_selector("#jobMenu:not([hidden])"); await B.click('#jobMenu [data-a="docs"]'); await B.wait_for_selector("#docDlg:not([hidden])"); await B.wait_for_timeout(300)
+    check("Docs Job" in await B.inner_text("#docT") and await B.evaluate("__osm.meta.name") == "Docs Job", "other device: a job that wasn't open shows its own Documents")
     async with B.expect_download() as d: await B.click('[data-dopen]:near(:text("site plan.pdf"))')
     dl = await d.value; path = await dl.path(); data = open(path, "rb").read()
     check(dl.suggested_filename == "site plan.pdf" and data == open("/tmp/docfiles/site plan.pdf", "rb").read(), "other device opens the file from the account, unchanged")

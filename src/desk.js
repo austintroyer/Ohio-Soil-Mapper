@@ -24,13 +24,12 @@ function renderORight(){ cancelAnimationFrame(oRightT); oRightT = requestAnimati
   h += `<section><h3>Property</h3>${row("Address", [m.address, m.address2].filter(Boolean).join(", "))}${row("Parcel #", m.parcel)}${row("County", m.county)}${row("Township", m.township)}` +
     (m.address || m.parcel ? "" : `<p class="hint">No parcel yet — Edit job info → Find parcel.</p>`) + `</section>`;
   h += `<section><h3>Applicant</h3>${row("Name", m.client)}${row("Mailing", [m.appAddr, m.appAddr2].filter(Boolean).join(", "))}${row("Phone", m.appPhone)}` + (m.client ? "" : `<p class="hint">Not filled in yet.</p>`) + `</section>`;
-  if(m.designerName || m.visitDate) h += `<section><h3>Job</h3>${row("Report goes to", m.designerName)}${row("Site visit", typeof visitText === "function" ? visitText(m, true) : "")}</section>`;
   h += `<section><h3>Test holes</h3>${row("Logged", hs.length ? `${nLog} of ${hs.length}` : "")}` + (hs.length ? `<p class="hint">Click a test hole to open its soil log here.</p>` : `<p class="hint">None yet — Add pin (type Test hole), or Import report.</p>`) + `</section>`;
-  h += `<section><h3>Report</h3>` + (rp && rp.state === "signed" ? `${row("Number", repName(rp))}${row("Signed", fmtDate(rp.at))}<div class="row"><button type="button" class="btn sm" data-or="send">Email report</button><button type="button" class="btn alt sm" data-or="docs">Documents</button></div>`
-    : `<p class="hint">${rp && rp.state === "revising" ? "Unlocked for changes." : "Not signed yet."} Review → Sign &amp; finalize.</p><div class="row"><button type="button" class="btn alt sm" data-or="review">Go to Review</button><button type="button" class="btn alt sm" data-or="docs">Documents</button></div>`) + `</section>`;
+  h += `<section><h3>Report</h3>` + (rp && rp.state === "signed" ? `${row("Signed", fmtDate(rp.at))}<div class="row"><button type="button" class="btn sm" data-or="dl">Download PDF</button><button type="button" class="btn alt sm" data-or="docs">Documents</button></div>`
+    : `<p class="hint">Not signed yet. Review → Sign &amp; finalize.</p><div class="row"><button type="button" class="btn alt sm" data-or="review">Go to Review</button><button type="button" class="btn alt sm" data-or="docs">Documents</button></div>`) + `</section>`;
   P.innerHTML = h; requestAnimationFrame(fitTools); }); }
 $("oRight").addEventListener("click", ev => { const b = ev.target.closest("[data-or]"); if(!b) return; const a = b.dataset.or;
-  if(a === "job") openJob(false); if(a === "send") openSend(); if(a === "docs") openDocs(); if(a === "review") setMode("finalize"); });
+  if(a === "job") openJob(false); if(a === "dl") downloadSigned(meta.report.rev); if(a === "docs") openDocs(); if(a === "review") setMode("finalize"); });
 $("oTop").addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("oAll").addEventListener("click", openJobs);
 $("oJob").addEventListener("click", openRename); $("oJob").title = "Rename job";

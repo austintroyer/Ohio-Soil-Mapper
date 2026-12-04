@@ -26,8 +26,8 @@ async def run(b, W, H, tag, touch, view):
   check(old == 0 and dots == 3, f"{tag}: no Delete/Duplicate buttons, one ⋯ per job ({old}, {dots})")
   await menu(pg, "Bravo"); size = await pg.evaluate(INSIDE)
   items = await pg.evaluate("[...document.querySelectorAll('#jobMenu button')].map(b=>b.textContent)")
-  check(bool(size) and size[0] <= 260 and size[1] <= 160, f"{tag}: the menu is small and fully on screen, not covered ({size})")
-  check(items == ["Rename", "Duplicate", "Delete…"], f"{tag}: menu has Rename, Duplicate, Delete ({items})")
+  check(bool(size) and size[0] <= 260 and size[1] <= 210, f"{tag}: the menu is small and fully on screen, not covered ({size})")
+  check(items == ["Rename", "Documents", "Duplicate", "Delete…"], f"{tag}: menu has Rename, Documents, Duplicate, Delete ({items})")
   await pg.screenshot(path=f"/tmp/shots/jobmenu_{tag.replace(' ','_')}.png")
   # rename a job that isn't open
   await pg.click('#jobMenu [data-a="rename"]'); await pg.wait_for_timeout(200)
