@@ -1,5 +1,5 @@
 # Looks at what the state map services actually return (field values, formats) — run by hand when an answer from them seems off.
-# 2026-12-04: road names in a small village (Fredericksburg, Wayne County) — which roads each service has there, and their names.
+# 2026-12-04: the full soil map unit description for a point (USDA Soil Data Access) — fields for the soil popup.
 name: Probe state services
 on: workflow_dispatch
 jobs:
@@ -7,11 +7,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          ENV='{"xmin":-81.880,"ymin":40.668,"xmax":-81.855,"ymax":40.686,"spatialReference":{"wkid":4326}}'
-          R=https://tims.dot.state.oh.us/ags/rest/services/Roadway_Information/Road_Inventory/MapServer/0/query
-          echo "== ODOT village streets: pieces and straight lengths (m, web mercator)"
-          curl -sS --max-time 90 "$R" --data-urlencode "geometry=$ENV" -d geometryType=esriGeometryEnvelope -d inSR=4326 -d spatialRel=esriSpatialRelIntersects -d outFields=STREET_NAME,STREET_SUFFIX_CD -d returnGeometry=true -d outSR=102100 -d geometryPrecision=1 -d f=json \
-            | python3 -c "import sys,json,math;d=json.load(sys.stdin)
-          for f in d.get('features',[]):
-            a=f['attributes'];p=f['geometry']['paths'];segs=[math.hypot(x[0]-y[0],x[1]-y[1]) for q in p for x,y in zip(q,q[1:])]
-            print(a.get('STREET_NAME'),a.get('STREET_SUFFIX_CD'),'parts',len(p),'pieces',len(segs),'longest straight m',round(max(segs) if segs else 0),'total m',round(sum(segs)))"
+          SDA=https://sdmdataaccess.sc.egov.usda.gov/tabular/post.rest
+          q() { python3 -c "import json,sys;print(json.dumps({'query':sys.argv[1],'format':'JSON+COLUMNNAME'}))" "$1" | curl -sS --max-time 60 -H 'Content-Type: application/json' -d @- "$SDA" | head -c 3000; echo; echo; }
+          MK="SELECT mukey FROM SDA_Get_Mukey_from_intersection_with_WktWgs84('point(-81.8665 40.6760)')"
+          echo "== map unit"; q "SELECT M.mukey, M.musym, M.muname, M.muacres, A.slopegraddcp, A.slopegradwta, A.drclassdcd, A.hydclprs, A.hydgrpdcd, A.flodfreqdcd, A.pondfreqprs, A.wtdepannmin, A.wtdepaprjunmin, A.brockdepmin, A.niccdcd, L.areaname FROM mapunit M LEFT JOIN muaggatt A ON A.mukey = M.mukey LEFT JOIN legend L ON L.lkey = M.lkey WHERE M.mukey IN ($MK)"
+          echo "== components"; q "SELECT C.cokey, C.compname, C.comppct_r, C.majcompflag, C.slope_l, C.slope_r, C.slope_h, C.taxclname, C.drainagecl, C.hydricrating, C.localphase, C.geomdesc, (SELECT TOP 1 pmgroupname FROM copmgrp G WHERE G.cokey = C.cokey AND G.rvindicator = 'Yes') AS pm, (SELECT TOP 1 CONCAT(reskind, ' ', resdept_r) FROM corestrictions R WHERE R.cokey = C.cokey ORDER BY resdept_r) AS restr FROM component C WHERE C.mukey IN ($MK) ORDER BY C.comppct_r DESC"
+          echo "== septic rating"; q "SELECT C.compname, C.comppct_r, I.interphrc, I.interphr FROM component C INNER JOIN cointerp I ON I.cokey = C.cokey WHERE C.mukey IN ($MK) AND I.mrulename = 'ENG - Septic Tank Absorption Fields' AND I.ruledepth = 0 ORDER BY C.comppct_r DESC"
+          echo "== septic reasons"; q "SELECT TOP 8 C.compname, I.interphrc, I.rulename, I.interphr FROM component C INNER JOIN cointerp I ON I.cokey = C.cokey WHERE C.mukey IN ($MK) AND C.majcompflag = 'Yes' AND I.mrulename = 'ENG - Septic Tank Absorption Fields' AND I.ruledepth <> 0 AND I.interphr > 0 ORDER BY I.interphr DESC"
