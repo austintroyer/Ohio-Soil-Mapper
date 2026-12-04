@@ -21,6 +21,11 @@ async def main():
       sb = await pg.evaluate("(()=>{const s=document.querySelector('.search');const v=getComputedStyle(s).display!=='none';const r=document.querySelector('.search .sbar').getBoundingClientRect(),m=document.getElementById('measBar').getBoundingClientRect();return {searchShown:v, below: !v || m.top >= r.bottom - 1, mid: Math.round(m.left + m.width/2)}})()"); print("  ", sb)
       check(sb["below"], f"{tag}: it sits below the search bar")
       cx, cy = (w + (424 if w >= 820 else 0))/2, h/2 + 60
+      if not mob:   # a hovering pointer (stylus / mouse) after the first point: the line follows it and the total counts it
+        await pg.mouse.click(cx - 200, cy); await pg.wait_for_timeout(150); await pg.mouse.move(cx - 100, cy, steps=4); await pg.wait_for_timeout(250)
+        t1 = await pg.inner_text("#measInfo"); await pg.mouse.move(cx, cy, steps=4); await pg.wait_for_timeout(250); t2 = await pg.inner_text("#measInfo"); print("   hover:", t1, "→", t2)
+        check(t1.startswith("Total") and t2.startswith("Total") and t1 != t2, f"{tag}: after the first point the distance follows the hovering pointer")
+        await tap("#measStop"); await pg.wait_for_timeout(100); await tap("#measBtn"); await pg.wait_for_timeout(100)
       pts = [(cx - 120, cy), (cx, cy), (cx, cy + 120), (cx + 100, cy + 120)]
       for x, y in pts:
         if mob: await pg.touchscreen.tap(x, y)

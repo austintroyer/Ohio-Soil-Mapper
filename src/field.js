@@ -980,9 +980,14 @@ function measDist(a, b){ const [lo1, la1] = toLL(a[0], a[1]), [lo2, la2] = toLL(
   const h = Math.sin((la2 - la1)*rad/2)**2 + Math.cos(la1*rad)*Math.cos(la2*rad)*Math.sin((lo2 - lo1)*rad/2)**2;
   return 2*R*Math.asin(Math.sqrt(h))/0.3048; }   // feet
 const measTxt = ft => ft < 100 ? ft.toFixed(1) + " ft" : Math.round(ft).toLocaleString() + " ft";
-const measTotal = () => { let t = 0; for(let i = 1; i < meas.pts.length; i++) t += measDist(meas.pts[i-1], meas.pts[i]); return t; };
+/* a hovering stylus (or mouse) after the first point (user, 2026-12-04): a live leg follows it and the total counts it */
+const measLine = () => meas.hover && meas.pts.length ? [...meas.pts, meas.hover] : meas.pts;
+const measTotal = () => { const P = measLine(); let t = 0; for(let i = 1; i < P.length; i++) t += measDist(P[i-1], P[i]); return t; };
+let measHT = 0;
+function measHoverAt(p){ if(!meas || !meas.pts.length) return; meas.hover = p; scheduleItems(); if(!measHT) measHT = requestAnimationFrame(() => { measHT = 0; if(meas) $("measInfo").textContent = `Total ${measTxt(measTotal())}`; }); }
+function measHoverOff(){ if(meas && meas.hover){ meas.hover = null; measBar(); scheduleItems(); } }
 function measBar(){ const bar = $("measBar"); if(!meas){ bar.hidden = true; if(typeof fitTools === "function") requestAnimationFrame(fitTools); return; }
-  const n = meas.pts.length; $("measInfo").textContent = n < 2 ? (n ? "Tap the next point" : "Tap the first point") : `Total ${measTxt(measTotal())}`;
+  const n = measLine().length; $("measInfo").textContent = n < 2 ? (meas.pts.length ? "Tap the next point" : "Tap the first point") : `Total ${measTxt(measTotal())}`;
   bar.hidden = false;
   const se = document.querySelector(".search .sbar"), sr = se && getComputedStyle(document.querySelector(".search")).display !== "none" ? se.getBoundingClientRect() : null;
   const tb = $("topBar"), tr = tb && tb.offsetParent ? tb.getBoundingClientRect() : null;
@@ -994,13 +999,13 @@ function measBar(){ const bar = $("measBar"); if(!meas){ bar.hidden = true; if(t
   if(typeof fitTools === "function") requestAnimationFrame(fitTools); }
 function measStart(){ meas = {pts: []}; $("measBtn").setAttribute("aria-pressed", "true"); hidePinMenu(); measBar(); schedule(); }
 function measClear(){ if(!meas) return; meas = null; $("measBtn").setAttribute("aria-pressed", "false"); measBar(); schedule(); }
-function measTap(p){ if(!meas) return; meas.pts.push(p); measBar(); schedule(); }
+function measTap(p){ if(!meas) return; meas.pts.push(p); meas.hover = null; measBar(); schedule(); }
 function drawMeas(e, r){ if(!meas || !meas.pts.length) return;
-  const P = q => [(q[0] - e[0])/r, (e[3] - q[1])/r], S2 = meas.pts.map(P);
+  const P = q => [(q[0] - e[0])/r, (e[3] - q[1])/r], S2 = measLine().map(P), hov = !!(meas.hover && meas.pts.length);
   ctx.save(); ctx.setLineDash([]); ctx.lineCap = "round"; ctx.lineJoin = "round";
   if(S2.length > 1){ ctx.beginPath(); S2.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
     ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffd400"; ctx.stroke(); }
-  for(const q of S2){ ctx.beginPath(); ctx.arc(q[0], q[1], 5.5, 0, Math.PI*2); ctx.fillStyle = "#ffd400"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#000"; ctx.stroke(); }
+  for(const q of hov ? S2.slice(0, -1) : S2){ ctx.beginPath(); ctx.arc(q[0], q[1], 5.5, 0, Math.PI*2); ctx.fillStyle = "#ffd400"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#000"; ctx.stroke(); }
   ctx.font = "800 14px Figtree, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   if(S2.length > 1){ const B = S2[S2.length - 1], t = measTxt(measTotal()), w = ctx.measureText(t).width + 14;   // one label: the overall length, at the last point (user)
     ctx.fillStyle = "rgba(20,16,12,.88)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(B[0] - w/2, B[1] - 32, w, 21, 10) : ctx.rect(B[0] - w/2, B[1] - 32, w, 21); ctx.fill();
