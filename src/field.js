@@ -363,7 +363,8 @@ const logHole = () => items.find(i => i.id === logId);
 function openLog(id){ if(document.body.classList.contains("office") && curMode() === "map" && typeof openDock === "function"){ dockSkip = null; openDock(id); return; }   // office: the log docks beside the map
   if(reportLocked()){ lockedNote(); if(curMode() !== "finalize") setMode("finalize"); return; } logId = id; logExp = -1; logMode = "quick"; const it = logHole(); if(!it) return; fieldOf(it);
   if(!meta.county){ const c = countyName(it); if(c) meta.county = c; }
-  $("logDlg").hidden = false; renderLog(); if(!it.field.autoAt) autoSite(it); }
+  $("logDlg").hidden = false; renderLog(); if(!it.field.autoAt) autoSite(it);
+  if(matchMedia("(pointer: coarse)").matches){ const a = document.activeElement; if(a && a.blur && a !== document.body) a.blur(); } }   // the log never opens with the keyboard up (user)
 function closeLog(){ closePicker(); $("logDlg").hidden = true; logId = null; touched(); }
 let logSave = 0;
 const saveLogSoon = () => { clearTimeout(logSave); logSave = setTimeout(() => { touched(); }, 500); };

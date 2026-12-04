@@ -717,7 +717,7 @@ const up = ev => {
     if(d.started){ commit(d.before); }
     else if(d.kind === "vtx"){ selVtx = d.i; renderPanel(); }
     else if(d.kind === "body"){ selId = d.item.id; if(curMode() === "map") propsOpenFor = d.item.id; renderPanel();
-      if(curMode() === "evaluate" && d.item.type === "pin"){ if(!d.armed) openPinReport(d.item); }   // Evaluate (user): a tap on a pin opens its soil report
+      if(curMode() === "evaluate" && d.item.type === "pin"){ if(!d.armed){ const it = d.item; afterTap(() => openPinReport(it)); } }   // Evaluate (user): a tap on a pin opens its soil report
       else if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
     schedule(); return; }
   if(tapped()){ const ph = tool === "select" && !meas && typeof pastAt === "function" ? pastAt(p[0], p[1]) : null;   // a past test hole from another job
@@ -746,6 +746,10 @@ function toggleParcelAt(px, py){
       note(`Switched to this parcel — the ${n > 1 ? n + " parcels" : "parcel"} picked before ${n > 1 ? "aren't" : "isn't"} next to it.`, 4000); }
     if(selected.has(f.id)) selected.delete(f.id); else { selected.set(f.id, f); subjectChanged(f); } commit(before); return; }
   note("No parcel there"); }
+/* open something from a finger lifting off the map only after that tap's own click has gone by — otherwise the click lands on a box in what
+   just opened and the keyboard pops up (user, 2026-12-04: tapping a test hole in Evaluate brought the keyboard up) */
+function afterTap(fn){ let done = false; const go = () => { if(done) return; done = true; removeEventListener("click", onClick, true); fn(); };
+  const onClick = () => setTimeout(go, 0); addEventListener("click", onClick, true); setTimeout(go, 350); }
 function clickMap(px, py, ev){
   if(meas){ measTap(pointAt(px, py, ev)); return; }
   if(draft){ addDraftPoint(pointAt(px, py, ev)); return; }
