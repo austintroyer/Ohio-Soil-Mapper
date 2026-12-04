@@ -360,12 +360,17 @@ function jrEmailText(m){ const street = String(m.address || "").trim(), where = 
   const subj = street ? `${street} Soil Report` : "Soil Report";
   const body = [`Hello${m.client ? " " + m.client : ""},`, "", `Attached is the soil evaluation report${where ? " for " + where : ""}.`, "", "Thank you,", profile.name, profile.company, profile.phone].filter(v => v != null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return {subj, body}; }
-async function emailReport(m, pdf, name, msg){ m = {...m}; tidyMeta(m); const {subj, body} = jrEmailText(m), to = reportEmailTo(m), file = new File([pdf], name, {type: "application/pdf"});
-  let share = false; try { share = !!navigator.share && (!navigator.canShare || navigator.canShare({files: [file]})); } catch(e){}   // attached, no download (user) — wherever the device can share files
-  if(share){ if(to) try { await navigator.clipboard.writeText(to); } catch(e){}
-    try { await navigator.share({files: [file], title: subj, text: body}); msg(to ? `Pick Mail — ${to} is copied: paste it in the To line.` : "Pick Mail — the report is attached."); return; }
-    catch(e){ if(e && e.name === "AbortError"){ msg(""); return; } } }   // sharing failed: the email draft below instead
-  save(pdf, name, "application/pdf");
+/* The share sheet must open straight from the tap — nothing awaited first (a wait before it made the browser refuse, so it fell back to a
+   download with nothing attached — user, 2026-12-04). Where a tablet / phone can't attach files it says so instead of downloading. */
+function emailReport(m, pdf, name, msg){ m = {...m}; tidyMeta(m); const {subj, body} = jrEmailText(m), to = reportEmailTo(m);
+  let file = null, can = false; try { file = new File([pdf], name, {type: "application/pdf"}); can = !!navigator.share && (!navigator.canShare || navigator.canShare({files: [file]})); } catch(e){}
+  if(can){ if(to && navigator.clipboard) navigator.clipboard.writeText(to).catch(() => {});   // started, not waited for
+    navigator.share({files: [file], title: subj, text: body})
+      .then(() => msg(to ? `Sent to your email app — the To address (${to}) is copied, paste it in.` : "Sent to your email app with the report attached."))
+      .catch(e => { if(e && e.name === "AbortError") msg(""); else msg(`This device wouldn't attach the report (${(e && e.name) || "error"}). Tell me which tablet and browser — meanwhile use Download PDF and attach it.`, true); });
+    return; }
+  if(matchMedia("(pointer: coarse)").matches){ msg("This browser can't attach a file to an email. Open the app in Chrome (Android) or Safari (iPad) to email it attached, or use Download PDF.", true); return; }
+  save(pdf, name, "application/pdf");   // a computer that can't share files: the PDF downloads and a draft opens to attach it to
   const q = s => encodeURIComponent(s), el = document.createElement("a"); el.href = `mailto:${q(to)}?subject=${q(subj)}&body=${q(body)}`; document.body.append(el); el.click(); el.remove();
   msg(`${name} downloaded — attach it to the email that just opened${to ? " (to " + to + ")" : ""}.`); }
 $("jrDlg").addEventListener("click", async ev => { const b = ev.target.closest("[data-jr]"); if(ev.target === $("jrDlg")){ jrClose(); return; } if(!b || !jrSt) return; const a = b.dataset.jr, name = jrFile(jrSt.m);

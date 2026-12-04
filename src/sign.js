@@ -140,7 +140,7 @@ async function doSign(){
     if(!meta.jobId) meta.jobId = Date.now().toString(36);
     const rev = revising && rp.rev ? rp.rev + 1 : 1, at = Date.now();   // rev: just a new key for each signed PDF (the old one is replaced)
     const {pages} = await reportPages(); await decoratePages(pages, {rev, at});
-    const pdf = pdfBytes(pages), file = repFile();
+    const pdf = pdfBytes(pages), file = repFile(); signedNow = {jobId: meta.jobId, rev, pdf};   // kept in hand so Email opens the share sheet straight from the tap
     if(await IDB.put(`rpt:${meta.jobId}:${rev}`, {pdf, rev, at, file}) === false) throw new Error("Couldn't save the signed PDF on this device");
     meta.report = {rev, at, state: "signed", versions: [{rev, at}], base: contentHash()};   // only the latest signed PDF counts (user: no revision tracking)
     undo.length = redo.length = 0; touched(); jobLastSaved = ""; await jobsSaveCurrent();
@@ -157,8 +157,10 @@ async function doSign(){
 $("signGo").addEventListener("click", doSign);
 $("signX").addEventListener("click", () => { $("signDlg").hidden = true; if(typeof finRefit === "function") finRefit(); });
 $("signBody").addEventListener("click", async ev => { if(ev.target.id === "signDl") downloadSigned(meta.report.rev);
-  if(ev.target.id === "signMail"){ const r = await signedPDF(meta.report.rev); if(!r){ signMsg("The signed PDF isn't on this device.", true); return; }
+  if(ev.target.id === "signMail"){ const r = signedNow && signedNow.jobId === meta.jobId && signedNow.rev === meta.report.rev ? signedNow : null;
+    if(!r){ signMsg("Getting the signed PDF — tap Email again in a moment."); signedPDF(meta.report.rev).then(p => { if(p) signedNow = {jobId: meta.jobId, rev: meta.report.rev, pdf: p.pdf}; }); return; }
     emailReport(meta, r.pdf, repFile(), (t, bad) => signMsg(t, bad)); } });
+let signedNow = null;
 $("signFab").addEventListener("click", openSign);
 
 /* ---- the job's signed reports: every version, newest first ---- */

@@ -393,3 +393,7 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
   (clearSearchBox, search.js; test search_clear.py). The signed PDF has no "Signed <date>" note. The stamp sits on the "Certification Stamp
   or Certification #" blank (centred at x 715) — directly above the certification # when that's printed too; its wording to its left.
 - v202: a completed job's ⋯ menu starts with View report (same as the green-check report button).
+- v203: Email fix — it downloaded with nothing attached on the user's tablet. emailReport now calls navigator.share straight from the tap
+  (nothing awaited first: the old code awaited the clipboard write, after which browsers refuse to share); the signed panel keeps the just-signed
+  PDF in hand (signedNow). A tablet/phone that can't attach files gets a message instead of a pointless download; only computers download +
+  open a draft. Tests: sign.py and job_report.py fail a share that isn't made during the tap.

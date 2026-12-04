@@ -87,10 +87,12 @@ async def main():
     await A.screenshot(path=SH+"signed_phone.png")
     check(await A.evaluate(topmost("#signDl")) and await A.evaluate(topmost("#signMail")), "signed panel: Download PDF and Email buttons")
     await A.evaluate("localStorage.setItem('osm1-contacts', JSON.stringify([{id:'cT',name:'Test Applicant',email:'applicant@example.com'}])); __osm.meta.clientId='cT'")
-    await A.evaluate("(()=>{window.__mailto=null;const o=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.href.startsWith('mailto:')){window.__mailto=this.href;return;}return o.call(this);};navigator.canShare=undefined;})()")
-    async with A.expect_download() as dmail: await A.evaluate("document.getElementById('signMail').click()")
-    await dmail.value; await A.wait_for_timeout(200); mt = await A.evaluate("window.__mailto") or ""; print("  mailto:", mt[:120])
-    check(mt.startswith("mailto:applicant%40example.com?subject=1%20Test%20Rd%20Soil%20Report"), "Email: To = the applicant's email, subject = street + Soil Report (PDF downloads to attach on a computer-style browser)")
+    # Email: the share sheet opens straight from the tap (no waiting first — that made the browser refuse), PDF attached, subject = street + Soil Report
+    await A.evaluate("""(()=>{window.__shared=null;document.addEventListener('click',()=>{window.__inTap=true;setTimeout(()=>window.__inTap=false,0);},true);
+      navigator.canShare=()=>true;navigator.share=d=>{if(!window.__inTap)return Promise.reject(new DOMException('needs a tap','NotAllowedError'));window.__shared=d.files[0].name+'|'+d.title;return Promise.resolve();};
+      navigator.clipboard.writeText=t=>{window.__copied=t;return Promise.resolve();};})()""")
+    await tap("#signMail"); await A.wait_for_timeout(300); sh = await A.evaluate("window.__shared") or ""; print("  shared:", sh, "| msg:", await A.inner_text("#signMsg"))
+    check(sh.endswith("|1 Test Rd Soil Report") and sh.split("|")[0].endswith(".pdf") and await A.evaluate("window.__copied") == "applicant@example.com", "Email: share sheet opens right from the tap with the PDF attached, subject street + Soil Report, the applicant's email copied")
     fn, txt, imgs = await pdf_text(A, lambda: A.evaluate("document.getElementById('signDl').click()"), "signed1.pdf")
     print("  file:", fn); nimg = len([l for l in imgs.splitlines()[2:] if l.strip()])
     check(not re.search(r"Report \d{4}-\d{4}", txt) and "DRAFT" not in txt and "Signed" not in txt and "Certified Soil Evaluator" in txt, "PDF has the stamp wording — no report number, no 'Signed <date>' note")
