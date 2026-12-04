@@ -4,6 +4,7 @@ import asyncio, json, urllib.parse
 src = open(__file__.replace("job_labels.py", "tablet_job.py")).read().split("async def run(")[0]; ns = {}; exec(src, ns)
 from playwright.async_api import async_playwright
 X0, Y0, S, q, HDR = ns["X0"], ns["Y0"], ns["S"], ns["q"], ns["HDR"]; fails = []; asked = []
+ns["P"][103] = ({"OBJECTID":103,"County":"WAYNE","LocalParcelID":"12-34599.000","SitusAddressAll":"900  FAR AWAY RD  WOOSTER 44691","MailAddressAll":"","LandArea":2.0}, ns["sq"](X0+2.6*S, Y0))   # not touching 101
 def check(ok, what):
   print(("  ok  " if ok else "  FAIL ") + what)
   if not ok: fails.append(what)
@@ -21,7 +22,13 @@ async def main():
     await pg.tap("#jobsNew"); await pg.fill("#jnIn", "Labels"); await pg.tap("#jnGo"); await pg.wait_for_timeout(700)
     await pg.evaluate(f"__osm.view = {{cx:{X0+S}, cy:{Y0+S/2}, z:18.4}}"); await pg.wait_for_timeout(2500)
     print("  ODNR asked:", asked)
-    check(any("12-34567.000" in a and "12-34568.000" in a for a in asked), "owners of the parcels in view are asked for in one request")
+    check(any("12-34567.000" in a and "12-34568.000" in a and "'Wayne'" in a for a in asked), "owners of the parcels in view are asked for in one request (both county spellings)")
+    async def dbl(mx, my):
+      xy = await pg.evaluate(f"__osm.scr({mx},{my})"); await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(120); await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(900)
+    await dbl(X0+S/2, Y0+S/2); await dbl(X0+3.1*S, Y0+S/2)
+    check(await pg.evaluate("__osm.selected.size") == 1, "a parcel that doesn't touch the job's parcel can't be added")
+    await dbl(X0+1.5*S, Y0+S/2)
+    check(await pg.evaluate("__osm.selected.size") == 2, "a touching parcel can be added")
     await pg.screenshot(path="/home/claude/shots/job_labels.png")
     await pg.tap('#modeBar [data-mode="evaluate"]'); await pg.wait_for_timeout(800); await pg.screenshot(path="/home/claude/shots/job_labels_eval.png")
     check(not errs, f"no errors {errs}")

@@ -161,8 +161,10 @@ async function pinSearch(text, signal){   // a parcel # with no county: every co
   const j = await post(ODNR_PARCELS, {where: `PIN = '${raw}' OR PIN LIKE '${raw}%'`, outFields: ODNR_F, returnGeometry: "false", resultRecordCount: 150}, signal);
   return (j.features || []).map(f => f.attributes); }
 /* the owner of one parcel (ODNR, county copies from 2023): "TROYER STEVEN J" → "Steven J Troyer"; companies, trusts etc. kept as written */
+/* ODNR writes counties as "Wayne", OGRIP as "WAYNE" — ask for both spellings (a live check, 2026-12-03, found 'WAYNE' matched nothing) */
+const odnrCounty = c => { const u = String(c || "").toUpperCase(), t = titleCase(String(c || "")); return `COUNTY IN ('${sq(u)}','${sq(t)}')`; };
 async function ownerOf(county, pin){ if(!county || !pin) return "";
-  try { const j = await post(ODNR_PARCELS, {where: `COUNTY = '${sq(String(county).toUpperCase())}' AND PIN = '${sq(String(pin))}'`, outFields: "OWNER1,OWNER2", returnGeometry: "false", resultRecordCount: 1});
+  try { const j = await post(ODNR_PARCELS, {where: `${odnrCounty(county)} AND PIN = '${sq(String(pin))}'`, outFields: "OWNER1,OWNER2", returnGeometry: "false", resultRecordCount: 1});
     const a = ((j.features || [])[0] || {}).attributes; return a && a.OWNER1 ? ownerName(a.OWNER1) : ""; } catch(e){ return ""; } }
 function ownerName(raw){ const s = clean(raw).toUpperCase(); if(!s) return "";
   if(/\b(LLC|L L C|INC|CORP|CO|COMPANY|LTD|TRUST|TRUSTEE|TRS|ESTATE|CHURCH|TOWNSHIP|TWP|CITY|COUNTY|VILLAGE|STATE|BOARD|ASSOC|ASSN|BANK|FARMS?|PARTNERS|LP|DISTRICT|SCHOOL|CLUB|HOMES|PROPERTIES|ENTERPRISES|HOLDINGS|OF)\b/.test(s)) return titleCase(s).replace(/\b(Llc|Inc|Lp|Ltd)\b/g, w => w === "Inc" || w === "Ltd" ? w : w.toUpperCase());

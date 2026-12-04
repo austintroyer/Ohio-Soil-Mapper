@@ -723,10 +723,18 @@ mapEl.addEventListener("dblclick", ev => { ev.preventDefault(); if(draft){ if(dr
 mapEl.addEventListener("contextmenu", ev => { if(draft){ ev.preventDefault(); draftBack(); } });
 new ResizeObserver(resize).observe(mapEl);
 
+/* two parcels touch when a corner of one lies on (within ~2 m of) the other's boundary */
+function parcelsTouch(a, b, tol = 2.5){
+  if(a.bb[0] > b.bb[2] + tol || b.bb[0] > a.bb[2] + tol || a.bb[1] > b.bb[3] + tol || b.bb[1] > a.bb[3] + tol) return false;
+  const near = (p, rings) => rings.some(r => { for(let i = 1; i < r.length; i++){ const [x1, y1] = r[i-1], [x2, y2] = r[i], dx = x2 - x1, dy = y2 - y1, L = dx*dx + dy*dy;
+      const t = L ? Math.max(0, Math.min(1, ((p[0]-x1)*dx + (p[1]-y1)*dy)/L)) : 0; if(Math.hypot(p[0] - x1 - t*dx, p[1] - y1 - t*dy) <= tol) return true; } return false; });
+  return a.rings.some(r => r.some(p => near(p, b.rings))) || b.rings.some(r => r.some(p => near(p, a.rings))); }
 function toggleParcelAt(px, py){
   if(view.z < LMIN.parcels){ note("Zoom in closer to pick a parcel"); return; }
   const [x, y] = toMap(px, py);
   for(const f of store.parcels.values()) if(x >= f.bb[0] && x <= f.bb[2] && y >= f.bb[1] && y <= f.bb[3] && pip(f.rings, x, y)){
+    if(!selected.has(f.id) && selected.size && ![...selected.values()].some(g => parcelsTouch(f, g))){   // the job's parcels must touch each other (user)
+      note("That parcel doesn't touch the job's parcel. To use it instead, first double-tap the selected parcel to remove it.", 5000); return; }
     const before = snap(); if(selected.has(f.id)) selected.delete(f.id); else { selected.set(f.id, f); subjectChanged(f); } commit(before); return; }
   note("No parcel there"); }
 function clickMap(px, py, ev){

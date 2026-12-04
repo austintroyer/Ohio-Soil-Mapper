@@ -476,12 +476,12 @@ function jobParcelLabels(e, r, L){
     const street = typeof situsParts === "function" ? situsParts(a.SitusAddressAll).street : clean(a.SitusAddressAll), sel = selected.has(f.id);
     let x = (f.c[0]-e[0])/r; const xr = (f.bb[2]-e[0])/r;
     if(x < cover + 70 && xr > cover + 110) x = (cover + Math.min(xr, W))/2;   // half under Job info: label the part you can see
-    label([own || "", street, a.LocalParcelID ? "PPN " + a.LocalParcelID : ""], x, (e[3]-f.c[1])/r, {...L, size: sel ? 13 : 11.5, bold: sel, force: sel}); }
+    label([own || "", street], x, (e[3]-f.c[1])/r, {...L, size: sel ? 13 : 11.5, bold: sel, force: sel}); }
   if(jobOwnWant.size){ clearTimeout(jobOwnT); jobOwnT = setTimeout(jobOwnFetch, 350); } }
 async function jobOwnFetch(){ const want = jobOwnWant; jobOwnWant = new Map();
   for(const [county, pins] of want){ const list = [...pins].filter(p => !JOB_OWN.has(String(county).toUpperCase() + "|" + p)).slice(0, 150); if(!list.length) continue;
     for(const p of list) JOB_OWN.set(String(county).toUpperCase() + "|" + p, "");   // asked (blank until the answer comes)
-    try { const j = await post(ODNR_PARCELS, {where: `COUNTY = '${sq(String(county).toUpperCase())}' AND PIN IN (${list.map(p => "'" + sq(p) + "'").join(",")})`, outFields: "PIN,OWNER1", returnGeometry: "false", resultRecordCount: 200});
+    try { const j = await post(ODNR_PARCELS, {where: `${odnrCounty(county)} AND PIN IN (${list.map(p => "'" + sq(p) + "'").join(",")})`, outFields: "PIN,OWNER1", returnGeometry: "false", resultRecordCount: 200});
       for(const ft of j.features || []){ const a = ft.attributes || {}; if(a.PIN && a.OWNER1) JOB_OWN.set(String(county).toUpperCase() + "|" + a.PIN, ownerName(a.OWNER1)); } } catch(err){}
   }
   schedule(); }
