@@ -16,6 +16,15 @@
   "vars": {
     // Clerk publishable key (public, safe to keep here). Empty = accounts switched off, the app works on the phone only.
     "CLERK_PK": "pk_test_Y2VudHJhbC1zb2xlLTM4MTEuY2xlcmsuYWNjb3VudHMuZGV2JA==",
-    "APP_ORIGINS": "https://fragrant-king-2f22.saltcreekseptic.workers.dev"
-  }
+    "APP_ORIGINS": "https://fragrant-king-2f22.saltcreekseptic.workers.dev,https://ohiosoilmapper.com,https://www.ohiosoilmapper.com",
+    // Email straight from the app (worker/index.js /api/email): the sending address on the verified domain. The Resend key is a
+    // Cloudflare secret (RESEND_API_KEY), set in the dashboard — never here. (Plain variables must live here: a deploy replaces them.)
+    "MAIL_FROM": "Ohio Soil Mapper <reports@ohiosoilmapper.com>"
+  },
+  // The app's own web address (user, 2026-12-04). Cloudflare points it at this Worker and makes the certificate; the workers.dev
+  // address keeps working too.
+  "routes": [
+    { "pattern": "ohiosoilmapper.com", "custom_domain": true },
+    { "pattern": "www.ohiosoilmapper.com", "custom_domain": true }
+  ]
 }
