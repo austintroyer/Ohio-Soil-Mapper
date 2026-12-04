@@ -25,7 +25,7 @@ const legendOf = s => (s.legend || "").trim() || s.name;
 function toolStyle(t){
   const s = libGet(activeStyle[t]);
   const base = styleFor(t === "polyline" ? "line" : t === "area" ? "poly" : t);
-  return s ? {style: {...base, ...libStyleProps(s)}, legend: legendOf(s), styleId: s.id} : {style: base, legend: "", styleId: null};
+  return s ? {style: {...base, ...libStyleProps(s)}, legend: legendOf(s), styleId: s.id, noLegend: !!s.noLegend} : {style: base, legend: "", styleId: null};
 }
 function swatchSVG(st, group){
   const c = esc(st.color || "#888");
@@ -102,9 +102,9 @@ function renderLibrary(){
       : {id: "", group: "line", name: "", color: "#ff3b30", width: 2.5, dash: "solid", fill: "none", alpha: 0.2, legend: ""}; renderLibrary(); }));
   $("libFoot").hidden = false;
 }
-const libDesc = s => s.group === "obs" ? [{circle: "Circle", square: "Square", triangle: "Triangle", pin: "Teardrop", cross: "Cross"}[s.shape] || "Circle", "size " + (s.size || 8), "legend: " + legendOf(s)].join(" · ") : s.group === "pin"
+const libDesc = s => s.group === "obs" ? [{circle: "Circle", square: "Square", triangle: "Triangle", pin: "Teardrop", cross: "Cross"}[s.shape] || "Circle", "size " + (s.size || 8), s.noLegend ? "not in the legend" : "legend: " + legendOf(s)].join(" · ") : s.group === "pin"
   ? [{circle: "Circle", square: "Square", triangle: "Triangle", pin: "Teardrop", cross: "Cross"}[s.shape] || "Circle", s.prefix ? `labels ${s.prefix} 1, ${s.prefix} 2…` : "", s.kind === "other" ? "other point" : "", "legend: " + legendOf(s)].filter(Boolean).join(" · ")
-  : [`${s.width} px`, {solid: "solid", dash: "dashed", dot: "dotted", flow: "directional"}[s.dash] || "solid", s.fill === "none" ? "no fill" : s.fill === "hatch" ? "hatch fill" : "tint fill", "legend: " + legendOf(s)].join(" · ");
+  : [`${s.width} px`, {solid: "solid", dash: "dashed", dot: "dotted", flow: "directional"}[s.dash] || "solid", s.fill === "none" ? "no fill" : s.fill === "hatch" ? "hatch fill" : "tint fill", s.noLegend ? "not in the legend" : "legend: " + legendOf(s)].join(" · ");
 /* live preview in the style editor: a closed area drawn by the same code (and at the same size) as on the map */
 const styleBg = new Image(); styleBg.src = "style-bg.jpg";
 styleBg.onload = () => { if(!libEditing) return; if(libEditing.group === "obs") drawPinPreview($("libCv"), libEditing); else if(libEditing.group !== "pin") drawStylePreview($("libCv"), libEditing); };
@@ -140,7 +140,7 @@ function renderLibForm(box){
   const radios = (name, opts, val) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val) === String(v) ? "checked" : ""}>${l}</label>`).join("")}</div>`;
   let h = (obs ? `<canvas class="lcv" id="libCv" aria-label="Preview of this observation on a field"></canvas>` : pin ? "" : `<canvas class="lcv" id="libCv" aria-label="Preview of an area drawn with this style"></canvas>`) + `<div class="lprev" id="libPrev"${pin && !obs ? "" : " hidden"}></div>
     <label class="f">Style name<input class="inp" data-k="name" value="${esc(s.name)}" placeholder="${obs ? "e.g. Sinkhole" : pin ? "e.g. Soil pit" : "e.g. Soil delineation"}" autocomplete="off"></label>
-    <label class="f"><span>Legend entry <span style="font-weight:500">(blank = style name)</span></span><input class="inp" data-k="legend" value="${esc(s.legend || "")}" autocomplete="off"></label>
+    <div class="f"><span>Legend entry <span style="font-weight:500">(optional — blank = style name)</span></span><div class="lg"><label class="chk"><input type="checkbox" id="libLegOn" ${s.noLegend ? "" : "checked"}> In the legend</label><input class="inp" data-k="legend" value="${esc(s.legend || "")}" autocomplete="off" aria-label="Legend name"${s.noLegend ? " disabled" : ""}></div></div>
     <div style="display:grid;gap:4px"><span class="lab">Color</span><div class="swatches" id="libSw"></div></div>`;
   const row = (label, ctrl, id) => `<div class="f lrow2"${id ? ` id="${id}"` : ""}><span class="lab">${label}</span>${ctrl}</div>`;
   if(pin) h += row("Symbol", radios("lsShape", SHAPE_OPTS, s.shape)) +
@@ -161,6 +161,7 @@ function renderLibForm(box){
   box.querySelectorAll("[data-k]").forEach(el => el.addEventListener("input", () => { s[el.dataset.k] = el.type === "range" ? parseFloat(el.value) : el.value; prev(); }));
   const radio = (name, k) => box.querySelectorAll(`input[name=${name}]`).forEach(el => el.addEventListener("change", () => { s[k] = el.value; prev(); }));
   radio("lsShape", "shape"); radio("lsKind", "kind"); radio("lsDash", "dash"); radio("lsFill", "fill");
+  $("libLegOn").addEventListener("change", () => { s.noLegend = !$("libLegOn").checked; box.querySelector("[data-k=legend]").disabled = !!s.noLegend; });   // legend entry optional (user)
   $("libBack").addEventListener("click", () => { libEditing = null; renderLibrary(); });
   $("libSave").addEventListener("click", () => {
     s.name = (s.name || "").trim(); if(!s.name){ $("libErr").textContent = "Give the style a name."; return; }
@@ -178,6 +179,6 @@ function styleFromItem(it){
 }
 function saveItemAsStyle(it){ libEditing = styleFromItem(it); renderLibrary(); $("libDlg").hidden = false; }
 function applyStyleToItem(it, s){
-  Object.assign(it.style, libStyleProps(s)); it.legend = legendOf(s); it.styleId = s.id;
+  Object.assign(it.style, libStyleProps(s)); it.legend = legendOf(s); it.styleId = s.id; it.noLegend = !!s.noLegend;
   if(it.type === "pin") it.kind = s.kind || "hole";
 }

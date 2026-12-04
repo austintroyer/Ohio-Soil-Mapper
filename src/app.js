@@ -545,7 +545,7 @@ function finishDraft(cancel){
     let pts = d.pts; if(type === "rect") pts = rect3(pts[0], pts[1], pts[2]);
     if(type === "rect" && (distFt(pts[0], pts[1]) < 0.3 || distFt(pts[1], pts[2]) < 0.3)) { /* too small */ }
     else {
-      const it = {id: nextId++, type, pts, style: {...d.style}, label: "", legend: d.legend || "", styleId: d.styleId || null};
+      const it = {id: nextId++, type, pts, style: {...d.style}, label: "", legend: d.legend || "", styleId: d.styleId || null, ...(d.noLegend ? {noLegend: true} : {})};
       items.push(it); selId = it.id; selVtx = -1; commit(before);
     }
   }

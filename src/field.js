@@ -937,7 +937,7 @@ function obsDrop(label, type, st){ $("obsPick").hidden = true;
   gpsStart(fix => { const before = snap(), p = toMerc(fix.lon, fix.lat); let it;
     if(type === "well"){ it = {id: nextId++, type: "well", pts: [p], style: styleFor("well"), label: "WELL", legend: ""}; items.push(it); }
     else { it = addPin(p, label, "other", st ? {color: st.color, shape: st.shape || "circle", size: st.size || 8} : {color: "#0a84ff"}); it.obs = {type: label, note: ""};
-      if(st){ it.legend = legendOf(st); it.styleId = st.id; } }
+      if(st){ it.legend = legendOf(st); it.styleId = st.id; if(st.noLegend) it.noLegend = true; } }
     it.gps = {acc: Math.round(fix.acc*3.28)}; selId = it.id; commit(before); changed(); note(`${type === "well" ? "Well" : label} added — GPS ±${it.gps.acc} ft`, 3000); }); }
 $("opList").addEventListener("click", ev => { const b = ev.target.closest("button[data-op]"); if(!b) return; const k = b.dataset.op;
   if(k === "well"){ obsDrop("Well", "well"); return; }
