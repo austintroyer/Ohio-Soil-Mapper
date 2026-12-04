@@ -33,29 +33,38 @@ async def run(b, W, H, tag):
     wide = W >= 820; hdr = "#modeBar" if wide else "#topBar"
     check(await pg.evaluate(topmost(f'{hdr} [data-mode="job"]')), f"{tag}: the app's header (Job info / Evaluate / Review / Map) shows above Job info")
     TOOLS = "[...document.querySelectorAll('.tools > *')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&(t===b||b.contains(t))})"
+    YEL = "(()=>{const b=document.getElementById('ppBar');const c=getComputedStyle(b).backgroundColor.match(/\\d+/g).map(Number);return c[0]>230&&c[1]>200&&c[2]<140})()"
+    async def dbl(x, y): await pg.touchscreen.tap(x, y); await pg.wait_for_timeout(120); await pg.touchscreen.tap(x, y); await pg.wait_for_timeout(1200)
     if wide:
-      check(not await pg.is_hidden("#jobDlg") and await pg.evaluate(topmost("#ppSel")) and await pg.evaluate(topmost("#ppMsg")) and await pg.evaluate(topmost("#q")), f"{tag}: a new job opens Job info with the search and the parcel note beside it, all visible")
-      check(await pg.get_attribute("#ppSel", "aria-pressed") == "false" and await pg.evaluate("__osm.tool") != "parcel", f"{tag}: Select parcel starts off")
+      check(not await pg.is_hidden("#jobDlg") and await pg.evaluate(topmost("#ppMsg")) and await pg.evaluate(topmost("#q")), f"{tag}: a new job opens Job info with the search and the parcel note beside it, all visible")
+      check("double-tap" in await pg.inner_text("#ppMsg") and await pg.is_hidden("#ppSel") and await pg.is_hidden("#jobEdit"), f"{tag}: the note says to double-tap the parcel; no button")
+      check(await pg.evaluate(YEL), f"{tag}: the note is yellow while no parcel is picked")
     else:
-      check(not await pg.is_hidden("#jobDlg") and await pg.evaluate(topmost("#jobEdit")), f"{tag}: Job info has a Select parcel button in its header")
+      check(not await pg.is_hidden("#jobDlg") and await pg.evaluate(topmost("#jobEdit")) and await pg.inner_text("#jobEdit") == "Find parcel", f"{tag}: Job info has a Find parcel button in its header")
+    check(await pg.evaluate(topmost("#jobBack")) and await pg.evaluate(topmost("#jobDone")), f"{tag}: Back to Jobs sits beside the bottom button, both visible")
+    check(await pg.evaluate("(()=>{const d=document.querySelector('#jobDlg .dbox');return d.scrollHeight<=d.clientHeight+1})()"), f"{tag}: Job info fits without scrolling")
     await pg.evaluate(f"__osm.view = {{cx:{X0+S/2}, cy:{Y0+S/2}, z:18}}"); await pg.wait_for_timeout(1200)
     xy = await pg.evaluate(f"__osm.scr({X0+S/2},{Y0+S/2})")
     if wide:   # the parcel has to be in the part of the map Job info doesn't cover
       px = (await pg.evaluate(f"__osm.scr({X0+S},{Y0})"))[0] - (await pg.evaluate(f"__osm.scr({X0},{Y0})"))[0]
       want = (430 + W) / 2; await pg.evaluate(f"__osm.view = {{cx:{X0+S/2} - ({want} - {xy[0]})*{S}/{px}, cy:{Y0+S/2}, z:18}}"); await pg.wait_for_timeout(1200)
       xy = await pg.evaluate(f"__osm.scr({X0+S/2},{Y0+S/2})")
-      await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(800)
-      check(await pg.evaluate("__osm.selected.size") == 0, f"{tag}: with Select parcel off, a tap doesn't pick the parcel")
-    await pg.tap("#ppSel" if wide else "#jobEdit"); await pg.wait_for_timeout(500)
-    check(await pg.evaluate("__osm.tool") == "parcel" and await pg.get_attribute("#ppSel", "aria-pressed") == "true" and await pg.evaluate(topmost("#ppSel")), f"{tag}: Select parcel turns picking on")
+    else:
+      await pg.tap("#jobEdit"); await pg.wait_for_timeout(500)
+      check(await pg.is_hidden("#jobDlg") and await pg.evaluate(topmost("#ppMsg")) and await pg.evaluate(topmost("#ppSel")) and await pg.evaluate(YEL), f"{tag}: Find parcel shows the map, the yellow note and Done")
+    await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(800)
+    check(await pg.evaluate("__osm.selected.size") == 0, f"{tag}: a single tap doesn't pick the parcel")
     check(await pg.evaluate(TOOLS), f"{tag}: the round map buttons aren't hidden behind the search or the note")
-    await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(1200)
-    check(await pg.evaluate("__osm.meta.parcel") == "12-34567.000", f"{tag}: tapping a parcel on the map picks it and fills Job info")
-    await pg.tap("#ppSel"); await pg.wait_for_timeout(500)
-    check(not await pg.is_hidden("#jobDlg") and await pg.get_attribute("#ppSel", "aria-pressed") == "false" and await pg.evaluate("__osm.tool") != "parcel", f"{tag}: Select parcel again turns it off; Job info shows")
-    if wide:
-      await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(400)
-      check(await pg.evaluate("__osm.selected.size") == 1, f"{tag}: once off, a tap doesn't change the parcels")
+    await pg.wait_for_timeout(400); await dbl(*xy)
+    check(await pg.evaluate("__osm.meta.parcel") == "12-34567.000", f"{tag}: double-tapping a parcel picks it and fills Job info")
+    check(not await pg.evaluate(YEL), f"{tag}: the note is no longer yellow once a parcel is picked")
+    await pg.wait_for_timeout(400); await dbl(*xy)
+    check(await pg.evaluate("__osm.selected.size") == 0 and not await pg.evaluate("__osm.meta.parcel"), f"{tag}: double-tapping it again removes it")
+    await pg.wait_for_timeout(400); await dbl(*xy)
+    check(await pg.evaluate("__osm.selected.size") == 1, f"{tag}: and again picks it")
+    if not wide:
+      await pg.tap("#ppSel"); await pg.wait_for_timeout(500)
+      check(not await pg.is_hidden("#jobDlg") and await pg.is_hidden("#ppBar"), f"{tag}: Done goes back to Job info")
     await pg.screenshot(path=f"/home/claude/shots/tablet_job_{tag}_note.png")
     await pg.tap("#jobDone"); await pg.wait_for_timeout(500)
     check(await pg.evaluate("document.body.dataset.mode") == "evaluate" and await pg.is_hidden("#jobDlg"), f"{tag}: the bottom button goes on to Evaluate")

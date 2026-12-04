@@ -32,7 +32,7 @@ function officeSel(){
   const it = items.find(i => i.id === selId);
   if(dockSkip != null && (!it || it.id !== dockSkip)) dockSkip = null;
   if(isHole(it)){ if(dockSkip === it.id) return; if(finOnly !== it.id) openDock(it.id); else dockHead(it); } else if(finOnly != null) closeDock(); }
-$("fdSty").addEventListener("click", () => { dockSkip = finOnly; closeDock(); renderPanel(); });
+$("fdSty").addEventListener("click", () => { dockSkip = finOnly; propsOpenFor = finOnly; closeDock(); renderPanel(); });
 $("fdX").addEventListener("click", () => { selId = null; selVtx = -1; renderPanel(); schedule(); closeDock(); });
 $("fdRev").addEventListener("click", () => { const id = finOnly; closeDock(); setMode("finalize");
   setTimeout(() => { const cap = [...$("finPages").querySelectorAll(".fincap b")].find(b => b.textContent === ((items.find(i => i.id === id) || {}).label || "")); if(cap) cap.scrollIntoView({block: "start"}); }, 200); });

@@ -64,7 +64,7 @@ async function openJobs(){
   await jobsSaveCurrent();
   jobsList = (await JOBS.all()).filter(r => !r.deleted && !(typeof ACC !== "undefined" && ACC.user && r.owner && r.owner !== ACC.user.id)).sort((a, b) => b.updated - a.updated);
   const cur = jobsList.findIndex(r => r.id === meta.jobId); if(cur > 0) jobsList.unshift(jobsList.splice(cur, 1)[0]);   // the job you're on comes first
-  if(ppOn) endParcelPick(); $("jobDlg").hidden = true;   // nothing of the job stays on top of the Jobs page
+  ppPhone = false; $("jobDlg").hidden = true;   // nothing of the job stays on top of the Jobs page
   $("jobsPage").hidden = false; document.body.classList.add("jobsopen"); syncPPBar(); renderJobs(); if(typeof jsAccRender === "function") jsAccRender(); if(typeof renderORight === "function") renderORight();
   if(typeof syncSet === "function") syncSet(syncMsg || ""); }
 /* status (user): In progress until the report is signed, then Completed with its report number */
@@ -170,7 +170,7 @@ function openRename(){ jnRename = true; $("jnT").textContent = "Rename job"; $("
 async function jnStart(){ if(jnRename){ const v = $("jnIn").value.trim(); $("jnDlg").hidden = true; if(v && v !== meta.name){ meta.name = v; touched(); await jobsSaveCurrent(); if(typeof deskRender === "function") deskRender(); } return; }
   const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
   $("jnDlg").hidden = true; await jobsSaveCurrent(); closeJobs(); startBlankJob(); meta.name = name; meta.mode = "job"; jobLastSaved = "";
-  applyMode(); touched(); await jobsSaveCurrent(); jobFlowNew = true; ppCounty(); openJob(false); syncPPBar();
+  applyMode(); touched(); await jobsSaveCurrent(); jobFlowNew = true; ppCounty(); openJob(false);
   if(document.body.classList.contains("office")) setTimeout(() => $("q").focus(), 60); }   // computers: type the address straight away; Select parcel starts off (user)
 
 /* New job step 2 (user): find the parcel(s) for the evaluation — search the address / parcel #, or tap parcels on the map (tap again to remove).
@@ -180,31 +180,39 @@ async function jnStart(){ if(jnRename){ const v = $("jnIn").value.trim(); $("jnD
 var ppOn = false, jobFlowNew = false;
 /* computers and tablets: Job info stays up beside the map while you pick parcels; phones need the whole screen for the map */
 function wideJob(){ return document.body.classList.contains("office") || innerWidth >= 820; }
-/* Job info tab (user, 2026-12-03): a small permanent note right under the map search — "Find job parcel and select it to copy report info" —
-   with a Select parcel button that switches parcel picking on and off (off by default, new jobs too). Phones: Job info covers the map, so its
-   header has the Select parcel button; on, the map shows with the search and the note, and switching it off goes back to Job info. */
-function syncEditBtn(){ const lk = reportLocked();
-  for(const b of [$("jobEdit"), $("ppSel")]){ if(!b) continue; b.setAttribute("aria-pressed", String(ppOn)); b.classList.toggle("on", ppOn); b.textContent = "Select parcel"; b.disabled = lk;
-    b.title = lk ? "Signed report — start a revision to change the parcel" : ppOn ? "Parcel selection is on — press again to turn it off" : "Turn on parcel selection, then click the job's parcel(s)"; }
-  if($("jobEdit")) $("jobEdit").hidden = wideJob(); }
-function syncPPBar(){ const show = typeof curMode === "function" && curMode() === "job" && $("jobsPage").hidden && (wideJob() || ppOn);
-  $("ppBar").hidden = !show; if(show && meta.address && !$("q").value) $("q").value = meta.address; syncEditBtn();
+/* Job info tab (user, 2026-12-03 night): a small permanent note right under the map search; double-tap (double-click) a parcel to select it and copy
+   its report info into Job info, double-tap again to remove it — no Select button. The note is yellow until a parcel is picked. Phones: Job info covers
+   the map, so its header has Find parcel (map + search + note, whose Done goes back to Job info). */
+var ppPhone = false;
+const ppDbl = () => matchMedia("(pointer: coarse)").matches ? "double-tap" : "double-click";
+function syncEditBtn(){ const b = $("jobEdit"); if(!b) return; b.hidden = wideJob(); b.disabled = reportLocked(); b.textContent = "Find parcel";
+  b.title = reportLocked() ? "Signed report — start a revision to change the parcel" : "Show the map to find the job's parcel"; }
+function syncPPBar(){ const onTab = typeof curMode === "function" && curMode() === "job" && $("jobsPage").hidden, wideNow = wideJob();
+  if(wideNow) ppPhone = false;
+  const show = onTab && (wideNow || ppPhone), want = show && !reportLocked();
+  if(want && !ppOn) startParcelPick(); else if(!want && ppOn) endParcelPick();
+  const bar = $("ppBar"); bar.hidden = !show; bar.classList.toggle("need", show && !selected.size);
+  const d = ppDbl(); $("ppMsg").textContent = reportLocked() ? "Signed report — the parcel can't change (Review → Start revision)" :
+    selected.size ? `Job parcel selected. ${d[0].toUpperCase() + d.slice(1)} a parcel to add it, or ${d} it again to remove it.` : `Find the job parcel and ${d} it to copy report info (${d} again to remove)`;
+  $("ppSel").hidden = wideNow;   // phones: Done goes back to Job info
+  if(show && meta.address && !$("q").value) $("q").value = meta.address; syncEditBtn();
   if(typeof fitTools === "function") requestAnimationFrame(fitTools); }
 /* a new job's search starts in the county last searched ("" = all of Ohio) */
 function ppCounty(){ let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}
   if(c !== null && (c === "" || COUNTIES.includes(c))){ $("county").value = c; markCounty(); } }
-addEventListener("resize", () => { if(ppOn && !wideJob() && !$("jobDlg").hidden) endParcelPick(); syncPPBar(); });
+addEventListener("resize", () => syncPPBar());
 function startParcelPick(){
-  if(reportLocked()){ lockedNote(); return; }
-  if(wideJob() && $("jobDlg").hidden) openJob(false);   // the job's fields stay beside the map
   ppOn = true; document.body.classList.add("ppick"); if(!wideJob()){ $("jobDlg").hidden = true; openSearch(true); }
   if(!$("L_parcels").checked){ $("L_parcels").checked = true; $("L_parcels").dispatchEvent(new Event("change")); }
-  ppCounty();
   if(meta.address && !$("q").value) $("q").value = meta.address;
-  ppKey = [...selected.keys()].sort().join(","); ppSeq++;   // parcels already on the job: nothing to refill until the picks change
-  setTool("parcel"); syncPPBar(); }
-function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); if(tool === "parcel") setTool("select"); closeSearch(); syncPPBar(); }
-function renderPP(){ if(ppOn) ppAutoFill([...selected.values()]); }
+  ppKey = [...selected.keys()].sort().join(","); ppSeq++; }   // parcels already on the job: nothing to refill until the picks change
+function endParcelPick(){ ppOn = false; ppTap = null; document.body.classList.remove("ppick"); if(tool === "parcel") setTool("select"); if(!wideJob()) closeSearch(); }
+/* the double-tap itself (from clickMap): the second tap within 450 ms near the first picks or unpicks the parcel there */
+var ppTap = null;
+function ppDoubleTap(px, py){ const now = Date.now(), t = ppTap;
+  if(t && now - t.t < 450 && Math.hypot(px - t.x, py - t.y) < 30){ ppTap = null; toggleParcelAt(px, py); return true; }
+  ppTap = {t: now, x: px, y: py}; return false; }
+function renderPP(){ if(ppOn){ ppAutoFill([...selected.values()]); const bar = $("ppBar"); if(bar && !bar.hidden) syncPPBar(); } }
 /* clicking a parcel fills in Job info straight away (user, 2026-12-03 — no Use parcel / Skip): the fields that came from parcels follow
    the parcels picked now; anything typed by hand is kept */
 var ppKey = "", ppSeq = 0;
@@ -252,10 +260,9 @@ async function fillFromParcels(fs, meta){   // meta: where to write (a scratch c
   const mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
   if(mail && !meta.clientId){ put("appAddr", mail.street); put("appAddr2", mail.line2); }
   return got; }
-function ppToggle(){ if(reportLocked()){ lockedNote(); return; }
-  if(ppOn){ endParcelPick(); if(!wideJob()) openJob(false); } else { touched(); startParcelPick(); } }
-$("ppSel").addEventListener("click", ppToggle);
-$("jobEdit").addEventListener("click", ppToggle);
+$("jobBack").addEventListener("click", () => openJobs());   // Job info → All jobs (user)
+$("ppSel").addEventListener("click", () => { ppPhone = false; openJob(false); });   // phones: Done → back to Job info
+$("jobEdit").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } ppPhone = true; $("jobDlg").hidden = true; syncPPBar(); });
 $("county").addEventListener("change", () => { try { localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
 $("jnGo").addEventListener("click", jnStart);
 $("jnX").addEventListener("click", () => { $("jnDlg").hidden = true; });

@@ -37,9 +37,9 @@ async def main():
     check(tests[5:] == ["Steven J Troyer", "Michael J & Sarah Miller", "Smith Family Trust", "Acme Farms LLC"], "owner names turned around (people) or kept as written (trusts, companies)")
     # new job → find parcel → applicant filled from the owner
     await pg.tap("#jobsNew"); await pg.fill("#jnIn", "Owner job"); await pg.tap("#jnGo"); await pg.wait_for_timeout(500)
-    await pg.tap("#jobEdit"); await pg.wait_for_timeout(400)   # Select parcel (off by default)
+    await pg.tap("#jobEdit"); await pg.wait_for_timeout(400)   # Find parcel (phone: shows the map)
     await pg.fill("#q", "817 sylvan"); await pg.press("#q", "Enter"); await pg.wait_for_timeout(1500)
-    xy = await pg.evaluate(f"__osm.scr({X0+S/2},{Y0+S/2})"); await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(1200)   # the search only zooms; tap the parcel to pick it
+    xy = await pg.evaluate(f"__osm.scr({X0+S/2},{Y0+S/2})"); await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(120); await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(1200)   # the search only zooms; double-tap the parcel to pick it
     await pg.tap("#ppSel"); await pg.wait_for_selector("#jobDlg:not([hidden])"); await pg.wait_for_timeout(400)
     m = await pg.evaluate("({c:__osm.meta.client,a:__osm.meta.appAddr,a2:__osm.meta.appAddr2})"); print("  applicant:", m)
     check(m == {"c": "Michael J & Sarah Miller", "a": "PO Box 77", "a2": "Smithville, OH 44677"}, "applicant name + mailing address filled from the parcel owner")

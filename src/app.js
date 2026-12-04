@@ -487,7 +487,7 @@ function tipText(){
   if(tool === "pin" && !draft) return ["Click to place the pin", "Esc to cancel"];
   if(tool === "text") return ["Click to place a label", "Esc to cancel"];
   if(tool === "well") return ["Click to place a well", "Esc to cancel"];
-  if(tool === "parcel" && ppOn) return ["Click to select parcel(s)", "Click again to unselect"];
+  if(ppOn && tool === "select") return ["Double-click a parcel to select it", "Double-click again to remove it"];
   if(!draft) return null;
   const t = draft.type, n = draft.pts.length;
   if(n > 0) return null;   // only until the first click — it's there to show which tool is on
@@ -705,7 +705,9 @@ const up = ev => {
   if(drag){ const d = drag; drag = null; snapPt = null; snapSkip = null; orthoG = null;
     if(d.started){ commit(d.before); }
     else if(d.kind === "vtx"){ selVtx = d.i; renderPanel(); }
-    else if(d.kind === "body"){ selId = d.item.id; renderPanel(); if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
+    else if(d.kind === "body"){ selId = d.item.id; if(curMode() === "map") propsOpenFor = d.item.id; renderPanel();
+      if(curMode() === "evaluate" && d.item.type === "pin"){ if(!d.armed) openPinReport(d.item); }   // Evaluate (user): a tap on a pin opens its soil report
+      else if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
     schedule(); return; }
   if(moved < 6){ const ph = tool === "select" && !meas && typeof pastAt === "function" ? pastAt(p[0], p[1]) : null;   // a past test hole from another job
     if(ph){ showPast(ph, ev.clientX, ev.clientY); return; } clickMap(p[0], p[1], ev); }
@@ -713,10 +715,16 @@ const up = ev => {
 mapEl.addEventListener("pointerup", up); mapEl.addEventListener("pointercancel", up);
 mapEl.addEventListener("pointerleave", () => { if(!ptrs.size){ $("coords").textContent = ""; if(draft && !draft.touch){ hover = null; schedule(); } } });
 mapEl.addEventListener("wheel", ev => { ev.preventDefault(); const [x, y] = rel(ev); zoomAbout(x, y, -ev.deltaY*(ev.deltaMode === 1 ? 0.05 : 0.0022)); if(draft && hover){ hover = pointAt(x, y, ev); } }, {passive:false});
-mapEl.addEventListener("dblclick", ev => { ev.preventDefault(); if(draft){ if(draft.type === "polyline" || draft.type === "area") finishDraft(); return; } if(tool === "select"){ const [x, y] = rel(ev); if(!hitTest(x, y, 9)) zoomAbout(x, y, 1); } });
+mapEl.addEventListener("dblclick", ev => { ev.preventDefault(); if(draft){ if(draft.type === "polyline" || draft.type === "area") finishDraft(); return; } if(tool === "select" && !ppOn){ const [x, y] = rel(ev); if(!hitTest(x, y, 9)) zoomAbout(x, y, 1); } });   // Job info tab: a double-click picks the parcel instead
 mapEl.addEventListener("contextmenu", ev => { if(draft){ ev.preventDefault(); draftBack(); } });
 new ResizeObserver(resize).observe(mapEl);
 
+function toggleParcelAt(px, py){
+  if(view.z < LMIN.parcels){ note("Zoom in closer to pick a parcel"); return; }
+  const [x, y] = toMap(px, py);
+  for(const f of store.parcels.values()) if(x >= f.bb[0] && x <= f.bb[2] && y >= f.bb[1] && y <= f.bb[3] && pip(f.rings, x, y)){
+    const before = snap(); if(selected.has(f.id)) selected.delete(f.id); else { selected.set(f.id, f); subjectChanged(f); } commit(before); return; }
+  note("No parcel there"); }
 function clickMap(px, py, ev){
   if(meas){ measTap(pointAt(px, py, ev)); return; }
   if(draft){ addDraftPoint(pointAt(px, py, ev)); return; }
@@ -727,9 +735,8 @@ function clickMap(px, py, ev){
   if(tool === "parcel"){
     if(view.z < LMIN.parcels){ note("Zoom in closer to pick a parcel"); return; }
     const [x, y] = toMap(px, py);
-    for(const f of store.parcels.values()) if(x >= f.bb[0] && x <= f.bb[2] && y >= f.bb[1] && y <= f.bb[3] && pip(f.rings, x, y)){
-      const before = snap(); if(selected.has(f.id)) selected.delete(f.id); else { selected.set(f.id, f); subjectChanged(f); } commit(before); return; }
-    note("No parcel there"); return; }
+    toggleParcelAt(px, py); return; }
+  if(ppOn && tool === "select" && ppDoubleTap(px, py)) return;   // Job info tab: double-tap a parcel to pick / unpick it (user)
   if(tool === "select"){ if(selId !== null){ selId = null; selVtx = -1; renderPanel(); schedule(); }
     if($("L_soils").checked && view.z >= LMIN.soils){ const [x, y] = toMap(px, py);   // what soil is here?
       for(const s of store.soils.values()) if(x >= s.bb[0] && x <= s.bb[2] && y >= s.bb[1] && y <= s.bb[3] && pip(s.rings, x, y)){
@@ -774,7 +781,14 @@ function layoutToolbar(){
   if(!wide()){ tb.classList.remove("compact"); tb.style.left = ""; requestAnimationFrame(fitTools); return; }
   if(!tb.getClientRects().length){ tb.style.left = ""; tb.style.top = ""; return; }   // hidden (not Soil map mode): placed when it shows again (applyMode)
   // right of the side panel and the search bar (always showing on computers); on a narrower window, a second row under the search bar
-  const sheetR = $("sheet").getBoundingClientRect().right, f = $("f").getBoundingClientRect();
+  const sheetR = $("sheet").getBoundingClientRect().right, f = $("f").getBoundingClientRect(), noSearch = !f.width && !document.body.classList.contains("office");
+  tb.classList.remove("wrap2"); tb.style.width = "";
+  if(noSearch){   // Create Map (user, 2026-12-03): no search bar — the tools sit centred over the map, between the side panel and the round buttons
+    const lo = Math.max(sheetR, 400) + 12, hi = innerWidth - 68, room = hi - lo; tb.style.top = "";
+    tb.classList.remove("compact", "wrap2"); tb.style.width = ""; tb.style.left = lo + "px"; if(tb.scrollWidth > room) tb.classList.add("compact");
+    if(tb.scrollWidth > room){ tb.classList.add("wrap2"); tb.style.width = room + "px"; }   // an upright tablet: two rows, so Create map never runs off the screen
+    requestAnimationFrame(fitTools); const w = Math.min(tb.scrollWidth, room); tb.style.left = Math.round(lo + (room - w)/2) + "px";
+    document.body.style.setProperty("--tbb", Math.round(tb.getBoundingClientRect().bottom + 10) + "px"); return; }   // notes and the drawing bar go under it
   let minL = Math.max(sheetR, f.right, 400) + 12, room = innerWidth - minL - 12; tb.style.top = "";
   if(room < 440){ minL = Math.max(sheetR, 400) + 12; room = innerWidth - minL - 74; tb.style.top = Math.round(f.bottom + 8) + "px"; }
   tb.classList.remove("compact"); tb.style.left = minL + "px";
@@ -788,10 +802,11 @@ addEventListener("resize", layoutToolbar);
 function fitTools(){ const t = document.querySelector(".tools"); if(!t) return;
   t.style.gridAutoFlow = ""; t.style.gridTemplateRows = ""; t.style.removeProperty("top");
   /* an upright tablet: the search (and the Job info tab's parcel note under it) reaches the round map buttons — they step down below it */
-  { const se = document.querySelector(".search"), b0 = [...t.children].find(b => b.offsetParent);
-    if(se && b0 && getComputedStyle(se).display !== "none"){ const a = se.querySelector(".sbar").getBoundingClientRect(), pb = $("ppBar"),
-        bot = pb && !pb.hidden ? pb.getBoundingClientRect().bottom : a.bottom, tr = b0.getBoundingClientRect();
-      if(a.right > tr.left - 4 && a.left < tr.right && tr.top < bot + 6) t.style.setProperty("top", Math.round(bot + 10) + "px", "important"); } }
+  { const b0 = [...t.children].find(b => b.offsetParent);
+    if(b0){ const tr = b0.getBoundingClientRect(); let bot = 0;
+      for(const el of [document.querySelector(".search .sbar"), $("ppBar"), $("evalBar")]){ if(!el || !el.getClientRects().length) continue; const a = el.getBoundingClientRect();
+        if(a.width && a.right > tr.left - 4 && a.left < tr.right && a.top < tr.bottom + 200) bot = Math.max(bot, a.bottom); }
+      if(bot && tr.top < bot + 6) t.style.setProperty("top", Math.round(bot + 10) + "px", "important"); } }
   const bs = [...t.children].filter(b => b.offsetParent); if(bs.length < 2) return;
   const r0 = bs[0].getBoundingClientRect(), gap = parseFloat(getComputedStyle(t).rowGap) || 8, sh = $("sheet"), sr = sh.getBoundingClientRect();
   let limit = innerHeight - 8; if(!wide() && sh.offsetParent && sr.top < innerHeight - 4) limit = Math.min(limit, sr.top - 8);
@@ -836,7 +851,7 @@ function renderPanel(){
   $("sumT").textContent = parts.length ? parts.slice(0, 3).join(" · ") : curMode() === "map" ? "Nothing drawn yet" : jobName(meta);
   $("sumS").textContent = [meta.address || meta.parcel || "", selected.size ? "subject parcel set" : ""].filter(Boolean).join(" · ") || (parts.length ? (parts.length > 3 ? parts.slice(3).join(" · ") : "Tap an item to edit it") : (curMode() === "map" ? "Import a soil report or start drawing" : "No test holes yet"));
   const L = $("ilist"); L.textContent = "";
-  if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : (document.body.classList.contains("office") ? "No test holes yet. On the <b>Map</b>, use <b>Add pin</b> (type Test hole), or <b>Import report</b>. Holes shot in the field on a phone show up here." : "Tap <b>Add test hole</b> at each test hole, or <b>Add observation</b> for anything else you see on the site.")}</p>`; }
+  if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : (document.body.classList.contains("office") ? "No test holes yet. On <b>Create Map</b>, use <b>Add pin</b> (type Test hole), or <b>Import report</b>. Holes shot in the field on a phone show up here." : "Tap <b>Add test hole</b> at each test hole, or <b>Add observation</b> for anything else you see on the site.")}</p>`; }
   const groups = [["pin", "Test holes and points"], ["well", "Wells"], ["area", "Soil areas"], ["line", "Lines"], ["dim", "Dimensions"], ["text", "Labels"]];
   for(const [g, title] of groups){
     const list = items.filter(i => g === "area" ? closedType(i.type) : i.type === g); if(!list.length) continue;
@@ -848,7 +863,7 @@ function renderPanel(){
       z.addEventListener("click", ev => { ev.stopPropagation(); zoomTo(it); });
       const x = document.createElement("button"); x.type = "button"; x.innerHTML = ICON_TRASH; x.title = "Delete"; x.className = "del"; x.setAttribute("aria-label", "Delete " + (it.label || TYPE_NAME[it.type]));
       x.addEventListener("click", ev => { ev.stopPropagation(); deleteItem(it.id); });
-      const pick = () => { selId = it.id; selVtx = -1; if(tool !== "select") setTool("select"); renderPanel(); schedule(); const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)); if(sx < 0 || sy < 0 || sx > W || sy > H) zoomTo(it); };
+      const pick = () => { selId = it.id; propsOpenFor = it.id; selVtx = -1; if(tool !== "select") setTool("select"); renderPanel(); schedule(); const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)); if(sx < 0 || sy < 0 || sx > W || sy > H) zoomTo(it); };
       row.addEventListener("click", pick); row.addEventListener("keydown", ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); pick(); } });
       row.append(z, x); L.append(row); } }
   if(selected.size){ const h = document.createElement("h4"); h.textContent = "Subject parcel"; L.append(h);
@@ -874,6 +889,9 @@ $("more").addEventListener("scroll", positionProps);
 addEventListener("resize", positionProps);
 function zoomTo(it){ const pts = it.leader ? [...it.pts, it.leader] : it.pts, b = bbox([pts]), p = Math.max(30, Math.max(b[2]-b[0], b[3]-b[1])*0.4); fit([b[0]-p, b[1]-p, b[2]+p, b[3]+p], 20); }
 let propsFor = null;
+/* the style box opens only when asked for (user, 2026-12-03): tapping the item in the side list, or on the map in Create Map — never just because
+   it was added (the new item is still selected). In Evaluate a tap on a pin opens its soil report instead. */
+let propsOpenFor = null;
 function renderPropsLive(){ const it = items.find(i => i.id === selId); if(!it) return;
   const m = $("props").querySelector("[data-live]"); if(m) m.textContent = liveText(it);
   if(it.type === "pin" || it.type === "well"){ const [lat, lon] = llOf(it.pts[0]); const a = $("pLat"), b = $("pLon"); if(a && document.activeElement !== a) a.value = lat.toFixed(6); if(b && document.activeElement !== b) b.value = lon.toFixed(6); } }
@@ -890,7 +908,7 @@ let propsLock = false;   // set while a typed/slider change is being saved, so t
 function renderProps(){
   const box = $("props"), it = items.find(i => i.id === selId);
   if(propsLock && it && propsFor === it.id && !box.hidden){ renderPropsLive(); return; }
-  if(!it){ box.hidden = true; box.textContent = ""; propsFor = null; return; }
+  if(!it || propsOpenFor !== it.id){ box.hidden = true; box.textContent = ""; propsFor = null; return; }
   box.hidden = false; propsFor = it.id;
   const st = it.style, closed = closedType(it.type), lineish = it.type === "line" || closed || it.type === "dim";
   const sw = PRESETS.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c.toLowerCase() === (st.color||"").toLowerCase()}"></button>`).join("");

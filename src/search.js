@@ -163,7 +163,7 @@ async function pick(a, zoom){
   if(!f) return;
   if(ppOn || curMode() === "job"){   /* Job info tab: a result only takes you there; with Select parcel on, clicking parcels on the map picks them */
     marker = [(f.bb[0] + f.bb[2])/2, (f.bb[1] + f.bb[3])/2]; const cl = mouseMode ? "click" : "tap";
-    fitParcels([f]); status(ppOn ? `Found it — ${cl} the parcel(s) on the map to pick them.` : `Found it — press Select parcel, then ${cl} the parcel.`); if(document.body.classList.contains("searching")) setTimeout(closeSearch, 600); return; }
+    fitParcels([f]); status(`Found it — double-${cl} the parcel to select it.`); if(document.body.classList.contains("searching")) setTimeout(closeSearch, 600); return; }
   const before = snap(); selected.set(f.id, f); subjectChanged(f); commit(before);
   if(zoom) fitParcels([f]); else schedule();
   if(zoom && document.body.classList.contains("searching")) setTimeout(closeSearch, 600);   // picked from the search: put the search away

@@ -38,7 +38,7 @@ $("oSet").addEventListener("click", openSettings);
 $("oMenu").addEventListener("click", openFileMenu);
 /* ---- Jobs page: sidebar, grid of cards with a drawn map, or a table ---- */
 let jobsViewMode = (() => { try { return localStorage.getItem(KEY + "-jobsview") || "grid"; } catch(e){ return "grid"; } })();
-function jobsDeskOn(){ return document.body.classList.contains("office"); }
+function jobsDeskOn(){ return document.body.classList.contains("office") || innerWidth >= 820; }   // computers and tablets: Grid / List (user)
 $("jobsView").addEventListener("click", ev => { const b = ev.target.closest("button[data-v]"); if(!b) return; jobsViewMode = b.dataset.v; try { localStorage.setItem(KEY + "-jobsview", jobsViewMode); } catch(e){} renderJobs(); });
 /* the sidebar shows where you are (user): Settings or Contacts while that drawer is open, else All jobs; any item closes the open drawer first */
 function jsCloseDrawers(){ if(!$("ceDlg").hidden) $("ceX").click(); if(!$("ctDlg").hidden) $("ctX").click(); if(!$("profDlg").hidden) $("profClose").click();
@@ -95,7 +95,7 @@ async function saveThumb(){ if(!meta.jobId || !store.parcels.size) return; const
 function thumbSoon(){ clearTimeout(thumbT); thumbT = setTimeout(saveThumb, 2500); }
 /* on the Job info tab the job's fields are always there, on every device (user) — whenever whatever covered them closes, they come back
    (phones only hide them while you pick parcels on the map) */
-function jobColumn(){ if(curMode() !== "job" || !$("jobsPage").hidden || !$("jobDlg").hidden || (ppOn && !wideJob())) return;
+function jobColumn(){ if(curMode() !== "job" || !$("jobsPage").hidden || !$("jobDlg").hidden || (ppPhone && !wideJob())) return;
   if([...document.querySelectorAll(".dlg:not(.side)")].some(d => !d.hidden)) return; openJob(false); }
 { const mo = new MutationObserver(() => setTimeout(jobColumn, 120));   /* a moment's wait: a screen that replaces Job info may still be opening */ for(const d of document.querySelectorAll(".dlg, #jobsPage")) mo.observe(d, {attributes: true, attributeFilter: ["hidden"]}); }
 TB_HOME = {parent: null, next: null}; deskLayout();

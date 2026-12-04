@@ -37,7 +37,7 @@ async def main():
     pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     notes = []; await pg.expose_function("noteSeen", lambda t: notes.append(t))
     await pg.goto("http://localhost:8787/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-county','Wayne'); localStorage.setItem('osm1-testuser','racer'); indexedDB.deleteDatabase('osm-jobs'); indexedDB.deleteDatabase('osm-cache')"); await pg.reload(); await pg.wait_for_timeout(1500)
-    await pg.click("#jobsNew"); await pg.fill("#jnIn", "Race job"); await pg.click("#jnGo"); await pg.wait_for_timeout(800); await pg.click("#ppSel"); await pg.wait_for_timeout(300)   # Select parcel (off by default)
+    await pg.click("#jobsNew"); await pg.fill("#jnIn", "Race job"); await pg.click("#jnGo"); await pg.wait_for_timeout(800)
     await pg.evaluate("__osm.syncNow()"); await pg.wait_for_timeout(1500)
     await pg.evaluate(f"__osm.view = {{cx:{X0+S}, cy:{Y0+S/2}, z:18}}"); await pg.wait_for_timeout(1200)
     a = await pg.evaluate(f"__osm.scr({X0+S/2},{Y0+S/2})"); c = await pg.evaluate(f"__osm.scr({X0+1.5*S},{Y0+S/2})")
@@ -45,7 +45,7 @@ async def main():
     # click, back up, click, back up... with backups started at the same moment as each click
     seq = [a, c, a, c, a]
     for i, xy in enumerate(seq):
-      await pg.evaluate("setTimeout(()=>__osm.syncNow(), 5)"); await pg.mouse.click(*xy); await pg.wait_for_timeout(120 if i % 2 else 600)
+      await pg.evaluate("setTimeout(()=>__osm.syncNow(), 5)"); await pg.mouse.dblclick(*xy); await pg.wait_for_timeout(120 if i % 2 else 600)   # double-click picks (user)
       await pg.evaluate("__osm.syncNow()")
     for _ in range(4): await pg.wait_for_timeout(900); await pg.evaluate("__osm.syncNow()")
     await pg.wait_for_timeout(1500)

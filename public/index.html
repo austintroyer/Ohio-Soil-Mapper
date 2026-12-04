@@ -439,7 +439,7 @@ details.job .grid2{margin-top:6px}
 .hzt.flim td{height:19px!important;padding:0}.hzt.flim td .c,.hzt.flim td .pk,.hzt.flim td input.c{height:19px!important;min-height:19px;font:12px "Times New Roman",Times,serif!important;padding-top:0;padding-bottom:0}.flim td.lname{font-size:11.5px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hzt.flim th{padding:0 2px;font-size:10.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tblwrap.lt{margin-top:4px}
 
 /* workflow modes */
-.modebar{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--soft);border-radius:11px;padding:3px;margin:6px 0 4px}
+.modebar{display:grid;grid-template-columns:repeat(4,auto);gap:3px;background:var(--soft);border-radius:11px;padding:3px;margin:6px 0 4px}
 .modebar button{border:0;background:none;border-radius:9px;min-height:38px;font:700 13px Figtree,system-ui,sans-serif;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px}
 .modebar button i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:11px}
 .modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
@@ -471,6 +471,13 @@ body.office #jobBody .fl.jr{grid-template-columns:128px minmax(0,1fr);column-gap
 #jobBody .jdiv{border:0;border-top:1.5px solid #cfc8bf;margin:12px 8% 6px;width:auto}
 /* Job info sits under the app's own header (phone top bar / tablet title + steps) so the header always shows (user, 2026-12-03) */
 #jobAll{display:none!important}
+body[data-mode=evaluate] #jobBtn,body[data-mode=evaluate] #importBtn{display:none!important}   /* user: not in Evaluate */
+body[data-mode=map] .search,body[data-mode=map] #searchBtn{display:none!important}   /* Create Map (user): no search bar */
+@media (min-width:820px){body[data-mode=map]:not(.office) .mapnote,body[data-mode=map]:not(.office) .drawbar{top:var(--tbb,84px)!important;left:calc(412px + (100% - 480px)/2)!important;max-width:calc(100% - 500px);white-space:normal}}
+@media (max-width:819px){#tbMap{position:sticky;right:0;z-index:1;box-shadow:-10px 0 10px -6px rgba(0,0,0,.35)}}   /* phones: Create map stays in view at the end of the tool row (user) */
+.modebar button,.topbar button{white-space:nowrap}.toolbar.wrap2{flex-wrap:wrap;height:auto!important;justify-content:center;row-gap:4px}
+.topbar{grid-template-columns:40px repeat(4,auto) 44px!important}@media (max-height:500px){.topbar{grid-template-columns:36px repeat(4,auto) 40px!important}}@media (max-width:380px){.topbar button{font-size:12px}}
+.toolbar.compact #tbMap span,body.office #oCenter #tbMap span{display:block!important}.toolbar.compact #tbMap{width:auto!important;padding:0 12px;gap:6px}   /* the Create map button always says so (user) */
 .jedit{flex:none}.jedit[hidden]{display:none!important}.jedit.on{background:var(--soil);color:#fff;border-color:var(--soil)}
 @media (max-width:819px){body:not(.office) #jobDlg{top:var(--jtop,0px)}body:not(.office) #jobDlg .dbox{max-height:calc(100dvh - var(--jtop,0px))!important;height:calc(100dvh - var(--jtop,0px))!important}}
 @media (min-width:820px){body:not(.office) #jobDlg .dbox{margin-top:var(--jtop,12px)!important;height:calc(100dvh - var(--jtop,12px) - 12px)!important}}
@@ -495,7 +502,13 @@ body.ppick .evalbar,body.ppick .toolbar{display:none!important}
 /* Job info tab: a small permanent note under the search with the Select parcel switch (user, 2026-12-03) */
 .ppbar{display:flex;align-items:center;gap:8px;margin-top:6px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.28);padding:5px 5px 5px 11px;font-size:12.5px;line-height:1.25;font-weight:600;color:var(--ink,#2b2118)}
 .ppbar[hidden]{display:none}.ppbar span{flex:1;min-width:0}.ppbar .btn{flex:none;min-height:32px;padding:0 11px;font-size:13px;white-space:nowrap}
-.ppbar .btn.on{background:var(--soil);color:#fff;border-color:var(--soil)}@media (pointer:coarse){.ppbar .btn{min-height:38px}}
+#jobDlg .jobrow{display:flex;gap:8px}#jobDlg .jobrow .btn{flex:1}
+/* tablets (user, 2026-12-03 night): Job info fits without scrolling — same order, a little tighter */
+@media (min-width:820px){body:not(.office) #jobBody{gap:5px!important}body:not(.office) #jobBody .inp{min-height:35px;height:35px;padding:3px 10px;font-size:15px}
+  body:not(.office) #jobBody h4.jsec{margin:0 0 1px!important;font-size:16.5px!important}body:not(.office) #jobBody .jdiv{margin:6px 8% 2px}
+  body:not(.office) #jobBody .clsave .btn{min-height:32px;padding:0 12px}body:not(.office) #jobDlg .loghead{padding-top:10px;padding-bottom:10px}
+  body:not(.office) #jobDlg .dbox>.row:last-child{padding-top:10px;padding-bottom:10px}body:not(.office) #jobDlg .dbox>.row:last-child .btn{min-height:42px}}
+.ppbar.need{background:#ffe45c;box-shadow:0 0 0 2px #e0a800,0 2px 10px rgba(0,0,0,.28)}.ppbar .btn[hidden]{display:none}@media (pointer:coarse){.ppbar .btn{min-height:38px}}
 body.office.ppick .ppbar,body.office .ppbar{box-shadow:0 2px 10px rgba(0,0,0,.28)}
 .evalbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:flex;gap:8px;background:#fff;border-radius:16px;padding:6px;box-shadow:0 3px 14px rgba(0,0,0,.3)}
 .evalbar .btn{display:flex;align-items:center;gap:6px;min-height:50px;font-size:16px;white-space:nowrap}.evalbar svg{width:22px;height:22px}
@@ -709,7 +722,7 @@ body.office .jplist{max-width:1304px;padding:10px 32px 32px}
 .jthumb{position:relative;overflow:hidden;background:#eef0eb}.jthumb svg{width:100%;height:100%;display:block}
 .jthumb.empty{display:grid;place-items:center;color:var(--muted);font-size:12.5px;background:repeating-linear-gradient(135deg,#f1efea 0 10px,#ecebe5 10px 20px)}
 .jgrid .jtoday,.jgrid .jempty{grid-column:1/-1}
-body.office .jplist.jtab{display:block}
+.jplist.jtab{display:block}@media (min-width:820px){body:not(.office) .jpview{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;flex:none}body:not(.office) .jpview button{min-height:36px!important}}   /* tablets too (user) */
 .jtable{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
 .jtable th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);background:#faf8f5}
 .jtable td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}.jtable tr:last-child td{border-bottom:0}.jtable td span{display:block;font-size:12.5px;color:var(--muted)}
@@ -817,7 +830,7 @@ h4.bad{color:var(--red)}
 <body>
 <header class="otop" id="oTop" aria-label="Job">
   <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll">All jobs</button><span aria-hidden="true">›</span><button type="button" id="oJob" title="Rename job"></button></nav><i class="jst" id="oStat"></i></div>
-  <div class="otabs" role="tablist" aria-label="Workflow"><button type="button" data-mode="job" role="tab">Job info</button><button type="button" data-mode="map" role="tab">Map</button><button type="button" data-mode="finalize" role="tab">Review</button></div>
+  <div class="otabs" role="tablist" aria-label="Workflow"><button type="button" data-mode="job" role="tab">Job info</button><button type="button" data-mode="map" role="tab">Create Map</button><button type="button" data-mode="finalize" role="tab">Review</button></div>
   <div class="ocenter" id="oCenter"></div>
   <div class="oright"><span class="osync" id="oSync"></span><button type="button" class="obtn" id="oSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="obtn" id="oMenu" aria-label="Menu" aria-haspopup="menu" title="Menu">⋯</button></div>
 </header>
@@ -833,11 +846,11 @@ h4.bad{color:var(--red)}
       <button id="go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
     <div class="sres" id="sres" hidden><div id="status" role="status"></div><ul id="results"></ul></div>
-    <div class="ppbar" id="ppBar" hidden><span id="ppMsg">Find job parcel and select it to copy report info</span><button type="button" class="btn alt sm" id="ppSel" aria-pressed="false">Select parcel</button></div>
+    <div class="ppbar" id="ppBar" hidden><span id="ppMsg">Find job parcel and select it to copy report info</span><button type="button" class="btn sm" id="ppSel" hidden>Done</button></div>
   </div>
 
   <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
-    <button type="button" class="more jobsbtn" id="topJobs" aria-label="All jobs" title="All jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
+    <button type="button" class="more jobsbtn" id="topJobs" aria-label="All jobs" title="All jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Create Map</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="holepop pastpop" id="pastPop" hidden role="dialog" aria-label="Past test hole"></div>
@@ -891,7 +904,7 @@ h4.bad{color:var(--red)}
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs" id="brandJobs">All jobs</button></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Create Map</button>
   </div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
@@ -1096,16 +1109,16 @@ h4.bad{color:var(--red)}
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
-    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><button type="button" data-f="visits">Visits <span></span></button><span class="jpview" id="jobsView" role="group" aria-label="View"><button type="button" data-v="grid">Grid</button><button type="button" data-v="table">Table</button></span></div>
+    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><button type="button" data-f="visits">Visits <span></span></button><span class="jpview" id="jobsView" role="group" aria-label="View"><button type="button" data-v="grid">Grid</button><button type="button" data-v="table">List</button></span></div>
   </div>
   <div class="jplist" id="jobsBody"></div>
   <div class="jpmsg" id="jobsMsg" hidden></div>
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
-    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm jedit" id="jobEdit" aria-pressed="false">Select parcel</button><button type="button" class="btn alt sm" id="jobAll" hidden>All jobs</button></div>
+    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm jedit" id="jobEdit" >Find parcel</button><button type="button" class="btn alt sm" id="jobAll" hidden>All jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
-    <div class="row"><button type="button" class="btn" id="jobDone">Done</button></div>
+    <div class="row jobrow"><button type="button" class="btn alt" id="jobBack">Back to Jobs</button><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>
 </div>
 <div class="dlg" id="profDlg" hidden>
@@ -2879,7 +2892,7 @@ function tipText(){
   if(tool === "pin" && !draft) return ["Click to place the pin", "Esc to cancel"];
   if(tool === "text") return ["Click to place a label", "Esc to cancel"];
   if(tool === "well") return ["Click to place a well", "Esc to cancel"];
-  if(tool === "parcel" && ppOn) return ["Click to select parcel(s)", "Click again to unselect"];
+  if(ppOn && tool === "select") return ["Double-click a parcel to select it", "Double-click again to remove it"];
   if(!draft) return null;
   const t = draft.type, n = draft.pts.length;
   if(n > 0) return null;   // only until the first click — it's there to show which tool is on
@@ -3097,7 +3110,9 @@ const up = ev => {
   if(drag){ const d = drag; drag = null; snapPt = null; snapSkip = null; orthoG = null;
     if(d.started){ commit(d.before); }
     else if(d.kind === "vtx"){ selVtx = d.i; renderPanel(); }
-    else if(d.kind === "body"){ selId = d.item.id; renderPanel(); if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
+    else if(d.kind === "body"){ selId = d.item.id; if(curMode() === "map") propsOpenFor = d.item.id; renderPanel();
+      if(curMode() === "evaluate" && d.item.type === "pin"){ if(!d.armed) openPinReport(d.item); }   // Evaluate (user): a tap on a pin opens its soil report
+      else if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
     schedule(); return; }
   if(moved < 6){ const ph = tool === "select" && !meas && typeof pastAt === "function" ? pastAt(p[0], p[1]) : null;   // a past test hole from another job
     if(ph){ showPast(ph, ev.clientX, ev.clientY); return; } clickMap(p[0], p[1], ev); }
@@ -3105,10 +3120,16 @@ const up = ev => {
 mapEl.addEventListener("pointerup", up); mapEl.addEventListener("pointercancel", up);
 mapEl.addEventListener("pointerleave", () => { if(!ptrs.size){ $("coords").textContent = ""; if(draft && !draft.touch){ hover = null; schedule(); } } });
 mapEl.addEventListener("wheel", ev => { ev.preventDefault(); const [x, y] = rel(ev); zoomAbout(x, y, -ev.deltaY*(ev.deltaMode === 1 ? 0.05 : 0.0022)); if(draft && hover){ hover = pointAt(x, y, ev); } }, {passive:false});
-mapEl.addEventListener("dblclick", ev => { ev.preventDefault(); if(draft){ if(draft.type === "polyline" || draft.type === "area") finishDraft(); return; } if(tool === "select"){ const [x, y] = rel(ev); if(!hitTest(x, y, 9)) zoomAbout(x, y, 1); } });
+mapEl.addEventListener("dblclick", ev => { ev.preventDefault(); if(draft){ if(draft.type === "polyline" || draft.type === "area") finishDraft(); return; } if(tool === "select" && !ppOn){ const [x, y] = rel(ev); if(!hitTest(x, y, 9)) zoomAbout(x, y, 1); } });   // Job info tab: a double-click picks the parcel instead
 mapEl.addEventListener("contextmenu", ev => { if(draft){ ev.preventDefault(); draftBack(); } });
 new ResizeObserver(resize).observe(mapEl);
 
+function toggleParcelAt(px, py){
+  if(view.z < LMIN.parcels){ note("Zoom in closer to pick a parcel"); return; }
+  const [x, y] = toMap(px, py);
+  for(const f of store.parcels.values()) if(x >= f.bb[0] && x <= f.bb[2] && y >= f.bb[1] && y <= f.bb[3] && pip(f.rings, x, y)){
+    const before = snap(); if(selected.has(f.id)) selected.delete(f.id); else { selected.set(f.id, f); subjectChanged(f); } commit(before); return; }
+  note("No parcel there"); }
 function clickMap(px, py, ev){
   if(meas){ measTap(pointAt(px, py, ev)); return; }
   if(draft){ addDraftPoint(pointAt(px, py, ev)); return; }
@@ -3119,9 +3140,8 @@ function clickMap(px, py, ev){
   if(tool === "parcel"){
     if(view.z < LMIN.parcels){ note("Zoom in closer to pick a parcel"); return; }
     const [x, y] = toMap(px, py);
-    for(const f of store.parcels.values()) if(x >= f.bb[0] && x <= f.bb[2] && y >= f.bb[1] && y <= f.bb[3] && pip(f.rings, x, y)){
-      const before = snap(); if(selected.has(f.id)) selected.delete(f.id); else { selected.set(f.id, f); subjectChanged(f); } commit(before); return; }
-    note("No parcel there"); return; }
+    toggleParcelAt(px, py); return; }
+  if(ppOn && tool === "select" && ppDoubleTap(px, py)) return;   // Job info tab: double-tap a parcel to pick / unpick it (user)
   if(tool === "select"){ if(selId !== null){ selId = null; selVtx = -1; renderPanel(); schedule(); }
     if($("L_soils").checked && view.z >= LMIN.soils){ const [x, y] = toMap(px, py);   // what soil is here?
       for(const s of store.soils.values()) if(x >= s.bb[0] && x <= s.bb[2] && y >= s.bb[1] && y <= s.bb[3] && pip(s.rings, x, y)){
@@ -3166,7 +3186,14 @@ function layoutToolbar(){
   if(!wide()){ tb.classList.remove("compact"); tb.style.left = ""; requestAnimationFrame(fitTools); return; }
   if(!tb.getClientRects().length){ tb.style.left = ""; tb.style.top = ""; return; }   // hidden (not Soil map mode): placed when it shows again (applyMode)
   // right of the side panel and the search bar (always showing on computers); on a narrower window, a second row under the search bar
-  const sheetR = $("sheet").getBoundingClientRect().right, f = $("f").getBoundingClientRect();
+  const sheetR = $("sheet").getBoundingClientRect().right, f = $("f").getBoundingClientRect(), noSearch = !f.width && !document.body.classList.contains("office");
+  tb.classList.remove("wrap2"); tb.style.width = "";
+  if(noSearch){   // Create Map (user, 2026-12-03): no search bar — the tools sit centred over the map, between the side panel and the round buttons
+    const lo = Math.max(sheetR, 400) + 12, hi = innerWidth - 68, room = hi - lo; tb.style.top = "";
+    tb.classList.remove("compact", "wrap2"); tb.style.width = ""; tb.style.left = lo + "px"; if(tb.scrollWidth > room) tb.classList.add("compact");
+    if(tb.scrollWidth > room){ tb.classList.add("wrap2"); tb.style.width = room + "px"; }   // an upright tablet: two rows, so Create map never runs off the screen
+    requestAnimationFrame(fitTools); const w = Math.min(tb.scrollWidth, room); tb.style.left = Math.round(lo + (room - w)/2) + "px";
+    document.body.style.setProperty("--tbb", Math.round(tb.getBoundingClientRect().bottom + 10) + "px"); return; }   // notes and the drawing bar go under it
   let minL = Math.max(sheetR, f.right, 400) + 12, room = innerWidth - minL - 12; tb.style.top = "";
   if(room < 440){ minL = Math.max(sheetR, 400) + 12; room = innerWidth - minL - 74; tb.style.top = Math.round(f.bottom + 8) + "px"; }
   tb.classList.remove("compact"); tb.style.left = minL + "px";
@@ -3180,10 +3207,11 @@ addEventListener("resize", layoutToolbar);
 function fitTools(){ const t = document.querySelector(".tools"); if(!t) return;
   t.style.gridAutoFlow = ""; t.style.gridTemplateRows = ""; t.style.removeProperty("top");
   /* an upright tablet: the search (and the Job info tab's parcel note under it) reaches the round map buttons — they step down below it */
-  { const se = document.querySelector(".search"), b0 = [...t.children].find(b => b.offsetParent);
-    if(se && b0 && getComputedStyle(se).display !== "none"){ const a = se.querySelector(".sbar").getBoundingClientRect(), pb = $("ppBar"),
-        bot = pb && !pb.hidden ? pb.getBoundingClientRect().bottom : a.bottom, tr = b0.getBoundingClientRect();
-      if(a.right > tr.left - 4 && a.left < tr.right && tr.top < bot + 6) t.style.setProperty("top", Math.round(bot + 10) + "px", "important"); } }
+  { const b0 = [...t.children].find(b => b.offsetParent);
+    if(b0){ const tr = b0.getBoundingClientRect(); let bot = 0;
+      for(const el of [document.querySelector(".search .sbar"), $("ppBar"), $("evalBar")]){ if(!el || !el.getClientRects().length) continue; const a = el.getBoundingClientRect();
+        if(a.width && a.right > tr.left - 4 && a.left < tr.right && a.top < tr.bottom + 200) bot = Math.max(bot, a.bottom); }
+      if(bot && tr.top < bot + 6) t.style.setProperty("top", Math.round(bot + 10) + "px", "important"); } }
   const bs = [...t.children].filter(b => b.offsetParent); if(bs.length < 2) return;
   const r0 = bs[0].getBoundingClientRect(), gap = parseFloat(getComputedStyle(t).rowGap) || 8, sh = $("sheet"), sr = sh.getBoundingClientRect();
   let limit = innerHeight - 8; if(!wide() && sh.offsetParent && sr.top < innerHeight - 4) limit = Math.min(limit, sr.top - 8);
@@ -3228,7 +3256,7 @@ function renderPanel(){
   $("sumT").textContent = parts.length ? parts.slice(0, 3).join(" · ") : curMode() === "map" ? "Nothing drawn yet" : jobName(meta);
   $("sumS").textContent = [meta.address || meta.parcel || "", selected.size ? "subject parcel set" : ""].filter(Boolean).join(" · ") || (parts.length ? (parts.length > 3 ? parts.slice(3).join(" · ") : "Tap an item to edit it") : (curMode() === "map" ? "Import a soil report or start drawing" : "No test holes yet"));
   const L = $("ilist"); L.textContent = "";
-  if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : (document.body.classList.contains("office") ? "No test holes yet. On the <b>Map</b>, use <b>Add pin</b> (type Test hole), or <b>Import report</b>. Holes shot in the field on a phone show up here." : "Tap <b>Add test hole</b> at each test hole, or <b>Add observation</b> for anything else you see on the site.")}</p>`; }
+  if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : (document.body.classList.contains("office") ? "No test holes yet. On <b>Create Map</b>, use <b>Add pin</b> (type Test hole), or <b>Import report</b>. Holes shot in the field on a phone show up here." : "Tap <b>Add test hole</b> at each test hole, or <b>Add observation</b> for anything else you see on the site.")}</p>`; }
   const groups = [["pin", "Test holes and points"], ["well", "Wells"], ["area", "Soil areas"], ["line", "Lines"], ["dim", "Dimensions"], ["text", "Labels"]];
   for(const [g, title] of groups){
     const list = items.filter(i => g === "area" ? closedType(i.type) : i.type === g); if(!list.length) continue;
@@ -3240,7 +3268,7 @@ function renderPanel(){
       z.addEventListener("click", ev => { ev.stopPropagation(); zoomTo(it); });
       const x = document.createElement("button"); x.type = "button"; x.innerHTML = ICON_TRASH; x.title = "Delete"; x.className = "del"; x.setAttribute("aria-label", "Delete " + (it.label || TYPE_NAME[it.type]));
       x.addEventListener("click", ev => { ev.stopPropagation(); deleteItem(it.id); });
-      const pick = () => { selId = it.id; selVtx = -1; if(tool !== "select") setTool("select"); renderPanel(); schedule(); const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)); if(sx < 0 || sy < 0 || sx > W || sy > H) zoomTo(it); };
+      const pick = () => { selId = it.id; propsOpenFor = it.id; selVtx = -1; if(tool !== "select") setTool("select"); renderPanel(); schedule(); const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)); if(sx < 0 || sy < 0 || sx > W || sy > H) zoomTo(it); };
       row.addEventListener("click", pick); row.addEventListener("keydown", ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); pick(); } });
       row.append(z, x); L.append(row); } }
   if(selected.size){ const h = document.createElement("h4"); h.textContent = "Subject parcel"; L.append(h);
@@ -3266,6 +3294,9 @@ $("more").addEventListener("scroll", positionProps);
 addEventListener("resize", positionProps);
 function zoomTo(it){ const pts = it.leader ? [...it.pts, it.leader] : it.pts, b = bbox([pts]), p = Math.max(30, Math.max(b[2]-b[0], b[3]-b[1])*0.4); fit([b[0]-p, b[1]-p, b[2]+p, b[3]+p], 20); }
 let propsFor = null;
+/* the style box opens only when asked for (user, 2026-12-03): tapping the item in the side list, or on the map in Create Map — never just because
+   it was added (the new item is still selected). In Evaluate a tap on a pin opens its soil report instead. */
+let propsOpenFor = null;
 function renderPropsLive(){ const it = items.find(i => i.id === selId); if(!it) return;
   const m = $("props").querySelector("[data-live]"); if(m) m.textContent = liveText(it);
   if(it.type === "pin" || it.type === "well"){ const [lat, lon] = llOf(it.pts[0]); const a = $("pLat"), b = $("pLon"); if(a && document.activeElement !== a) a.value = lat.toFixed(6); if(b && document.activeElement !== b) b.value = lon.toFixed(6); } }
@@ -3282,7 +3313,7 @@ let propsLock = false;   // set while a typed/slider change is being saved, so t
 function renderProps(){
   const box = $("props"), it = items.find(i => i.id === selId);
   if(propsLock && it && propsFor === it.id && !box.hidden){ renderPropsLive(); return; }
-  if(!it){ box.hidden = true; box.textContent = ""; propsFor = null; return; }
+  if(!it || propsOpenFor !== it.id){ box.hidden = true; box.textContent = ""; propsFor = null; return; }
   box.hidden = false; propsFor = it.id;
   const st = it.style, closed = closedType(it.type), lineish = it.type === "line" || closed || it.type === "dim";
   const sw = PRESETS.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c.toLowerCase() === (st.color||"").toLowerCase()}"></button>`).join("");
@@ -3701,7 +3732,7 @@ async function pick(a, zoom){
   if(!f) return;
   if(ppOn || curMode() === "job"){   /* Job info tab: a result only takes you there; with Select parcel on, clicking parcels on the map picks them */
     marker = [(f.bb[0] + f.bb[2])/2, (f.bb[1] + f.bb[3])/2]; const cl = mouseMode ? "click" : "tap";
-    fitParcels([f]); status(ppOn ? `Found it — ${cl} the parcel(s) on the map to pick them.` : `Found it — press Select parcel, then ${cl} the parcel.`); if(document.body.classList.contains("searching")) setTimeout(closeSearch, 600); return; }
+    fitParcels([f]); status(`Found it — double-${cl} the parcel to select it.`); if(document.body.classList.contains("searching")) setTimeout(closeSearch, 600); return; }
   const before = snap(); selected.set(f.id, f); subjectChanged(f); commit(before);
   if(zoom) fitParcels([f]); else schedule();
   if(zoom && document.body.classList.contains("searching")) setTimeout(closeSearch, 600);   // picked from the search: put the search away
@@ -4615,7 +4646,7 @@ const JOB_F = [["address","Property address"],["address2","City, state ZIP"],["c
 function confirmM(k){ if(meta._auto) delete meta._auto[k]; if(meta._pf) delete meta._pf[k]; }
 function openJob(isNew, msg){
   const office = document.body.classList.contains("office");
-  if(ppOn && !wideJob()) endParcelPick();   // phones: Job info opened another way while finding the parcel — that step is over
+  ppPhone = false;   // phones: Job info is back on screen — finding the parcel on the map is over
   const jS = k => meta._auto && meta._auto[k] ? " sug" : "", inp = (k, extra) => `<input class="inp${jS(k)}" data-j="${k}" value="${esc(meta[k] || "")}" autocomplete="off"${extra || ""}>`;
   $("jobT").textContent = "Job info for soil report";
   /* laid out the way the user drew it (2026-12-03): Property, then Client information; label beside each box */
@@ -5309,7 +5340,7 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select");
   if(typeof syncPPBar === "function") syncPPBar(); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
-  if(m !== "job"){ if(ppOn) endParcelPick(); $("jobDlg").hidden = true; }   // Job info belongs to the Job info tab (user)   // computers: Job info is the Job info tab's own column
+  if(m !== "job"){ ppPhone = false; $("jobDlg").hidden = true; }   // Job info belongs to the Job info tab (user)   // computers: Job info is the Job info tab's own column
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
@@ -5328,6 +5359,7 @@ function showPinMenu(it){ pinMenuFor = it.id; const hole = (it.kind || "hole") =
   const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)), w = pop.offsetWidth, hgt = pop.offsetHeight;
   pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, sx - w/2)) + "px";
   pop.style.top = (sy + 14 + hgt < innerHeight - 8 ? sy + 14 : Math.max(8, sy - 40 - hgt)) + "px"; }
+function openPinReport(it){ hidePinMenu(); if((it.kind || "hole") === "hole") openLog(it.id); else openObs(it.id); }
 function hidePinMenu(){ pinMenuFor = null; const p = $("holePop"); if(p) p.hidden = true; }
 $("hpOpen").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return; if((it.kind || "hole") === "hole") openLog(id); else openObs(id); });
 $("hpDel").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return;
@@ -5561,7 +5593,7 @@ async function fullReport(){
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet", 3500); return; }
   const m = await IDB.get(mapKey(), Infinity);
-  if(!m && !confirm("No soil map has been saved for this job yet (Map → Create map → Add map to report). Make the report without the map?")) return;
+  if(!m && !confirm("No soil map has been saved for this job yet (Create Map tab → Create map button → Add map to report). Make the report without the map?")) return;
   const r = await reportPages();
   save(pdfBytes(r.pages), fileBase() + "_soil_report.pdf", "application/pdf");
   note(`Report saved (not signed yet): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.map ? ", soil map" : ""}, data page`, 4000); }
@@ -5632,7 +5664,7 @@ async function openJobs(){
   await jobsSaveCurrent();
   jobsList = (await JOBS.all()).filter(r => !r.deleted && !(typeof ACC !== "undefined" && ACC.user && r.owner && r.owner !== ACC.user.id)).sort((a, b) => b.updated - a.updated);
   const cur = jobsList.findIndex(r => r.id === meta.jobId); if(cur > 0) jobsList.unshift(jobsList.splice(cur, 1)[0]);   // the job you're on comes first
-  if(ppOn) endParcelPick(); $("jobDlg").hidden = true;   // nothing of the job stays on top of the Jobs page
+  ppPhone = false; $("jobDlg").hidden = true;   // nothing of the job stays on top of the Jobs page
   $("jobsPage").hidden = false; document.body.classList.add("jobsopen"); syncPPBar(); renderJobs(); if(typeof jsAccRender === "function") jsAccRender(); if(typeof renderORight === "function") renderORight();
   if(typeof syncSet === "function") syncSet(syncMsg || ""); }
 /* status (user): In progress until the report is signed, then Completed with its report number */
@@ -5738,7 +5770,7 @@ function openRename(){ jnRename = true; $("jnT").textContent = "Rename job"; $("
 async function jnStart(){ if(jnRename){ const v = $("jnIn").value.trim(); $("jnDlg").hidden = true; if(v && v !== meta.name){ meta.name = v; touched(); await jobsSaveCurrent(); if(typeof deskRender === "function") deskRender(); } return; }
   const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
   $("jnDlg").hidden = true; await jobsSaveCurrent(); closeJobs(); startBlankJob(); meta.name = name; meta.mode = "job"; jobLastSaved = "";
-  applyMode(); touched(); await jobsSaveCurrent(); jobFlowNew = true; ppCounty(); openJob(false); syncPPBar();
+  applyMode(); touched(); await jobsSaveCurrent(); jobFlowNew = true; ppCounty(); openJob(false);
   if(document.body.classList.contains("office")) setTimeout(() => $("q").focus(), 60); }   // computers: type the address straight away; Select parcel starts off (user)
 
 /* New job step 2 (user): find the parcel(s) for the evaluation — search the address / parcel #, or tap parcels on the map (tap again to remove).
@@ -5748,31 +5780,39 @@ async function jnStart(){ if(jnRename){ const v = $("jnIn").value.trim(); $("jnD
 var ppOn = false, jobFlowNew = false;
 /* computers and tablets: Job info stays up beside the map while you pick parcels; phones need the whole screen for the map */
 function wideJob(){ return document.body.classList.contains("office") || innerWidth >= 820; }
-/* Job info tab (user, 2026-12-03): a small permanent note right under the map search — "Find job parcel and select it to copy report info" —
-   with a Select parcel button that switches parcel picking on and off (off by default, new jobs too). Phones: Job info covers the map, so its
-   header has the Select parcel button; on, the map shows with the search and the note, and switching it off goes back to Job info. */
-function syncEditBtn(){ const lk = reportLocked();
-  for(const b of [$("jobEdit"), $("ppSel")]){ if(!b) continue; b.setAttribute("aria-pressed", String(ppOn)); b.classList.toggle("on", ppOn); b.textContent = "Select parcel"; b.disabled = lk;
-    b.title = lk ? "Signed report — start a revision to change the parcel" : ppOn ? "Parcel selection is on — press again to turn it off" : "Turn on parcel selection, then click the job's parcel(s)"; }
-  if($("jobEdit")) $("jobEdit").hidden = wideJob(); }
-function syncPPBar(){ const show = typeof curMode === "function" && curMode() === "job" && $("jobsPage").hidden && (wideJob() || ppOn);
-  $("ppBar").hidden = !show; if(show && meta.address && !$("q").value) $("q").value = meta.address; syncEditBtn();
+/* Job info tab (user, 2026-12-03 night): a small permanent note right under the map search; double-tap (double-click) a parcel to select it and copy
+   its report info into Job info, double-tap again to remove it — no Select button. The note is yellow until a parcel is picked. Phones: Job info covers
+   the map, so its header has Find parcel (map + search + note, whose Done goes back to Job info). */
+var ppPhone = false;
+const ppDbl = () => matchMedia("(pointer: coarse)").matches ? "double-tap" : "double-click";
+function syncEditBtn(){ const b = $("jobEdit"); if(!b) return; b.hidden = wideJob(); b.disabled = reportLocked(); b.textContent = "Find parcel";
+  b.title = reportLocked() ? "Signed report — start a revision to change the parcel" : "Show the map to find the job's parcel"; }
+function syncPPBar(){ const onTab = typeof curMode === "function" && curMode() === "job" && $("jobsPage").hidden, wideNow = wideJob();
+  if(wideNow) ppPhone = false;
+  const show = onTab && (wideNow || ppPhone), want = show && !reportLocked();
+  if(want && !ppOn) startParcelPick(); else if(!want && ppOn) endParcelPick();
+  const bar = $("ppBar"); bar.hidden = !show; bar.classList.toggle("need", show && !selected.size);
+  const d = ppDbl(); $("ppMsg").textContent = reportLocked() ? "Signed report — the parcel can't change (Review → Start revision)" :
+    selected.size ? `Job parcel selected. ${d[0].toUpperCase() + d.slice(1)} a parcel to add it, or ${d} it again to remove it.` : `Find the job parcel and ${d} it to copy report info (${d} again to remove)`;
+  $("ppSel").hidden = wideNow;   // phones: Done goes back to Job info
+  if(show && meta.address && !$("q").value) $("q").value = meta.address; syncEditBtn();
   if(typeof fitTools === "function") requestAnimationFrame(fitTools); }
 /* a new job's search starts in the county last searched ("" = all of Ohio) */
 function ppCounty(){ let c = null; try { c = localStorage.getItem("osm1-county"); } catch(e){}
   if(c !== null && (c === "" || COUNTIES.includes(c))){ $("county").value = c; markCounty(); } }
-addEventListener("resize", () => { if(ppOn && !wideJob() && !$("jobDlg").hidden) endParcelPick(); syncPPBar(); });
+addEventListener("resize", () => syncPPBar());
 function startParcelPick(){
-  if(reportLocked()){ lockedNote(); return; }
-  if(wideJob() && $("jobDlg").hidden) openJob(false);   // the job's fields stay beside the map
   ppOn = true; document.body.classList.add("ppick"); if(!wideJob()){ $("jobDlg").hidden = true; openSearch(true); }
   if(!$("L_parcels").checked){ $("L_parcels").checked = true; $("L_parcels").dispatchEvent(new Event("change")); }
-  ppCounty();
   if(meta.address && !$("q").value) $("q").value = meta.address;
-  ppKey = [...selected.keys()].sort().join(","); ppSeq++;   // parcels already on the job: nothing to refill until the picks change
-  setTool("parcel"); syncPPBar(); }
-function endParcelPick(){ ppOn = false; document.body.classList.remove("ppick"); if(tool === "parcel") setTool("select"); closeSearch(); syncPPBar(); }
-function renderPP(){ if(ppOn) ppAutoFill([...selected.values()]); }
+  ppKey = [...selected.keys()].sort().join(","); ppSeq++; }   // parcels already on the job: nothing to refill until the picks change
+function endParcelPick(){ ppOn = false; ppTap = null; document.body.classList.remove("ppick"); if(tool === "parcel") setTool("select"); if(!wideJob()) closeSearch(); }
+/* the double-tap itself (from clickMap): the second tap within 450 ms near the first picks or unpicks the parcel there */
+var ppTap = null;
+function ppDoubleTap(px, py){ const now = Date.now(), t = ppTap;
+  if(t && now - t.t < 450 && Math.hypot(px - t.x, py - t.y) < 30){ ppTap = null; toggleParcelAt(px, py); return true; }
+  ppTap = {t: now, x: px, y: py}; return false; }
+function renderPP(){ if(ppOn){ ppAutoFill([...selected.values()]); const bar = $("ppBar"); if(bar && !bar.hidden) syncPPBar(); } }
 /* clicking a parcel fills in Job info straight away (user, 2026-12-03 — no Use parcel / Skip): the fields that came from parcels follow
    the parcels picked now; anything typed by hand is kept */
 var ppKey = "", ppSeq = 0;
@@ -5820,10 +5860,9 @@ async function fillFromParcels(fs, meta){   // meta: where to write (a scratch c
   const mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
   if(mail && !meta.clientId){ put("appAddr", mail.street); put("appAddr2", mail.line2); }
   return got; }
-function ppToggle(){ if(reportLocked()){ lockedNote(); return; }
-  if(ppOn){ endParcelPick(); if(!wideJob()) openJob(false); } else { touched(); startParcelPick(); } }
-$("ppSel").addEventListener("click", ppToggle);
-$("jobEdit").addEventListener("click", ppToggle);
+$("jobBack").addEventListener("click", () => openJobs());   // Job info → All jobs (user)
+$("ppSel").addEventListener("click", () => { ppPhone = false; openJob(false); });   // phones: Done → back to Job info
+$("jobEdit").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } ppPhone = true; $("jobDlg").hidden = true; syncPPBar(); });
 $("county").addEventListener("change", () => { try { localStorage.setItem("osm1-county", $("county").value); } catch(e){} });
 $("jnGo").addEventListener("click", jnStart);
 $("jnX").addEventListener("click", () => { $("jnDlg").hidden = true; });
@@ -6081,7 +6120,7 @@ function renderSettings(){
     `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
   const lp = layoutPref();
   h += `<h4>This device</h4><div class="fld"><span>Layout</span><div class="seg" role="radiogroup" aria-label="Layout">${[["auto", "Automatic"], ["field", "Field"], ["office", "Office"]].map(([v, l]) => `<label><input type="radio" name="layout" value="${v}"${lp === v ? " checked" : ""}>${l}</label>`).join("")}</div></div>` +
-    `<p class="hint">Field: Job info · Evaluate · Review · Map, for phones and tablets on site. Office: Job info · Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
+    `<p class="hint">Field: Job info · Evaluate · Review · Create Map, for phones and tablets on site. Office: Job info · Create Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
     `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone</button></div>`;
   $("profBody").innerHTML = h; rnRender(); }
 $("profBody").addEventListener("click", async ev => { const b = ev.target.closest("button[data-set]"); if(!b) return; const a = b.dataset.set;
@@ -6245,7 +6284,7 @@ async function signCheck(){
     if(!f || !f.hz || !f.hz.length){ warn.push([`${h.label || "Test hole"} has no horizons — it won't be in the report`, "review"]); continue; }
     const miss = missingFor(h); if(miss.length) warn.push([`${h.label || "Test hole"} — ${miss.slice(0, 2).join("; ")}${miss.length > 2 ? ` (+${miss.length - 2} more rows)` : ""}`, "review"]);
     for(const c of holeChecks(h).slice(0, 4)) warn.push([`${h.label || "Test hole"} — ${c}`, "review"]); }
-  if(!await IDB.get(mapKey(), Infinity)) warn.push(["No soil map added — Map → Create map → Add map to report", "map"]);
+  if(!await IDB.get(mapKey(), Infinity)) warn.push(["No soil map added — Create Map tab → Create map button → Add map to report", "map"]);
   return {block, warn}; }
 async function openSign(){
   if(reportLocked()){ lockedNote(); return; }
@@ -6473,7 +6512,7 @@ async function renderDocs(){
       `<span>Signed ${fmtDate(v.at)}${v.reason ? " · " + esc(v.reason) : ""}</span></div><button type="button" class="btn alt sm" data-rdl="${v.rev}">Download</button>${i === 0 && rp.state === "signed" ? `<button type="button" class="btn sm" data-dsend="1">Send</button>` : ""}</li>`).join("")}</ul>`;
   else h += `<p class="hint">Not signed yet — Review → Sign &amp; finalize. Every signed version is kept here.</p>`;
   h += `<h4>Soil map</h4>` + (map ? `<ul class="replist"><li><span class="dic img">MAP</span><div><b>Soil map picture</b><span>${meta.mapSaved ? "Added " + esc(meta.mapSaved) + " · " : ""}${fmtSize(map.jpg.length)} · goes in the report after the forms</span></div><button type="button" class="btn alt sm" data-mapdl="1">Download</button></li></ul>`
-    : `<p class="hint">No soil map added yet — Map → Create map → Add map to report.</p>`);
+    : `<p class="hint">No soil map added yet — Create Map tab → Create map button → Add map to report.</p>`);
   h += `<h4>Files</h4><p class="hint">Site plan, permit application, anything the designer or client sends — a photo, a PDF or any file (10 MB most each). ${signedIn ? "Kept on this device and backed up to your account." : "Kept on this device — sign in to back them up."}</p>`;
   h += docs.length ? `<ul class="replist">${docs.map(d => `<li><span class="dic ${DOC_ICON(d.type || "").toLowerCase()}">${DOC_ICON(d.type || "")}</span><div><b class="dname">${esc(d.name)}</b><span>${fmtSize(d.size || 0)} · added ${fmtDate(d.at)}${signedIn ? (dirty.has(d.id) ? " · not backed up yet" : " · backed up") : ""}</span></div>` +
       `<button type="button" class="btn alt sm" data-dopen="${esc(d.id)}">Open</button><button type="button" class="jbtn del" data-ddel="${esc(d.id)}" aria-label="Delete ${esc(d.name)}" title="Delete">${JICON.del}</button></li>`).join("")}</ul>` : "";
@@ -6810,7 +6849,7 @@ function officeSel(){
   const it = items.find(i => i.id === selId);
   if(dockSkip != null && (!it || it.id !== dockSkip)) dockSkip = null;
   if(isHole(it)){ if(dockSkip === it.id) return; if(finOnly !== it.id) openDock(it.id); else dockHead(it); } else if(finOnly != null) closeDock(); }
-$("fdSty").addEventListener("click", () => { dockSkip = finOnly; closeDock(); renderPanel(); });
+$("fdSty").addEventListener("click", () => { dockSkip = finOnly; propsOpenFor = finOnly; closeDock(); renderPanel(); });
 $("fdX").addEventListener("click", () => { selId = null; selVtx = -1; renderPanel(); schedule(); closeDock(); });
 $("fdRev").addEventListener("click", () => { const id = finOnly; closeDock(); setMode("finalize");
   setTimeout(() => { const cap = [...$("finPages").querySelectorAll(".fincap b")].find(b => b.textContent === ((items.find(i => i.id === id) || {}).label || "")); if(cap) cap.scrollIntoView({block: "start"}); }, 200); });
@@ -6867,7 +6906,7 @@ $("oSet").addEventListener("click", openSettings);
 $("oMenu").addEventListener("click", openFileMenu);
 /* ---- Jobs page: sidebar, grid of cards with a drawn map, or a table ---- */
 let jobsViewMode = (() => { try { return localStorage.getItem(KEY + "-jobsview") || "grid"; } catch(e){ return "grid"; } })();
-function jobsDeskOn(){ return document.body.classList.contains("office"); }
+function jobsDeskOn(){ return document.body.classList.contains("office") || innerWidth >= 820; }   // computers and tablets: Grid / List (user)
 $("jobsView").addEventListener("click", ev => { const b = ev.target.closest("button[data-v]"); if(!b) return; jobsViewMode = b.dataset.v; try { localStorage.setItem(KEY + "-jobsview", jobsViewMode); } catch(e){} renderJobs(); });
 /* the sidebar shows where you are (user): Settings or Contacts while that drawer is open, else All jobs; any item closes the open drawer first */
 function jsCloseDrawers(){ if(!$("ceDlg").hidden) $("ceX").click(); if(!$("ctDlg").hidden) $("ctX").click(); if(!$("profDlg").hidden) $("profClose").click();
@@ -6924,7 +6963,7 @@ async function saveThumb(){ if(!meta.jobId || !store.parcels.size) return; const
 function thumbSoon(){ clearTimeout(thumbT); thumbT = setTimeout(saveThumb, 2500); }
 /* on the Job info tab the job's fields are always there, on every device (user) — whenever whatever covered them closes, they come back
    (phones only hide them while you pick parcels on the map) */
-function jobColumn(){ if(curMode() !== "job" || !$("jobsPage").hidden || !$("jobDlg").hidden || (ppOn && !wideJob())) return;
+function jobColumn(){ if(curMode() !== "job" || !$("jobsPage").hidden || !$("jobDlg").hidden || (ppPhone && !wideJob())) return;
   if([...document.querySelectorAll(".dlg:not(.side)")].some(d => !d.hidden)) return; openJob(false); }
 { const mo = new MutationObserver(() => setTimeout(jobColumn, 120));   /* a moment's wait: a screen that replaces Job info may still be opening */ for(const d of document.querySelectorAll(".dlg, #jobsPage")) mo.observe(d, {attributes: true, attributeFilter: ["hidden"]}); }
 TB_HOME = {parent: null, next: null}; deskLayout();

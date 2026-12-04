@@ -26,8 +26,9 @@ async def main():
     check("No jobs yet" in await pg.inner_text("#jobsBody"), "empty Jobs page says how to start")
     await pg.click("#jobsNew"); await pg.fill("#jnIn", "Miller Farm"); await pg.click("#jnGo"); await pg.wait_for_timeout(400); await pg.click('#oTop [data-mode="map"]'); await pg.wait_for_timeout(300)
     await pg.evaluate(SITE, -81.9); await pg.wait_for_timeout(3500)   # the card's map is kept a moment after changes
-    for sel in ["#oAll", "#oJob", "#oStat", '#oTop [data-mode="map"]', '#oCenter [data-tool="polyline"]', "#tbMap", "#oSet", "#oMenu", "#oRight .orhead h2", "#layersBtn", "#q"]:
+    for sel in ["#oAll", "#oJob", "#oStat", '#oTop [data-mode="map"]', '#oCenter [data-tool="polyline"]', "#tbMap", "#oSet", "#oMenu", "#oRight .orhead h2", "#layersBtn"]:
       check(await pg.evaluate(topmost(sel)), f"visible: {sel}")
+    check(await pg.evaluate("getComputedStyle(document.querySelector('.search')).display") == "none", "Create Map has no search bar (user)")
     check(await pg.inner_text("#oJob") == "Miller Farm" and "In progress" in await pg.inner_text("#oStat"), "top bar: All jobs › Miller Farm · In progress")
     check("Sam Example" in await pg.inner_text("#oRight") and "1 of 2" in await pg.inner_text("#oRight"), "right panel: job details (applicant, holes logged)")
     await pg.screenshot(path=SH+"desk_map.png")

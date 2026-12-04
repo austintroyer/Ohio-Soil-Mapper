@@ -201,7 +201,7 @@ const JOB_F = [["address","Property address"],["address2","City, state ZIP"],["c
 function confirmM(k){ if(meta._auto) delete meta._auto[k]; if(meta._pf) delete meta._pf[k]; }
 function openJob(isNew, msg){
   const office = document.body.classList.contains("office");
-  if(ppOn && !wideJob()) endParcelPick();   // phones: Job info opened another way while finding the parcel — that step is over
+  ppPhone = false;   // phones: Job info is back on screen — finding the parcel on the map is over
   const jS = k => meta._auto && meta._auto[k] ? " sug" : "", inp = (k, extra) => `<input class="inp${jS(k)}" data-j="${k}" value="${esc(meta[k] || "")}" autocomplete="off"${extra || ""}>`;
   $("jobT").textContent = "Job info for soil report";
   /* laid out the way the user drew it (2026-12-03): Property, then Client information; label beside each box */
@@ -895,7 +895,7 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
   if(m !== "map" && typeof tool !== "undefined" && tool !== "select" && !(ppOn && tool === "parcel")) setTool("select");
   if(typeof syncPPBar === "function") syncPPBar(); }
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
-  if(m !== "job"){ if(ppOn) endParcelPick(); $("jobDlg").hidden = true; }   // Job info belongs to the Job info tab (user)   // computers: Job info is the Job info tab's own column
+  if(m !== "job"){ ppPhone = false; $("jobDlg").hidden = true; }   // Job info belongs to the Job info tab (user)   // computers: Job info is the Job info tab's own column
   if(m === "job") openJob(false);
   if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
   if(m === "finalize") openFin();
@@ -914,6 +914,7 @@ function showPinMenu(it){ pinMenuFor = it.id; const hole = (it.kind || "hole") =
   const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)), w = pop.offsetWidth, hgt = pop.offsetHeight;
   pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, sx - w/2)) + "px";
   pop.style.top = (sy + 14 + hgt < innerHeight - 8 ? sy + 14 : Math.max(8, sy - 40 - hgt)) + "px"; }
+function openPinReport(it){ hidePinMenu(); if((it.kind || "hole") === "hole") openLog(it.id); else openObs(it.id); }
 function hidePinMenu(){ pinMenuFor = null; const p = $("holePop"); if(p) p.hidden = true; }
 $("hpOpen").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return; if((it.kind || "hole") === "hole") openLog(id); else openObs(id); });
 $("hpDel").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return;
@@ -1147,7 +1148,7 @@ async function fullReport(){
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet", 3500); return; }
   const m = await IDB.get(mapKey(), Infinity);
-  if(!m && !confirm("No soil map has been saved for this job yet (Map → Create map → Add map to report). Make the report without the map?")) return;
+  if(!m && !confirm("No soil map has been saved for this job yet (Create Map tab → Create map button → Add map to report). Make the report without the map?")) return;
   const r = await reportPages();
   save(pdfBytes(r.pages), fileBase() + "_soil_report.pdf", "application/pdf");
   note(`Report saved (not signed yet): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.map ? ", soil map" : ""}, data page`, 4000); }

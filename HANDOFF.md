@@ -221,3 +221,14 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - New job: Start job → Job info (computers: cursor in the search box); search county = last one used (`ppCounty`).
 - `fitTools` now moves the round map buttons below the search (and the note) when they'd sit under it — this was also hiding them on an upright tablet (820 px) in other tabs.
 - Open questions asked this session and not answered: "Lot #" stays the parcel # box; site visit date/time + notes stay out of Job info (data kept).
+
+## Tablet round (user, 2026-12-03 night, v123; tests/eval_tap.py new, tablet_job.py, ppcard.py)
+**Replaces the "Select parcel" switch note just above.**
+- **Job info parcels = double-tap / double-click** (no button): on the Job info tab parcel picking is always on (`ppOn` set by `syncPPBar`), the tool stays Select; `clickMap` → `ppDoubleTap` (2nd tap ≤450 ms, ≤30 px) → `toggleParcelAt`; a double-click no longer zooms there. The note under the search says "Find the job parcel and double-tap it to copy report info (double-tap again to remove)" (double-click with a mouse) and is **yellow** (`.ppbar.need`) until a parcel is picked. Phones: Job info header **Find parcel** (`#jobEdit`, `ppPhone`) → map + search + note; the note's **Done** (`#ppSel`, phones only) → Job info.
+- **Back to Jobs** (`#jobBack`) beside Start evaluating / Go to Evaluate at the bottom of Job info (field layout; computers have no bottom row).
+- **Job info fits a tablet without scrolling** (≥820 px, field): tighter boxes (35 px), gaps, headings — same order.
+- **Grid / List** on the Jobs page for tablets too (`jobsDeskOn()` = office or ≥820 px wide); "Table" renamed **List**.
+- **Style box only when asked** (`propsOpenFor` in app.js): adding anything (test hole, observation, line, pin…) leaves it selected but the box closed; it opens from a tap on the item in the side list, or on the map in Create Map (office "Pin style" too).
+- **Evaluate:** a tap on a pin opens its soil report (holes → `openLog`, observations → `openObs`; `openPinReport`), no little Open/Delete box; no Job info / Import report buttons in the side panel. Subject parcels draw pink in every tab (checked by eval_tap.py; couldn't reproduce them disappearing).
+- **Map tab renamed "Create Map"** everywhere (phone, tablet, office). In Create Map: no search bar or magnifier; the drawing tools sit centred between the side panel and the round buttons (`layoutToolbar` noSearch branch, field layout only), wrapping to more rows on an upright tablet (`.toolbar.wrap2`) so **Create map** is never off-screen; it always shows its name; on phones it stays pinned at the end of the tool row. Notes / drawing bar go under the toolbar (`--tbb`).
+- `fitTools` moves the round buttons below the search, the parcel note or the Evaluate bar when they'd be under them (upright tablet).

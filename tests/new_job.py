@@ -10,7 +10,7 @@ async def main():
       await click("#jobsNew"); await pg.wait_for_selector("#jnDlg:not([hidden])"); await pg.wait_for_timeout(150)
       await pg.screenshot(path=f"/home/claude/shots/newjob_{tag}.png")
       await pg.fill("#jnIn", "Smith – 12 Oak Rd"); await click("#jnGo"); await pg.wait_for_timeout(500)
-      print(tag, "| Job info with Select parcel:", await pg.is_visible("#jobEdit") or await pg.is_visible("#ppSel"))
+      print(tag, "| Job info with parcel note / Find parcel:", await pg.is_visible("#jobEdit") or await pg.is_visible("#ppMsg"))
       await pg.wait_for_selector("#jobDlg:not([hidden])"); await click("#jobDone"); await pg.wait_for_timeout(300)
       print(tag, "| after Start job: jobs page hidden:", not await pg.is_visible("#jobsPage"), "| mode:", await pg.evaluate("__osm.meta.mode"), "| Add test hole showing:", await pg.is_visible("#evHole"))
       await click("#topJobs" if mob else "#brandJobs"); await pg.wait_for_timeout(300)

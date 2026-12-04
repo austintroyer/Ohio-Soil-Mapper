@@ -439,7 +439,7 @@ details.job .grid2{margin-top:6px}
 .hzt.flim td{height:19px!important;padding:0}.hzt.flim td .c,.hzt.flim td .pk,.hzt.flim td input.c{height:19px!important;min-height:19px;font:12px "Times New Roman",Times,serif!important;padding-top:0;padding-bottom:0}.flim td.lname{font-size:11.5px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hzt.flim th{padding:0 2px;font-size:10.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tblwrap.lt{margin-top:4px}
 
 /* workflow modes */
-.modebar{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--soft);border-radius:11px;padding:3px;margin:6px 0 4px}
+.modebar{display:grid;grid-template-columns:repeat(4,auto);gap:3px;background:var(--soft);border-radius:11px;padding:3px;margin:6px 0 4px}
 .modebar button{border:0;background:none;border-radius:9px;min-height:38px;font:700 13px Figtree,system-ui,sans-serif;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px}
 .modebar button i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#ddd5ca;color:var(--ink);display:grid;place-items:center;font-size:11px}
 .modebar button[aria-selected=true]{background:var(--soil);color:#fff}.modebar button[aria-selected=true] i{background:var(--ochre);color:#fff}
@@ -471,6 +471,13 @@ body.office #jobBody .fl.jr{grid-template-columns:128px minmax(0,1fr);column-gap
 #jobBody .jdiv{border:0;border-top:1.5px solid #cfc8bf;margin:12px 8% 6px;width:auto}
 /* Job info sits under the app's own header (phone top bar / tablet title + steps) so the header always shows (user, 2026-12-03) */
 #jobAll{display:none!important}
+body[data-mode=evaluate] #jobBtn,body[data-mode=evaluate] #importBtn{display:none!important}   /* user: not in Evaluate */
+body[data-mode=map] .search,body[data-mode=map] #searchBtn{display:none!important}   /* Create Map (user): no search bar */
+@media (min-width:820px){body[data-mode=map]:not(.office) .mapnote,body[data-mode=map]:not(.office) .drawbar{top:var(--tbb,84px)!important;left:calc(412px + (100% - 480px)/2)!important;max-width:calc(100% - 500px);white-space:normal}}
+@media (max-width:819px){#tbMap{position:sticky;right:0;z-index:1;box-shadow:-10px 0 10px -6px rgba(0,0,0,.35)}}   /* phones: Create map stays in view at the end of the tool row (user) */
+.modebar button,.topbar button{white-space:nowrap}.toolbar.wrap2{flex-wrap:wrap;height:auto!important;justify-content:center;row-gap:4px}
+.topbar{grid-template-columns:40px repeat(4,auto) 44px!important}@media (max-height:500px){.topbar{grid-template-columns:36px repeat(4,auto) 40px!important}}@media (max-width:380px){.topbar button{font-size:12px}}
+.toolbar.compact #tbMap span,body.office #oCenter #tbMap span{display:block!important}.toolbar.compact #tbMap{width:auto!important;padding:0 12px;gap:6px}   /* the Create map button always says so (user) */
 .jedit{flex:none}.jedit[hidden]{display:none!important}.jedit.on{background:var(--soil);color:#fff;border-color:var(--soil)}
 @media (max-width:819px){body:not(.office) #jobDlg{top:var(--jtop,0px)}body:not(.office) #jobDlg .dbox{max-height:calc(100dvh - var(--jtop,0px))!important;height:calc(100dvh - var(--jtop,0px))!important}}
 @media (min-width:820px){body:not(.office) #jobDlg .dbox{margin-top:var(--jtop,12px)!important;height:calc(100dvh - var(--jtop,12px) - 12px)!important}}
@@ -495,7 +502,13 @@ body.ppick .evalbar,body.ppick .toolbar{display:none!important}
 /* Job info tab: a small permanent note under the search with the Select parcel switch (user, 2026-12-03) */
 .ppbar{display:flex;align-items:center;gap:8px;margin-top:6px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.28);padding:5px 5px 5px 11px;font-size:12.5px;line-height:1.25;font-weight:600;color:var(--ink,#2b2118)}
 .ppbar[hidden]{display:none}.ppbar span{flex:1;min-width:0}.ppbar .btn{flex:none;min-height:32px;padding:0 11px;font-size:13px;white-space:nowrap}
-.ppbar .btn.on{background:var(--soil);color:#fff;border-color:var(--soil)}@media (pointer:coarse){.ppbar .btn{min-height:38px}}
+#jobDlg .jobrow{display:flex;gap:8px}#jobDlg .jobrow .btn{flex:1}
+/* tablets (user, 2026-12-03 night): Job info fits without scrolling — same order, a little tighter */
+@media (min-width:820px){body:not(.office) #jobBody{gap:5px!important}body:not(.office) #jobBody .inp{min-height:35px;height:35px;padding:3px 10px;font-size:15px}
+  body:not(.office) #jobBody h4.jsec{margin:0 0 1px!important;font-size:16.5px!important}body:not(.office) #jobBody .jdiv{margin:6px 8% 2px}
+  body:not(.office) #jobBody .clsave .btn{min-height:32px;padding:0 12px}body:not(.office) #jobDlg .loghead{padding-top:10px;padding-bottom:10px}
+  body:not(.office) #jobDlg .dbox>.row:last-child{padding-top:10px;padding-bottom:10px}body:not(.office) #jobDlg .dbox>.row:last-child .btn{min-height:42px}}
+.ppbar.need{background:#ffe45c;box-shadow:0 0 0 2px #e0a800,0 2px 10px rgba(0,0,0,.28)}.ppbar .btn[hidden]{display:none}@media (pointer:coarse){.ppbar .btn{min-height:38px}}
 body.office.ppick .ppbar,body.office .ppbar{box-shadow:0 2px 10px rgba(0,0,0,.28)}
 .evalbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:flex;gap:8px;background:#fff;border-radius:16px;padding:6px;box-shadow:0 3px 14px rgba(0,0,0,.3)}
 .evalbar .btn{display:flex;align-items:center;gap:6px;min-height:50px;font-size:16px;white-space:nowrap}.evalbar svg{width:22px;height:22px}
@@ -709,7 +722,7 @@ body.office .jplist{max-width:1304px;padding:10px 32px 32px}
 .jthumb{position:relative;overflow:hidden;background:#eef0eb}.jthumb svg{width:100%;height:100%;display:block}
 .jthumb.empty{display:grid;place-items:center;color:var(--muted);font-size:12.5px;background:repeating-linear-gradient(135deg,#f1efea 0 10px,#ecebe5 10px 20px)}
 .jgrid .jtoday,.jgrid .jempty{grid-column:1/-1}
-body.office .jplist.jtab{display:block}
+.jplist.jtab{display:block}@media (min-width:820px){body:not(.office) .jpview{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;flex:none}body:not(.office) .jpview button{min-height:36px!important}}   /* tablets too (user) */
 .jtable{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
 .jtable th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);background:#faf8f5}
 .jtable td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}.jtable tr:last-child td{border-bottom:0}.jtable td span{display:block;font-size:12.5px;color:var(--muted)}
@@ -817,7 +830,7 @@ h4.bad{color:var(--red)}
 <body>
 <header class="otop" id="oTop" aria-label="Job">
   <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll">All jobs</button><span aria-hidden="true">›</span><button type="button" id="oJob" title="Rename job"></button></nav><i class="jst" id="oStat"></i></div>
-  <div class="otabs" role="tablist" aria-label="Workflow"><button type="button" data-mode="job" role="tab">Job info</button><button type="button" data-mode="map" role="tab">Map</button><button type="button" data-mode="finalize" role="tab">Review</button></div>
+  <div class="otabs" role="tablist" aria-label="Workflow"><button type="button" data-mode="job" role="tab">Job info</button><button type="button" data-mode="map" role="tab">Create Map</button><button type="button" data-mode="finalize" role="tab">Review</button></div>
   <div class="ocenter" id="oCenter"></div>
   <div class="oright"><span class="osync" id="oSync"></span><button type="button" class="obtn" id="oSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="obtn" id="oMenu" aria-label="Menu" aria-haspopup="menu" title="Menu">⋯</button></div>
 </header>
@@ -833,11 +846,11 @@ h4.bad{color:var(--red)}
       <button id="go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
     <div class="sres" id="sres" hidden><div id="status" role="status"></div><ul id="results"></ul></div>
-    <div class="ppbar" id="ppBar" hidden><span id="ppMsg">Find job parcel and select it to copy report info</span><button type="button" class="btn alt sm" id="ppSel" aria-pressed="false">Select parcel</button></div>
+    <div class="ppbar" id="ppBar" hidden><span id="ppMsg">Find job parcel and select it to copy report info</span><button type="button" class="btn sm" id="ppSel" hidden>Done</button></div>
   </div>
 
   <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
-    <button type="button" class="more jobsbtn" id="topJobs" aria-label="All jobs" title="All jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
+    <button type="button" class="more jobsbtn" id="topJobs" aria-label="All jobs" title="All jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Create Map</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="holepop pastpop" id="pastPop" hidden role="dialog" aria-label="Past test hole"></div>
@@ -891,7 +904,7 @@ h4.bad{color:var(--red)}
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
   <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs" id="brandJobs">All jobs</button></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
-    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Map</button>
+    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="finalize" role="tab"><i>3</i>Review</button><button type="button" data-mode="map" role="tab"><i>4</i>Create Map</button>
   </div>
   <div class="sum">
     <div class="txt"><b id="sumT">Nothing drawn yet</b><span class="meta" id="sumS">Import a soil report or start drawing</span></div>
@@ -1096,16 +1109,16 @@ h4.bad{color:var(--red)}
     <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name, address or report #" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
-    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><button type="button" data-f="visits">Visits <span></span></button><span class="jpview" id="jobsView" role="group" aria-label="View"><button type="button" data-v="grid">Grid</button><button type="button" data-v="table">Table</button></span></div>
+    <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><button type="button" data-f="visits">Visits <span></span></button><span class="jpview" id="jobsView" role="group" aria-label="View"><button type="button" data-v="grid">Grid</button><button type="button" data-v="table">List</button></span></div>
   </div>
   <div class="jplist" id="jobsBody"></div>
   <div class="jpmsg" id="jobsMsg" hidden></div>
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
-    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm jedit" id="jobEdit" aria-pressed="false">Select parcel</button><button type="button" class="btn alt sm" id="jobAll" hidden>All jobs</button></div>
+    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm jedit" id="jobEdit" >Find parcel</button><button type="button" class="btn alt sm" id="jobAll" hidden>All jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
-    <div class="row"><button type="button" class="btn" id="jobDone">Done</button></div>
+    <div class="row jobrow"><button type="button" class="btn alt" id="jobBack">Back to Jobs</button><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>
 </div>
 <div class="dlg" id="profDlg" hidden>
