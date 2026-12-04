@@ -937,7 +937,7 @@ h4.bad{color:var(--red)}
   <div class="evalbar" id="evalBar" hidden>
     <button type="button" class="btn" id="evHole"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-6.2 6-10.8A6 6 0 0 0 6 10.2C6 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M9.3 10.2h5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="ev-long">Add test hole</span><span class="ev-short">Test hole</span></button>
     <button type="button" class="btn alt" id="evObs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="ev-long">Add observation</span><span class="ev-short">Observation</span></button>
-    <button type="button" class="btn alt" id="evPriv" title="Private pin — for your records only, never on the finished map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="ev-long">Add private pin</span><span class="ev-short">Private pin</span></button>
+    <button type="button" class="btn alt" id="evPriv" title="Private pin — does not show on the finished soil map. For your records / drawing purposes only."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="ev-long">Add private pin</span><span class="ev-short">Private pin</span></button>
   </div>
   <div class="toolbar" id="toolbar" role="toolbar" aria-label="Drawing tools">
     <button class="tb" data-tool="select" aria-pressed="true" title="Select and move (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Select</span></button>
@@ -1061,7 +1061,7 @@ h4.bad{color:var(--red)}
 <div class="dlg small" id="privDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="prT">
     <h3 id="prT">Private pin</h3>
-    <p class="hint" style="margin:0">For your records only — it shows on your map here, but never on the finished soil map, the report or an export. Draw over it in Create Map if it belongs on the map.</p>
+    <p class="hint" style="margin:0">Does not show on the finished soil map. For your records / drawing purposes only.</p>
     <span class="wh">Name</span>
     <input class="inp" id="prIn" autocomplete="off" enterkeyhint="done" placeholder="e.g. Gas line" aria-label="Private pin name">
     <div class="prlist" id="prList" role="group" aria-label="Names used before"></div>

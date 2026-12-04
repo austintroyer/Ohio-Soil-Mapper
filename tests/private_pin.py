@@ -25,7 +25,7 @@ async def main():
         await pg.evaluate("document.getElementById('obsDlg') && (document.getElementById('obsDlg').hidden = true)")
         await pg.tap("#evPriv"); await pg.wait_for_selector("#privDlg:not([hidden])"); await pg.wait_for_timeout(150)
         if k == 0:
-          check(await pg.evaluate(TOP("#prGo")) and "never on the finished" in await pg.inner_text("#privDlg"), f"{tag}: the box says it's for your records only")
+          check(await pg.evaluate(TOP("#prGo")) and "Does not show on the finished soil map. For your records / drawing purposes only." in await pg.inner_text("#privDlg"), f"{tag}: the box says it's for your records only")
           await pg.fill("#prIn", "Gas line"); await pg.screenshot(path=f"/tmp/shots/priv_dlg_{tag.replace(' ','_')}.png")
         else: check(await pg.input_value("#prIn") == "Gas line", f"{tag}: the next one starts with the same name (one tap per reading)")
         await pg.tap("#prGo"); await pg.wait_for_timeout(700)

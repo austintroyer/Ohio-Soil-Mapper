@@ -993,7 +993,7 @@ function privGo(){ const name = $("prIn").value.trim() || "Private pin"; $("priv
   try { const a = [name, ...JSON.parse(localStorage.getItem(PRIV_KEY) || "[]").filter(x => x.toLowerCase() !== name.toLowerCase())].slice(0, 8); localStorage.setItem(PRIV_KEY, JSON.stringify(a)); } catch(e){}
   gpsStart(fix => { const before = snap(), it = addPin(toMerc(fix.lon, fix.lat), name, "private", {color: "#111111", shape: "cross", size: 5});
     it.priv = true; it.noLegend = true; it.gps = {acc: Math.round(fix.acc*3.28)};
-    commit(before); changed(); note(`Private pin “${name}” added — GPS ±${it.gps.acc} ft. Only on your map, never on the finished one.`, 3500); }); }
+    commit(before); changed(); note(`Private pin “${name}” added — GPS ±${it.gps.acc} ft. Does not show on the finished soil map.`, 3500); }); }
 $("evPriv").addEventListener("click", openPriv);
 $("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } openObsPick(); });
 /* Add observation (user, 2026-12-03 night): pick one of your common observations (kept in your evaluator profile — add or remove your own),
