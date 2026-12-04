@@ -653,7 +653,8 @@ function renderForm(it, f){
     `<tr><th colspan="2"><b>Soil Profile</b></th><th colspan="3"><b>Estimating Soil Saturation</b></th><th colspan="7"><b>Estimating Soil Permeability</b></th><th rowspan="3"><b>Other Soil Features</b></th><th rowspan="3"></th></tr>` +
     `<tr><th rowspan="2">Horizon</th><th rowspan="2">Depth<br>(inches)</th><th rowspan="2">Matrix<br>Color</th><th colspan="2">Redoximorphic Features</th><th colspan="3">Texture</th><th colspan="3">Structure</th><th rowspan="2">Consis&shy;tence</th></tr>` +
     `<tr><th>Concen&shy;trations</th><th>Deple&shy;tions</th><th>Class</th><th>Approx. % Clay</th><th>Approx. % Frag.</th><th>Grade</th><th>Size</th><th>Type (shape)</th></tr></thead><tbody>` +
-    f.hz.map((z, i) => rowHTML(z, i, false)).join("") + Array.from({length: Math.max(1, FORM_MIN_ROWS - f.hz.length)}, (_, k) => rowHTML(null, f.hz.length + k, true)).join("") + `</tbody></table></div>`;
+    f.hz.map((z, i) => rowHTML(z, i, false)).join("") + Array.from({length: Math.max(0, Math.min(HZ_MAX - f.hz.length, Math.max(1, FORM_MIN_ROWS - f.hz.length)))}, (_, k) => rowHTML(null, f.hz.length + k, true)).join("") + `</tbody></table></div>` +
+    (f.hz.length >= HZ_MAX ? `<p class="hint hzmax">${HZ_MAX} horizons — all the report form has room for.</p>` : "");
   // limiting conditions, as on the form: pick the depth (or not found) from a list
   const deep = hzDeep(f), tops = [...new Set(f.hz.map(z => String(z.top ?? "")).concat(f.hz.map(z => String(z.bot ?? ""))).filter(v => v !== "" && v !== "0"))].sort((a, b) => +a - +b);
   h += `<div class="tblwrap lt"><table class="hzt flim"><colgroup><col style="width:41%"><col style="width:17%"><col></colgroup><thead><tr><th><b>Limiting Conditions</b></th><th>Depth to (in.)</th><th>Descriptive Notes</th></tr></thead><tbody>`;
@@ -707,10 +708,12 @@ $("hzb").addEventListener("click", ev => { const t = ev.target.closest("button")
   else if(d.ok){ const n = hzbName(st), h = hzb; closeHzBuilder(); if(n){ hzRemember(n); h.done(n); } return; }
   hzbRender(); });
 document.addEventListener("pointerdown", ev => { if(hzb && !$("hzb").contains(ev.target) && ev.target !== hzb.anchor) closeHzBuilder(); }, true);
+const HZ_MAX = 7;   // the ODH report form has room for 7 horizons (user, 2026-12-04): no more can be added
+const hzFull = () => note(`The report form has room for ${HZ_MAX} horizons — no more can be added.`, 3500);
 const FORM_MIN_ROWS = 3;   // the soil log always opens with at least 3 horizon rows ready (user); one blank row stays after the last horizon
 function formSet(i, col, value){   // store a cell's value; a value in a blank row starts a new horizon (always the next one in order)
   const f = fieldOf(logHole()), c = FORM_COLS[col]; if(i > f.hz.length) i = f.hz.length;
-  if(i >= f.hz.length){ if(value === "") return false; const last = f.hz[f.hz.length - 1];
+  if(i >= f.hz.length){ if(value === "") return false; if(f.hz.length >= HZ_MAX){ hzFull(); return false; } const last = f.hz[f.hz.length - 1];
     const z = {top: last ? String(last.bot ?? "") : "0", sug: []}; for(const k of HZ_FIELDS) if(z[k] == null) z[k] = ""; f.hz.push(z); }
   const z = f.hz[i]; z[c.k] = value;
   if(c.k === "bot"){ const nx = f.hz[i + 1]; if(nx) nx.top = value; }
@@ -852,7 +855,7 @@ $("logBody").addEventListener("input", ev => {
   if(L2 && (el.dataset.l === "v" || el.dataset.l === "note")){ const k = L2.dataset.k; f.lim[k] = {...(f.lim[k] || {}), present: true, set: true, [el.dataset.l]: el.value}; logChanged(false); return; }
   const tr = el.closest(".hzt tr[data-i], .qt tr[data-i]");
   if(tr && el.dataset.z && el.tagName === "INPUT"){ const i = +tr.dataset.i, k = el.dataset.z;
-    if(i >= f.hz.length){ if(!el.value.trim()) return;   // typing in the blank row starts a new horizon
+    if(i >= f.hz.length){ if(!el.value.trim()) return; if(f.hz.length >= HZ_MAX){ hzFull(); renderLog(); return; }   // typing in the blank row starts a new horizon
       const last = f.hz[f.hz.length - 1]; f.hz.push({hz: "", top: last ? String(last.bot ?? "") : "0", bot: "", matrix: "", conc: "", depl: "", tex: "", clay: "", frag: "", grade: "", size: "", type: "", cons: "", other: "", sug: ["hz"]});
       f.hz[i][k] = el.value; unSug(f.hz[i], k); logChanged(true); const n = $("logBody").querySelector(`tr[data-i="${i}"] [data-z="${k}"]`); if(n){ n.focus(); n.setSelectionRange(n.value.length, n.value.length); } return; }
     const z = f.hz[i]; z[k] = el.value; unSug(z, k); el.classList.remove("sug");
@@ -1254,7 +1257,7 @@ function finPageFields(it, rows, start, cont){
       get: () => f.remarks || "", set: v => { f.remarks = v; }, nav: true}); }
   return F; }
 function finSetHz(f, i, k, v){
-  if(i >= f.hz.length){ if(v === "") return; const last = f.hz[f.hz.length - 1], z = {top: last ? String(last.bot ?? "") : "0", sug: []}; for(const kk of HZ_FIELDS) if(z[kk] == null) z[kk] = ""; f.hz.push(z); }
+  if(i >= f.hz.length){ if(v === "") return; if(f.hz.length >= HZ_MAX){ hzFull(); return; } const last = f.hz[f.hz.length - 1], z = {top: last ? String(last.bot ?? "") : "0", sug: []}; for(const kk of HZ_FIELDS) if(z[kk] == null) z[kk] = ""; f.hz.push(z); }
   const z = f.hz[i]; z[k] = v; if(z.sug) z.sug = z.sug.filter(x => x !== k);
   if(k === "bot"){ const nx = f.hz[i + 1]; if(nx) nx.top = v; } }
 function remarkLines(s){ const words = String(s || "").split(/\s+/).filter(Boolean), out = []; let line = "";
@@ -1276,7 +1279,7 @@ async function renderFin(keepScroll = true){
   if(finS == null) finS = finFit();
   const hs = finOnly != null ? holes().filter(h => h.id === finOnly) : holes(); finFields = []; let h = `<div class="finstack">`;
   if(!hs.length) h += `<div class="fincard">No test holes yet — go back to <b>Evaluate</b> and shoot one.</div>`;
-  for(const it of hs){ const f = fieldOf(it), list = [...f.hz, null], pages = [];
+  for(const it of hs){ const f = fieldOf(it), list = f.hz.length >= HZ_MAX ? f.hz.slice() : [...f.hz, null], pages = [];   // no blank row past the 7th horizon
     for(let i = 0; i < list.length; i += 7) pages.push([i, list.slice(i, i + 7)]);
     pages.forEach(([start, rows], p) => {
       h += `<div class="fincap"><b>${esc(it.label || "Test hole")}</b>${pages.length > 1 ? `<span>page ${p + 1} of ${pages.length}</span>` : ""}</div>`;
