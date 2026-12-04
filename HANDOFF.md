@@ -372,3 +372,5 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
   Clear); no Open job. A blue dot for your location (the app's GPS fix, else watchPosition while the Job Map is open). Fit leaves room for the bar.
 - v195: Job Map draws the county lines (bold dark green with a white edge; yellow on the aerial) and names ("WAYNE", zoomed in
   "WAYNE COUNTY" inside the part showing) on its own canvas (#jmCty) from the statewide counties the app loads. Main map unchanged.
+- v197: Job Map route list moved to the bottom-left corner and made larger ("Route · N stops", 15 px names, 44 px Google Maps button;
+  phones: full width at the bottom). Fit leaves room for it and the + / − buttons.

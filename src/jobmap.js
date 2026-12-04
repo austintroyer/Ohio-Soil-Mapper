@@ -41,8 +41,8 @@ function jmBar(){ for(const b of $("jmShow").querySelectorAll("input")) b.checke
 function jmFit(){ const W = $("jmMap").clientWidth || innerWidth, H = $("jmMap").clientHeight || innerHeight, ps = jmShown().map(j => toMerc(j.at.lon, j.at.lat));
   if(!ps.length){ const c = toMerc(-82.7, 40.3); jm.v = {cx: c[0], cy: c[1], z: 7}; return; }
   const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
-  // room around the pins: the Aerial button (left), the stops bar on the right, the pin's own height (top)
-  const L = 64, R = (W <= 600 ? 150 : 190) + 24, T = 70, Bm = 24, z = Math.max(6, Math.min(15, Math.log2(2*O/256/Math.max(bw/Math.max(80, W - L - R), bh/Math.max(80, H - T - Bm), 1e-9)))), r = jmRes(z);
+  // room around the pins: the Aerial button (left), the + / − buttons (right), the pin's own height (top), the route tip (bottom)
+  const card = $("jmFoot").querySelector(".jmcard"), L = 64, R = 120, T = 70, Bm = card ? Math.min(H/2, card.offsetHeight + 40) : 60, z = Math.max(6, Math.min(15, Math.log2(2*O/256/Math.max(bw/Math.max(80, W - L - R), bh/Math.max(80, H - T - Bm), 1e-9)))), r = jmRes(z);
   jm.v = {cx: (Math.max(...xs) + Math.min(...xs))/2 + (R - L)/2*r, cy: (Math.max(...ys) + Math.min(...ys))/2 + (Bm - T)/2*r, z}; }
 const jmScr = (x, y) => { const r = jmRes(jm.v.z), M = $("jmMap"); return [M.clientWidth/2 + (x - jm.v.cx)/r, M.clientHeight/2 - (y - jm.v.cy)/r]; };
 function jmSoon(){ if(!jm.raf) jm.raf = requestAnimationFrame(() => { jm.raf = 0; jmDraw(); }); }
@@ -67,7 +67,7 @@ function jmDraw(){ if($("jmDlg").hidden || !jm.v) return; const M = $("jmMap"), 
       `<i>${k >= 0 ? k + 1 : ""}</i>${labels ? `<span>${esc(j.name)}</span>` : ""}</button>`; }
   if(jm.me){ const [mx, my] = jmScr(...toMerc(jm.me.lon, jm.me.lat)); if(mx > -20 && my > -20 && mx < W + 20 && my < H + 20) h = `<span class="jmme" style="transform:translate(${Math.round(mx)}px,${Math.round(my)}px)" aria-label="You are here"></span>` + h; }
   P.innerHTML = h; }
-/* the picked stops: a small bar on the right of the map (user, 2026-12-04 — compact, no Open job) */
+/* the picked stops: a list in the bottom-left corner of the map (user, 2026-12-04 — no Open job) */
 /* county lines and names, bold over the map (user, 2026-12-04: much more noticeable) — the statewide counties the app already has */
 function jmCounties(W, H, r){ const cv = $("jmCty"), dpr = devicePixelRatio || 1; if(cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); if(typeof store === "undefined" || !store.counties.size) return;
@@ -84,7 +84,7 @@ function jmFoot(){ const stops = jm.sel.map(id => jm.jobs.find(j => j.id === id)
   F.classList.toggle("empty", !stops.length);
   if(!stops.length){ F.innerHTML = `<p class="jmtip">Tap jobs to plan a route</p>`; return; }
   const routes = []; for(let i = 0; i < stops.length; i += JM_STOPS) routes.push([i, Math.min(stops.length, i + JM_STOPS)]);
-  F.innerHTML = `<div class="jmcard"><ol class="jmstops">${stops.map((j, i) => `<li><b>${i + 1}</b><span class="jmn" title="${esc(j.name)}">${esc(j.name)}</span><button type="button" data-jrm="${esc(j.id)}" aria-label="Take ${esc(j.name)} off the route">✕</button></li>`).join("")}</ol>` +
+  F.innerHTML = `<div class="jmcard"><h4>Route · ${stops.length} stop${stops.length > 1 ? "s" : ""}</h4><ol class="jmstops">${stops.map((j, i) => `<li><b>${i + 1}</b><span class="jmn" title="${esc(j.name)}">${esc(j.name)}</span><button type="button" data-jrm="${esc(j.id)}" aria-label="Take ${esc(j.name)} off the route">✕</button></li>`).join("")}</ol>` +
     routes.map(([a, b], k) => `<button type="button" class="btn sm jmgo" data-jroute="${k}" title="Directions in Google Maps from where you are">${routes.length > 1 ? `Route ${k + 1} (${a + 1}–${b})` : "Open in Google Maps"}</button>`).join("") +
     `<button type="button" class="jmclr" data-jclear="1">Clear</button></div>`; }
 function jmRouteURL(k){ const stops = jm.sel.map(id => jm.jobs.find(j => j.id === id)).filter(Boolean), pt = j => `${j.at.lat.toFixed(6)},${j.at.lon.toFixed(6)}`;
