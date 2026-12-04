@@ -574,17 +574,27 @@ function render(){
     // one name per road, placed on the part of that road closest to the middle of the map / page
     const RS = 15, cx = W/2, cy = H/2, byName = new Map();
     ctx.font = `700 ${RS}px Figtree, system-ui, sans-serif`;
+    /* a road's line is often many short pieces (village streets from ODOT: 30–60 m each), so nearly-straight runs of pieces count as one
+       straight stretch (user, 2026-12-04: street names were missing around a village) */
+    const runs = p => { const out = []; let i = 0;
+      while(i < p.length - 1){ let j = i + 1; const a0 = Math.atan2(p[j][1]-p[i][1], p[j][0]-p[i][0]);
+        while(j < p.length - 1){ const a1 = Math.atan2(p[j+1][1]-p[i][1], p[j+1][0]-p[i][0]), a2 = Math.atan2(p[j+1][1]-p[j][1], p[j+1][0]-p[j][0]);
+          const d = (x, y) => Math.abs(((x - y + 3*Math.PI) % (2*Math.PI)) - Math.PI);
+          if(d(a1, a0) > 0.17 || d(a2, a0) > 0.35) break; j++; }
+        out.push([p[i], p[j]]); i = j; }
+      return out; };
     for(const f of store.roads.values()){ if(!f.name || !vis(f.bb, e)) continue;
-      let c = byName.get(f.name); if(!c){ c = {tw: ctx.measureText(f.name).width + 18, list: []}; byName.set(f.name, c); }
-      for(const p of f.paths) for(let i = 0; i < p.length - 1; i++){
-        const ax = (p[i][0]-e[0])/r, ay = (e[3]-p[i][1])/r, bx = (p[i+1][0]-e[0])/r, by = (e[3]-p[i+1][1])/r, l = Math.hypot(bx-ax, by-ay);
-        if(l < c.tw) continue;   // the name has to fit along a straight piece
-        const h = c.tw/2/l, t0 = Math.max(h, Math.min(1 - h, ((cx-ax)*(bx-ax) + (cy-ay)*(by-ay))/(l*l)));
+      let c = byName.get(f.name); if(!c){ const w = ctx.measureText(f.name).width; c = {tw: w + 18, tw2: w*12/RS + 10, list: []}; byName.set(f.name, c); }
+      for(const p of f.paths) for(const [P0, P1] of runs(p)){
+        const ax = (P0[0]-e[0])/r, ay = (e[3]-P0[1])/r, bx = (P1[0]-e[0])/r, by = (e[3]-P1[1])/r, l = Math.hypot(bx-ax, by-ay);
+        if(l < c.tw2) continue;   // the name has to fit along a (nearly) straight stretch — a smaller size on short village blocks
+        const small = l < c.tw, tw = small ? c.tw2 : c.tw;
+        const h = tw/2/l, t0 = Math.max(h, Math.min(1 - h, ((cx-ax)*(bx-ax) + (cy-ay)*(by-ay))/(l*l)));
         const mx = ax + (bx-ax)*t0, my = ay + (by-ay)*t0;
-        if(mx < c.tw/2 || mx > W - c.tw/2 || my < 10 || my > H - 10) continue;
-        c.list.push({d: Math.hypot(mx-cx, my-cy), mx, my, ang: readable(Math.atan2(by-ay, bx-ax))}); } }
+        if(mx < tw/2 || mx > W - tw/2 || my < 10 || my > H - 10) continue;
+        c.list.push({d: Math.hypot(mx-cx, my-cy) + (small ? 1e5 : 0), mx, my, small, ang: readable(Math.atan2(by-ay, bx-ax))}); } }   // full size first
     for(const [name, c] of byName){ c.list.sort((a, b) => a.d - b.d);
-      for(const k of c.list.slice(0, 40)) if(label(name, k.mx, k.my, {...L, size: RS, bold: true, angle: k.ang, color: aer ? "#fff7d6" : "#7c2d12"})) break; }
+      for(const k of c.list.slice(0, 40)) if(label(name, k.mx, k.my, {...L, size: k.small ? 12 : RS, bold: true, angle: k.ang, color: aer ? "#fff7d6" : "#7c2d12"})) break; }
   }
   if(on("L_soils") && view.z >= LMIN.soils) for(const s of store.soils.values()){
     if(!s.sym || !vis(s.bb, e) || (s.bb[2]-s.bb[0])/r < 26) continue;
