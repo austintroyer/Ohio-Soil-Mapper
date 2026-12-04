@@ -384,3 +384,4 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - Review after signing: no Download button in the top bar; the signed panel has Download PDF + Email.
 - Offline aerials: a signed job keeps its offline aerial for a week after signing, then it's cleared (offPrune sweeps, also at start-up).
 - Job cards: "street, city · County" (no state / ZIP).
+- v199: job cards no longer say "· backed up" (only "· not backed up yet" while a job waits to back up).
