@@ -228,7 +228,7 @@ function jobFieldsRefresh(){ for(const el of $("jobBody").querySelectorAll("[dat
 /* owner and township looked up once per parcel, shared by the quick clicks while picking */
 const ppLook = new Map();   // parcel id → {twp, owner} (undefined while looking)
 function ppLookup(f){ if(ppLook.has(f.id)) return ppLook.get(f.id); const rec = {}; ppLook.set(f.id, rec);
-  rec.p = Promise.all([twpAtParcel(f), ownerOf(f.a.County, f.a.LocalParcelID).catch(() => "")]).then(([twp, owner]) => { rec.twp = twp || ""; rec.owner = owner || ""; rec.done = true; return rec; }); return rec; }
+  rec.p = Promise.all([twpAtParcel(f), ownerOf(f.a.County, f.a.LocalParcelID).catch(() => ""), addrPtsIn(f).catch(() => [])]).then(([twp, owner, pts]) => { rec.twp = twp || ""; rec.owner = owner || ""; rec.pts = pts || []; rec.done = true; return rec; }); return rec; }
 /* "817  SYLVAN SHORES DR  SOUTH VIENNA 45369" → street "817 Sylvan Shores Dr", line 2 "South Vienna, OH 45369" (the statewide layer has no separate city/ZIP fields) */
 const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV","PO","RR","LLC"]);
 const addrCase = t => titleCase(t).replace(/\b[A-Za-z]+\b/g, w => ADDR_UP.has(w.toUpperCase()) ? w.toUpperCase() : w);
@@ -241,6 +241,14 @@ function situsParts(raw){
   const street = addrCase(segs.join(" "));
   return {street, line2: city || zip ? [city ? addrCase(city) : "", "OH" + (zip ? " " + zip : "")].filter(Boolean).join(", ") : ""};
 }
+/* the 911 address points inside a parcel (state LBRS layer): they always carry the city and ZIP, which many counties leave off the
+   parcel's own address line (user, 2026-12-03: "why doesn't City, State ZIP always fill in") */
+async function addrPtsIn(f){ const b = f.bb, j = await post(ADDR_PTS, {geometry: JSON.stringify({xmin: b[0], ymin: b[1], xmax: b[2], ymax: b[3], spatialReference: {wkid: 102100}}),
+    geometryType: "esriGeometryEnvelope", inSR: 102100, spatialRel: "esriSpatialRelIntersects", outFields: "addr_num,addnum_suf,str_pre,str_name,str_type,str_suffix,usps_city,zip",
+    returnGeometry: "true", outSR: 102100, resultRecordCount: 50});
+  return (j.features || []).filter(p => p.geometry && pip(f.rings, p.geometry.x, p.geometry.y)).map(p => { const a = p.attributes, v = k => clean(a[k]);
+    return {num: v("addr_num") + v("addnum_suf"), street: addrCase([v("addr_num") + v("addnum_suf"), v("str_pre"), v("str_name"), v("str_type"), v("str_suffix")].filter(Boolean).join(" ")),
+      city: addrCase(v("usps_city")), zip: v("zip").slice(0, 5)}; }).filter(p => p.city || p.zip); }
 async function twpAtParcel(f){ try { const [lat, lon] = llOf(f.c); const j = await post(TWP, atPoint(lat, lon, "twp_name"));
     const a = ((j.features || [])[0] || {}).attributes; if(a && a.twp_name) return titleCase(a.twp_name); } catch(e){}
   const t = twpOf(f); return t ? titleCase(t) : ""; }
@@ -251,8 +259,14 @@ async function fillFromParcels(fs, meta){   // meta: where to write (a scratch c
   put("parcel", uniq(fs.map(f => clean(f.a.LocalParcelID))).join(", "));
   put("county", uniq(fs.map(f => f.a.County ? titleCase(f.a.County) : "")).join(", "));
   const withAddr = fs.find(f => clean(f.a.SitusAddressAll) && /[A-Za-z]/.test(f.a.SitusAddressAll));
-  if(withAddr){ const sp = situsParts(withAddr.a.SitusAddressAll); put("address", sp.street); put("address2", sp.line2); }
-  const look = await Promise.all(fs.map(f => ppLookup(f).p));   // looked up once, shared with the panel's preview
+  const sp = withAddr ? situsParts(withAddr.a.SitusAddressAll) : {street: "", line2: ""};
+  const look = await Promise.all(fs.map(f => ppLookup(f).p));   // looked up once, shared by the quick clicks
+  // city, state ZIP: from the parcel's address line when it has both, else from a 911 address point inside the parcel (same house number first)
+  const pts = look.flatMap(r => r.pts || []), num = (sp.street.match(/^(\d+[A-Z]?)\b/i) || [])[1] || "", pt = pts.find(p => num && p.num.toUpperCase() === num.toUpperCase()) || pts[0];
+  const full = /^[^,]+, OH \d{5}$/.test(sp.line2);
+  put("address", sp.street || (pt ? pt.street : ""));
+  const zip = (pt && pt.zip) || (sp.line2.match(/\d{5}/) || [""])[0];
+  put("address2", full || !pt ? sp.line2 : [pt.city, "OH" + (zip ? " " + zip : "")].filter(Boolean).join(", "));
   put("township", uniq(look.map(r => r.twp)).join(", "));
   // the applicant is usually the owner (user): owner name from the county records, mailing address when it reads like a real one
   const own = look[0].owner;
