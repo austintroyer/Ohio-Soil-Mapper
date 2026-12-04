@@ -1,19 +1,14 @@
 # Looks at what the outside map services actually return — run by hand when an answer from them seems off.
-# 2026-12-04: Ohio's OSIP I lidar DEM for the slope at a test hole — CORS, and the app's own TIFF reader on its answer.
+# 2026-12-04: the OpenStreetMap street tiles for the Job Map (reachable? what they look like around Wooster).
 name: Probe state services
 on: workflow_dispatch
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - run: |
-          O=https://maps.ohio.gov/image/rest/services/OSIPI_DEM/ImageServer/exportImage
-          echo "== CORS"; curl -sS -D - -o /tmp/o.tif --max-time 40 -X POST -H "Origin: https://fragrant-king-2f22.saltcreekseptic.workers.dev" "$O" --data-urlencode "bbox=2193000,383000,2193100,383100" --data-urlencode "bboxSR=3734" --data-urlencode "imageSR=3734" --data-urlencode "size=41,41" --data-urlencode "format=tiff" --data-urlencode "pixelType=F32" --data-urlencode "noData=-9999" --data-urlencode "compression=None" --data-urlencode "interpolation=RSP_BilinearInterpolation" --data-urlencode "f=image" | grep -i "access-control\|^HTTP\|content-type"
-          curl -sS -o /dev/null -D - -X OPTIONS -H "Origin: https://x.workers.dev" -H "Access-Control-Request-Method: POST" "$O" | grep -i "access-control\|^HTTP"
-          python3 - <<'PY'
-          s=open('src/core.js').read()
-          a=s.index('const inflate = async raw'); b=s.index('async function fetchDEM')
-          open('/tmp/t.mjs','w').write(s[a:b]+"\nconst fs=await import('fs');const b=fs.readFileSync('/tmp/o.tif');const t=await decodeTiff(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));const v=[...t.data].filter(x=>x>0);console.log('decoded',t.w,t.h,'valid',v.length,'min',Math.min(...v).toFixed(1),'max',Math.max(...v).toFixed(1));\n")
-          PY
-          node /tmp/t.mjs || true
+          mkdir -p t
+          for zxy in 12/1117/1541 12/1118/1541 12/1117/1542 12/1118/1542 15/8939/12330; do f=t/$(echo $zxy | tr / _).png
+            curl -sS --max-time 30 -A "OhioSoilMapper-probe/1.0" -H "Referer: https://fragrant-king-2f22.saltcreekseptic.workers.dev/" -o $f -w "$zxy %{http_code} %{content_type} %{size_download}\n" https://tile.openstreetmap.org/$zxy.png; done
+      - uses: actions/upload-artifact@v4
+        with: {name: tiles, path: t}
