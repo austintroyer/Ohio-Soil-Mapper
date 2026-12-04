@@ -688,12 +688,18 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .jpsearch{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border-radius:11px;padding:0 10px;min-width:0}.jpsearch svg{width:18px;height:18px;color:var(--muted);flex:none}
 .jpsearch input{border:0;outline:0;background:transparent;font-size:16px;height:44px;flex:1;min-width:0;color:var(--ink)}
 .jplist{overflow-y:auto;overscroll-behavior:contain;padding:12px max(12px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;gap:8px;align-content:start;max-width:924px;width:100%;margin:0 auto;box-sizing:border-box}
-.jobcard{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px 10px 14px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.jobcard{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px 10px 14px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .jobcard:hover{border-color:#cdbfae}.jobcard.cur{border-color:var(--ochre);box-shadow:0 0 0 1px var(--ochre)}
 .jc{display:grid;gap:2px;min-width:0}.jc b{font-size:16.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jc span{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jc .jm{font-size:12.5px}.jc em{font-style:normal;color:var(--ochre);font-weight:700}
 .jbtn{width:44px;height:44px;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;color:var(--muted);cursor:pointer}.jbtn svg{width:21px;height:21px}
 .jbtn:hover{background:var(--soft);color:var(--ink)}.jbtn.del:hover{color:var(--red)}
+.jobmenu{position:fixed;z-index:30;min-width:150px;max-width:260px;background:#fff;border:1px solid #cdbfae;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.22);padding:4px;display:grid}
+.jobmenu[hidden]{display:none}.jobmenu>button{all:unset;padding:9px 12px;border-radius:7px;font-size:15px;cursor:pointer;color:var(--ink)}.jobmenu>button:hover,.jobmenu>button:focus-visible{background:var(--soft)}
+.jobmenu>button.del{color:var(--red)}.jobmenu .jmq{margin:4px 8px 8px;font-size:14px;display:grid;gap:3px}.jobmenu .jmq span{color:var(--muted);font-size:12.5px}
+.jobmenu .jmrow{display:flex;gap:6px;padding:0 4px 4px}.jobmenu .jmrow button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;cursor:pointer}
+.jobmenu .jmrow .delgo{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+
 .jempty{color:var(--muted);text-align:center;margin:40px 10px;font-size:15px}
 .topbar .jobsbtn{font-size:0}.topbar .jobsbtn svg{width:20px;height:20px}
 .brandjobs{margin-left:8px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:600 12.5px Figtree,system-ui,sans-serif;cursor:pointer}
@@ -765,7 +771,7 @@ body.jdesk .jpview{display:flex;margin-left:auto;border:1px solid var(--line);bo
 .jpview button{border:0!important;border-radius:0!important;background:transparent!important;padding:0 14px;min-height:32px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;color:var(--muted)!important}.jpview button[aria-pressed=true]{background:var(--soft)!important;color:var(--ink)!important}
 body.jdesk .jplist{max-width:1304px;padding:10px 32px 32px}
 .jplist.jgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
-.jgrid .jobcard{grid-template-columns:minmax(0,1fr) 40px 40px;padding:0;overflow:hidden;align-items:start;border-radius:14px}
+.jgrid .jobcard{grid-template-columns:minmax(0,1fr) 40px;padding:0;overflow:hidden;align-items:start;border-radius:14px}
 .jgrid .jobcard .jthumb{grid-column:1/-1;height:150px;border-bottom:1px solid var(--line)}
 .jgrid .jobcard .jc{padding:12px 4px 14px 14px}.jgrid .jobcard .jbtn{margin-top:6px}
 .jthumb{position:relative;overflow:hidden;background:#eef0eb}.jthumb svg{width:100%;height:100%;display:block}
@@ -1180,6 +1186,7 @@ h4.bad{color:var(--red)}
   </div>
   <div class="jplist" id="jobsBody"></div>
   <div class="jpmsg" id="jobsMsg" hidden></div>
+  <div class="jobmenu" id="jobMenu" role="menu" aria-label="Job" hidden></div>
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">

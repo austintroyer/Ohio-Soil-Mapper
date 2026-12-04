@@ -43,8 +43,8 @@ async def main():
     print("offline edit -> status:", repr(st), "| waiting to back up:", dirty, "| after signal B sees:", await B.evaluate("__osm.meta.appAddr"))
     # delete on A -> gone on B
     await A.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await A.wait_for_timeout(200)
-    A.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
-    await A.evaluate("[...document.querySelectorAll('#jobsBody .jobrow')].find(r=>r.innerText.includes('Smith')).querySelector('[data-jd]').click()"); await A.wait_for_timeout(500)
+    await A.evaluate("[...document.querySelectorAll('#jobsBody .jobrow')].find(r=>r.innerText.includes('Smith')).querySelector('[data-jm]').click()"); await A.wait_for_timeout(200)
+    await A.click('#jobMenu [data-a="del"]'); await A.wait_for_timeout(300); await A.click('#jobMenu [data-a="yes"]'); await A.wait_for_timeout(500)
     await A.evaluate("__osm.syncNow()"); await B.evaluate("__osm.syncNow()")
     print("after A deletes Smith, B has:", await names(B))
     await A.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await A.wait_for_timeout(300); await A.screenshot(path="/home/claude/shots/jobs_synced.png")

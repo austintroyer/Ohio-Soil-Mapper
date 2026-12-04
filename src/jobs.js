@@ -58,7 +58,7 @@ async function openJobRec(id){
 /* ---- the Jobs page: the app's home screen (user). Lists every job, search by name, New job, Duplicate, Delete.
    Opens when the app starts (the job you were on is first, marked "open now"), and from the Jobs button / ⋯ → My jobs. ---- */
 let jobsList = [];
-const JICON = {dup: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+const JICON = {more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>', dup: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'};
 async function openJobs(){
   await jobsSaveCurrent();
@@ -70,7 +70,7 @@ async function openJobs(){
 /* status (user): In progress until the report is signed, then Completed with its report number */
 let jobsFilter = (() => { try { return localStorage.getItem(KEY + "-jobsfilter") || "all"; } catch(e){ return "all"; } })();
 const recMeta = r => (r.data && r.data.meta) || {};
-function renderJobs(){
+function renderJobs(){ jmClose();
   const q = $("jobsQ").value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
   const hay = r => { const m = recMeta(r), rp = m.report; return [r.name, r.sub, m.name, m.address, m.address2, m.client, m.parcel, m.county, m.township, m.appPhone, String(m.appPhone || "").replace(/\D/g, ""), m.note, m.designerName, rp ? rp.no + " " + repName(rp) : ""].join(" ").toLowerCase(); };
   const found = words.length ? jobsList.filter(r => words.every(w => hay(r).includes(w))) : jobsList;
@@ -88,21 +88,20 @@ function renderJobs(){
   if(table && list.length){ $("jobsBody").innerHTML = today + `<table class="jtable"><thead><tr><th>Job</th><th>Property</th><th>County</th><th>Status</th><th>Visit</th><th>Edited</th><th></th></tr></thead><tbody>${list.map(r => { const m = recMeta(r), st = jobStatus(m);
       return `<tr data-jo="${esc(r.id)}" class="${r.id === meta.jobId ? "cur" : ""}" tabindex="0"><td><b>${esc(r.name)}</b>${m.client && m.client !== r.name ? `<span>${esc(m.client)}</span>` : ""}</td><td>${esc([m.address, m.address2].filter(Boolean).join(", "))}${m.parcel ? `<span>${esc(m.parcel)}</span>` : ""}</td><td>${esc(m.county || "")}</td>` +
         `<td><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></td><td>${m.visitDate && !visitPast(m) ? esc(visitText(m, true)) : ""}</td><td>${when(r.updated)}</td>` +
-        `<td class="jact"><button type="button" class="jbtn" data-jdup="${esc(r.id)}" aria-label="Duplicate ${esc(r.name)}" title="Duplicate">${JICON.dup}</button><button type="button" class="jbtn del" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}" title="Delete">${JICON.del}</button></td></tr>`; }).join("")}</tbody></table>`; return; }
+        `<td class="jact"><button type="button" class="jbtn" data-jm="${esc(r.id)}" aria-label="More for ${esc(r.name)}" aria-haspopup="menu" title="More">${JICON.more}</button></td></tr>`; }).join("")}</tbody></table>`; return; }
   $("jobsBody").innerHTML = today + (list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
       const addr = [m.address, m.address2].filter(Boolean).join(", "), phone = m.quick && m.appPhone ? m.appPhone : "";
       const st = jobStatus(m);
       return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">${desk ? jobThumb(r) : ""}
         <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i>${m.quick && !m.parcel ? `<i class="jst qk">from a call</i>` : ""}${m.visitDate && !st.done && !visitPast(m) ? `<i class="jst vis">${esc(visitText(m))}</i>` : ""}</div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", "").replace((m.address || "\u0000") + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
-        <button type="button" class="jbtn" data-jdup="${esc(r.id)}" aria-label="Duplicate ${esc(r.name)}" title="Duplicate">${JICON.dup}</button>
-        <button type="button" class="jbtn del" data-jd="${esc(r.id)}" aria-label="Delete ${esc(r.name)}" title="Delete">${JICON.del}</button></div>`; }).join("")
+        <button type="button" class="jbtn" data-jm="${esc(r.id)}" aria-label="More for ${esc(r.name)}" aria-haspopup="menu" title="More">${JICON.more}</button></div>`; }).join("")
     : `<p class="jempty">${!jobsList.length ? "No jobs yet — tap <b>+ New job</b> to start one." : words.length && !found.length ? "No job matches “" + esc(q) + "”." : jobsFilter === "done" ? "No completed jobs" + (words.length ? " match “" + esc(q) + "”" : " yet — a job is completed once its report is signed") + "." : "No jobs in progress" + (words.length ? " match “" + esc(q) + "”" : "") + "."}</p>`)
     .replace(/No jobs in progress\.<\/p>$/, jobsFilter === "visits" ? "No upcoming site visits — set a visit date on a job's Job info screen.</p>" : "No jobs in progress.</p>");
 }
 $("jobsBody").addEventListener("click", ev => { if(ev.target.closest("[data-today]")){ jobsFilter = "visits"; renderJobs(); } });
 $("jobsFilt").addEventListener("click", ev => { const b = ev.target.closest("button[data-f]"); if(!b) return; jobsFilter = b.dataset.f;
   try { localStorage.setItem(KEY + "-jobsfilter", jobsFilter); } catch(e){} renderJobs(); });
-function closeJobs(){ $("jobsPage").hidden = true; document.body.classList.remove("jobsopen"); syncPPBar(); if(typeof deskRender === "function") deskRender(); }
+function closeJobs(){ jmClose(); $("jobsPage").hidden = true; document.body.classList.remove("jobsopen"); syncPPBar(); if(typeof deskRender === "function") deskRender(); }
 async function dupJob(id){
   await jobsSaveCurrent();
   const r = await JOBS.get(id); if(!r || !r.data) return;
@@ -113,22 +112,44 @@ async function dupJob(id){
   await JOBS.put({id: nid, name: jobName(m) === "Untitled job" ? "Untitled job (copy)" : jobName(m), sub: r.sub, updated: Date.now(), data, dirty: true, rev: 0, deleted: false,
     ...(map ? {mapAt: Date.now(), mapDirty: true} : {})});
   if(typeof syncSoon === "function") syncSoon();
-  await openJobs(); jobsToast("Duplicated — the copy is marked “(copy)”. Rename it with ⋯ → Rename job."); }
+  await openJobs(); jobsToast("Duplicated — the copy is marked “(copy)”. Rename it from its ⋯ button."); }
 function jobsToast(t){ const m = $("jobsMsg"); m.textContent = t; m.hidden = false; clearTimeout(jobsToast.t); jobsToast.t = setTimeout(() => { m.hidden = true; }, 4000); }
+/* Jobs page (user, 2026-12-04): each job has one ⋯ button (no separate Duplicate / Delete buttons) opening a small menu — Rename, Duplicate,
+   Delete. Delete asks first, inside the same small menu. */
+async function delWarn(id){ const r = await JOBS.get(id); if(!r) return ""; const rp = r.data && r.data.meta && r.data.meta.report;
+  return `Its test holes${rp ? " and signed report " + rp.no : ""} will be deleted too${typeof syncSignedIn === "function" && syncSignedIn() ? ", and from your account" : ""}. This can't be undone.`; }
 async function delJob(id){
   const r = await JOBS.get(id); if(!r) return;
   const rp = r.data && r.data.meta && r.data.meta.report;
-  if(!confirm(`Delete the job "${r.name}" and its test holes?${rp ? `\n\nIts signed report${rp.rev > 1 ? "s" : ""} (${rp.no}${rp.rev > 1 ? ", all " + rp.rev + " versions" : ""}) will be deleted too and can't be recovered.` : ""}${typeof syncSignedIn === "function" && syncSignedIn() ? " It will be removed from your account too." : ""}`)) return;
-  if(rp) for(let v = 1; v <= rp.rev + 1; v++) IDB.del(`rpt:${id}:${v}`);
+  if(rp) for(let v = 1; v <= (rp.rev || 1) + 1; v++) IDB.del(`rpt:${id}:${v}`);
   for(const d of (r.data && r.data.meta && r.data.meta.docs) || []) IDB.del(`doc:${id}:${d.id}`);
   await JOBS.put({...r, deleted: true, dirty: true, updated: Date.now(), data: null});   // kept as a "deleted" marker until the account hears about it
   if(id === meta.jobId) startBlankJob();
   if(typeof syncSoon === "function") syncSoon();
-  openJobs(); }
+  await openJobs(); jobsToast(`Deleted “${r.name}”.`); }
+let jmId = null;
+function jmClose(){ const m = $("jobMenu"); if(m) m.hidden = true; jmId = null; }
+function jmPlace(btn){ const m = $("jobMenu"), b = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.right - w)) + "px";
+  m.style.top = (b.bottom + 4 + h <= innerHeight - 8 ? b.bottom + 4 : Math.max(8, b.top - h - 4)) + "px"; }
+function jmOpen(btn){ const id = btn.dataset.jm; if(jmId === id && !$("jobMenu").hidden){ jmClose(); return; } jmId = id; jmBtn = btn; const m = $("jobMenu");
+  m.innerHTML = `<button type="button" role="menuitem" data-a="rename">Rename</button><button type="button" role="menuitem" data-a="dup">Duplicate</button><button type="button" role="menuitem" class="del" data-a="del">Delete…</button>`;
+  m.hidden = false; jmPlace(btn); }
+let jmBtn = null;
+$("jobMenu").addEventListener("click", async ev => { ev.stopPropagation(); const b = ev.target.closest("button[data-a]"); if(!b || !jmId) return; const id = jmId, a = b.dataset.a;
+  if(a === "rename"){ jmClose(); renameJob(id); }
+  else if(a === "dup"){ jmClose(); dupJob(id); }
+  else if(a === "del"){ const r = await JOBS.get(id); const m = $("jobMenu");
+    m.innerHTML = `<p class="jmq"><b>Delete “${esc(r ? r.name : "this job")}”?</b><span>${esc(await delWarn(id))}</span></p><div class="jmrow"><button type="button" data-a="no">Cancel</button><button type="button" class="delgo" data-a="yes">Delete</button></div>`;
+    if(jmBtn) jmPlace(jmBtn); }
+  else if(a === "no") jmClose();
+  else if(a === "yes"){ jmClose(); delJob(id); } });
+document.addEventListener("pointerdown", ev => { const m = $("jobMenu"); if(m && !m.hidden && !m.contains(ev.target) && !ev.target.closest("[data-jm]")) jmClose(); });
+document.addEventListener("keydown", ev => { if(ev.key === "Escape" && !$("jobMenu").hidden) jmClose(); });
+$("jobsBody").addEventListener("scroll", jmClose, true);
 $("jobsBody").addEventListener("click", async ev => {
   if(ev.target.closest("a[href]")) return;   // tap-to-call on a card
-  const dup = ev.target.closest("[data-jdup]"); if(dup){ ev.stopPropagation(); dupJob(dup.dataset.jdup); return; }
-  const d = ev.target.closest("[data-jd]"); if(d){ ev.stopPropagation(); delJob(d.dataset.jd); return; }
+  const mb = ev.target.closest("[data-jm]"); if(mb){ ev.stopPropagation(); jmOpen(mb); return; }
   const o = ev.target.closest("[data-jo]"); if(!o) return;
   closeJobs(); if(o.dataset.jo !== meta.jobId) await openJobRec(o.dataset.jo); });
 $("jobsBody").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.matches("[data-jo]")) ev.target.click(); });
@@ -165,9 +186,13 @@ for(const [a, b] of [["qjName", "qjPhone"], ["qjPhone", "qjAddr"], ["qjAddr", "q
 /* New job (user): just the job name, then Start job drops you into the job (Evaluate); the report details go on Job info whenever */
 $("jobsNew").addEventListener("click", () => { jnRename = false; $("jnT").textContent = "New job"; $("jnGo").textContent = "Start job"; $("jnIn").value = ""; $("jnDlg").hidden = false; setTimeout(() => $("jnIn").focus(), 30); });
 /* the job name isn't in Job info any more (user's layout, 2026-12-03): ⋯ → Rename job, or click the name in the top bar on computers */
-var jnRename = false;
-function openRename(){ jnRename = true; $("jnT").textContent = "Rename job"; $("jnGo").textContent = "Save"; $("jnIn").value = meta.name || ""; $("jnDlg").hidden = false; setTimeout(() => { $("jnIn").focus(); $("jnIn").select(); }, 30); }
-async function jnStart(){ if(jnRename){ const v = $("jnIn").value.trim(); $("jnDlg").hidden = true; if(v && v !== meta.name){ meta.name = v; touched(); await jobsSaveCurrent(); if(typeof deskRender === "function") deskRender(); } return; }
+var jnRename = false, jnRenameId = null;
+async function renameJob(id){ if(id === meta.jobId){ openRename(); return; } const r = await JOBS.get(id); if(!r) return;
+  jnRename = true; jnRenameId = id; $("jnT").textContent = "Rename job"; $("jnGo").textContent = "Save"; $("jnIn").value = r.name || ""; $("jnDlg").hidden = false; setTimeout(() => { $("jnIn").focus(); $("jnIn").select(); }, 30); }
+function openRename(){ jnRename = true; jnRenameId = null; $("jnT").textContent = "Rename job"; $("jnGo").textContent = "Save"; $("jnIn").value = meta.name || ""; $("jnDlg").hidden = false; setTimeout(() => { $("jnIn").focus(); $("jnIn").select(); }, 30); }
+async function jnStart(){ if(jnRename && jnRenameId){ const id = jnRenameId, v = $("jnIn").value.trim(); jnRenameId = null; $("jnDlg").hidden = true; const r = await JOBS.get(id);
+    if(r && r.data && v && v !== r.name){ r.data.meta = r.data.meta || {}; r.data.meta.name = v; await JOBS.put({...r, name: v, updated: Date.now(), dirty: true}); if(typeof syncSoon === "function") syncSoon(); await openJobs(); } return; }
+  if(jnRename){ const v = $("jnIn").value.trim(); $("jnDlg").hidden = true; if(v && v !== meta.name){ meta.name = v; touched(); await jobsSaveCurrent(); if(typeof deskRender === "function") deskRender(); } return; }
   const name = $("jnIn").value.trim() || "Job " + new Date().toLocaleDateString();
   $("jnDlg").hidden = true; await jobsSaveCurrent(); closeJobs(); startBlankJob(); meta.name = name; meta.mode = "job"; jobLastSaved = "";
   applyMode(); touched(); await jobsSaveCurrent(); jobFlowNew = true; ppCounty(); openJob(false);

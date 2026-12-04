@@ -19,8 +19,8 @@ async def make_jobs(pg, names, mob=False):
   await pg.evaluate("document.querySelector('#fileMenu [data-act=\"jobs\"]').click()"); await pg.wait_for_timeout(400)
 names = lambda pg: pg.evaluate("[...document.querySelectorAll('#jobsBody [data-jo] b')].map(b=>b.textContent)")
 async def delete(pg, name):
-  pg.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
-  await pg.evaluate(f"[...document.querySelectorAll('#jobsBody [data-jo]')].find(c=>c.innerText.includes('{name}')).querySelector('[data-jd]').click()"); await pg.wait_for_timeout(600)
+  await pg.evaluate(f"[...document.querySelectorAll('#jobsBody [data-jo]')].find(c=>c.innerText.includes('{name}')).querySelector('[data-jm]').click()"); await pg.wait_for_timeout(200)
+  await pg.click('#jobMenu [data-a="del"]'); await pg.wait_for_timeout(300); await pg.click('#jobMenu [data-a="yes"]'); await pg.wait_for_timeout(600)
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
