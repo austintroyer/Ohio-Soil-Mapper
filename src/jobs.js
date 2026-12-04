@@ -119,6 +119,7 @@ async function delJob(id){
   const rp = r.data && r.data.meta && r.data.meta.report;
   if(rp) for(let v = 1; v <= (rp.rev || 1) + 1; v++) IDB.del(`rpt:${id}:${v}`);
   for(const d of (r.data && r.data.meta && r.data.meta.docs) || []) IDB.del(`doc:${id}:${d.id}`);
+  if(typeof offDrop === "function") offDrop(id);
   await JOBS.put({...r, deleted: true, dirty: true, updated: Date.now(), data: null});   // kept as a "deleted" marker until the account hears about it
   if(id === meta.jobId) startBlankJob();
   if(typeof syncSoon === "function") syncSoon();

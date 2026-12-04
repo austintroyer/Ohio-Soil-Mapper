@@ -334,3 +334,14 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
   Remarks / Risk Factors as a bordered form table; Munsell colors on one line on phones.
 - Not done (user): 17 closing buttons as is, 23 no Private pin in Create Map, 30 R2 contours — remind him later, 31 stale tests tonight.
 - New test: tests/checklist2.py (tablet, tablet upright, phone).
+
+## v190 (2026-12-04)
+- Automatic offline aerials (offline.js, bottom): every job with a subject parcel keeps the aerial of the parcel + 600 ft (zoom 15–19) in
+  Cache Storage "osm-offline-tiles", saved quietly when the job is open with signal (touched() → autoOfflineSoon). 50 most recent jobs keep
+  theirs (KEY-offauto index); a signed job's and a deleted job's are cleared; a picture another kept job uses stays. ~120 pictures (≈3 MB) for a
+  small parcel. Test: tests/offline_auto.py.
+- Slope / shape / position stopped filling in because the USGS 3DEP elevation service is failing (502/504, 20 s answers — checked with
+  probe.yml). fetchDEM (core.js) now asks Ohio's own lidar first: maps.ohio.gov/image/rest/services/OSIPI_DEM/ImageServer (2.5 ft cells, feet,
+  CORS OK, 0.2 s), USGS (meters) only as a fallback with a retry. f.terrAt marks a hole whose terrain came in; opening the log of a hole
+  without it tries again. Test: tests/slope_osip.py. (Contours still use /api/dem then USGS.)
+- Create Map's Create map button now reads "Add map to report" (two lines on phones); hints updated.

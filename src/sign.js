@@ -111,7 +111,7 @@ async function signCheck(){
     if(!f || !f.hz || !f.hz.length){ warn.push([`${h.label || "Test hole"} has no horizons — it won't be in the report`, "review"]); continue; }
     const miss = missingFor(h); if(miss.length) warn.push([`${h.label || "Test hole"} — ${miss.slice(0, 2).join("; ")}${miss.length > 2 ? ` (+${miss.length - 2} more rows)` : ""}`, "review"]);
     for(const c of holeChecks(h).slice(0, 4)) warn.push([`${h.label || "Test hole"} — ${c}`, "review"]); }
-  if(!await mapCount()) warn.push(["No soil map added — Create Map tab → Create map button → Add map to report", "map"]);
+  if(!await mapCount()) warn.push(["No soil map added — Create Map tab → Add map to report", "map"]);
   return {block, warn}; }
 async function openSign(){
   feClose(); $("signDlg").hidden = false; $("signFab").hidden = true; requestAnimationFrame(() => { if(typeof finRefit === "function") finRefit(); }); $("signBody").innerHTML = `<p class="hint">Checking the report…</p>`; $("signGo").hidden = false; $("signGo").disabled = true; $("signX").textContent = "Cancel"; $("signX").classList.add("alt");
@@ -148,6 +148,7 @@ async function doSign(){
     undo.length = redo.length = 0; touched(); jobLastSaved = ""; await jobsSaveCurrent();
     const r = await JOBS.get(meta.jobId); if(r) await JOBS.put({...r, reps: [...new Set([...(r.reps || []), rev])], repDirty: [...new Set([...(r.repDirty || []), rev])]});
     if(typeof syncSoon === "function") syncSoon(800);
+    if(typeof offDrop === "function") offDrop(meta.jobId);   // finalized: its offline aerial isn't needed any more (user)
     if(finOpen()) renderFin();
     $("signT").textContent = "Signed";
     const acct = typeof ACC !== "undefined" && ACC.user;

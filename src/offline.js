@@ -35,3 +35,48 @@ async function saveOffline(){
   offMsg(`Saved for offline${fail ? ` (${fail} map pictures couldn't be saved)` : ""}. On site without signal the map, parcels and contours still show. On iPhone, use the app from the Home Screen so it isn't cleared.`, 1);
   $("offX").textContent = "Done"; $("offX").classList.remove("alt"); }
 $("offX").addEventListener("click", () => { if($("offX").textContent === "Stop"){ offStop = true; return; } $("offDlg").hidden = true; openJob(false); });
+
+/* ============================ automatic offline aerials (user, 2026-12-04) ============================
+   Every job with a subject parcel keeps the aerial photo of that parcel plus 600 ft around it on the device, saved quietly in the
+   background whenever the job is open with signal (zoom 15–19, the same Cache Storage the service worker falls back to). Only the
+   aerial — no other layers. The 50 most recently opened jobs keep theirs; older ones, and a job once its report is signed, are cleared
+   (a picture another kept job still uses stays). Index in localStorage KEY-offauto: {jobId: {at, s: basemap key, k: area key, t: ["z/y/x", …]}}. */
+const OFF_AUTO_KEY = KEY + "-offauto", OFF_AUTO_KEEP = 50, OFF_BUF_M = 600*0.3048;
+const offIdx = () => { try { return JSON.parse(localStorage.getItem(OFF_AUTO_KEY) || "{}") || {}; } catch(e){ return {}; } };
+const offIdxSave = o => { try { localStorage.setItem(OFF_AUTO_KEY, JSON.stringify(o)); } catch(e){} };
+const offSrc = () => { const b = basemap(); return b === "osip3" ? "osip3" : "current"; };   // always an aerial, even if the street map is showing
+function offParcelBox(){ if(!selected.size) return null; let bb = null;
+  for(const f of selected.values()){ const b = f.bb || bbox(f.rings); bb = bb ? [Math.min(bb[0], b[0]), Math.min(bb[1], b[1]), Math.max(bb[2], b[2]), Math.max(bb[3], b[3])] : b.slice(); }
+  const lat = toLL((bb[0] + bb[2])/2, (bb[1] + bb[3])/2)[1], pad = OFF_BUF_M/Math.cos(lat*Math.PI/180);   // 600 ft on the ground
+  return [bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad]; }
+function offTiles(box, src){ const out = [];
+  for(let z = Math.min(19, BASEMAPS[src].max); z >= 15; z--){ const t = tilesIn(box, z); if(z === 19 && t.length > 900) continue; out.push(...t.map(([z, y, x]) => `${z}/${y}/${x}`)); }   // a huge farm: skip the closest zoom
+  return out; }
+const offURL = (src, t) => { const [z, y, x] = t.split("/").map(Number); return BASEMAPS[src].url(z, y, x); };
+let offAutoBusy = false, offAutoT = 0, offAutoFail = 0;   // after a failed try (weak signal), wait 3 minutes before the next
+function autoOfflineSoon(ms = 4000){ clearTimeout(offAutoT); offAutoT = setTimeout(autoOffline, ms); }
+async function autoOffline(){
+  if(offAutoBusy || !navigator.onLine || !("caches" in window) || !meta.jobId || Date.now() - offAutoFail < 180e3) return;
+  if(meta.report && meta.report.state === "signed"){ offDrop(meta.jobId); return; }   // finalized: not needed offline any more
+  const box = offParcelBox(); if(!box) return;
+  const src = offSrc(), k = src + ":" + box.map(v => Math.round(v/20)).join(","), id = meta.jobId, idx = offIdx(), cur = idx[id];
+  const cache = await caches.open(OFF_CACHE);
+  if(cur && cur.k === k && cur.t.length && await cache.match(offURL(src, cur.t[cur.t.length - 1]))){ cur.at = Date.now(); offIdxSave(idx); return; }   // already saved
+  offAutoBusy = true;
+  try {
+    const list = offTiles(box, src), work = list.slice(); let fail = 0;
+    const worker = async () => { while(work.length){ const u = offURL(src, work.shift());
+      try { if(!(await cache.match(u))){ const r = await fetch(u); if(!r.ok) throw new Error(r.status); await cache.put(u, r); } } catch(e){ fail++; } } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if(fail > list.length/2){ offAutoFail = Date.now(); return; }   // mostly failed (signal dropped): try again a bit later
+    const now = offIdx(); if(cur && cur.k !== k) await offFree(now, id, cur);   // the parcel changed: let the old pictures go
+    now[id] = {at: Date.now(), s: src, k, t: list}; offIdxSave(now); await offPrune();
+  } finally { offAutoBusy = false; } }
+async function offFree(idx, id, rec){   // delete a job's pictures unless another kept job uses them
+  const keep = new Set(); for(const [j, r] of Object.entries(idx)) if(j !== id) for(const t of r.t) keep.add(r.s + "|" + t);
+  const cache = await caches.open(OFF_CACHE); for(const t of rec.t) if(!keep.has(rec.s + "|" + t)) await cache.delete(offURL(rec.s, t)); }
+async function offDrop(id){ const idx = offIdx(), rec = idx[id]; if(!rec || !("caches" in window)) return; delete idx[id]; offIdxSave(idx); await offFree(idx, id, rec); }
+async function offPrune(){ const idx = offIdx(), ids = Object.keys(idx).sort((a, b) => idx[b].at - idx[a].at);
+  for(const id of ids.slice(OFF_AUTO_KEEP)) await offDrop(id); }
+addEventListener("online", () => { offAutoFail = 0; autoOfflineSoon(2000); });
+setTimeout(() => autoOfflineSoon(6000), 0);

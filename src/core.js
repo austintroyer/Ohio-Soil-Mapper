@@ -340,18 +340,28 @@ async function decodeTiff(buf){
   }
   return {w: W, h: H, data: out};
 }
+/* the elevation at a test hole (slope, shape, position on landform): Ohio's own statewide lidar DEM first — OSIP I, 2.5 ft cells, in feet,
+   quick — then the USGS 3DEP service, which has been slow and often down (502/504, 20 s answers; checked 2026-12-04). */
+const OH_DEM = "https://maps.ohio.gov/image/rest/services/OSIPI_DEM/ImageServer/exportImage";
 async function fetchDEM(box, wkid){
-  const sx = box[2]-box[0], sy = box[3]-box[1], cell = Math.max(3.2808, Math.max(sx, sy)/1600);
+  const sx = box[2]-box[0], sy = box[3]-box[1], cell = Math.max(2.5, Math.max(sx, sy)/1600);
   const w = Math.ceil(sx/cell) + 1, h = Math.ceil(sy/cell) + 1, x0 = box[0], y1 = box[3];
   const bb = [x0 - cell/2, y1 - (h-0.5)*cell, x0 + (w-0.5)*cell, y1 + cell/2];
-  const r = await fetch(DEM, {method:"POST", body: new URLSearchParams({bbox: bb.join(","), bboxSR: wkid, imageSR: wkid, size: `${w},${h}`,
-    format:"tiff", pixelType:"F32", noData:"-9999", compression:"None", interpolation:"RSP_BilinearInterpolation", f:"image"})});
-  if(!r.ok) throw new Error("Elevation service answered " + r.status);
-  const buf = await r.arrayBuffer(), head = new Uint8Array(buf, 0, Math.min(1, buf.byteLength));
-  if(head[0] === 123){ const j = JSON.parse(new TextDecoder().decode(buf)); throw new Error("Elevation service: " + ((j.error && j.error.message) || "error")); }
-  const t = await decodeTiff(buf), z = new Float32Array(t.w*t.h);
-  for(let i=0;i<z.length;i++){ const v = t.data[i]; z[i] = (isFinite(v) && v > -1000) ? v / US_FT : NaN; }   // meters -> US ft
-  return {w: t.w, h: t.h, x0, y1, cell, z};
+  const ask = async (url, ms) => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+    try { const r = await fetch(url, {method:"POST", signal: ac.signal, body: new URLSearchParams({bbox: bb.join(","), bboxSR: wkid, imageSR: wkid, size: `${w},${h}`,
+        format:"tiff", pixelType:"F32", noData:"-9999", compression:"None", interpolation:"RSP_BilinearInterpolation", f:"image"})});
+      if(!r.ok) throw new Error("Elevation service answered " + r.status);
+      const buf = await r.arrayBuffer();
+      if(new Uint8Array(buf, 0, 1)[0] === 123){ const j = JSON.parse(new TextDecoder().decode(buf)); throw new Error("Elevation service: " + ((j.error && j.error.message) || "error")); }
+      return await decodeTiff(buf); } finally { clearTimeout(t); } };
+  const grid = (t, toFt) => { const z = new Float32Array(t.w*t.h); let ok = 0;
+    for(let i=0;i<z.length;i++){ const v = t.data[i]; z[i] = (isFinite(v) && v > 0) ? v*toFt : NaN; if(z[i] === z[i]) ok++; }
+    return ok > z.length*0.5 ? {w: t.w, h: t.h, x0, y1, cell, z} : null; };
+  try { const g = grid(await ask(OH_DEM, 12000), 1); if(g) return g; } catch(e){}   // Ohio lidar: already in feet
+  let last;
+  for(let i = 0; i < 2; i++) try { const g = grid(await ask(DEM, 45000), 1/US_FT); if(g) return g; last = new Error("No elevation data here"); }   // USGS: meters -> US ft
+    catch(e){ last = e; await new Promise(r => setTimeout(r, 1500)); }
+  throw last;
 }
 function smoothGrid(g, passes){
   let z = g.z; const {w, h} = g;

@@ -66,7 +66,7 @@ function commit(before){ undo.push(before); if(undo.length > 120) undo.shift(); 
 function doUndo(){ if(draft && draft.pts.length){ draftBack(); return; } if(!undo.length) return; redo.push(snap()); restore(undo.pop()); touched(); }
 function doRedo(){ if(!redo.length) return; undo.push(snap()); restore(redo.pop()); touched(); }
 let saveTimer = 0;
-function touched(){ renderPanel(); schedule(); if(ppOn) renderPP(); clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 400);
+function touched(){ renderPanel(); schedule(); if(ppOn) renderPP(); clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 400); if(typeof autoOfflineSoon === "function") autoOfflineSoon();   // the parcel's aerial kept for offline (offline.js)
   $("undoBtn").disabled = !undo.length && !draft; $("redoBtn").disabled = !redo.length; }
 function projectJSON(){
   const ll = p => { const [lon, lat] = toLL(p[0], p[1]); return [+lon.toFixed(8), +lat.toFixed(8)]; };

@@ -75,7 +75,7 @@ async def run(b, W, H, tag):
     await pg.tap(f'{hdr} [data-mode="map"]'); await pg.wait_for_timeout(800)
     check((await pg.inner_text(f'{hdr} [data-mode="map"]')).strip().endswith("Create Map") and await pg.evaluate(VIS(f'{hdr} [data-mode="map"]')), f"{tag}: the tab is called Create Map and fits")
     check(await pg.evaluate("getComputedStyle(document.querySelector('.search')).display") == "none" and await pg.evaluate("!document.getElementById('searchBtn').offsetParent"), f"{tag}: no search bar in Create Map")
-    check(await pg.evaluate(VIS("#tbMap")) and "Create map" in await pg.inner_text("#tbMap"), f"{tag}: the Create map button shows, with its name")
+    check(await pg.evaluate(VIS("#tbMap")) and "Add map to report" in await pg.inner_text("#tbMap"), f"{tag}: the Add map to report button shows, with its name")
     if wide:
       c = await pg.evaluate("(()=>{const t=document.getElementById('toolbar').getBoundingClientRect(),s=document.getElementById('sheet').getBoundingClientRect();return [Math.round(t.left-s.right),Math.round(innerWidth-68-t.right)]})()"); print("  toolbar gaps left/right:", c)
       check(abs(c[0] - c[1]) <= 16 and c[0] >= 0, f"{tag}: the drawing tools are centred over the map")

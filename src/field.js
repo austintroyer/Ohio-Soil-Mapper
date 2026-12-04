@@ -238,7 +238,7 @@ async function autoSite(it){
     (async () => { const j = await post(COUNTY, atPoint(lat, lon, "name")); const a = ((j.features || [])[0] || {}).attributes; if(a && a.name) setM("county", titleCase(a.name)); })(),
     (async () => { const j = await post(TWP, atPoint(lat, lon, "twp_name")); const a = ((j.features || [])[0] || {}).attributes; if(a && a.twp_name) setM("township", titleCase(a.twp_name)); })()];
   const res = await Promise.allSettled(jobs);
-  f.autoBusy = false; f.autoAt = Date.now();
+  f.autoBusy = false; f.autoAt = Date.now(); if(res[0].status === "fulfilled") f.terrAt = Date.now();   // slope / shape / position came in
   if(res.every(r => r.status === "rejected")) note(navigator.onLine === false ? "No signal — county, parcel and slope will fill in when you're back online (Fill in again from the map)" : "Couldn't reach the map services to fill in the site details", 5000);
   else if(res[0].status === "rejected") note("Couldn't read the elevation here — enter slope and shape by hand", 4000);
   touched(); if(logId === it.id) renderLogSafe();
@@ -286,7 +286,7 @@ const logHole = () => items.find(i => i.id === logId);
 function openLog(id){ if(document.body.classList.contains("office") && curMode() === "map" && typeof openDock === "function"){ dockSkip = null; openDock(id); return; }   // office: the log docks beside the map
   logId = id; logExp = -1; const it = logHole(); if(!it) return; fieldOf(it);
   if(!meta.county){ const c = countyName(it); if(c) meta.county = c; }
-  $("logDlg").hidden = false; renderLog(); if(!it.field.autoAt) autoSite(it);
+  $("logDlg").hidden = false; renderLog(); if(!it.field.autoAt || (!it.field.terrAt && navigator.onLine && !it.field.autoBusy)) autoSite(it);   // the slope didn't come in last time: try again
   if(matchMedia("(pointer: coarse)").matches){ const a = document.activeElement; if(a && a.blur && a !== document.body) a.blur(); } }   // the log never opens with the keyboard up (user)
 function closeLog(){ closePicker(); $("logDlg").hidden = true; logId = null; touched(); }
 let logSave = 0;
@@ -828,7 +828,7 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m 
   if(m !== "job" && typeof autoLocate === "function") autoLocate();   // the blue dot in Evaluate, Create Map and Review's map
   evTipShow();
   if(m === "finalize") openFin();
-  if(m === "map") note("Soil map: draw the map, then Create map → Add map to report.", 5000); }
+  if(m === "map") note("Soil map: draw the map, then tap Add map to report.", 5000); }
 /* the Evaluate tip (user, 2026-12-04): shown the first times you open Evaluate and it stays until you close it with ✕ — then never again */
 const EVTIP_KEY = KEY + "-evtip";
 function evTipShow(){ const t = $("evTip"); let seen = false; try { seen = localStorage.getItem(EVTIP_KEY) === "1"; } catch(e){}
@@ -1231,7 +1231,7 @@ async function fullReport(){
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!list.length){ note("No test hole has horizons yet", 3500); return; }
   const m = await mapCount();
-  if(!m && !confirm("No soil map has been saved for this job yet (Create Map tab → Create map button → Add map to report). Make the report without the map?")) return;
+  if(!m && !confirm("No soil map has been saved for this job yet (Create Map tab → Add map to report). Make the report without the map?")) return;
   const r = await reportPages(); if(typeof draftMark === "function") draftMark(r.pages);   // "DRAFT — not signed" on every page (user, 2026-12-04)
   save(pdfBytes(r.pages), fileBase() + "_soil_report_DRAFT.pdf", "application/pdf");
   note(`Draft report saved (not signed): ${r.holes} test hole form${r.holes > 1 ? "s" : ""}${r.maps ? `, ${r.maps} soil map${r.maps > 1 ? "s" : ""}` : ""}, data page`, 4000); }
