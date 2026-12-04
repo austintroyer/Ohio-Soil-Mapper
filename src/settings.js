@@ -28,11 +28,16 @@ async function settingsSync(uid){
   put("-setlast", JSON.stringify(merged)); put("-setuser", uid);
 }
 /* ---- the Settings screen ---- */
-function openSettings(){ renderSettings(); $("profDlg").hidden = false; }
+/* Settings (user, 2026-12-04): a full page (the dark Ohio Soil Mapper menu stays on the left on the Jobs page) with three sections you tap
+   into — Evaluator profile, Preferences, This device */
+let setSec = "";
+const SET_SECS = [["profile", "Evaluator profile", "Your account, name, company, certification, signature and stamp, report numbers"],
+  ["prefs", "Preferences", "Styles library and Observations library — saved with your account"], ["device", "This device", "Layout, test GPS, install the app, app version"]];
+function openSettings(sec){ setSec = typeof sec === "string" ? sec : ""; renderSettings(); $("profDlg").hidden = false; }
 const openProfile = openSettings;   // older call sites ("fill in your profile")
 function renderSettings(){
   const signed = typeof ACC !== "undefined" && ACC.user, accOn = typeof ACC !== "undefined" && (ACC.pk || ACC.test);
-  let h = `<h4>Account</h4>`;
+  const parts = {}; let h = `<h4>Account</h4>`;
   if(signed) h += `<p>Signed in as <b>${esc(ACC.user.email || "")}</b></p><p class="hint">${esc(syncMsg || "")}${syncLast ? " · last backup " + new Date(syncLast).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""}</p>` +
       `<div class="row"><button type="button" class="btn alt sm" data-set="sync">Back up now</button><button type="button" class="btn alt sm" data-set="out">Sign out</button></div>`;
   else if(accOn) h += `<p class="hint">Sign in to back up your jobs and keep your profile and preferences on every device.</p><div class="row"><button type="button" class="btn sm" data-set="in">Sign in</button></div>`;
@@ -40,14 +45,22 @@ function renderSettings(){
   h += `<h4>Evaluator profile</h4>` + PF.map(([k, l]) => fld(l, `<input class="inp" data-p="${k}" value="${esc(profile[k] || "")}" autocomplete="off"${k === "phone" ? ' inputmode="tel"' : ""}>`)).join("") +
     `<p class="hint">Printed on every soil evaluation form.${signed ? " Saved to your account." : " Saved on this device — sign in to keep it on every device."}</p>`;
   h += sigSettingsHTML();
-  h += `<h4>Preferences</h4><div class="row"><button type="button" class="btn alt sm" data-set="lib">Styles library</button><button type="button" class="btn alt sm" data-set="obslib">Observations library</button></div>` +
+  parts.profile = h; h = "";
+  h += `<div class="row"><button type="button" class="btn alt sm" data-set="lib">Styles library</button><button type="button" class="btn alt sm" data-set="obslib">Observations library</button></div>` +
     `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
+  parts.prefs = h; h = "";
   const lp = layoutPref();
-  h += `<h4>This device</h4><div class="fld"><span>Layout</span><div class="seg" role="radiogroup" aria-label="Layout">${[["auto", "Automatic"], ["field", "Field"], ["office", "Office"]].map(([v, l]) => `<label><input type="radio" name="layout" value="${v}"${lp === v ? " checked" : ""}>${l}</label>`).join("")}</div></div>` +
+  h += `<div class="fld"><span>Layout</span><div class="seg" role="radiogroup" aria-label="Layout">${[["auto", "Automatic"], ["field", "Field"], ["office", "Office"]].map(([v, l]) => `<label><input type="radio" name="layout" value="${v}"${lp === v ? " checked" : ""}>${l}</label>`).join("")}</div></div>` +
     `<p class="hint">Field: Job info · Evaluate · Create Map · Review, for phones and tablets on site. Office: Job info · Create Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
     `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone</button></div><p class="hint">App version ${esc(String(typeof APP_VER !== "undefined" ? APP_VER : "").replace("osm-shell-v", ""))} — new versions load by themselves.</p>`;
-  $("profBody").innerHTML = h; rnRender(); }
-$("profBody").addEventListener("click", async ev => { const b = ev.target.closest("button[data-set]"); if(!b) return; const a = b.dataset.set;
+  parts.device = h;
+  const sec = SET_SECS.find(x => x[0] === setSec);
+  $("profT").textContent = sec ? sec[1] : "Settings"; $("profBack").hidden = !sec;
+  $("profBody").innerHTML = sec ? parts[sec[0]] : `<div class="setmenu">` + SET_SECS.map(([k, t, d]) => `<button type="button" class="setitem" data-sec="${k}"><b>${t}</b><span>${d}</span><i aria-hidden="true">›</i></button>`).join("") + `</div>`;
+  $("profBody").scrollTop = 0; if(setSec === "profile") rnRender(); }
+$("profBack").addEventListener("click", () => { setSec = ""; renderSettings(); });
+$("profBody").addEventListener("click", async ev => { const sb = ev.target.closest("button[data-sec]"); if(sb){ setSec = sb.dataset.sec; renderSettings(); return; }
+  const b = ev.target.closest("button[data-set]"); if(!b) return; const a = b.dataset.set;
   if(a === "sync"){ await syncNow(); renderSettings(); }
   if(a === "in"){ $("profDlg").hidden = true; openAccount(); }
   if(a === "out"){ $("profDlg").hidden = true; await syncNow();

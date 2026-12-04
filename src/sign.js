@@ -169,7 +169,7 @@ async function openSign(){
   h += `<p class="sgmsg" id="signMsg" hidden></p>`;
   $("signBody").innerHTML = h; $("signGo").textContent = "Sign & finalize"; $("signGo").disabled = !!block.length; }
 $("signBody").addEventListener("click", ev => { const b = ev.target.closest("[data-go]"); if(!b) return; const g = b.dataset.go; $("signDlg").hidden = true;
-  if(g === "settings") openSettings(); if(g === "signin") openAccount(); if(g === "job") openJob(false); if(g === "map") setMode("map");
+  if(g === "settings") openSettings("profile"); if(g === "signin") openAccount(); if(g === "job") openJob(false); if(g === "map") setMode("map");
   if(g === "review"){ if(curMode() !== "finalize") setMode("finalize"); const n = finFields.findIndex(F => F.req && F.get() === ""); if(n >= 0) feOpen(n); } });
 $("signBody").addEventListener("input", ev => { if(ev.target.id === "signReason" && meta.report){ meta.report.reason = ev.target.value; saveLogSoon(); } });
 function signMsg(t, bad){ const m = $("signMsg"); if(!m) return; m.hidden = !t; m.textContent = t || ""; m.classList.toggle("bad", !!bad); }
