@@ -21,8 +21,10 @@
     // Cloudflare secret (RESEND_API_KEY), set in the dashboard — never here. (Plain variables must live here: a deploy replaces them.)
     "MAIL_FROM": "Ohio Soil Mapper <reports@ohiosoilmapper.com>"
   },
-  // The app's own web address (user, 2026-12-04). Cloudflare points it at this Worker and makes the certificate; the workers.dev
-  // address keeps working too.
+  // The app's own web address (user, 2026-12-04). Cloudflare points it at this Worker and makes the certificate. workers_dev keeps
+  // the old fragrant-king…workers.dev address working too — with routes set it is switched off unless it says so here (it went off
+  // once and the installed app on the old address stopped working).
+  "workers_dev": true,
   "routes": [
     { "pattern": "ohiosoilmapper.com", "custom_domain": true },
     { "pattern": "www.ohiosoilmapper.com", "custom_domain": true }
