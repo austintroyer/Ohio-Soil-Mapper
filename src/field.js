@@ -111,7 +111,7 @@ function askHoleName(){ if(reportLocked()){ lockedNote(); return; } const d = $(
   if(m){ const n = +m[2];
     for(let i = Math.max(1, n - 5); i <= n + 20; i++){ const name = m[1] + i, b = document.createElement("button"); b.type = "button"; b.textContent = name; b.dataset.n = name;
       const isUsed = used.has(name.toLowerCase()); b.disabled = isUsed; if(isUsed) b.title = "Already used"; b.classList.toggle("on", name === nx); b.setAttribute("aria-pressed", String(name === nx)); L.append(b); } }
-  L.hidden = !m; whereSync("hnW"); d.hidden = false; inp.blur();
+  L.hidden = !m; whereReset("hnW"); whereSync("hnW"); d.hidden = false; inp.blur();
   requestAnimationFrame(() => { const on = L.querySelector(".on"); if(on) L.scrollTop = on.offsetTop - L.clientHeight/2 + on.offsetHeight/2; });
   if(!matchMedia("(pointer: coarse)").matches) setTimeout(() => { inp.focus(); inp.select(); }, 30); }   // computers: type straight away
 /* the on-screen keyboard (user, 2026-12-03 night): Add test hole / Add observation boxes stay centred, and only move up to the top of the
@@ -124,8 +124,15 @@ $("hnList").addEventListener("click", ev => { const b = ev.target.closest("butto
 $("hnIn").addEventListener("input", () => { const v = $("hnIn").value.trim().toLowerCase(); for(const x of $("hnList").querySelectorAll("button")){ const on = x.dataset.n.toLowerCase() === v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); } });
 /* Create Map (user, 2026-12-04): a test hole or observation goes where you pick on the map, or at coordinates you type */
 function whereMode(id){ const r = document.querySelector(`input[name="${id}M"]:checked`); return r ? r.value : "map"; }
-function whereSync(id){ const box = $(id); if(!box) return; box.hidden = curMode() !== "map"; const xy = whereMode(id) === "xy"; box.querySelector(".wxy").hidden = !xy; $(id + "Err").textContent = "";
-  $(id + "Hint").textContent = curMode() !== "map" ? "" : xy ? "Decimal degrees or degrees minutes seconds — no minus sign needed, it's always west in Ohio." : "After you tap " + (id === "hnW" ? "Add test hole" : "a choice") + ", tap the map where it goes.";
+/* Evaluate (user, 2026-12-04): an observation goes at your GPS spot (Drop pin here) or where you tap (Choose pin location, with a crosshair);
+   test holes always go at the GPS spot there. Create Map: on the map or at coordinates. */
+function whereReset(id){ const ev = curMode() !== "map", v = ev ? "gps" : "map", r = document.querySelector(`input[name="${id}M"][value="${v}"]`); if(r) r.checked = true; }
+function whereSync(id){ const box = $(id); if(!box) return; const ev = curMode() !== "map";
+  box.hidden = ev && id === "hnW";
+  box.querySelector(".w-gps").hidden = !ev; box.querySelector(".w-xy").hidden = ev; box.querySelector(".w-maplbl").textContent = ev ? "Choose pin location" : "On the map";
+  if(ev && whereMode(id) === "xy" || !ev && whereMode(id) === "gps") whereReset(id);
+  const xy = whereMode(id) === "xy"; box.querySelector(".wxy").hidden = !xy; $(id + "Err").textContent = "";
+  $(id + "Hint").textContent = ev ? (whereMode(id) === "map" ? "After you tap a choice, tap the map where it goes." : "") : xy ? "Decimal degrees or degrees minutes seconds — no minus sign needed, it's always west in Ohio." : "After you tap " + (id === "hnW" ? "Add test hole" : "a choice") + ", tap the map where it goes.";
   if(id === "hnW") $("hnAdd").textContent = "Add test hole"; }
 function whereXY(id){ const la = $(id + "Lat").value.trim(), lo = $(id + "Lon").value.trim();
   if(!la || !lo){ $(id + "Err").textContent = !la ? "Put in the latitude." : "Put in the longitude."; $(id + (!la ? "Lat" : "Lon")).focus(); return null; }
@@ -1009,21 +1016,24 @@ function openPriv(){ if(reportLocked()){ lockedNote(); return; } const L = privN
 function privChips(){ const v = $("prIn").value.trim().toLowerCase(); $("prList").innerHTML = privNames().map(n => `<button type="button" data-pn="${esc(n)}" aria-pressed="${n.toLowerCase() === v}">${esc(n)}</button>`).join(""); }
 $("prList").addEventListener("click", ev => { const b = ev.target.closest("[data-pn]"); if(!b) return; $("prIn").value = b.dataset.pn; privChips(); });
 $("prIn").addEventListener("input", privChips);
-$("prIn").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); privGo(); } });
+$("prIn").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); privGo(false); } });
 $("prX").addEventListener("click", () => { $("privDlg").hidden = true; });
-$("prGo").addEventListener("click", privGo);
-function privGo(){ const name = $("prIn").value.trim() || "Private pin"; $("privDlg").hidden = true;
+$("prGo").addEventListener("click", () => privGo(false));
+$("prMap").addEventListener("click", () => privGo(true));
+function privGo(onMap){ const name = $("prIn").value.trim() || "Private pin"; $("privDlg").hidden = true;
   try { const a = [name, ...JSON.parse(localStorage.getItem(PRIV_KEY) || "[]").filter(x => x.toLowerCase() !== name.toLowerCase())].slice(0, 8); localStorage.setItem(PRIV_KEY, JSON.stringify(a)); } catch(e){}
-  gpsStart(fix => { const before = snap(), it = addPin(toMerc(fix.lon, fix.lat), name, "private", {color: "#111111", shape: "cross", size: 5});
-    it.priv = true; it.noLegend = true; it.gps = {acc: Math.round(fix.acc*3.28)};
-    commit(before); changed(); note(`Private pin “${name}” added — GPS ±${it.gps.acc} ft. Does not show on the finished soil map.`, 3500); }); }
+  const make = (p, fix) => { const before = snap(), it = addPin(p, name, "private", {color: "#111111", shape: "cross", size: 5});
+    it.priv = true; it.noLegend = true; if(fix) it.gps = {acc: Math.round(fix.acc*3.28)};
+    commit(before); changed(); note(`Private pin “${name}” added${fix ? ` — GPS ±${it.gps.acc} ft` : ""}. Does not show on the finished soil map.`, 3500); };
+  if(onMap){ startPlace(`“${name}”`, p => make(p, null)); return; }   // Choose pin location: tap the map (crosshair)
+  gpsStart(fix => make(toMerc(fix.lon, fix.lat), fix)); }
 $("evPriv").addEventListener("click", openPriv);
 $("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } openObsPick(); });
 /* Add observation (user, 2026-12-03 night): pick one of your common observations (kept in your evaluator profile — add or remove your own),
    a well, or a pin you just name. No colours or styles here. Then it drops at the GPS spot. */
 /* the choices come from the Observations library (lib.js, group "obs": name, symbol, size, colour, legend — user, 2026-12-03 night) */
 const obsCommon = () => LIB.filter(s => s.group === "obs");
-function openObsPick(){ $("opName").value = ""; renderObsPick(); whereSync("opW"); $("obsPick").hidden = false; }
+function openObsPick(){ $("opName").value = ""; renderObsPick(); whereReset("opW"); whereSync("opW"); $("obsPick").hidden = false; }
 function renderObsPick(){ const L = obsCommon();
   $("opList").innerHTML = L.map((s, k) => `<button type="button" data-op="${k}">${swatchSVG(s, "pin")}<span>${esc(s.name)}</span></button>`).join("") +
     `<button type="button" class="well" data-op="well"><b>⊗</b> Well</button>`;
@@ -1031,7 +1041,7 @@ function renderObsPick(){ const L = obsCommon();
 function obsDrop(label, type, st){
   if(curMode() === "map" && whereMode("opW") === "xy"){ const c = whereXY("opW"); if(!c) return; $("obsPick").hidden = true; obsMake(toMerc(c.lon, c.lat), null, label, type, st); return; }
   $("obsPick").hidden = true;
-  if(curMode() === "map"){ startPlace(type === "well" ? "the well" : label, p => obsMake(p, null, label, type, st)); return; }   // Create Map: tap the map
+  if(curMode() === "map" || whereMode("opW") === "map"){ startPlace(type === "well" ? "the well" : label, p => obsMake(p, null, label, type, st)); return; }   // tap the map (crosshair)
   gpsStart(fix => obsMake(toMerc(fix.lon, fix.lat), fix, label, type, st)); }
 function obsMake(p, fix, label, type, st){ { const before = snap(); let it;
     if(type === "well"){ it = {id: nextId++, type: "well", pts: [p], style: styleFor("well"), label: "WELL", legend: ""}; items.push(it); }

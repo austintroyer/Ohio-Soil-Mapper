@@ -584,7 +584,13 @@ body.office.ppick .ppbar,body.office .ppbar{box-shadow:0 2px 10px rgba(0,0,0,.28
 .evalbar .btn{display:flex;align-items:center;gap:6px;min-height:50px;font-size:16px;white-space:nowrap}.evalbar svg{width:22px;height:22px}
 /* Private pin (user, 2026-12-04): a third Evaluate button; small black ✕ for the evaluator's own records */
 .prlist{display:flex;flex-wrap:wrap;gap:6px}.prlist:empty{display:none}.prlist button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.prlist button[aria-pressed="true"]{background:var(--soil);color:#fff;border-color:var(--soil)}
-#privDlg .row .btn{flex:1}.evalbar .ev-short{display:none}
+#privDlg .row .btn{flex:1}
+/* Drop pin here / Choose pin location (user, 2026-12-04): Evaluate's observation and private pin boxes; the map shows a crosshair while choosing */
+.where .seg label[hidden]{display:none!important}
+.prgo{flex-wrap:wrap}.prgo .btn{flex:1 1 160px;display:flex;align-items:center;justify-content:center;gap:6px}.prgo svg{width:20px;height:20px}
+.xhair{position:fixed;z-index:7;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;left:0;top:0}.xhair[hidden]{display:none}.xhair svg{width:100%;height:100%;display:block}
+body.placing #map{cursor:none}
+@media (min-width:820px){body:not(.office)[data-mode=evaluate] .drawbar{top:calc(max(10px,env(safe-area-inset-top)) + 64px)!important}}   /* Evaluate: below the search, not behind it */.evalbar .ev-short{display:none}
 @media (max-width:600px){body:not(.office) .evalbar{left:max(10px,env(safe-area-inset-left))!important;right:max(10px,env(safe-area-inset-right))!important}}
 @media (min-width:820px) and (max-width:1150px){body:not(.office) .evalbar{left:436px!important;right:max(12px,env(safe-area-inset-right))!important}}   /* beside the side panel when the map is narrow */
 @media (max-width:600px),(min-width:820px) and (max-width:1150px){
@@ -977,6 +983,7 @@ h4.bad{color:var(--red)}
   </div>
   <div class="mapnote" id="mapnote"></div>
   <div class="ctip" id="ctip" hidden></div>
+  <div class="xhair" id="xhair" hidden aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13" fill="none" stroke="#fff" stroke-width="4.5"/><path d="M32 2v20M32 42v20M2 32h20M42 32h20" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="32" r="13" fill="none" stroke="#e8222a" stroke-width="2.2"/><path d="M32 2v20M32 42v20M2 32h20M42 32h20" stroke="#e8222a" stroke-width="2.2" stroke-linecap="round"/><circle cx="32" cy="32" r="2.2" fill="#e8222a"/></svg></div>
   <div class="drawbar" id="drawbar" hidden>
     <div class="t"><b id="dbT">Polyline</b><span id="dbS"></span> <span class="len" id="dbL"></span></div>
     <button type="button" id="dbUndo">Undo last point</button>
@@ -1065,7 +1072,7 @@ h4.bad{color:var(--red)}
     <span class="wh">Name</span>
     <input class="inp" id="hnIn" autocomplete="off" autocapitalize="characters" enterkeyhint="done" aria-label="Test hole name">
     <div class="hnlist" id="hnList" role="group" aria-label="Pick a test hole number"></div>
-    <div class="where" id="hnW" hidden><span class="wh">Where it goes</span><div class="seg" role="radiogroup" aria-label="Where it goes"><label><input type="radio" name="hnWM" value="map" checked>On the map</label><label><input type="radio" name="hnWM" value="xy">Coordinates</label></div><div class="wxy" hidden><div class="wll"><label><span>Latitude</span><input class="inp" id="hnWLat" autocomplete="off" inputmode="decimal" placeholder="40.5473" aria-label="Latitude"></label><label><span>Longitude</span><input class="inp" id="hnWLon" autocomplete="off" inputmode="decimal" placeholder="-81.0759" aria-label="Longitude"></label></div><div class="werr" id="hnWErr" role="alert"></div></div><p class="whint" id="hnWHint"></p></div>
+    <div class="where" id="hnW" hidden><span class="wh">Where it goes</span><div class="seg" role="radiogroup" aria-label="Where it goes"><label class="w-gps"><input type="radio" name="hnWM" value="gps">Drop pin here</label><label class="w-map"><input type="radio" name="hnWM" value="map" checked><span class="w-maplbl">On the map</span></label><label class="w-xy"><input type="radio" name="hnWM" value="xy">Coordinates</label></div><div class="wxy" hidden><div class="wll"><label><span>Latitude</span><input class="inp" id="hnWLat" autocomplete="off" inputmode="decimal" placeholder="40.5473" aria-label="Latitude"></label><label><span>Longitude</span><input class="inp" id="hnWLon" autocomplete="off" inputmode="decimal" placeholder="-81.0759" aria-label="Longitude"></label></div><div class="werr" id="hnWErr" role="alert"></div></div><p class="whint" id="hnWHint"></p></div>
     <div class="row"><button type="button" class="btn alt" id="hnX">Cancel</button><button type="button" class="btn" id="hnAdd">Add test hole</button></div>
   </div>
 </div>
@@ -1077,7 +1084,8 @@ h4.bad{color:var(--red)}
     <span class="wh">Name</span>
     <input class="inp" id="prIn" autocomplete="off" enterkeyhint="done" placeholder="e.g. Gas line" aria-label="Private pin name">
     <div class="prlist" id="prList" role="group" aria-label="Names used before"></div>
-    <div class="row"><button type="button" class="btn alt" id="prX">Cancel</button><button type="button" class="btn" id="prGo">Drop pin here</button></div>
+    <div class="row prgo"><button type="button" class="btn" id="prGo">Drop pin here</button><button type="button" class="btn alt" id="prMap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Choose pin location</button></div>
+    <div class="row"><button type="button" class="btn alt" id="prX">Cancel</button></div>
   </div>
 </div>
 <div class="dlg small" id="obsPick" hidden>
@@ -1086,7 +1094,7 @@ h4.bad{color:var(--red)}
     <div class="opsec" id="opPinRow"><span class="wh">Custom name</span><div class="oprow"><input class="inp" id="opName" placeholder="e.g. Old septic tank" autocomplete="off" enterkeyhint="done" aria-label="Custom name"><button type="button" class="btn" id="opPin">Add</button></div></div>
     <div class="ophead"><span class="wh">Or pick one</span><button type="button" class="felink" id="opEdit">Edit my list</button></div>
     <div class="oplist" id="opList"></div>
-    <div class="where" id="opW" hidden><span class="wh">Where it goes</span><div class="seg" role="radiogroup" aria-label="Where it goes"><label><input type="radio" name="opWM" value="map" checked>On the map</label><label><input type="radio" name="opWM" value="xy">Coordinates</label></div><div class="wxy" hidden><div class="wll"><label><span>Latitude</span><input class="inp" id="opWLat" autocomplete="off" inputmode="decimal" placeholder="40.5473" aria-label="Latitude"></label><label><span>Longitude</span><input class="inp" id="opWLon" autocomplete="off" inputmode="decimal" placeholder="-81.0759" aria-label="Longitude"></label></div><div class="werr" id="opWErr" role="alert"></div></div><p class="whint" id="opWHint"></p></div>
+    <div class="where" id="opW" hidden><span class="wh">Where it goes</span><div class="seg" role="radiogroup" aria-label="Where it goes"><label class="w-gps"><input type="radio" name="opWM" value="gps">Drop pin here</label><label class="w-map"><input type="radio" name="opWM" value="map" checked><span class="w-maplbl">On the map</span></label><label class="w-xy"><input type="radio" name="opWM" value="xy">Coordinates</label></div><div class="wxy" hidden><div class="wll"><label><span>Latitude</span><input class="inp" id="opWLat" autocomplete="off" inputmode="decimal" placeholder="40.5473" aria-label="Latitude"></label><label><span>Longitude</span><input class="inp" id="opWLon" autocomplete="off" inputmode="decimal" placeholder="-81.0759" aria-label="Longitude"></label></div><div class="werr" id="opWErr" role="alert"></div></div><p class="whint" id="opWHint"></p></div>
     <p class="hint" id="opHint" hidden></p>
     <div class="row"><button type="button" class="btn alt" id="opX">Cancel</button></div>
   </div>

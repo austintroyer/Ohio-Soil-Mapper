@@ -473,9 +473,13 @@ const DRAW_TOOLS = new Set(["line", "polyline", "area", "rect", "dim"]);
 const toolTitle = {line: "Line", polyline: "Polyline", area: "Soil area", rect: "Rectangle", dim: "Dimension"};
 /* Create Map (user, 2026-12-04): Test hole and Observation in the toolbar instead of Add pin — pick the name / kind, then tap the map */
 let placeAt = null, placeWhat = "";
-function startPlace(what, fn){ placeAt = fn; placeWhat = what; setTool("pin"); placeAt = fn; if(!mouseMode) note(`Tap the map where ${what} goes`, 3000); }
+function startPlace(what, fn){ placeAt = fn; placeWhat = what; setTool("pin"); placeAt = fn; xhairSync(); }   // the bar at the top says to tap the map (no second note on top of it)
+/* choosing a spot on the map (user, 2026-12-04): a crosshair under the mouse / pen, and under the finger while it's down */
+function xhairSync(ev){ const on = tool === "pin" && !!placeAt, x = $("xhair"); document.body.classList.toggle("placing", on);
+  if(!on){ x.hidden = true; return; }
+  if(ev){ x.hidden = false; x.style.transform = `translate(${Math.round(ev.clientX)}px, ${Math.round(ev.clientY)}px)`; } }
 function setTool(t){
-  if(t !== "pin") placeAt = null;
+  if(t !== "pin") placeAt = null; setTimeout(() => xhairSync(), 0);
   if(draft) finishDraft(true);
   tool = t; hover = null; snapPt = null;
   for(const b of document.querySelectorAll(".tb[data-tool]")) b.setAttribute("aria-pressed", String(b.dataset.tool === t));
@@ -725,6 +729,8 @@ const up = ev => {
     if(ph){ showPast(ph, ev.clientX, ev.clientY); return; } clickMap(p[0], p[1], ev); }
 };
 mapEl.addEventListener("pointerup", up); mapEl.addEventListener("pointercancel", up);
+for(const e of ["pointerdown", "pointermove"]) mapEl.addEventListener(e, ev => { if(placeAt) xhairSync(ev); }, {passive: true});
+mapEl.addEventListener("pointerleave", () => { if(placeAt) $("xhair").hidden = true; });
 mapEl.addEventListener("pointerleave", () => { if(typeof measHoverOff === "function") measHoverOff(); if(!ptrs.size){ $("coords").textContent = ""; if(draft && !draft.touch){ hover = null; schedule(); } } });
 mapEl.addEventListener("wheel", ev => { ev.preventDefault(); const [x, y] = rel(ev); zoomAbout(x, y, -ev.deltaY*(ev.deltaMode === 1 ? 0.05 : 0.0022)); if(draft && hover){ hover = pointAt(x, y, ev); } }, {passive:false});
 mapEl.addEventListener("dblclick", ev => { ev.preventDefault(); if(draft){ if(draft.type === "polyline" || draft.type === "area") finishDraft(); return; } if(tool === "select" && !ppOn && !(typeof meas !== "undefined" && meas)){ const [x, y] = rel(ev); if(!hitTest(x, y, 9)) zoomAbout(x, y, 1); } });   // Job info tab: a double-click picks the parcel instead
