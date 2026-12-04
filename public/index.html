@@ -436,7 +436,7 @@ details.job .grid2{margin-top:6px}
 .flim td .lv{text-align:center}.flim td .lv::placeholder{color:#8a8178;opacity:1}
 .fz td .pk.picking,.flim td .pk.picking{background:#dbe8fc;outline:2px solid var(--blue);outline-offset:-2px}
 .fz td .pk:focus,.flim td .pk:focus{outline:2px solid var(--blue);outline-offset:-2px;background:#eef5ff}
-.hzt.flim td{height:19px!important;padding:0}.hzt.flim td .c,.hzt.flim td .pk,.hzt.flim td input.c{height:19px!important;min-height:19px;font:12px "Times New Roman",Times,serif!important;padding-top:0;padding-bottom:0}.flim td.lname{font-size:11.5px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hzt.flim th{padding:0 2px;font-size:10.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tblwrap.lt{margin-top:4px}
+.hzt.flim td{height:26px!important;padding:0}.hzt.flim td .c,.hzt.flim td .pk,.hzt.flim td input.c{height:26px!important;min-height:26px;font:13px "Times New Roman",Times,serif!important;padding-top:0;padding-bottom:0}.flim td.lname{font-size:11.5px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hzt.flim th{padding:0 2px;font-size:10.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tblwrap.lt{margin-top:4px}
 
 /* workflow modes */
 .modebar{display:grid;grid-template-columns:repeat(4,auto);gap:3px;background:var(--soft);border-radius:11px;padding:3px;margin:6px 0 4px}
@@ -502,6 +502,20 @@ body.ppick .evalbar,body.ppick .toolbar{display:none!important}
 /* Job info tab: a small permanent note under the search with the Select parcel switch (user, 2026-12-03) */
 .ppbar{display:flex;align-items:center;gap:8px;margin-top:6px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.28);padding:5px 5px 5px 11px;font-size:12.5px;line-height:1.25;font-weight:600;color:var(--ink,#2b2118)}
 .ppbar[hidden]{display:none}.ppbar span{flex:1;min-width:0}.ppbar .btn{flex:none;min-height:32px;padding:0 11px;font-size:13px;white-space:nowrap}
+.hnlist{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:150px;overflow-y:auto;padding:2px;margin:2px 0 4px;overscroll-behavior:contain}
+.hnlist button{min-height:40px;border:1px solid var(--line);border-radius:9px;background:#fff;font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.hnlist button.on{background:var(--soil);color:#fff;border-color:var(--soil)}.hnlist button:disabled{opacity:.35;text-decoration:line-through;cursor:default}
+@media (pointer:coarse){.dlg.small{align-items:flex-start!important;padding-top:max(56px,env(safe-area-inset-top))}}   /* touch: small boxes sit near the top so the keyboard never covers them (user) */
+.oplist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:min(46vh,300px);overflow-y:auto;padding:2px}
+.oplist button{min-height:46px;border:1px solid var(--line);border-radius:10px;background:#fff;font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer;padding:4px 8px;text-align:center}
+.oplist button.well{border-color:#7aa7d6;background:#eef5fd}.oplist.editing button{border-style:dashed}.oplist button i{font-style:normal;color:#c0392b;margin-left:4px}
+.oprow{display:flex;gap:6px}.oprow .inp{flex:1;min-width:0}.oprow[hidden]{display:none}
+body[data-mode=finalize] .search,body[data-mode=finalize] #searchBtn{display:none!important}   /* Review: no search (user) */
+@media (min-width:820px){body:not(.office)[data-mode=finalize] .sheet{top:8px!important;left:8px!important;bottom:auto!important;width:auto!important;padding:0!important;background:transparent!important;box-shadow:none!important;z-index:10}
+  body:not(.office)[data-mode=finalize] .sheet>:not(.modebar){display:none!important}
+  body:not(.office)[data-mode=finalize] .modebar{margin:0!important;box-shadow:0 2px 12px rgba(0,0,0,.35);background:#fff}}
+.brand .brandjobs{height:34px;padding:0 16px;font-size:14.5px;font-weight:700;border-width:1.5px;border-color:rgba(255,255,255,.6);border-radius:9px;margin-right:-6px}   /* bigger All jobs, same bar (user) */
+body:not(.office) .evalbar{top:auto!important;bottom:max(30px,calc(env(safe-area-inset-bottom) + 22px))!important;right:max(12px,env(safe-area-inset-right))!important;left:auto!important;transform:none!important}   /* Evaluate: Add test hole / observation bottom right (user) */
 #jobDlg .jobrow{display:flex;gap:8px}#jobDlg .jobrow .btn{flex:1}
 /* tablets (user, 2026-12-03 night): Job info fits without scrolling — same order, a little tighter */
 @media (min-width:820px){body:not(.office) #jobBody{gap:5px!important}body:not(.office) #jobBody .inp{min-height:35px;height:35px;padding:3px 10px;font-size:15px}
@@ -968,7 +982,17 @@ h4.bad{color:var(--red)}
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="hnT">
     <h3 id="hnT">Test hole name</h3>
     <input class="inp" id="hnIn" autocomplete="off" autocapitalize="characters" enterkeyhint="done" aria-label="Test hole name">
+    <div class="hnlist" id="hnList" role="group" aria-label="Pick a test hole number"></div>
     <div class="row"><button type="button" class="btn alt" id="hnX">Cancel</button><button type="button" class="btn" id="hnAdd">Add test hole</button></div>
+  </div>
+</div>
+<div class="dlg small" id="obsPick" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="opT">
+    <h3 id="opT">Add observation</h3>
+    <div class="oplist" id="opList"></div>
+    <div class="oprow" id="opAddRow" hidden><input class="inp" id="opNew" placeholder="Add to my list, e.g. Sinkhole" autocomplete="off" enterkeyhint="done" aria-label="New common observation"><button type="button" class="btn" id="opAdd">Add</button></div>
+    <div class="oprow" id="opPinRow"><input class="inp" id="opName" placeholder="Or name a pin, e.g. Old septic tank" autocomplete="off" enterkeyhint="done" aria-label="Pin name"><button type="button" class="btn" id="opPin">Drop pin</button></div>
+    <div class="row"><button type="button" class="btn alt" id="opEdit">Edit my list</button><button type="button" class="btn alt" id="opX">Cancel</button></div>
   </div>
 </div>
 <div class="dlg" id="obsDlg" hidden>
@@ -2329,7 +2353,8 @@ function render(){
   if(on("L_townships") && view.z >= LMIN.townships){ ctx.beginPath(); for(const t of store.townships.values()) if(vis(t.bb, e)) trace(t.rings, e, r, true); stroke(P.twp, 1.6, [10, 4, 2, 4]); }
   if(on("L_counties")){ ctx.beginPath(); for(const c of store.counties.values()) if(vis(c.bb, e)) trace(c.rings, e, r, true); stroke(P.ctyHalo, 4.5); stroke(P.cty, 2); }
   // selection & marker
-  if(selected.size){ const field = !EXP && typeof curMode === "function" && curMode() !== "map";
+  const mapTab = !EXP && typeof curMode === "function" && curMode() === "map";   // Create Map tab (user): the subject parcel isn't highlighted on screen
+  if(selected.size && !mapTab){ const field = !EXP && typeof curMode === "function" && curMode() !== "map";
     ctx.beginPath(); for(const f of selected.values()) if(vis(f.bb, e)) trace(f.rings, e, r, true); stroke("rgba(0,0,0,.35)", 4.6); stroke(SUBJECT, 2.6);
     if(field) jobPins(e, r); }
   if(marker && !EXP){ const sx = (marker[0]-e[0])/r, sy = (e[3]-marker[1])/r; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI*2); ctx.fillStyle = "#ff3b30"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.setLineDash([]); ctx.stroke(); }
@@ -2967,6 +2992,9 @@ function addPin(p, label, kind, style){
 }
 
 /* ---- pointer events ---- */
+/* fingers wobble (user, 2026-12-03): on a touch screen the map only starts to pan once a finger has moved SLOP px, and anything shorter is a tap */
+const SLOP = 14; let tDown = null, tMax = 0, tPan = true;
+const tapped = () => tPan ? moved < 6 : tMax < SLOP;
 const mapEl = $("map"), ptrs = new Map(); let pinch = null, moved = 0, loadTimer = 0, drag = null, downAt = null, multi = false;
 const rel = ev => { const b = mapEl.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; };
 const toMap = (px, py) => { const r = resAt(view.z), e = ext(); return [e[0] + px*r, e[3] - py*r]; };
@@ -3035,7 +3063,7 @@ function orthoSnap(p){
 }
 mapEl.addEventListener("pointerdown", ev => {
   if(ev.button > 0) return;
-  mapEl.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, rel(ev)); moved = 0; pinch = null;
+  mapEl.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, rel(ev)); moved = 0; pinch = null; tDown = rel(ev); tMax = 0; tPan = ev.pointerType === "mouse";
   $("sres").hidden = true; if(follow){ follow = false; setLocBtn(); }
   closeMenu();
   const p = rel(ev);
@@ -3053,7 +3081,7 @@ mapEl.addEventListener("pointerdown", ev => {
       else { drag = {kind: "body", item: it, before: snap(), start: toMap(p[0], p[1]), orig: it.pts.map(q => q.slice()), lead: it.leader && it.leader.slice(), started: false, wasSel: selId === it.id, glue: gluedEnds(it)};
         if(typeof holeLocked === "function" && holeLocked(it)){ drag.hold = true; drag.armed = false; }   // signed report: its test holes never move (a drag pans the map)
         else if(it.type === "pin" && curMode() !== "map"){ hidePinMenu(); const d0 = drag; drag.hold = true; drag.armed = false;   // field modes: a pin only moves after a press-and-hold
-          setTimeout(() => { if(drag === d0 && !d0.started && moved < 8){ d0.armed = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} note(`Moving ${it.label || "point"} — drag it, then let go`, 2500); } }, 450); }
+          setTimeout(() => { if(drag === d0 && !d0.started && (tPan ? moved < 8 : tMax < SLOP)){ d0.armed = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} note(`Moving ${it.label || "point"} — drag it, then let go`, 2500); } }, 450); }
         if(selId !== it.id){ selId = it.id; selVtx = -1; renderPanel(); } }
       schedule(); return; }
   }
@@ -3073,10 +3101,10 @@ mapEl.addEventListener("pointermove", ev => {
     if(pinch){ zoomAbout(m[0], m[1], Math.log2(d/pinch.d)); const r = resAt(view.z); view.cx -= (m[0]-pinch.m[0])*r; view.cy += (m[1]-pinch.m[1])*r; }
     pinch = {d, m}; moved += 10; return; }
   if(ptrs.size !== 1 || multi) return;
-  moved += Math.abs(p[0]-prev[0]) + Math.abs(p[1]-prev[1]);
+  moved += Math.abs(p[0]-prev[0]) + Math.abs(p[1]-prev[1]); if(tDown) tMax = Math.max(tMax, Math.hypot(p[0]-tDown[0], p[1]-tDown[1]));
   if(draft && draft.touch && ev.pointerType !== "mouse"){ hover = pointAt(p[0], p[1], ev); schedule(); return; }
   if(drag){
-    if(!drag.started && moved < 5) return;
+    if(!drag.started && (tPan ? moved < 5 : tMax < SLOP)) return;
     if(drag.hold && !drag.armed){ drag = null; mapEl.classList.add("drag"); return; }   // moved before the hold: pan the map instead
     if(!drag.started && !drag.hold && ev.pointerType !== "mouse" && !drag.wasSel && drag.kind === "body"){ drag = null; mapEl.classList.add("drag"); return; }   // touch: first tap selects, then drag
     drag.started = true; const it = drag.item; snapSkip = drag.glue && drag.glue.length ? new Set(drag.glue.map(g => g.L)) : null;
@@ -3089,6 +3117,7 @@ mapEl.addEventListener("pointermove", ev => {
       it.pts = drag.orig.map(o => [o[0] + ox, o[1] + oy]); if(drag.lead && it.type !== "text") it.leader = [drag.lead[0] + ox, drag.lead[1] + oy]; }
     if(drag && drag.glue && drag.glue.length) applyGlue(it, drag.glue);
     scheduleItems(); if(it.id === selId) renderPropsLive(); return; }
+  if(!tPan){ if(tMax < SLOP) return; tPan = true; const r = resAt(view.z); view.cx -= (p[0]-tDown[0])*r; view.cy += (p[1]-tDown[1])*r; changedSoon(); return; }   // touch: the pan starts here, catching up the slop
   const r = resAt(view.z); view.cx -= (p[0]-prev[0])*r; view.cy += (p[1]-prev[1])*r; changedSoon();
 });
 function rectDrag(it, i, q){   // keep it a rectangle: opposite corner stays, sides keep their directions
@@ -3114,7 +3143,7 @@ const up = ev => {
       if(curMode() === "evaluate" && d.item.type === "pin"){ if(!d.armed) openPinReport(d.item); }   // Evaluate (user): a tap on a pin opens its soil report
       else if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
     schedule(); return; }
-  if(moved < 6){ const ph = tool === "select" && !meas && typeof pastAt === "function" ? pastAt(p[0], p[1]) : null;   // a past test hole from another job
+  if(tapped()){ const ph = tool === "select" && !meas && typeof pastAt === "function" ? pastAt(p[0], p[1]) : null;   // a past test hole from another job
     if(ph){ showPast(ph, ev.clientX, ev.clientY); return; } clickMap(p[0], p[1], ev); }
 };
 mapEl.addEventListener("pointerup", up); mapEl.addEventListener("pointercancel", up);
@@ -3209,12 +3238,13 @@ function fitTools(){ const t = document.querySelector(".tools"); if(!t) return;
   /* an upright tablet: the search (and the Job info tab's parcel note under it) reaches the round map buttons — they step down below it */
   { const b0 = [...t.children].find(b => b.offsetParent);
     if(b0){ const tr = b0.getBoundingClientRect(); let bot = 0;
-      for(const el of [document.querySelector(".search .sbar"), $("ppBar"), $("evalBar")]){ if(!el || !el.getClientRects().length) continue; const a = el.getBoundingClientRect();
+      for(const el of [document.querySelector(".search .sbar"), $("ppBar")]){ if(!el || !el.getClientRects().length) continue; const a = el.getBoundingClientRect();
         if(a.width && a.right > tr.left - 4 && a.left < tr.right && a.top < tr.bottom + 200) bot = Math.max(bot, a.bottom); }
       if(bot && tr.top < bot + 6) t.style.setProperty("top", Math.round(bot + 10) + "px", "important"); } }
   const bs = [...t.children].filter(b => b.offsetParent); if(bs.length < 2) return;
   const r0 = bs[0].getBoundingClientRect(), gap = parseFloat(getComputedStyle(t).rowGap) || 8, sh = $("sheet"), sr = sh.getBoundingClientRect();
   let limit = innerHeight - 8; if(!wide() && sh.offsetParent && sr.top < innerHeight - 4) limit = Math.min(limit, sr.top - 8);
+  { const eb = $("evalBar"); if(eb && !eb.hidden && eb.getClientRects().length){ const er = eb.getBoundingClientRect(); if(er.left < r0.right && er.right > r0.left) limit = Math.min(limit, er.top - 8); } }   // Evaluate buttons bottom right
   const att = document.querySelector(".attr"); if(att && att.offsetParent){ const ar = att.getBoundingClientRect(); if(ar.left < r0.right && ar.top < limit) limit = Math.min(limit, ar.top - 4); }
   const rows = Math.max(1, Math.floor((limit - r0.top + gap)/(r0.height + gap)));
   if(rows < bs.length){ t.style.gridAutoFlow = "column"; t.style.gridTemplateRows = `repeat(${rows}, auto)`; } }
@@ -3371,7 +3401,7 @@ function renderProps(){
   box.innerHTML = h;
   if(typeof holeLocked === "function" && holeLocked(it)){   // signed report: the hole's name and place are on it (sign.js)
     for(const el of box.querySelectorAll('[data-k="label"], #pLat, #pLon, [data-act="del"]')) el.disabled = true;
-    box.insertAdjacentHTML("beforeend", `<p class="hint">On signed report ${esc(repName(meta.report))} — its name and place can't change. Review → Start revision to change them.</p>`); }
+    box.insertAdjacentHTML("beforeend", `<p class="hint">On signed report ${esc(repName(meta.report))} — its name and place can't change. Review → Unlock to edit to change them.</p>`); }
   // fade whatever doesn't apply right now
   const fades = () => {
     const f = $("rFillPct"); if(f) f.classList.toggle("off", (st.fill || "none") === "none");
@@ -4549,7 +4579,19 @@ function nextHoleName(){ const hs = holes(), last = hs.length ? String(hs[hs.len
   const pre = m[1], low = pre.trim().toLowerCase(); let n = 0;
   for(const h of hs){ const k = /^(.*?)(\d+)\s*$/.exec(String(h.label || "")); if(k && k[1].trim().toLowerCase() === low) n = Math.max(n, +k[2]); }
   return pre + (n + 1); }
-function askHoleName(){ if(reportLocked()){ lockedNote(); return; } const d = $("hnDlg"), inp = $("hnIn"); inp.value = nextHoleName(); d.hidden = false; setTimeout(() => { inp.focus(); inp.select(); }, 30); }
+/* Add test hole (user, 2026-12-03 night): no keyboard — the next name is picked in a list you can scroll for another number; tapping the box
+   brings the keyboard up (the box then sits near the top so the keyboard never covers it) */
+function askHoleName(){ if(reportLocked()){ lockedNote(); return; } const d = $("hnDlg"), inp = $("hnIn"), nx = nextHoleName(); inp.value = nx;
+  const m = /^(.*?)(\d+)\s*$/.exec(nx), used = new Set(holes().map(h => String(h.label || "").trim().toLowerCase())), L = $("hnList"); L.textContent = "";
+  if(m){ const n = +m[2];
+    for(let i = Math.max(1, n - 5); i <= n + 20; i++){ const name = m[1] + i, b = document.createElement("button"); b.type = "button"; b.textContent = name; b.dataset.n = name;
+      const isUsed = used.has(name.toLowerCase()); b.disabled = isUsed; if(isUsed) b.title = "Already used"; b.classList.toggle("on", name === nx); b.setAttribute("aria-pressed", String(name === nx)); L.append(b); } }
+  L.hidden = !m; d.hidden = false; inp.blur();
+  requestAnimationFrame(() => { const on = L.querySelector(".on"); if(on) L.scrollTop = on.offsetTop - L.clientHeight/2 + on.offsetHeight/2; });
+  if(!matchMedia("(pointer: coarse)").matches) setTimeout(() => { inp.focus(); inp.select(); }, 30); }   // computers: type straight away
+$("hnList").addEventListener("click", ev => { const b = ev.target.closest("button[data-n]"); if(!b || b.disabled) return; $("hnIn").value = b.dataset.n;
+  for(const x of $("hnList").querySelectorAll("button")){ x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); } });
+$("hnIn").addEventListener("input", () => { const v = $("hnIn").value.trim().toLowerCase(); for(const x of $("hnList").querySelectorAll("button")){ const on = x.dataset.n.toLowerCase() === v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); } });
 function hnAdd(){ const name = $("hnIn").value.trim() || nextHoleName(); $("hnDlg").hidden = true; gpsStart(fix => gpsPlace(fix, name)); }
 $("hnAdd").addEventListener("click", hnAdd);
 $("hnX").addEventListener("click", () => { $("hnDlg").hidden = true; });
@@ -4660,7 +4702,7 @@ function openJob(isNew, msg){
     row("Phone #", inp("appPhone", ' inputmode="tel" aria-label="Applicant phone"')) +
     `<div class="clsave"><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client list" : "Save to client list"}</button></div><hr class="jdiv">`;
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl]')) el.disabled = true;
-    $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
+    $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Unlock to edit to change them.</p>`); }
   $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Go to Evaluate"; jobTop();
   $("jobDlg").hidden = false; syncPPBar(); setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30);
 }
@@ -4897,7 +4939,7 @@ const AUTO_SOIL = false;   // soil autofill (row presets, predicted redox, auto 
 const MUN = (list) => list.sort((a, b) => { const p = c => { const m = /^([\d.]+)(YR|Y|R|GY|G|N)\s+([\d.]+)\/(\d+)/.exec(c) || []; const hue = {"5YR": 0, "7.5YR": 1, "10YR": 2, "2.5Y": 3, "5Y": 4}[(m[1] || "") + (m[2] || "")] ?? 5; return hue*1000 + (+m[3] || 0)*10 + (+m[4] || 0); }; return p(a) - p(b); });
 const FORM_COLS = [
   {k: "hz", opts: ["A","Ap","A1","A2","Ap1","Ap2","AB","BA","BE","E","B","Bt","Bt1","Bt2","Bt3","Bt4","Btg","Btg1","Btg2","Bg","Bw","Bx","Btx","BC","BCt","BCx","BCg","C","Cd","Cg","R","O"], other: true},
-  {k: "bot", input: true},
+  {k: "bot", opts: [], other: true, depth: true},   // a list of depths starting just below the horizon's top (user, 2026-12-03 night)
   {k: "matrix", opts: MUN(["10YR 2/1","10YR 3/1","10YR 3/2","10YR 3/3","10YR 3/4","10YR 4/1","10YR 4/2","10YR 4/3","10YR 4/4","10YR 4/6","10YR 5/1","10YR 5/2","10YR 5/3","10YR 5/4","10YR 5/5","10YR 5/6","10YR 6/1","10YR 6/2","10YR 6/3","10YR 6/4","10YR 7/1","2.5Y 4/1","2.5Y 4/2","2.5Y 4/3","2.5Y 4/4","2.5Y 5/2","2.5Y 5/3","2.5Y 5/4","2.5Y 5/5","2.5Y 6/1","7.5YR 4/4","7.5YR 5/4","7.5YR 5/6","7.5YR 5/8","7.5YR 6/6","5YR 5/4"]), other: true},
   {k: "conc", none: true, opts: MUN(["10YR 4/6","10YR 5/6","10YR 5/7","10YR 5/8","10YR 6/6","2.5Y 4/3","2.5Y 4/4","2.5Y 5/4","2.5Y 5/5","7.5YR 4/6","7.5YR 5/6","7.5YR 5/7","7.5YR 5/8","7.5YR 6/6"]), other: true},
   {k: "depl", none: true, opts: MUN(["10YR 5/1","10YR 5/2","10YR 6/1","10YR 6/2","10YR 6/3","10YR 7/1","10YR 7/2","2.5Y 4/2","2.5Y 5/1","2.5Y 5/2","2.5Y 6/1","2.5Y 7/1","5Y 4/6","5Y 5/1"]), other: true},
@@ -4912,7 +4954,7 @@ const FORM_COLS = [
 const showV = (c, v) => c.up ? String(v).toUpperCase().replace("M/CO", "M/Co") : v;
 let formOther = null;   // {i, col} of a cell switched to typing ("other…")
 function cellHTML(z, i, col){ const c = FORM_COLS[col], v = z ? (z[c.k] ?? "") : "";
-  if(c.k === "bot") return `<input class="c bot" data-z="bot" data-col="${col}" value="${esc(v)}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Bottom depth (in.)">`;
+  if(c.k === "bot" && formOther && formOther.i === i && formOther.col === col) return `<input class="c bot" data-z="bot" data-col="${col}" value="${esc(v)}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Bottom depth (in.)">`;
   if(c.input || (formOther && formOther.i === i && formOther.col === col)) return `<input class="c${c.wide ? " wide" : ""}" data-z="${c.k}" data-col="${col}" value="${esc(v)}" enterkeyhint="next" autocomplete="off" aria-label="${c.k}">`;
   return `<button type="button" class="c pk${c.up ? " up" : ""}" data-z="${c.k}" data-col="${col}" aria-label="${c.k}" aria-haspopup="listbox">${esc(v === "" ? "" : showV(c, v))}</button>`; }
 function focusCell(i, col){ const el = $("logBody").querySelector(`.fz tr[data-i="${i}"] [data-col="${col}"]`); if(!el) return;
@@ -4950,7 +4992,10 @@ function openPicker(btn){
     items = copySources(it).map((o, k) => { const z = o.field.hz; return {v: String(o.id), l: `${o.label || "Test hole"}${k === 0 ? " (last)" : ""} — ${z.length} horizon${z.length > 1 ? "s" : ""} to ${z[z.length - 1].bot}"`}; }); }
   else if(btn.dataset.lv){ const k = btn.dataset.lv; info = {kind: "lim", k, r: +btn.closest("tr").dataset.r}; cur = (f.lim[k] || {}).v ?? ""; items = [{v: "", l: "—"}, ...limDepthItems(f)]; }
   else { const col = +btn.dataset.col, i = +btn.closest("tr").dataset.i, c = FORM_COLS[col], z = f.hz[i]; info = {kind: "cell", i, col}; cur = z ? String(z[c.k] ?? "") : "";
-    items = [{v: "", l: "—"}, ...(c.none ? [{v: "__none", l: "none"}] : []), ...(cur && !c.opts.includes(cur) ? [{v: cur, l: showV(c, cur)}] : []), ...c.opts.map(o => ({v: o, l: showV(c, o)})), ...(c.other ? [{v: "__other", l: "other…"}] : [])]; }
+    let opts = c.opts;
+    if(c.depth){ const top = i < f.hz.length ? (i ? numOr(f.hz[i - 1].bot) : numOr(z.top)) : (f.hz.length ? numOr(f.hz[f.hz.length - 1].bot) : 0), t0 = Math.floor(top ?? 0);
+      opts = Array.from({length: 72}, (_, k) => String(t0 + 1 + k)); }
+    items = [{v: "", l: "—"}, ...(c.none ? [{v: "__none", l: "none"}] : []), ...(cur && !opts.includes(cur) ? [{v: cur, l: showV(c, cur)}] : []), ...opts.map(o => ({v: o, l: showV(c, o)})), ...(c.other ? [{v: "__other", l: "other…"}] : [])]; }
   placePicker(btn, items, cur, info);
 }
 function pickChoose(v){
@@ -5007,7 +5052,7 @@ function formSet(i, col, value){   // store a cell's value; a value in a blank r
   const z = f.hz[i]; z[c.k] = value;
   if(c.k === "bot"){ const nx = f.hz[i + 1]; if(nx) nx.top = value; }
   return true; }
-function formNext(i, col){ if(col + 1 < FORM_COLS.length) focusCell(i, col + 1); else focusCell(i + 1, 0); }
+function formNext(i, col){ if(col + 1 < FORM_COLS.length && FORM_COLS[col + 1].k !== "other") focusCell(i, col + 1); else focusCell(i + 1, 0); }   // skips Other soil features (user)
 $("logBody").addEventListener("change", ev => {
   const el = ev.target, tr = el.closest && el.closest(".fz tr[data-i]");
   if(tr && el.dataset.col != null && el.tagName === "SELECT"){ ev.stopImmediatePropagation(); const i = +tr.dataset.i, col = +el.dataset.col;
@@ -5348,7 +5393,37 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m 
 for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", askHoleName);   // asks for the name first (pre-filled with the next number), then drops it at the GPS spot
-$("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } gpsStart(obsPlace); });
+$("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } openObsPick(); });
+/* Add observation (user, 2026-12-03 night): pick one of your common observations (kept in your evaluator profile — add or remove your own),
+   a well, or a pin you just name. No colours or styles here. Then it drops at the GPS spot. */
+const OBS_DEFAULT = ["Spring", "Tile outlet", "Ditch / swale", "Wet area", "Rock outcrop", "Drainage way"];
+const obsCommon = () => Array.isArray(profile.obsCommon) ? profile.obsCommon : OBS_DEFAULT;
+let obsEditing = false;
+function openObsPick(){ obsEditing = false; $("opName").value = ""; renderObsPick(); $("obsPick").hidden = false; }
+function renderObsPick(){ const L = obsCommon();
+  $("opList").innerHTML = L.map((t, k) => `<button type="button" data-op="${k}">${esc(t)}${obsEditing ? ' <i aria-label="Remove">✕</i>' : ""}</button>`).join("") +
+    (obsEditing ? "" : `<button type="button" class="well" data-op="well"><b>⊗</b> Well</button>`);
+  $("opList").classList.toggle("editing", obsEditing); $("opEdit").textContent = obsEditing ? "Done editing" : "Edit my list";
+  $("opAddRow").hidden = !obsEditing; $("opPinRow").hidden = obsEditing; }
+function obsDrop(label, type){ $("obsPick").hidden = true;
+  gpsStart(fix => { const before = snap(), p = toMerc(fix.lon, fix.lat); let it;
+    if(type === "well"){ it = {id: nextId++, type: "well", pts: [p], style: styleFor("well"), label: "WELL", legend: ""}; items.push(it); }
+    else { it = addPin(p, label, "other", {color: "#0a84ff"}); it.obs = {type: label, note: ""}; }
+    it.gps = {acc: Math.round(fix.acc*3.28)}; selId = it.id; commit(before); changed(); note(`${type === "well" ? "Well" : label} added — GPS ±${it.gps.acc} ft`, 3000); }); }
+$("opList").addEventListener("click", ev => { const b = ev.target.closest("button[data-op]"); if(!b) return; const k = b.dataset.op;
+  if(k === "well"){ obsDrop("Well", "well"); return; }
+  const L = [...obsCommon()];
+  if(obsEditing){ L.splice(+k, 1); profile.obsCommon = L; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderObsPick(); return; }
+  obsDrop(L[+k], "obs"); });
+$("opEdit").addEventListener("click", () => { obsEditing = !obsEditing; renderObsPick(); });
+function opAddCommon(){ const v = $("opNew").value.trim(); if(!v) return; const L = [...obsCommon()]; if(!L.some(x => x.toLowerCase() === v.toLowerCase())) L.push(v);
+  profile.obsCommon = L; saveProfile(); if(typeof syncSoon === "function") syncSoon(); $("opNew").value = ""; renderObsPick(); }
+$("opAdd").addEventListener("click", opAddCommon);
+$("opNew").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); opAddCommon(); } });
+function opPin(){ const v = $("opName").value.trim(); if(!v){ $("opName").focus(); return; } obsDrop(v, "obs"); }
+$("opPin").addEventListener("click", opPin);
+$("opName").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); opPin(); } });
+$("opX").addEventListener("click", () => { $("obsPick").hidden = true; });
 let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form
 function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); requestAnimationFrame(fitTools); if(typeof officeSel === "function") officeSel(); if(typeof deskRender === "function") deskRender(); }
 /* tap a test hole / observation (outside Soil map mode): small box with Open report · Delete; hold & drag moves it */
@@ -5508,12 +5583,14 @@ function finScale(s, ax, ay){   // zoom around a point of the page area (client 
 function openFin(){ if(typeof dockReset === "function") dockReset(); finView().hidden = false; placeFin(); finS = null; finAt = -1; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
 function closeFin(){ feClose(); finView().hidden = true; if(typeof dockReset === "function") dockReset(); }
 function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia("(min-width: 820px)").matches;
-  v.style.top = (!wideNow && tb && tb.offsetParent ? tb.getBoundingClientRect().bottom + 6 : 0) + "px";
-  v.style.left = wideNow ? ($("sheet").getBoundingClientRect().right + 12) + "px" : "0px"; }
+  /* Review (user, 2026-12-03 night): the report gets the whole screen — on tablets only the stage buttons stay, top left (no side panel, no search) */
+  const office = document.body.classList.contains("office"), mb = $("modeBar");
+  v.style.top = (!wideNow && tb && tb.offsetParent ? tb.getBoundingClientRect().bottom + 6 : wideNow && !office && mb && mb.offsetParent ? mb.getBoundingClientRect().bottom + 8 : 0) + "px";
+  v.style.left = wideNow && office ? ($("sheet").getBoundingClientRect().right + 12) + "px" : "0px"; }
 addEventListener("resize", () => { if(finOpen()){ const fitWas = finS != null && Math.abs(finS - finFit.last) < 0.01; placeFin(); if(fitWas || finS == null) finScale(finFit()); finFit.last = finFit(); feDock(); } });
 /* ---- the editor docked at the bottom: label, a box to type in, and the usual choices; ‹ › walk the page ---- */
 function feOpen(n){ const F = finFields[n]; if(!F) return;
-  if(reportLocked()){ finMsg(`Report ${repName(meta.report)} is signed and locked. Tap Start revision (top) to change it.`); return; }
+  if(reportLocked()){ finMsg(`Report ${repName(meta.report)} is signed and locked. Tap Unlock to edit (top) to change it.`); return; }
   if(F.ro){ finMsg(F.ro); return; }
   finAt = n; for(const b of $("finPages").querySelectorAll(".ff.on")) b.classList.remove("on"); const el = finEl(n); if(el) el.classList.add("on");
   const ed = $("finEd"); ed.hidden = false; $("feLbl").textContent = F.label;
@@ -5786,13 +5863,13 @@ function wideJob(){ return document.body.classList.contains("office") || innerWi
 var ppPhone = false;
 const ppDbl = () => matchMedia("(pointer: coarse)").matches ? "double-tap" : "double-click";
 function syncEditBtn(){ const b = $("jobEdit"); if(!b) return; b.hidden = wideJob(); b.disabled = reportLocked(); b.textContent = "Find parcel";
-  b.title = reportLocked() ? "Signed report — start a revision to change the parcel" : "Show the map to find the job's parcel"; }
+  b.title = reportLocked() ? "Signed report — Review → Unlock to edit to change the parcel" : "Show the map to find the job's parcel"; }
 function syncPPBar(){ const onTab = typeof curMode === "function" && curMode() === "job" && $("jobsPage").hidden, wideNow = wideJob();
   if(wideNow) ppPhone = false;
   const show = onTab && (wideNow || ppPhone), want = show && !reportLocked();
   if(want && !ppOn) startParcelPick(); else if(!want && ppOn) endParcelPick();
   const bar = $("ppBar"); bar.hidden = !show; bar.classList.toggle("need", show && !selected.size);
-  const d = ppDbl(); $("ppMsg").textContent = reportLocked() ? "Signed report — the parcel can't change (Review → Start revision)" :
+  const d = ppDbl(); $("ppMsg").textContent = reportLocked() ? "Signed report — the parcel can't change (Review → Unlock to edit)" :
     selected.size ? `Job parcel selected. ${d[0].toUpperCase() + d.slice(1)} a parcel to add it, or ${d} it again to remove it.` : `Find the job parcel and ${d} it to copy report info (${d} again to remove)`;
   $("ppSel").hidden = wideNow;   // phones: Done goes back to Job info
   if(show && meta.address && !$("q").value) $("q").value = meta.address; syncEditBtn();
@@ -6154,17 +6231,17 @@ $("jobsSet").addEventListener("click", openSettings);
    report, and locks the job: forms, soil logs, test holes and job info can't change (the Map tab stays editable — user).
    A later change is a revision with a reason (Revision 2 replaces …); every signed PDF is kept on the device
    (IndexedDB rpt:<jobId>:<rev>) and backed up to the account (sync.js). Status: In progress until signed, then Completed. */
-function repName(r){ return r ? r.no + (r.rev > 1 ? " Rev. " + r.rev : "") : ""; }
+function repName(r){ return r ? String(r.no) : ""; }   // no revision numbers (user, 2026-12-03 night)
 function reportLocked(){ return !!(meta.report && meta.report.state === "signed"); }
 function jobStatus(m){ const r = m && m.report;
   if(r && r.state === "signed") return {done: true, label: "Completed · " + repName(r)};
-  return {done: false, label: r && r.state === "revising" ? `In progress · Revision ${r.rev + 1}` : "In progress"}; }
+  return {done: false, label: "In progress"}; }
 function isHole(it){ return !!it && it.type === "pin" && (it.kind || "hole") === "hole"; }
 function holeLocked(it){ return isHole(it) && reportLocked(); }
-function lockedNote(){ const t = `Report ${repName(meta.report)} is signed and locked — Review → Start revision to change it`; if(finOpen()) finMsg(t); else note(t, 4500); }
+function lockedNote(){ const t = `Report ${repName(meta.report)} is signed and locked — Review → Unlock to edit to change it`; if(finOpen()) finMsg(t); else note(t, 4500); }
 function fmtDate(t){ return new Date(t).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}); }
 function fmtDay(t){ return new Date(t).toLocaleDateString("en-US", {month: "2-digit", day: "2-digit", year: "numeric"}); }
-function repFile(no, rev){ return `Report_${no}${rev > 1 ? "_Rev" + rev : ""}_${fileBase()}.pdf`; }
+function repFile(no){ return `Report_${no}_${fileBase()}.pdf`; }
 
 /* ---- signature / stamp pictures: a photo or file → the paper removed (only the ink stays), edges trimmed, made small ---- */
 async function loadPic(file){
@@ -6225,13 +6302,13 @@ function sigLayout(sig, stp){
   const shown = lines.slice(0, 8), mid = L.stp ? L.stp.y + L.stp.h/2 : 104;
   L.words = shown.map((t, i) => ({x: tx, y: mid - (shown.length*10)/2 + i*10 + 7.5, t}));
   return L; }
-function revLines(info){ if(info.rev < 2) return [];
+function revLines(info){ return [];   // revisions aren't tracked any more (user)
   const words = `Revision ${info.rev} — replaces report ${info.prev.name} of ${fmtDate(info.prev.at)}. Reason: ${info.reason}`.split(/\s+/), out = []; let line = "";
   for(const wd of words){ const t = line ? line + " " + wd : wd; if(tw(t, 8, true) > 560 && line){ out.push(line); line = wd; if(out.length >= 2) break; } else line = t; }
   if(line && out.length < 2) out.push(line); return out; }
 async function decoratePages(pages, info){
   const sig = await pdfImg(profile.sigImg), stp = await pdfImg(profile.stampImg), L = sigLayout(sig, stp);
-  const label = `Report ${info.no}${info.rev > 1 ? " · Revision " + info.rev : ""}`;
+  const label = `Report ${info.no}`;
   for(const P of pages){
     if(P.form){
       P.text(765, 24, label, 9, {b: true, align: "r"});
@@ -6245,7 +6322,7 @@ async function decoratePages(pages, info){
   } }
 /* the same, drawn over the Review pages while the report is signed */
 function signedOverlayHTML(){ const rp = meta.report, L = sigLayout(profile.sigImg, profile.stampImg), at = (rp.versions || []).slice(-1)[0] || {at: rp.at};
-  let h = `<span class="t b sgo" style="right:${792 - 765}px;top:${24 - 9*0.8}px;font-size:9px">Report ${esc(rp.no)}${rp.rev > 1 ? " · Revision " + rp.rev : ""}</span>`;
+  let h = `<span class="t b sgo" style="right:${792 - 765}px;top:${24 - 9*0.8}px;font-size:9px">Report ${esc(rp.no)}</span>`;
   if(L.stp) h += `<img class="sgo" alt="" src="${profile.stampImg.src}" style="left:${L.stp.x}px;top:${L.stp.y}px;width:${L.stp.w}px;height:${L.stp.h}px">`;
   for(const l of L.words) h += `<span class="t sgo" style="left:${l.x}px;top:${l.y - 8*0.8}px;font-size:8px">${esc(l.t)}</span>`;
   if(L.sig) h += `<img class="sgo" alt="" src="${profile.sigImg.src}" style="left:${L.sig.x}px;top:${L.sig.y}px;width:${L.sig.w}px;height:${L.sig.h}px">`;
@@ -6262,16 +6339,17 @@ function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta
   if(rp && rp.state === "signed"){ bar.hidden = false; fab.hidden = true;
     const sent = (meta.sent || []).filter(s => s.rev === rp.rev).slice(-1)[0];
     bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed — report ${esc(repName(rp))}</b><span class="fbd">${fmtDate(rp.at)}${sent ? " · sent" + (sent.to ? " to " + esc(sent.to) : "") : ""}</span>` +
-      `<span class="fbacts"><button type="button" class="btn sm" data-sb="send">Send report</button><button type="button" class="btn alt sm" data-sb="list">Signed reports${(rp.versions || []).length > 1 ? " (" + rp.versions.length + ")" : ""}</button><button type="button" class="btn alt sm" data-sb="rev">Start revision</button></span>`; }
-  else if(rp && rp.state === "revising"){ bar.hidden = false; fab.hidden = false; fab.textContent = `Sign revision ${rp.rev + 1}`;
-    bar.innerHTML = `<b>Revision ${rp.rev + 1} of report ${esc(rp.no)}</b><span class="fbd">${esc(rp.reason || "")}</span><span class="fbacts"><button type="button" class="btn alt sm" data-sb="list">Signed reports</button>` +
-      (rp.base && rp.base === contentHash() ? `<button type="button" class="btn alt sm" data-sb="cancel">Cancel revision</button>` : "") + `</span>`; }
+      `<span class="fbacts"><button type="button" class="btn sm" data-sb="send">Send report</button><button type="button" class="btn alt sm" data-sb="dl">Download PDF</button><button type="button" class="btn alt sm" data-sb="rev">Unlock to edit</button></span>`; }
+  else if(rp && rp.state === "revising"){ bar.hidden = false; fab.hidden = false; fab.textContent = "Sign & finalize";
+    bar.innerHTML = `<b>Report ${esc(rp.no)} unlocked</b><span class="fbd">Make your changes, then Sign &amp; finalize again — it keeps the same number.</span><span class="fbacts">` +
+      (rp.base && rp.base === contentHash() ? `<button type="button" class="btn alt sm" data-sb="cancel">Lock again</button>` : "") + `</span>`; }
   else { bar.hidden = true; bar.textContent = ""; fab.hidden = false; fab.textContent = "Sign & finalize"; } }
 $("finBar").addEventListener("click", ev => { const b = ev.target.closest("[data-sb]"); if(!b) return; const a = b.dataset.sb;
   if(a === "list") openReports();
   if(a === "send") openSend();
-  if(a === "rev"){ $("revIn").value = ""; $("revT").textContent = `Start revision ${meta.report.rev + 1} of report ${meta.report.no}`; $("revDlg").hidden = false; setTimeout(() => $("revIn").focus(), 30); }
-  if(a === "cancel"){ const rp = meta.report; meta.report = {no: rp.no, rev: rp.rev, at: rp.at, state: "signed", versions: rp.versions}; touched(); renderFin(); finMsg(`Revision cancelled — report ${repName(meta.report)} is signed and locked again`); } });
+  if(a === "dl") downloadSigned(meta.report.rev);
+  if(a === "rev"){ meta.report = {...meta.report, state: "revising", reason: "", base: contentHash()}; touched(); renderFin(); finMsg(`Report ${meta.report.no} unlocked — make your changes, then tap Sign & finalize`); }
+  if(a === "cancel"){ const rp = meta.report; meta.report = {no: rp.no, rev: rp.rev, at: rp.at, state: "signed", versions: rp.versions}; touched(); renderFin(); finMsg(`Report ${repName(meta.report)} is signed and locked again`); } });
 function revStart(){ const why = $("revIn").value.trim(); if(!why){ $("revIn").focus(); $("revHint").classList.add("bad"); return; }
   $("revDlg").hidden = true; $("revHint").classList.remove("bad");
   meta.report = {...meta.report, state: "revising", reason: why, base: contentHash()}; touched(); renderFin();
@@ -6304,21 +6382,19 @@ async function openSign(){
   if(reportLocked()){ lockedNote(); return; }
   feClose(); $("signDlg").hidden = false; $("signBody").innerHTML = `<p class="hint">Checking the report…</p>`; $("signGo").hidden = false; $("signGo").disabled = true; $("signX").textContent = "Cancel"; $("signX").classList.add("alt");
   const rp = meta.report, revising = !!(rp && rp.state === "revising");
-  $("signT").textContent = revising ? `Sign revision ${rp.rev + 1}` : "Sign & finalize";
+  $("signT").textContent = "Sign & finalize";
   const {block, warn} = await signCheck(); signState = {block, warn, revising};
   const li = ([t, go]) => `<li>${go ? `<button type="button" class="sgl" data-go="${go}">${esc(t)}<span aria-hidden="true">›</span></button>` : `<span class="sgl">${esc(t)}</span>`}</li>`;
   let h = "";
   if(block.length) h += `<h4 class="bad">Before you can sign</h4><ul class="sglist blk">${block.map(li).join("")}</ul>`;
   if(warn.length) h += `<h4>Check these</h4><ul class="sglist">${warn.map(li).join("")}</ul><p class="hint">You can still sign with these — tap one to fix it first.</p>`;
   if(!block.length && !warn.length) h += `<p class="sgok">✓ Everything the report needs is filled in.</p>`;
-  if(revising) h += `<h4>Reason for revision ${rp.rev + 1}</h4>` + fld("Printed on the revised report", `<textarea class="inp" id="signReason" rows="2">${esc(rp.reason || "")}</textarea>`) +
-    `<p class="hint">It will say “Revision ${rp.rev + 1} — replaces report ${esc(repName(rp))} of ${fmtDate(rp.at)}”.</p>`;
   h += `<h4>Goes on every page</h4><div class="sgprev">${profile.stampImg ? `<img alt="Your stamp" src="${profile.stampImg.src}">` : `<span class="sgnone">No stamp yet</span>`}` +
     `${profile.sigImg ? `<img alt="Your signature" src="${profile.sigImg.src}">` : `<span class="sgnone">No signature yet</span>`}</div>` +
     `<p class="hint">Signed by <b>${esc(profile.name || "—")}</b>${profile.cert ? " · cert # " + esc(profile.cert) : ""} · ${fmtDate(Date.now())} · report number ${revising ? `<b>${esc(rp.no)} Rev. ${rp.rev + 1}</b>` : "<b>given when you sign</b> (the next one from your account)"}.</p>` +
-    `<p class="hint">Signing locks the report: the forms, soil logs, test holes and job info can't change. To change it later, start a revision — every signed version is kept.</p>`;
+    `<p class="hint">Signing locks the report: the forms, soil logs, test holes and job info can't change. To change it later, Unlock to edit and sign again — it keeps the same report number and replaces the signed PDF.</p>`;
   h += `<p class="sgmsg" id="signMsg" hidden></p>`;
-  $("signBody").innerHTML = h; $("signGo").textContent = revising ? `Sign revision ${rp.rev + 1}` : "Sign & finalize"; $("signGo").disabled = !!block.length; }
+  $("signBody").innerHTML = h; $("signGo").textContent = "Sign & finalize"; $("signGo").disabled = !!block.length; }
 $("signBody").addEventListener("click", ev => { const b = ev.target.closest("[data-go]"); if(!b) return; const g = b.dataset.go; $("signDlg").hidden = true;
   if(g === "settings") openSettings(); if(g === "signin") openAccount(); if(g === "job") openJob(false); if(g === "map") setMode("map");
   if(g === "review"){ if(curMode() !== "finalize") setMode("finalize"); const n = finFields.findIndex(F => F.req && F.get() === ""); if(n >= 0) feOpen(n); } });
@@ -6326,8 +6402,7 @@ $("signBody").addEventListener("input", ev => { if(ev.target.id === "signReason"
 function signMsg(t, bad){ const m = $("signMsg"); if(!m) return; m.hidden = !t; m.textContent = t || ""; m.classList.toggle("bad", !!bad); }
 async function doSign(){
   const st = signState; if(!st || st.block.length) return;
-  const rp = meta.report, revising = st.revising, reason = revising ? ($("signReason").value || "").trim() : "";
-  if(revising && !reason){ signMsg("Write the reason for this revision first — it's printed on the report.", true); $("signReason").focus(); return; }
+  const rp = meta.report, revising = st.revising, reason = "";
   if(st.warn.length && !confirm(`${st.warn.length} thing${st.warn.length > 1 ? "s" : ""} still need${st.warn.length > 1 ? "" : "s"} a look (listed under “Check these”). Sign anyway?`)) return;
   if(!navigator.onLine){ signMsg("No signal — signing needs a connection. Try again when you have one.", true); return; }
   const btn = $("signGo"); btn.disabled = true; signMsg("Signing…");
@@ -6338,14 +6413,14 @@ async function doSign(){
     const {pages} = await reportPages(); await decoratePages(pages, info);
     const pdf = pdfBytes(pages), file = repFile(no, rev);
     if(await IDB.put(`rpt:${meta.jobId}:${rev}`, {pdf, no, rev, at, reason, file}) === false) throw new Error("Couldn't save the signed PDF on this device");
-    meta.report = {no, rev, at, state: "signed", versions: [...((rp && rp.versions) || []), {rev, at, reason}]};
+    meta.report = {no, rev, at, state: "signed", versions: [{rev, at}]};   // only the latest signed PDF counts (user: no revision tracking)
     undo.length = redo.length = 0; touched(); jobLastSaved = ""; await jobsSaveCurrent();
     const r = await JOBS.get(meta.jobId); if(r) await JOBS.put({...r, reps: [...new Set([...(r.reps || []), rev])], repDirty: [...new Set([...(r.repDirty || []), rev])]});
     if(typeof syncSoon === "function") syncSoon(800);
     if(finOpen()) renderFin();
     $("signT").textContent = "Signed";
     $("signBody").innerHTML = `<p class="sgok">✓ Report <b>${esc(repName(meta.report))}</b> is signed and locked.</p>` +
-      `<p class="hint">The signed PDF is kept with this job (Review → Signed reports) and backed up to your account. The job now shows as <b>Completed</b>.</p>` +
+      `<p class="hint">The signed PDF is kept with this job (Review → Download PDF, or Documents) and backed up to your account. The job now shows as <b>Completed</b>.</p>` +
       `<div class="row"><button type="button" class="btn" id="signSend">Send report</button><button type="button" class="btn alt" id="signDl">Download the PDF</button></div>`;
     $("signGo").hidden = true; $("signX").textContent = "Done"; $("signX").classList.remove("alt");
   } catch(e){ signMsg(e.status === 401 ? "You're signed out — sign in, then try again." : (e.message || "Couldn't sign the report") + (navigator.onLine ? "" : " (no signal)"), true); btn.disabled = false; } }
@@ -6367,9 +6442,9 @@ async function downloadSigned(rev){ const r = await signedPDF(rev);
   save(r.pdf, r.file || repFile(r.no || meta.report.no, rev), "application/pdf"); }
 async function openReports(){ const rp = meta.report; if(!rp) return;
   const rec = meta.jobId ? await JOBS.get(meta.jobId) : null, dirty = new Set((rec && rec.repDirty) || []);
-  const vs = [...(rp.versions || [])].reverse();
-  $("repBody").innerHTML = `<p class="hint">Every signed version of this report is kept${typeof ACC !== "undefined" && ACC.user ? " on this device and in your account" : " on this device"}. The newest is the current report.</p>` +
-    `<ul class="replist">${vs.map((v, i) => `<li><div><div class="rlt"><b>${esc(rp.no)}${v.rev > 1 ? " Rev. " + v.rev : ""}</b>${i === 0 && rp.state === "signed" ? `<i class="jst done">current</i>` : i === 0 ? "" : `<i class="jst">replaced</i>`}</div>` +
+  const vs = [...(rp.versions || [])].reverse().slice(0, 1);   // just the current signed PDF
+  $("repBody").innerHTML = `<p class="hint">The signed report is kept${typeof ACC !== "undefined" && ACC.user ? " on this device and in your account" : " on this device"}.</p>` +
+    `<ul class="replist">${vs.map((v, i) => `<li><div><div class="rlt"><b>${esc(rp.no)}</b>${i === 0 && rp.state === "signed" ? `<i class="jst done">current</i>` : i === 0 ? "" : `<i class="jst">replaced</i>`}</div>` +
       `<span>Signed ${new Date(v.at).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"})}${typeof ACC !== "undefined" && ACC.user ? (dirty.has(v.rev) ? " · not backed up yet" : " · backed up") : ""}</span>` +
       `${v.reason ? `<span>Reason: ${esc(v.reason)}</span>` : ""}</div><button type="button" class="btn alt sm" data-rdl="${v.rev}">Download</button></li>`).join("")}</ul>`;
   $("repDlg").hidden = false; }
@@ -6418,7 +6493,7 @@ $("imgFile").addEventListener("change", async () => { const f = $("imgFile").fil
 const LINK_PH = "[link]";
 let sendSt = null;
 function sendTexts(how, link){ const rp = meta.report, where = [meta.address, meta.address2].filter(Boolean).join(", ");
-  const subj = `Soil evaluation report ${rp.no}${rp.rev > 1 ? " (Revision " + rp.rev + ")" : ""}${where ? " – " + where : ""}`;
+  const subj = `Soil evaluation report ${rp.no}${where ? " – " + where : ""}`;
   const me = [profile.name, profile.company, profile.phone].filter(Boolean).join("\n");
   const body = how === "link" ? `Hello,\n\nHere is the soil evaluation report ${repName(rp)}${where ? " for " + where : ""}:\n${link || LINK_PH}\n\nThe link opens the signed PDF.\n\n${me}`
     : `Hello,\n\nAttached is the soil evaluation report ${repName(rp)}${where ? " for " + where : ""}.\n\n${me}`;
@@ -6522,9 +6597,9 @@ async function renderDocs(){
   const rp = meta.report, docs = [...(meta.docs || [])].reverse(), map = await IDB.get(mapKey(), Infinity), signedIn = typeof ACC !== "undefined" && ACC.user;
   const rec = await JOBS.get(meta.jobId), dirty = new Set((rec && rec.docDirty) || []);
   let h = `<h4>Signed reports</h4>`;
-  if(rp && (rp.versions || []).length) h += `<ul class="replist">${[...rp.versions].reverse().map((v, i) => `<li><span class="dic pdf">PDF</span><div><div class="rlt"><b>${esc(rp.no)}${v.rev > 1 ? " Rev. " + v.rev : ""}</b>${i === 0 ? (rp.state === "signed" ? `<i class="jst done">current</i>` : `<i class="jst">revision ${rp.rev + 1} in progress</i>`) : `<i class="jst">replaced</i>`}</div>` +
-      `<span>Signed ${fmtDate(v.at)}${v.reason ? " · " + esc(v.reason) : ""}</span></div><button type="button" class="btn alt sm" data-rdl="${v.rev}">Download</button>${i === 0 && rp.state === "signed" ? `<button type="button" class="btn sm" data-dsend="1">Send</button>` : ""}</li>`).join("")}</ul>`;
-  else h += `<p class="hint">Not signed yet — Review → Sign &amp; finalize. Every signed version is kept here.</p>`;
+  if(rp && (rp.versions || []).length) h += `<ul class="replist">${[...rp.versions].reverse().slice(0, 1).map((v, i) => `<li><span class="dic pdf">PDF</span><div><div class="rlt"><b>${esc(rp.no)}</b>${i === 0 ? (rp.state === "signed" ? `<i class="jst done">current</i>` : `<i class="jst">revision ${rp.rev + 1} in progress</i>`) : `<i class="jst">replaced</i>`}</div>` +
+      `<span>Signed ${fmtDate(v.at)}</span></div><button type="button" class="btn alt sm" data-rdl="${v.rev}">Download</button>${i === 0 && rp.state === "signed" ? `<button type="button" class="btn sm" data-dsend="1">Send</button>` : ""}</li>`).join("")}</ul>`;
+  else h += `<p class="hint">Not signed yet — Review → Sign &amp; finalize. The signed report is kept here.</p>`;
   h += `<h4>Soil map</h4>` + (map ? `<ul class="replist"><li><span class="dic img">MAP</span><div><b>Soil map picture</b><span>${meta.mapSaved ? "Added " + esc(meta.mapSaved) + " · " : ""}${fmtSize(map.jpg.length)} · goes in the report after the forms</span></div><button type="button" class="btn alt sm" data-mapdl="1">Download</button></li></ul>`
     : `<p class="hint">No soil map added yet — Create Map tab → Create map button → Add map to report.</p>`);
   h += `<h4>Files</h4><p class="hint">Site plan, permit application, anything the designer or client sends — a photo, a PDF or any file (10 MB most each). ${signedIn ? "Kept on this device and backed up to your account." : "Kept on this device — sign in to back them up."}</p>`;
@@ -6909,7 +6984,7 @@ function renderORight(){ cancelAnimationFrame(oRightT); oRightT = requestAnimati
   if(m.designerName || m.visitDate) h += `<section><h3>Job</h3>${row("Report goes to", m.designerName)}${row("Site visit", typeof visitText === "function" ? visitText(m, true) : "")}</section>`;
   h += `<section><h3>Test holes</h3>${row("Logged", hs.length ? `${nLog} of ${hs.length}` : "")}` + (hs.length ? `<p class="hint">Click a test hole to open its soil log here.</p>` : `<p class="hint">None yet — Add pin (type Test hole), or Import report.</p>`) + `</section>`;
   h += `<section><h3>Report</h3>` + (rp && rp.state === "signed" ? `${row("Number", repName(rp))}${row("Signed", fmtDate(rp.at))}<div class="row"><button type="button" class="btn sm" data-or="send">Send report</button><button type="button" class="btn alt sm" data-or="docs">Documents</button></div>`
-    : `<p class="hint">${rp && rp.state === "revising" ? `Revision ${rp.rev + 1} in progress.` : "Not signed yet."} Review → Sign &amp; finalize.</p><div class="row"><button type="button" class="btn alt sm" data-or="review">Go to Review</button><button type="button" class="btn alt sm" data-or="docs">Documents</button></div>`) + `</section>`;
+    : `<p class="hint">${rp && rp.state === "revising" ? "Unlocked for changes." : "Not signed yet."} Review → Sign &amp; finalize.</p><div class="row"><button type="button" class="btn alt sm" data-or="review">Go to Review</button><button type="button" class="btn alt sm" data-or="docs">Documents</button></div>`) + `</section>`;
   P.innerHTML = h; requestAnimationFrame(fitTools); }); }
 $("oRight").addEventListener("click", ev => { const b = ev.target.closest("[data-or]"); if(!b) return; const a = b.dataset.or;
   if(a === "job") openJob(false); if(a === "send") openSend(); if(a === "docs") openDocs(); if(a === "review") setMode("finalize"); });

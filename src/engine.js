@@ -525,7 +525,8 @@ function render(){
   if(on("L_townships") && view.z >= LMIN.townships){ ctx.beginPath(); for(const t of store.townships.values()) if(vis(t.bb, e)) trace(t.rings, e, r, true); stroke(P.twp, 1.6, [10, 4, 2, 4]); }
   if(on("L_counties")){ ctx.beginPath(); for(const c of store.counties.values()) if(vis(c.bb, e)) trace(c.rings, e, r, true); stroke(P.ctyHalo, 4.5); stroke(P.cty, 2); }
   // selection & marker
-  if(selected.size){ const field = !EXP && typeof curMode === "function" && curMode() !== "map";
+  const mapTab = !EXP && typeof curMode === "function" && curMode() === "map";   // Create Map tab (user): the subject parcel isn't highlighted on screen
+  if(selected.size && !mapTab){ const field = !EXP && typeof curMode === "function" && curMode() !== "map";
     ctx.beginPath(); for(const f of selected.values()) if(vis(f.bb, e)) trace(f.rings, e, r, true); stroke("rgba(0,0,0,.35)", 4.6); stroke(SUBJECT, 2.6);
     if(field) jobPins(e, r); }
   if(marker && !EXP){ const sx = (marker[0]-e[0])/r, sy = (e[3]-marker[1])/r; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI*2); ctx.fillStyle = "#ff3b30"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.setLineDash([]); ctx.stroke(); }

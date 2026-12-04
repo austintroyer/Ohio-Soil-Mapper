@@ -562,6 +562,9 @@ function addPin(p, label, kind, style){
 }
 
 /* ---- pointer events ---- */
+/* fingers wobble (user, 2026-12-03): on a touch screen the map only starts to pan once a finger has moved SLOP px, and anything shorter is a tap */
+const SLOP = 14; let tDown = null, tMax = 0, tPan = true;
+const tapped = () => tPan ? moved < 6 : tMax < SLOP;
 const mapEl = $("map"), ptrs = new Map(); let pinch = null, moved = 0, loadTimer = 0, drag = null, downAt = null, multi = false;
 const rel = ev => { const b = mapEl.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; };
 const toMap = (px, py) => { const r = resAt(view.z), e = ext(); return [e[0] + px*r, e[3] - py*r]; };
@@ -630,7 +633,7 @@ function orthoSnap(p){
 }
 mapEl.addEventListener("pointerdown", ev => {
   if(ev.button > 0) return;
-  mapEl.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, rel(ev)); moved = 0; pinch = null;
+  mapEl.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, rel(ev)); moved = 0; pinch = null; tDown = rel(ev); tMax = 0; tPan = ev.pointerType === "mouse";
   $("sres").hidden = true; if(follow){ follow = false; setLocBtn(); }
   closeMenu();
   const p = rel(ev);
@@ -648,7 +651,7 @@ mapEl.addEventListener("pointerdown", ev => {
       else { drag = {kind: "body", item: it, before: snap(), start: toMap(p[0], p[1]), orig: it.pts.map(q => q.slice()), lead: it.leader && it.leader.slice(), started: false, wasSel: selId === it.id, glue: gluedEnds(it)};
         if(typeof holeLocked === "function" && holeLocked(it)){ drag.hold = true; drag.armed = false; }   // signed report: its test holes never move (a drag pans the map)
         else if(it.type === "pin" && curMode() !== "map"){ hidePinMenu(); const d0 = drag; drag.hold = true; drag.armed = false;   // field modes: a pin only moves after a press-and-hold
-          setTimeout(() => { if(drag === d0 && !d0.started && moved < 8){ d0.armed = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} note(`Moving ${it.label || "point"} — drag it, then let go`, 2500); } }, 450); }
+          setTimeout(() => { if(drag === d0 && !d0.started && (tPan ? moved < 8 : tMax < SLOP)){ d0.armed = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} note(`Moving ${it.label || "point"} — drag it, then let go`, 2500); } }, 450); }
         if(selId !== it.id){ selId = it.id; selVtx = -1; renderPanel(); } }
       schedule(); return; }
   }
@@ -668,10 +671,10 @@ mapEl.addEventListener("pointermove", ev => {
     if(pinch){ zoomAbout(m[0], m[1], Math.log2(d/pinch.d)); const r = resAt(view.z); view.cx -= (m[0]-pinch.m[0])*r; view.cy += (m[1]-pinch.m[1])*r; }
     pinch = {d, m}; moved += 10; return; }
   if(ptrs.size !== 1 || multi) return;
-  moved += Math.abs(p[0]-prev[0]) + Math.abs(p[1]-prev[1]);
+  moved += Math.abs(p[0]-prev[0]) + Math.abs(p[1]-prev[1]); if(tDown) tMax = Math.max(tMax, Math.hypot(p[0]-tDown[0], p[1]-tDown[1]));
   if(draft && draft.touch && ev.pointerType !== "mouse"){ hover = pointAt(p[0], p[1], ev); schedule(); return; }
   if(drag){
-    if(!drag.started && moved < 5) return;
+    if(!drag.started && (tPan ? moved < 5 : tMax < SLOP)) return;
     if(drag.hold && !drag.armed){ drag = null; mapEl.classList.add("drag"); return; }   // moved before the hold: pan the map instead
     if(!drag.started && !drag.hold && ev.pointerType !== "mouse" && !drag.wasSel && drag.kind === "body"){ drag = null; mapEl.classList.add("drag"); return; }   // touch: first tap selects, then drag
     drag.started = true; const it = drag.item; snapSkip = drag.glue && drag.glue.length ? new Set(drag.glue.map(g => g.L)) : null;
@@ -684,6 +687,7 @@ mapEl.addEventListener("pointermove", ev => {
       it.pts = drag.orig.map(o => [o[0] + ox, o[1] + oy]); if(drag.lead && it.type !== "text") it.leader = [drag.lead[0] + ox, drag.lead[1] + oy]; }
     if(drag && drag.glue && drag.glue.length) applyGlue(it, drag.glue);
     scheduleItems(); if(it.id === selId) renderPropsLive(); return; }
+  if(!tPan){ if(tMax < SLOP) return; tPan = true; const r = resAt(view.z); view.cx -= (p[0]-tDown[0])*r; view.cy += (p[1]-tDown[1])*r; changedSoon(); return; }   // touch: the pan starts here, catching up the slop
   const r = resAt(view.z); view.cx -= (p[0]-prev[0])*r; view.cy += (p[1]-prev[1])*r; changedSoon();
 });
 function rectDrag(it, i, q){   // keep it a rectangle: opposite corner stays, sides keep their directions
@@ -709,7 +713,7 @@ const up = ev => {
       if(curMode() === "evaluate" && d.item.type === "pin"){ if(!d.armed) openPinReport(d.item); }   // Evaluate (user): a tap on a pin opens its soil report
       else if(curMode() !== "map" && d.item.type === "pin"){ if(!d.armed) showPinMenu(d.item); } else if(!wide() && !sheet.classList.contains("open")) sheet.classList.add("open"); }
     schedule(); return; }
-  if(moved < 6){ const ph = tool === "select" && !meas && typeof pastAt === "function" ? pastAt(p[0], p[1]) : null;   // a past test hole from another job
+  if(tapped()){ const ph = tool === "select" && !meas && typeof pastAt === "function" ? pastAt(p[0], p[1]) : null;   // a past test hole from another job
     if(ph){ showPast(ph, ev.clientX, ev.clientY); return; } clickMap(p[0], p[1], ev); }
 };
 mapEl.addEventListener("pointerup", up); mapEl.addEventListener("pointercancel", up);
@@ -804,12 +808,13 @@ function fitTools(){ const t = document.querySelector(".tools"); if(!t) return;
   /* an upright tablet: the search (and the Job info tab's parcel note under it) reaches the round map buttons — they step down below it */
   { const b0 = [...t.children].find(b => b.offsetParent);
     if(b0){ const tr = b0.getBoundingClientRect(); let bot = 0;
-      for(const el of [document.querySelector(".search .sbar"), $("ppBar"), $("evalBar")]){ if(!el || !el.getClientRects().length) continue; const a = el.getBoundingClientRect();
+      for(const el of [document.querySelector(".search .sbar"), $("ppBar")]){ if(!el || !el.getClientRects().length) continue; const a = el.getBoundingClientRect();
         if(a.width && a.right > tr.left - 4 && a.left < tr.right && a.top < tr.bottom + 200) bot = Math.max(bot, a.bottom); }
       if(bot && tr.top < bot + 6) t.style.setProperty("top", Math.round(bot + 10) + "px", "important"); } }
   const bs = [...t.children].filter(b => b.offsetParent); if(bs.length < 2) return;
   const r0 = bs[0].getBoundingClientRect(), gap = parseFloat(getComputedStyle(t).rowGap) || 8, sh = $("sheet"), sr = sh.getBoundingClientRect();
   let limit = innerHeight - 8; if(!wide() && sh.offsetParent && sr.top < innerHeight - 4) limit = Math.min(limit, sr.top - 8);
+  { const eb = $("evalBar"); if(eb && !eb.hidden && eb.getClientRects().length){ const er = eb.getBoundingClientRect(); if(er.left < r0.right && er.right > r0.left) limit = Math.min(limit, er.top - 8); } }   // Evaluate buttons bottom right
   const att = document.querySelector(".attr"); if(att && att.offsetParent){ const ar = att.getBoundingClientRect(); if(ar.left < r0.right && ar.top < limit) limit = Math.min(limit, ar.top - 4); }
   const rows = Math.max(1, Math.floor((limit - r0.top + gap)/(r0.height + gap)));
   if(rows < bs.length){ t.style.gridAutoFlow = "column"; t.style.gridTemplateRows = `repeat(${rows}, auto)`; } }
@@ -966,7 +971,7 @@ function renderProps(){
   box.innerHTML = h;
   if(typeof holeLocked === "function" && holeLocked(it)){   // signed report: the hole's name and place are on it (sign.js)
     for(const el of box.querySelectorAll('[data-k="label"], #pLat, #pLon, [data-act="del"]')) el.disabled = true;
-    box.insertAdjacentHTML("beforeend", `<p class="hint">On signed report ${esc(repName(meta.report))} — its name and place can't change. Review → Start revision to change them.</p>`); }
+    box.insertAdjacentHTML("beforeend", `<p class="hint">On signed report ${esc(repName(meta.report))} — its name and place can't change. Review → Unlock to edit to change them.</p>`); }
   // fade whatever doesn't apply right now
   const fades = () => {
     const f = $("rFillPct"); if(f) f.classList.toggle("off", (st.fill || "none") === "none");

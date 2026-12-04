@@ -104,7 +104,19 @@ function nextHoleName(){ const hs = holes(), last = hs.length ? String(hs[hs.len
   const pre = m[1], low = pre.trim().toLowerCase(); let n = 0;
   for(const h of hs){ const k = /^(.*?)(\d+)\s*$/.exec(String(h.label || "")); if(k && k[1].trim().toLowerCase() === low) n = Math.max(n, +k[2]); }
   return pre + (n + 1); }
-function askHoleName(){ if(reportLocked()){ lockedNote(); return; } const d = $("hnDlg"), inp = $("hnIn"); inp.value = nextHoleName(); d.hidden = false; setTimeout(() => { inp.focus(); inp.select(); }, 30); }
+/* Add test hole (user, 2026-12-03 night): no keyboard — the next name is picked in a list you can scroll for another number; tapping the box
+   brings the keyboard up (the box then sits near the top so the keyboard never covers it) */
+function askHoleName(){ if(reportLocked()){ lockedNote(); return; } const d = $("hnDlg"), inp = $("hnIn"), nx = nextHoleName(); inp.value = nx;
+  const m = /^(.*?)(\d+)\s*$/.exec(nx), used = new Set(holes().map(h => String(h.label || "").trim().toLowerCase())), L = $("hnList"); L.textContent = "";
+  if(m){ const n = +m[2];
+    for(let i = Math.max(1, n - 5); i <= n + 20; i++){ const name = m[1] + i, b = document.createElement("button"); b.type = "button"; b.textContent = name; b.dataset.n = name;
+      const isUsed = used.has(name.toLowerCase()); b.disabled = isUsed; if(isUsed) b.title = "Already used"; b.classList.toggle("on", name === nx); b.setAttribute("aria-pressed", String(name === nx)); L.append(b); } }
+  L.hidden = !m; d.hidden = false; inp.blur();
+  requestAnimationFrame(() => { const on = L.querySelector(".on"); if(on) L.scrollTop = on.offsetTop - L.clientHeight/2 + on.offsetHeight/2; });
+  if(!matchMedia("(pointer: coarse)").matches) setTimeout(() => { inp.focus(); inp.select(); }, 30); }   // computers: type straight away
+$("hnList").addEventListener("click", ev => { const b = ev.target.closest("button[data-n]"); if(!b || b.disabled) return; $("hnIn").value = b.dataset.n;
+  for(const x of $("hnList").querySelectorAll("button")){ x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); } });
+$("hnIn").addEventListener("input", () => { const v = $("hnIn").value.trim().toLowerCase(); for(const x of $("hnList").querySelectorAll("button")){ const on = x.dataset.n.toLowerCase() === v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); } });
 function hnAdd(){ const name = $("hnIn").value.trim() || nextHoleName(); $("hnDlg").hidden = true; gpsStart(fix => gpsPlace(fix, name)); }
 $("hnAdd").addEventListener("click", hnAdd);
 $("hnX").addEventListener("click", () => { $("hnDlg").hidden = true; });
@@ -215,7 +227,7 @@ function openJob(isNew, msg){
     row("Phone #", inp("appPhone", ' inputmode="tel" aria-label="Applicant phone"')) +
     `<div class="clsave"><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client list" : "Save to client list"}</button></div><hr class="jdiv">`;
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl]')) el.disabled = true;
-    $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Start revision to change them.</p>`); }
+    $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Unlock to edit to change them.</p>`); }
   $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Go to Evaluate"; jobTop();
   $("jobDlg").hidden = false; syncPPBar(); setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30);
 }
@@ -452,7 +464,7 @@ const AUTO_SOIL = false;   // soil autofill (row presets, predicted redox, auto 
 const MUN = (list) => list.sort((a, b) => { const p = c => { const m = /^([\d.]+)(YR|Y|R|GY|G|N)\s+([\d.]+)\/(\d+)/.exec(c) || []; const hue = {"5YR": 0, "7.5YR": 1, "10YR": 2, "2.5Y": 3, "5Y": 4}[(m[1] || "") + (m[2] || "")] ?? 5; return hue*1000 + (+m[3] || 0)*10 + (+m[4] || 0); }; return p(a) - p(b); });
 const FORM_COLS = [
   {k: "hz", opts: ["A","Ap","A1","A2","Ap1","Ap2","AB","BA","BE","E","B","Bt","Bt1","Bt2","Bt3","Bt4","Btg","Btg1","Btg2","Bg","Bw","Bx","Btx","BC","BCt","BCx","BCg","C","Cd","Cg","R","O"], other: true},
-  {k: "bot", input: true},
+  {k: "bot", opts: [], other: true, depth: true},   // a list of depths starting just below the horizon's top (user, 2026-12-03 night)
   {k: "matrix", opts: MUN(["10YR 2/1","10YR 3/1","10YR 3/2","10YR 3/3","10YR 3/4","10YR 4/1","10YR 4/2","10YR 4/3","10YR 4/4","10YR 4/6","10YR 5/1","10YR 5/2","10YR 5/3","10YR 5/4","10YR 5/5","10YR 5/6","10YR 6/1","10YR 6/2","10YR 6/3","10YR 6/4","10YR 7/1","2.5Y 4/1","2.5Y 4/2","2.5Y 4/3","2.5Y 4/4","2.5Y 5/2","2.5Y 5/3","2.5Y 5/4","2.5Y 5/5","2.5Y 6/1","7.5YR 4/4","7.5YR 5/4","7.5YR 5/6","7.5YR 5/8","7.5YR 6/6","5YR 5/4"]), other: true},
   {k: "conc", none: true, opts: MUN(["10YR 4/6","10YR 5/6","10YR 5/7","10YR 5/8","10YR 6/6","2.5Y 4/3","2.5Y 4/4","2.5Y 5/4","2.5Y 5/5","7.5YR 4/6","7.5YR 5/6","7.5YR 5/7","7.5YR 5/8","7.5YR 6/6"]), other: true},
   {k: "depl", none: true, opts: MUN(["10YR 5/1","10YR 5/2","10YR 6/1","10YR 6/2","10YR 6/3","10YR 7/1","10YR 7/2","2.5Y 4/2","2.5Y 5/1","2.5Y 5/2","2.5Y 6/1","2.5Y 7/1","5Y 4/6","5Y 5/1"]), other: true},
@@ -467,7 +479,7 @@ const FORM_COLS = [
 const showV = (c, v) => c.up ? String(v).toUpperCase().replace("M/CO", "M/Co") : v;
 let formOther = null;   // {i, col} of a cell switched to typing ("other…")
 function cellHTML(z, i, col){ const c = FORM_COLS[col], v = z ? (z[c.k] ?? "") : "";
-  if(c.k === "bot") return `<input class="c bot" data-z="bot" data-col="${col}" value="${esc(v)}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Bottom depth (in.)">`;
+  if(c.k === "bot" && formOther && formOther.i === i && formOther.col === col) return `<input class="c bot" data-z="bot" data-col="${col}" value="${esc(v)}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Bottom depth (in.)">`;
   if(c.input || (formOther && formOther.i === i && formOther.col === col)) return `<input class="c${c.wide ? " wide" : ""}" data-z="${c.k}" data-col="${col}" value="${esc(v)}" enterkeyhint="next" autocomplete="off" aria-label="${c.k}">`;
   return `<button type="button" class="c pk${c.up ? " up" : ""}" data-z="${c.k}" data-col="${col}" aria-label="${c.k}" aria-haspopup="listbox">${esc(v === "" ? "" : showV(c, v))}</button>`; }
 function focusCell(i, col){ const el = $("logBody").querySelector(`.fz tr[data-i="${i}"] [data-col="${col}"]`); if(!el) return;
@@ -505,7 +517,10 @@ function openPicker(btn){
     items = copySources(it).map((o, k) => { const z = o.field.hz; return {v: String(o.id), l: `${o.label || "Test hole"}${k === 0 ? " (last)" : ""} — ${z.length} horizon${z.length > 1 ? "s" : ""} to ${z[z.length - 1].bot}"`}; }); }
   else if(btn.dataset.lv){ const k = btn.dataset.lv; info = {kind: "lim", k, r: +btn.closest("tr").dataset.r}; cur = (f.lim[k] || {}).v ?? ""; items = [{v: "", l: "—"}, ...limDepthItems(f)]; }
   else { const col = +btn.dataset.col, i = +btn.closest("tr").dataset.i, c = FORM_COLS[col], z = f.hz[i]; info = {kind: "cell", i, col}; cur = z ? String(z[c.k] ?? "") : "";
-    items = [{v: "", l: "—"}, ...(c.none ? [{v: "__none", l: "none"}] : []), ...(cur && !c.opts.includes(cur) ? [{v: cur, l: showV(c, cur)}] : []), ...c.opts.map(o => ({v: o, l: showV(c, o)})), ...(c.other ? [{v: "__other", l: "other…"}] : [])]; }
+    let opts = c.opts;
+    if(c.depth){ const top = i < f.hz.length ? (i ? numOr(f.hz[i - 1].bot) : numOr(z.top)) : (f.hz.length ? numOr(f.hz[f.hz.length - 1].bot) : 0), t0 = Math.floor(top ?? 0);
+      opts = Array.from({length: 72}, (_, k) => String(t0 + 1 + k)); }
+    items = [{v: "", l: "—"}, ...(c.none ? [{v: "__none", l: "none"}] : []), ...(cur && !opts.includes(cur) ? [{v: cur, l: showV(c, cur)}] : []), ...opts.map(o => ({v: o, l: showV(c, o)})), ...(c.other ? [{v: "__other", l: "other…"}] : [])]; }
   placePicker(btn, items, cur, info);
 }
 function pickChoose(v){
@@ -562,7 +577,7 @@ function formSet(i, col, value){   // store a cell's value; a value in a blank r
   const z = f.hz[i]; z[c.k] = value;
   if(c.k === "bot"){ const nx = f.hz[i + 1]; if(nx) nx.top = value; }
   return true; }
-function formNext(i, col){ if(col + 1 < FORM_COLS.length) focusCell(i, col + 1); else focusCell(i + 1, 0); }
+function formNext(i, col){ if(col + 1 < FORM_COLS.length && FORM_COLS[col + 1].k !== "other") focusCell(i, col + 1); else focusCell(i + 1, 0); }   // skips Other soil features (user)
 $("logBody").addEventListener("change", ev => {
   const el = ev.target, tr = el.closest && el.closest(".fz tr[data-i]");
   if(tr && el.dataset.col != null && el.tagName === "SELECT"){ ev.stopImmediatePropagation(); const i = +tr.dataset.i, col = +el.dataset.col;
@@ -903,7 +918,37 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m 
 for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", askHoleName);   // asks for the name first (pre-filled with the next number), then drops it at the GPS spot
-$("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } gpsStart(obsPlace); });
+$("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } openObsPick(); });
+/* Add observation (user, 2026-12-03 night): pick one of your common observations (kept in your evaluator profile — add or remove your own),
+   a well, or a pin you just name. No colours or styles here. Then it drops at the GPS spot. */
+const OBS_DEFAULT = ["Spring", "Tile outlet", "Ditch / swale", "Wet area", "Rock outcrop", "Drainage way"];
+const obsCommon = () => Array.isArray(profile.obsCommon) ? profile.obsCommon : OBS_DEFAULT;
+let obsEditing = false;
+function openObsPick(){ obsEditing = false; $("opName").value = ""; renderObsPick(); $("obsPick").hidden = false; }
+function renderObsPick(){ const L = obsCommon();
+  $("opList").innerHTML = L.map((t, k) => `<button type="button" data-op="${k}">${esc(t)}${obsEditing ? ' <i aria-label="Remove">✕</i>' : ""}</button>`).join("") +
+    (obsEditing ? "" : `<button type="button" class="well" data-op="well"><b>⊗</b> Well</button>`);
+  $("opList").classList.toggle("editing", obsEditing); $("opEdit").textContent = obsEditing ? "Done editing" : "Edit my list";
+  $("opAddRow").hidden = !obsEditing; $("opPinRow").hidden = obsEditing; }
+function obsDrop(label, type){ $("obsPick").hidden = true;
+  gpsStart(fix => { const before = snap(), p = toMerc(fix.lon, fix.lat); let it;
+    if(type === "well"){ it = {id: nextId++, type: "well", pts: [p], style: styleFor("well"), label: "WELL", legend: ""}; items.push(it); }
+    else { it = addPin(p, label, "other", {color: "#0a84ff"}); it.obs = {type: label, note: ""}; }
+    it.gps = {acc: Math.round(fix.acc*3.28)}; selId = it.id; commit(before); changed(); note(`${type === "well" ? "Well" : label} added — GPS ±${it.gps.acc} ft`, 3000); }); }
+$("opList").addEventListener("click", ev => { const b = ev.target.closest("button[data-op]"); if(!b) return; const k = b.dataset.op;
+  if(k === "well"){ obsDrop("Well", "well"); return; }
+  const L = [...obsCommon()];
+  if(obsEditing){ L.splice(+k, 1); profile.obsCommon = L; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderObsPick(); return; }
+  obsDrop(L[+k], "obs"); });
+$("opEdit").addEventListener("click", () => { obsEditing = !obsEditing; renderObsPick(); });
+function opAddCommon(){ const v = $("opNew").value.trim(); if(!v) return; const L = [...obsCommon()]; if(!L.some(x => x.toLowerCase() === v.toLowerCase())) L.push(v);
+  profile.obsCommon = L; saveProfile(); if(typeof syncSoon === "function") syncSoon(); $("opNew").value = ""; renderObsPick(); }
+$("opAdd").addEventListener("click", opAddCommon);
+$("opNew").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); opAddCommon(); } });
+function opPin(){ const v = $("opName").value.trim(); if(!v){ $("opName").focus(); return; } obsDrop(v, "obs"); }
+$("opPin").addEventListener("click", opPin);
+$("opName").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); opPin(); } });
+$("opX").addEventListener("click", () => { $("obsPick").hidden = true; });
 let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form
 function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); requestAnimationFrame(fitTools); if(typeof officeSel === "function") officeSel(); if(typeof deskRender === "function") deskRender(); }
 /* tap a test hole / observation (outside Soil map mode): small box with Open report · Delete; hold & drag moves it */
@@ -1063,12 +1108,14 @@ function finScale(s, ax, ay){   // zoom around a point of the page area (client 
 function openFin(){ if(typeof dockReset === "function") dockReset(); finView().hidden = false; placeFin(); finS = null; finAt = -1; renderFin(false).then(() => { $("finPages").scrollTop = 0; }); }
 function closeFin(){ feClose(); finView().hidden = true; if(typeof dockReset === "function") dockReset(); }
 function placeFin(){ const v = finView(), tb = $("topBar"), wideNow = matchMedia("(min-width: 820px)").matches;
-  v.style.top = (!wideNow && tb && tb.offsetParent ? tb.getBoundingClientRect().bottom + 6 : 0) + "px";
-  v.style.left = wideNow ? ($("sheet").getBoundingClientRect().right + 12) + "px" : "0px"; }
+  /* Review (user, 2026-12-03 night): the report gets the whole screen — on tablets only the stage buttons stay, top left (no side panel, no search) */
+  const office = document.body.classList.contains("office"), mb = $("modeBar");
+  v.style.top = (!wideNow && tb && tb.offsetParent ? tb.getBoundingClientRect().bottom + 6 : wideNow && !office && mb && mb.offsetParent ? mb.getBoundingClientRect().bottom + 8 : 0) + "px";
+  v.style.left = wideNow && office ? ($("sheet").getBoundingClientRect().right + 12) + "px" : "0px"; }
 addEventListener("resize", () => { if(finOpen()){ const fitWas = finS != null && Math.abs(finS - finFit.last) < 0.01; placeFin(); if(fitWas || finS == null) finScale(finFit()); finFit.last = finFit(); feDock(); } });
 /* ---- the editor docked at the bottom: label, a box to type in, and the usual choices; ‹ › walk the page ---- */
 function feOpen(n){ const F = finFields[n]; if(!F) return;
-  if(reportLocked()){ finMsg(`Report ${repName(meta.report)} is signed and locked. Tap Start revision (top) to change it.`); return; }
+  if(reportLocked()){ finMsg(`Report ${repName(meta.report)} is signed and locked. Tap Unlock to edit (top) to change it.`); return; }
   if(F.ro){ finMsg(F.ro); return; }
   finAt = n; for(const b of $("finPages").querySelectorAll(".ff.on")) b.classList.remove("on"); const el = finEl(n); if(el) el.classList.add("on");
   const ed = $("finEd"); ed.hidden = false; $("feLbl").textContent = F.label;

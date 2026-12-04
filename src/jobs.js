@@ -186,13 +186,13 @@ function wideJob(){ return document.body.classList.contains("office") || innerWi
 var ppPhone = false;
 const ppDbl = () => matchMedia("(pointer: coarse)").matches ? "double-tap" : "double-click";
 function syncEditBtn(){ const b = $("jobEdit"); if(!b) return; b.hidden = wideJob(); b.disabled = reportLocked(); b.textContent = "Find parcel";
-  b.title = reportLocked() ? "Signed report — start a revision to change the parcel" : "Show the map to find the job's parcel"; }
+  b.title = reportLocked() ? "Signed report — Review → Unlock to edit to change the parcel" : "Show the map to find the job's parcel"; }
 function syncPPBar(){ const onTab = typeof curMode === "function" && curMode() === "job" && $("jobsPage").hidden, wideNow = wideJob();
   if(wideNow) ppPhone = false;
   const show = onTab && (wideNow || ppPhone), want = show && !reportLocked();
   if(want && !ppOn) startParcelPick(); else if(!want && ppOn) endParcelPick();
   const bar = $("ppBar"); bar.hidden = !show; bar.classList.toggle("need", show && !selected.size);
-  const d = ppDbl(); $("ppMsg").textContent = reportLocked() ? "Signed report — the parcel can't change (Review → Start revision)" :
+  const d = ppDbl(); $("ppMsg").textContent = reportLocked() ? "Signed report — the parcel can't change (Review → Unlock to edit)" :
     selected.size ? `Job parcel selected. ${d[0].toUpperCase() + d.slice(1)} a parcel to add it, or ${d} it again to remove it.` : `Find the job parcel and ${d} it to copy report info (${d} again to remove)`;
   $("ppSel").hidden = wideNow;   // phones: Done goes back to Job info
   if(show && meta.address && !$("q").value) $("q").value = meta.address; syncEditBtn();

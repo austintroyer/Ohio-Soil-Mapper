@@ -4,17 +4,17 @@
    report, and locks the job: forms, soil logs, test holes and job info can't change (the Map tab stays editable — user).
    A later change is a revision with a reason (Revision 2 replaces …); every signed PDF is kept on the device
    (IndexedDB rpt:<jobId>:<rev>) and backed up to the account (sync.js). Status: In progress until signed, then Completed. */
-function repName(r){ return r ? r.no + (r.rev > 1 ? " Rev. " + r.rev : "") : ""; }
+function repName(r){ return r ? String(r.no) : ""; }   // no revision numbers (user, 2026-12-03 night)
 function reportLocked(){ return !!(meta.report && meta.report.state === "signed"); }
 function jobStatus(m){ const r = m && m.report;
   if(r && r.state === "signed") return {done: true, label: "Completed · " + repName(r)};
-  return {done: false, label: r && r.state === "revising" ? `In progress · Revision ${r.rev + 1}` : "In progress"}; }
+  return {done: false, label: "In progress"}; }
 function isHole(it){ return !!it && it.type === "pin" && (it.kind || "hole") === "hole"; }
 function holeLocked(it){ return isHole(it) && reportLocked(); }
-function lockedNote(){ const t = `Report ${repName(meta.report)} is signed and locked — Review → Start revision to change it`; if(finOpen()) finMsg(t); else note(t, 4500); }
+function lockedNote(){ const t = `Report ${repName(meta.report)} is signed and locked — Review → Unlock to edit to change it`; if(finOpen()) finMsg(t); else note(t, 4500); }
 function fmtDate(t){ return new Date(t).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}); }
 function fmtDay(t){ return new Date(t).toLocaleDateString("en-US", {month: "2-digit", day: "2-digit", year: "numeric"}); }
-function repFile(no, rev){ return `Report_${no}${rev > 1 ? "_Rev" + rev : ""}_${fileBase()}.pdf`; }
+function repFile(no){ return `Report_${no}_${fileBase()}.pdf`; }
 
 /* ---- signature / stamp pictures: a photo or file → the paper removed (only the ink stays), edges trimmed, made small ---- */
 async function loadPic(file){
@@ -75,13 +75,13 @@ function sigLayout(sig, stp){
   const shown = lines.slice(0, 8), mid = L.stp ? L.stp.y + L.stp.h/2 : 104;
   L.words = shown.map((t, i) => ({x: tx, y: mid - (shown.length*10)/2 + i*10 + 7.5, t}));
   return L; }
-function revLines(info){ if(info.rev < 2) return [];
+function revLines(info){ return [];   // revisions aren't tracked any more (user)
   const words = `Revision ${info.rev} — replaces report ${info.prev.name} of ${fmtDate(info.prev.at)}. Reason: ${info.reason}`.split(/\s+/), out = []; let line = "";
   for(const wd of words){ const t = line ? line + " " + wd : wd; if(tw(t, 8, true) > 560 && line){ out.push(line); line = wd; if(out.length >= 2) break; } else line = t; }
   if(line && out.length < 2) out.push(line); return out; }
 async function decoratePages(pages, info){
   const sig = await pdfImg(profile.sigImg), stp = await pdfImg(profile.stampImg), L = sigLayout(sig, stp);
-  const label = `Report ${info.no}${info.rev > 1 ? " · Revision " + info.rev : ""}`;
+  const label = `Report ${info.no}`;
   for(const P of pages){
     if(P.form){
       P.text(765, 24, label, 9, {b: true, align: "r"});
@@ -95,7 +95,7 @@ async function decoratePages(pages, info){
   } }
 /* the same, drawn over the Review pages while the report is signed */
 function signedOverlayHTML(){ const rp = meta.report, L = sigLayout(profile.sigImg, profile.stampImg), at = (rp.versions || []).slice(-1)[0] || {at: rp.at};
-  let h = `<span class="t b sgo" style="right:${792 - 765}px;top:${24 - 9*0.8}px;font-size:9px">Report ${esc(rp.no)}${rp.rev > 1 ? " · Revision " + rp.rev : ""}</span>`;
+  let h = `<span class="t b sgo" style="right:${792 - 765}px;top:${24 - 9*0.8}px;font-size:9px">Report ${esc(rp.no)}</span>`;
   if(L.stp) h += `<img class="sgo" alt="" src="${profile.stampImg.src}" style="left:${L.stp.x}px;top:${L.stp.y}px;width:${L.stp.w}px;height:${L.stp.h}px">`;
   for(const l of L.words) h += `<span class="t sgo" style="left:${l.x}px;top:${l.y - 8*0.8}px;font-size:8px">${esc(l.t)}</span>`;
   if(L.sig) h += `<img class="sgo" alt="" src="${profile.sigImg.src}" style="left:${L.sig.x}px;top:${L.sig.y}px;width:${L.sig.w}px;height:${L.sig.h}px">`;
@@ -112,16 +112,17 @@ function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta
   if(rp && rp.state === "signed"){ bar.hidden = false; fab.hidden = true;
     const sent = (meta.sent || []).filter(s => s.rev === rp.rev).slice(-1)[0];
     bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed — report ${esc(repName(rp))}</b><span class="fbd">${fmtDate(rp.at)}${sent ? " · sent" + (sent.to ? " to " + esc(sent.to) : "") : ""}</span>` +
-      `<span class="fbacts"><button type="button" class="btn sm" data-sb="send">Send report</button><button type="button" class="btn alt sm" data-sb="list">Signed reports${(rp.versions || []).length > 1 ? " (" + rp.versions.length + ")" : ""}</button><button type="button" class="btn alt sm" data-sb="rev">Start revision</button></span>`; }
-  else if(rp && rp.state === "revising"){ bar.hidden = false; fab.hidden = false; fab.textContent = `Sign revision ${rp.rev + 1}`;
-    bar.innerHTML = `<b>Revision ${rp.rev + 1} of report ${esc(rp.no)}</b><span class="fbd">${esc(rp.reason || "")}</span><span class="fbacts"><button type="button" class="btn alt sm" data-sb="list">Signed reports</button>` +
-      (rp.base && rp.base === contentHash() ? `<button type="button" class="btn alt sm" data-sb="cancel">Cancel revision</button>` : "") + `</span>`; }
+      `<span class="fbacts"><button type="button" class="btn sm" data-sb="send">Send report</button><button type="button" class="btn alt sm" data-sb="dl">Download PDF</button><button type="button" class="btn alt sm" data-sb="rev">Unlock to edit</button></span>`; }
+  else if(rp && rp.state === "revising"){ bar.hidden = false; fab.hidden = false; fab.textContent = "Sign & finalize";
+    bar.innerHTML = `<b>Report ${esc(rp.no)} unlocked</b><span class="fbd">Make your changes, then Sign &amp; finalize again — it keeps the same number.</span><span class="fbacts">` +
+      (rp.base && rp.base === contentHash() ? `<button type="button" class="btn alt sm" data-sb="cancel">Lock again</button>` : "") + `</span>`; }
   else { bar.hidden = true; bar.textContent = ""; fab.hidden = false; fab.textContent = "Sign & finalize"; } }
 $("finBar").addEventListener("click", ev => { const b = ev.target.closest("[data-sb]"); if(!b) return; const a = b.dataset.sb;
   if(a === "list") openReports();
   if(a === "send") openSend();
-  if(a === "rev"){ $("revIn").value = ""; $("revT").textContent = `Start revision ${meta.report.rev + 1} of report ${meta.report.no}`; $("revDlg").hidden = false; setTimeout(() => $("revIn").focus(), 30); }
-  if(a === "cancel"){ const rp = meta.report; meta.report = {no: rp.no, rev: rp.rev, at: rp.at, state: "signed", versions: rp.versions}; touched(); renderFin(); finMsg(`Revision cancelled — report ${repName(meta.report)} is signed and locked again`); } });
+  if(a === "dl") downloadSigned(meta.report.rev);
+  if(a === "rev"){ meta.report = {...meta.report, state: "revising", reason: "", base: contentHash()}; touched(); renderFin(); finMsg(`Report ${meta.report.no} unlocked — make your changes, then tap Sign & finalize`); }
+  if(a === "cancel"){ const rp = meta.report; meta.report = {no: rp.no, rev: rp.rev, at: rp.at, state: "signed", versions: rp.versions}; touched(); renderFin(); finMsg(`Report ${repName(meta.report)} is signed and locked again`); } });
 function revStart(){ const why = $("revIn").value.trim(); if(!why){ $("revIn").focus(); $("revHint").classList.add("bad"); return; }
   $("revDlg").hidden = true; $("revHint").classList.remove("bad");
   meta.report = {...meta.report, state: "revising", reason: why, base: contentHash()}; touched(); renderFin();
@@ -154,21 +155,19 @@ async function openSign(){
   if(reportLocked()){ lockedNote(); return; }
   feClose(); $("signDlg").hidden = false; $("signBody").innerHTML = `<p class="hint">Checking the report…</p>`; $("signGo").hidden = false; $("signGo").disabled = true; $("signX").textContent = "Cancel"; $("signX").classList.add("alt");
   const rp = meta.report, revising = !!(rp && rp.state === "revising");
-  $("signT").textContent = revising ? `Sign revision ${rp.rev + 1}` : "Sign & finalize";
+  $("signT").textContent = "Sign & finalize";
   const {block, warn} = await signCheck(); signState = {block, warn, revising};
   const li = ([t, go]) => `<li>${go ? `<button type="button" class="sgl" data-go="${go}">${esc(t)}<span aria-hidden="true">›</span></button>` : `<span class="sgl">${esc(t)}</span>`}</li>`;
   let h = "";
   if(block.length) h += `<h4 class="bad">Before you can sign</h4><ul class="sglist blk">${block.map(li).join("")}</ul>`;
   if(warn.length) h += `<h4>Check these</h4><ul class="sglist">${warn.map(li).join("")}</ul><p class="hint">You can still sign with these — tap one to fix it first.</p>`;
   if(!block.length && !warn.length) h += `<p class="sgok">✓ Everything the report needs is filled in.</p>`;
-  if(revising) h += `<h4>Reason for revision ${rp.rev + 1}</h4>` + fld("Printed on the revised report", `<textarea class="inp" id="signReason" rows="2">${esc(rp.reason || "")}</textarea>`) +
-    `<p class="hint">It will say “Revision ${rp.rev + 1} — replaces report ${esc(repName(rp))} of ${fmtDate(rp.at)}”.</p>`;
   h += `<h4>Goes on every page</h4><div class="sgprev">${profile.stampImg ? `<img alt="Your stamp" src="${profile.stampImg.src}">` : `<span class="sgnone">No stamp yet</span>`}` +
     `${profile.sigImg ? `<img alt="Your signature" src="${profile.sigImg.src}">` : `<span class="sgnone">No signature yet</span>`}</div>` +
     `<p class="hint">Signed by <b>${esc(profile.name || "—")}</b>${profile.cert ? " · cert # " + esc(profile.cert) : ""} · ${fmtDate(Date.now())} · report number ${revising ? `<b>${esc(rp.no)} Rev. ${rp.rev + 1}</b>` : "<b>given when you sign</b> (the next one from your account)"}.</p>` +
-    `<p class="hint">Signing locks the report: the forms, soil logs, test holes and job info can't change. To change it later, start a revision — every signed version is kept.</p>`;
+    `<p class="hint">Signing locks the report: the forms, soil logs, test holes and job info can't change. To change it later, Unlock to edit and sign again — it keeps the same report number and replaces the signed PDF.</p>`;
   h += `<p class="sgmsg" id="signMsg" hidden></p>`;
-  $("signBody").innerHTML = h; $("signGo").textContent = revising ? `Sign revision ${rp.rev + 1}` : "Sign & finalize"; $("signGo").disabled = !!block.length; }
+  $("signBody").innerHTML = h; $("signGo").textContent = "Sign & finalize"; $("signGo").disabled = !!block.length; }
 $("signBody").addEventListener("click", ev => { const b = ev.target.closest("[data-go]"); if(!b) return; const g = b.dataset.go; $("signDlg").hidden = true;
   if(g === "settings") openSettings(); if(g === "signin") openAccount(); if(g === "job") openJob(false); if(g === "map") setMode("map");
   if(g === "review"){ if(curMode() !== "finalize") setMode("finalize"); const n = finFields.findIndex(F => F.req && F.get() === ""); if(n >= 0) feOpen(n); } });
@@ -176,8 +175,7 @@ $("signBody").addEventListener("input", ev => { if(ev.target.id === "signReason"
 function signMsg(t, bad){ const m = $("signMsg"); if(!m) return; m.hidden = !t; m.textContent = t || ""; m.classList.toggle("bad", !!bad); }
 async function doSign(){
   const st = signState; if(!st || st.block.length) return;
-  const rp = meta.report, revising = st.revising, reason = revising ? ($("signReason").value || "").trim() : "";
-  if(revising && !reason){ signMsg("Write the reason for this revision first — it's printed on the report.", true); $("signReason").focus(); return; }
+  const rp = meta.report, revising = st.revising, reason = "";
   if(st.warn.length && !confirm(`${st.warn.length} thing${st.warn.length > 1 ? "s" : ""} still need${st.warn.length > 1 ? "" : "s"} a look (listed under “Check these”). Sign anyway?`)) return;
   if(!navigator.onLine){ signMsg("No signal — signing needs a connection. Try again when you have one.", true); return; }
   const btn = $("signGo"); btn.disabled = true; signMsg("Signing…");
@@ -188,14 +186,14 @@ async function doSign(){
     const {pages} = await reportPages(); await decoratePages(pages, info);
     const pdf = pdfBytes(pages), file = repFile(no, rev);
     if(await IDB.put(`rpt:${meta.jobId}:${rev}`, {pdf, no, rev, at, reason, file}) === false) throw new Error("Couldn't save the signed PDF on this device");
-    meta.report = {no, rev, at, state: "signed", versions: [...((rp && rp.versions) || []), {rev, at, reason}]};
+    meta.report = {no, rev, at, state: "signed", versions: [{rev, at}]};   // only the latest signed PDF counts (user: no revision tracking)
     undo.length = redo.length = 0; touched(); jobLastSaved = ""; await jobsSaveCurrent();
     const r = await JOBS.get(meta.jobId); if(r) await JOBS.put({...r, reps: [...new Set([...(r.reps || []), rev])], repDirty: [...new Set([...(r.repDirty || []), rev])]});
     if(typeof syncSoon === "function") syncSoon(800);
     if(finOpen()) renderFin();
     $("signT").textContent = "Signed";
     $("signBody").innerHTML = `<p class="sgok">✓ Report <b>${esc(repName(meta.report))}</b> is signed and locked.</p>` +
-      `<p class="hint">The signed PDF is kept with this job (Review → Signed reports) and backed up to your account. The job now shows as <b>Completed</b>.</p>` +
+      `<p class="hint">The signed PDF is kept with this job (Review → Download PDF, or Documents) and backed up to your account. The job now shows as <b>Completed</b>.</p>` +
       `<div class="row"><button type="button" class="btn" id="signSend">Send report</button><button type="button" class="btn alt" id="signDl">Download the PDF</button></div>`;
     $("signGo").hidden = true; $("signX").textContent = "Done"; $("signX").classList.remove("alt");
   } catch(e){ signMsg(e.status === 401 ? "You're signed out — sign in, then try again." : (e.message || "Couldn't sign the report") + (navigator.onLine ? "" : " (no signal)"), true); btn.disabled = false; } }
@@ -217,9 +215,9 @@ async function downloadSigned(rev){ const r = await signedPDF(rev);
   save(r.pdf, r.file || repFile(r.no || meta.report.no, rev), "application/pdf"); }
 async function openReports(){ const rp = meta.report; if(!rp) return;
   const rec = meta.jobId ? await JOBS.get(meta.jobId) : null, dirty = new Set((rec && rec.repDirty) || []);
-  const vs = [...(rp.versions || [])].reverse();
-  $("repBody").innerHTML = `<p class="hint">Every signed version of this report is kept${typeof ACC !== "undefined" && ACC.user ? " on this device and in your account" : " on this device"}. The newest is the current report.</p>` +
-    `<ul class="replist">${vs.map((v, i) => `<li><div><div class="rlt"><b>${esc(rp.no)}${v.rev > 1 ? " Rev. " + v.rev : ""}</b>${i === 0 && rp.state === "signed" ? `<i class="jst done">current</i>` : i === 0 ? "" : `<i class="jst">replaced</i>`}</div>` +
+  const vs = [...(rp.versions || [])].reverse().slice(0, 1);   // just the current signed PDF
+  $("repBody").innerHTML = `<p class="hint">The signed report is kept${typeof ACC !== "undefined" && ACC.user ? " on this device and in your account" : " on this device"}.</p>` +
+    `<ul class="replist">${vs.map((v, i) => `<li><div><div class="rlt"><b>${esc(rp.no)}</b>${i === 0 && rp.state === "signed" ? `<i class="jst done">current</i>` : i === 0 ? "" : `<i class="jst">replaced</i>`}</div>` +
       `<span>Signed ${new Date(v.at).toLocaleString([], {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"})}${typeof ACC !== "undefined" && ACC.user ? (dirty.has(v.rev) ? " · not backed up yet" : " · backed up") : ""}</span>` +
       `${v.reason ? `<span>Reason: ${esc(v.reason)}</span>` : ""}</div><button type="button" class="btn alt sm" data-rdl="${v.rev}">Download</button></li>`).join("")}</ul>`;
   $("repDlg").hidden = false; }
@@ -268,7 +266,7 @@ $("imgFile").addEventListener("change", async () => { const f = $("imgFile").fil
 const LINK_PH = "[link]";
 let sendSt = null;
 function sendTexts(how, link){ const rp = meta.report, where = [meta.address, meta.address2].filter(Boolean).join(", ");
-  const subj = `Soil evaluation report ${rp.no}${rp.rev > 1 ? " (Revision " + rp.rev + ")" : ""}${where ? " – " + where : ""}`;
+  const subj = `Soil evaluation report ${rp.no}${where ? " – " + where : ""}`;
   const me = [profile.name, profile.company, profile.phone].filter(Boolean).join("\n");
   const body = how === "link" ? `Hello,\n\nHere is the soil evaluation report ${repName(rp)}${where ? " for " + where : ""}:\n${link || LINK_PH}\n\nThe link opens the signed PDF.\n\n${me}`
     : `Hello,\n\nAttached is the soil evaluation report ${repName(rp)}${where ? " for " + where : ""}.\n\n${me}`;
