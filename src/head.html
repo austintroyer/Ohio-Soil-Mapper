@@ -66,6 +66,8 @@ button,input,select,textarea{font:inherit}
 #locate.follow{background:var(--blue);color:#fff}
 .mapnote{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 128px);transform:translateX(-50%);background:rgba(47,36,25,.92);color:#fff;font-size:13px;padding:6px 12px;border-radius:20px;pointer-events:none;white-space:nowrap;z-index:4;max-width:calc(100% - 120px);overflow:hidden;text-overflow:ellipsis}
 .mapnote:empty{display:none}
+.evtip{position:fixed;transform:translateX(-50%);z-index:4;box-sizing:border-box;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);padding:10px 44px 10px 14px;font-size:14px;line-height:1.4}
+.evtip[hidden]{display:none}.evtip .x{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:15px;cursor:pointer}
 .busy{position:absolute;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 128px);background:#fff;font-size:12px;padding:4px 10px;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none;max-width:calc(100% - 80px);z-index:4}
 .busy:empty{display:none}
 .coords{position:absolute;right:10px;bottom:24px;background:rgba(255,255,255,.9);font-size:12px;padding:3px 8px;border-radius:5px;pointer-events:none;font-variant-numeric:tabular-nums}
@@ -423,6 +425,14 @@ details.job .grid2{margin-top:6px}
 .fz th b{font-weight:700}.fz td .c{font-size:15px}.fz tr.blank td{background:#fafafa}
 .fz .k-hz{width:6%}.fz .k-dep{width:9%}.fz .k-mx,.fz .k-cx,.fz .k-dx{width:9%}.fz .k-tx{width:6%}.fz .k-cl{width:6%}.fz .k-fr{width:6.5%}.fz .k-gd{width:5%}.fz .k-sz{width:6%}.fz .k-ty{width:8%}.fz .k-cs{width:7%}.fz .k-ot{width:auto}.fz .k-del{width:3%}
 .fz td.dep{white-space:nowrap}.fz td.dep span,.fz td.dep b{font:15px "Times New Roman",Times,serif}.fz td.dep .c{width:40px;display:inline-block}
+.fz td.dep .dw{display:flex;align-items:center;height:100%;min-height:inherit}.fz td.dep .dw>span{flex:1 1 0;text-align:right;min-width:0}.fz td.dep .dw>b{flex:none;padding:0 2px}
+.fz td.dep .dw>.c{flex:1 1 0;width:auto!important;min-width:0;text-align:left;padding-left:1px;align-self:stretch;height:auto;min-height:38px}.fz td.dep .dw>.c:only-child{text-align:center;padding-left:0}
+.fz td.dep .dw{font:15px "Times New Roman",Times,serif}.fz td.dep .dw>span,.fz td.dep .dw>b,.fz td.dep .dw>.c{font-family:inherit!important;font-size:1em!important}
+@media (max-width:900px){.fz td.dep .dw{font-size:13px}}
+.fz tr.blank td.dep .dw>span,.fz tr.blank td.dep .dw>b{color:#8a8178}
+.frem{min-width:0!important;table-layout:fixed}.frem th{text-align:center;font-size:12px}.hzt.frem td{padding:0;height:auto!important}.hzt.frem textarea.c{display:block;width:100%;height:auto;min-height:52px;resize:vertical;border:0;background:transparent;padding:6px 8px;font:15px "Times New Roman",Times,serif;color:var(--ink);text-align:left;box-sizing:border-box}
+.frem textarea.c:focus{outline:2px solid var(--blue);outline-offset:-2px;background:#eef5ff}
+@media (max-width:700px){.fz td [data-z=matrix],.fz td [data-z=conc],.fz td [data-z=depl]{white-space:nowrap;letter-spacing:-.4px}}
 .flim{min-width:0!important;table-layout:fixed}.flim td.lname{text-align:left;padding-left:6px;font:13px "Times New Roman",serif}.flim th{text-align:center}.tblwrap.lt{margin-top:6px}
 .pickpop{position:fixed;z-index:40;background:#fff;border:1px solid #9a9187;border-radius:7px;box-shadow:0 5px 16px rgba(0,0,0,.28);overflow-y:auto;overscroll-behavior:contain;display:grid;padding:2px}
 .pickpop button{border:0;background:none;text-align:center;font:14px Figtree,system-ui,sans-serif;color:var(--ink);min-height:29px;padding:1px 4px;border-radius:5px;cursor:pointer;white-space:nowrap}
@@ -537,13 +547,13 @@ body:not(.office) .evalbar{top:auto!important;bottom:max(30px,calc(env(safe-area
 #obsPick .row .btn,#hnDlg .row .btn{flex:1}#opEdit{color:var(--blue)}
 .soilhere{position:fixed;z-index:8;min-height:36px;line-height:1.2;padding:8px 14px;border-radius:18px;background:rgba(20,16,12,.85);color:#fff;font:700 15.5px Figtree,system-ui,sans-serif;white-space:normal;max-width:min(62vw,460px);display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 1px 6px rgba(0,0,0,.3)}.soilhere[hidden]{display:none}
 /* Settings as a full page (user, 2026-12-04) */
-#profDlg{padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:rgba(0,0,0,.25)}
-#profDlg .dbox{width:auto!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;border-radius:0!important;flex:1;display:flex;flex-direction:column;padding:0!important}
-body.jdesk.jobsopen #profDlg{left:240px!important}
-#profDlg .sethead{display:flex;align-items:center;gap:10px;padding:12px max(16px,env(safe-area-inset-right)) 12px 16px;border-bottom:1px solid var(--line);padding-top:max(12px,env(safe-area-inset-top))}
-#profDlg .sethead h3{flex:1;margin:0;font-size:20px}#profDlg .sethead .btn{min-height:40px}#profDlg #profBack[hidden]{display:none}
-#profDlg .setbody{flex:1;max-height:none!important;overflow-y:auto!important;padding:16px max(16px,env(safe-area-inset-right)) 24px 16px;align-content:start}
-#profDlg .setbody>*{max-width:720px}
+#profDlg,#ctDlg{padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:rgba(0,0,0,.25)}
+#profDlg .dbox,#ctDlg .dbox{width:auto!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;border-radius:0!important;flex:1;display:flex;flex-direction:column;padding:0!important}
+body.jdesk.jobsopen #profDlg,body.jdesk.jobsopen #ctDlg{left:240px!important}
+#profDlg .sethead,#ctDlg .sethead{display:flex;align-items:center;gap:10px;padding:12px max(16px,env(safe-area-inset-right)) 12px 16px;border-bottom:1px solid var(--line);padding-top:max(12px,env(safe-area-inset-top))}
+#profDlg .sethead h3,#ctDlg .sethead h3{flex:1;margin:0;font-size:20px}#profDlg .sethead .btn,#ctDlg .sethead .btn{min-height:40px}#profDlg #profBack[hidden]{display:none}
+#profDlg .setbody,#ctDlg .setbody{flex:1;max-height:none!important;overflow-y:auto!important;padding:16px max(16px,env(safe-area-inset-right)) 24px 16px;align-content:start}
+#profDlg .setbody>*,#ctDlg .setbody>*{max-width:720px}#ctDlg .setbody{display:grid;gap:12px;margin:0!important}
 .setmenu{display:grid;gap:10px;max-width:720px}
 /* Settings path in the side menu, under Settings (user, 2026-12-04) */
 .jsspath{display:grid;gap:1px;margin:0 0 4px}.jsspath[hidden]{display:none}
@@ -935,7 +945,7 @@ h4.bad{color:var(--red)}
 </head>
 <body>
 <header class="otop" id="oTop" aria-label="Job">
-  <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll" class="bigback" aria-label="Back to all jobs">‹ Back</button><button type="button" id="oJob" title="Rename job"></button></nav><i class="jst" id="oStat"></i></div>
+  <div class="oleft"><img src="icon-192.png" alt=""><nav class="ocrumb" aria-label="Breadcrumb"><button type="button" id="oAll" class="bigback" aria-label="Back to All Jobs">‹ Back</button><button type="button" id="oJob" title="Rename job"></button></nav><i class="jst" id="oStat"></i></div>
   <div class="otabs" role="tablist" aria-label="Workflow"><button type="button" data-mode="job" role="tab">Job info</button><button type="button" data-mode="map" role="tab">Create Map</button><button type="button" data-mode="finalize" role="tab">Review</button></div>
   <div class="ocenter" id="oCenter"></div>
   <div class="oright"><span class="osync" id="oSync"></span><button type="button" class="obtn" id="oSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="obtn" id="oMenu" aria-label="Menu" aria-haspopup="menu" title="Menu">⋯</button></div>
@@ -956,7 +966,7 @@ h4.bad{color:var(--red)}
   </div>
 
   <div class="topbar" id="topBar" role="tablist" aria-label="Workflow">
-    <button type="button" class="more jobsbtn bigback" id="topJobs" aria-label="Back to all jobs" title="Back to all jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5L7.5 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="map" role="tab"><i>3</i>Create Map</button><button type="button" data-mode="finalize" role="tab"><i>4</i>Review</button>
+    <button type="button" class="more jobsbtn bigback" id="topJobs" aria-label="Back to All Jobs" title="Back to all jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5L7.5 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>    <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="map" role="tab"><i>3</i>Create Map</button><button type="button" data-mode="finalize" role="tab"><i>4</i>Review</button>
     <button type="button" class="more" id="topMenu" aria-label="Menu" aria-haspopup="menu">⋯</button>
   </div>
   <div class="holepop pastpop" id="pastPop" hidden role="dialog" aria-label="Past test hole"></div>
@@ -993,6 +1003,7 @@ h4.bad{color:var(--red)}
     <button type="button" id="fitAll" aria-label="Zoom to everything drawn" title="Zoom to everything drawn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
   <div class="mapnote" id="mapnote"></div>
+  <div class="evtip" id="evTip" role="note" hidden><b>Evaluate</b> — tap <b>Add test hole</b> at each hole you dig, <b>Add observation</b> for anything else on the site (a spring, a well, a ditch…), and <b>Add private pin</b> for a note just for you. Private pins never show on the soil map.<button type="button" class="x" aria-label="Close the tip">✕</button></div>
   <div class="ctip" id="ctip" hidden></div>
   <div class="xhair" id="xhair" hidden aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13" fill="none" stroke="#fff" stroke-width="4.5"/><path d="M32 2v20M32 42v20M2 32h20M42 32h20" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="32" r="13" fill="none" stroke="#e8222a" stroke-width="2.2"/><path d="M32 2v20M32 42v20M2 32h20M42 32h20" stroke="#e8222a" stroke-width="2.2" stroke-linecap="round"/><circle cx="32" cy="32" r="2.2" fill="#e8222a"/></svg></div>
   <div class="drawbar" id="drawbar" hidden>
@@ -1012,7 +1023,7 @@ h4.bad{color:var(--red)}
 
 <section class="sheet" id="sheet" aria-label="Drawing tools and map items">
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
-  <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs bigback" id="brandJobs" aria-label="Back to all jobs">‹ Back</button></div>
+  <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs bigback" id="brandJobs" aria-label="Back to All Jobs">‹ Back</button></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
     <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="map" role="tab"><i>3</i>Create Map</button><button type="button" data-mode="finalize" role="tab"><i>4</i>Review</button>
   </div>
@@ -1031,7 +1042,7 @@ h4.bad{color:var(--red)}
 <input type="file" id="importFile" accept=".pdf,application/pdf,image/*" multiple hidden>
 
 <div class="menu" id="fileMenu" role="menu" hidden>
-  <button type="button" role="menuitem" data-act="jobs">All jobs</button>
+  <button type="button" role="menuitem" data-act="jobs">All Jobs</button>
   <button type="button" role="menuitem" data-act="job">Job info</button>
   <button type="button" role="menuitem" data-act="rename">Rename job…</button>
   <button type="button" role="menuitem" data-act="docs">Documents</button>
@@ -1151,10 +1162,11 @@ h4.bad{color:var(--red)}
 </div>
 <div class="dlg" id="ctDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="ctT">
-    <h3 id="ctT">Clients</h3>
-    <div class="ctbar"><label class="jpsearch ctsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="ctQ" type="search" placeholder="Search name, company, email, phone" autocomplete="off" aria-label="Search clients"></label><button type="button" class="btn" id="ctNew">+ New client</button></div>
-    <div id="ctBody" class="ctlist"></div>
-    <div class="row"><button type="button" class="btn" id="ctX">Done</button></div>
+    <div class="sethead"><h3 id="ctT">Clients</h3><button type="button" class="btn sm" id="ctX">Done</button></div>
+    <div class="setbody ctpage">
+      <div class="ctbar"><label class="jpsearch ctsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="ctQ" type="search" placeholder="Search" autocomplete="off" aria-label="Search clients"></label><button type="button" class="btn" id="ctNew">+ New client</button></div>
+      <div id="ctBody" class="ctlist"></div>
+    </div>
   </div>
 </div>
 <div class="dlg" id="ceDlg" hidden>
@@ -1195,13 +1207,13 @@ h4.bad{color:var(--red)}
 <div class="jobspage" id="jobsPage" hidden>
   <aside class="jpside" id="jpSide" aria-label="Sections">
     <div class="jpsbrand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b></div>
-    <nav class="jpsnav"><button type="button" class="on" id="jsAll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>All jobs</button><button type="button" id="jsCt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Clients</button><button type="button" id="jsSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Settings</button><div class="jsspath" id="jsSetPath" hidden></div></nav>
+    <nav class="jpsnav"><button type="button" class="on" id="jsAll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>All Jobs</button><button type="button" id="jsCt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Clients</button><div class="jsspath" id="jsCtPath" hidden></div><button type="button" id="jsSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Settings</button><div class="jsspath" id="jsSetPath" hidden></div></nav>
     <div class="jpsacc" id="jsAcc"></div>
   </aside>
   <div class="jphead">
-    <h1 class="jph1">All jobs</h1>
-    <div class="jptitle"><img src="icon-192.png" alt=""><b>Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsCt" aria-label="Clients" title="Clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-    <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search jobs by name or address" autocomplete="off" aria-label="Search jobs"></label>
+    <h1 class="jph1">All Jobs</h1>
+    <div class="jptitle"><img src="icon-192.png" alt=""><b>All Jobs</b><span class="syncst" id="syncState"></span><button type="button" class="jpacc" id="jobsAcc" hidden>Sign in</button><button type="button" class="jpacc jpgear" id="jobsCt" aria-label="Clients" title="Clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.6.7 2.6 2.2 3 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="jpacc jpgear" id="jobsSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <div class="jpbar"><label class="jpsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="jobsQ" type="search" placeholder="Search" autocomplete="off" aria-label="Search jobs"></label>
       <button type="button" class="btn alt qjbtn" id="jobsQuick" aria-label="Quick job from a phone call" title="Quick job from a phone call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.6 3.2c.4.5.4 1.2-.1 1.7L7.6 9.9a12 12 0 0 0 6.5 6.5l1.5-1.5c.5-.5 1.2-.5 1.7-.1l3.2 2.6c.5.4.6 1.2.1 1.7l-1.6 1.7c-.8.8-2 1.1-3.1.7A18 18 0 0 1 3.5 9.2c-.4-1.1-.1-2.3.7-3.1l1.7-1.6c.5-.5 1.3-.4 1.7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quick job</span></button>
       <button type="button" class="btn" id="jobsNew">+ New job</button></div>
     <div class="jpfilt" id="jobsFilt" role="group" aria-label="Show jobs"><button type="button" data-f="all">All <span></span></button><button type="button" data-f="prog">In progress <span></span></button><button type="button" data-f="done">Completed <span></span></button><span class="jpview" id="jobsView" role="group" aria-label="View"><button type="button" data-v="grid">Grid</button><button type="button" data-v="table">List</button></span></div>
@@ -1212,7 +1224,7 @@ h4.bad{color:var(--red)}
 </div>
 <div class="dlg" id="jobDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="jobT">
-    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm jedit" id="jobEdit" >Find parcel</button><button type="button" class="btn alt sm" id="jobAll" hidden>All jobs</button></div>
+    <div class="loghead"><h3 id="jobT">Job</h3><button type="button" class="btn alt sm jedit" id="jobEdit" >Find parcel</button><button type="button" class="btn alt sm" id="jobAll" hidden>All Jobs</button></div>
     <div id="jobBody" style="display:grid;gap:8px"></div>
     <div class="row jobrow"><button type="button" class="btn alt" id="jobBack">Back to Jobs</button><button type="button" class="btn" id="jobDone">Done</button></div>
   </div>

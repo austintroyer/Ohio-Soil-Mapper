@@ -31,7 +31,7 @@ async function settingsSync(uid){
 /* Settings (user, 2026-12-04): a full page (the dark Ohio Soil Mapper menu stays on the left on the Jobs page) with three sections you tap
    into — Evaluator profile, Preferences, This device */
 let setSec = "";
-const SET_SECS = [["profile", "Evaluator profile", "Your account, name, company, certification, signature and stamp"],
+const SET_SECS = [["profile", "Evaluator profile", "Your name, company, certification, signature and stamp"],
   ["prefs", "Preferences", "Soil report menus, Styles library and Observations library — saved with your account"], ["device", "This device", "Layout, test GPS, install the app, app version"]];
 /* Settings is a tree (user's sketches, 2026-12-04): the tab row shows one level; picking a tab with its own sections opens those as the next
    row ("keeps opening up"); the path shows in the side menu under Settings (and in the title on phones) to jump back up.
@@ -39,14 +39,15 @@ const SET_SECS = [["profile", "Evaluator profile", "Your account, name, company,
    Soil Report Menus (Land Use / Vegetation · Limiting Conditions · …)) · This Device */
 let setPath = [], setLevel = 0;   // setLevel = which row of tabs shows (only one at a time, user 2026-12-04); a big Back goes up a row   // ids from the top, e.g. ["prefs", "menus", "landuse"]; [] = the top row with nothing picked
 const SET_TREE = [
-  {id: "profile", t: "Evaluator Profile", kids: [{id: "details", t: "Profile", h4: "Evaluator profile"}, {id: "sig", t: "Signature & Stamp", h4: "Signature & stamp"}, {id: "account", t: "Account", h4: "Account"}]},
+  {id: "profile", t: "Evaluator Profile", kids: [{id: "details", t: "Profile", h4: "Evaluator profile"}, {id: "sig", t: "Signature & Stamp", h4: "Signature & stamp"}]},
   {id: "prefs", t: "Preferences", kids: [{id: "styles", t: "Styles", lib: "line"}, {id: "obs", t: "Observations", lib: "obs"},
     {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}, {id: "matrix", t: "Matrix Color", h4: "Matrix Color"}, {id: "conc", t: "Concentrations", h4: "Concentrations"}, {id: "depl", t: "Depletions", h4: "Depletions"}]}]},
+  {id: "account", t: "Account", h4: "Account"},   // its own tab (user, 2026-12-04)
   {id: "device", t: "This Device"}];
 const setNode = path => { let list = SET_TREE, n = null; for(const id of path){ n = (list || []).find(x => x.id === id); if(!n) return null; list = n.kids; } return n; };
 function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNode(path)) path.pop();   // the first tab is always picked, at every level (user)
   let n = setNode(path); if(!path.length){ path = [SET_TREE[0].id]; n = SET_TREE[0]; } while(n && n.kids){ path.push(n.kids[0].id); n = n.kids[0]; } setPath = path; }
-const SET_ALIAS = {profile: ["profile", "details"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile", "sig"], account: ["profile", "account"],
+const SET_ALIAS = {profile: ["profile", "details"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile", "sig"], account: ["account"],
   styles: ["prefs", "styles"], obs: ["prefs", "obs"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"]};
 function openSettings(sec){ const deep = typeof sec === "string" && sec; setOpen(deep ? (sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]) : []); setLevel = deep ? setPath.length - 1 : 0;
   renderSettings(); $("profDlg").hidden = false; }
@@ -63,7 +64,7 @@ function renderSettings(){
   h += sigSettingsHTML();
   parts.profile = h; h = "";
   h += `<div class="row"><button type="button" class="btn alt sm" data-set="lib">Styles library</button><button type="button" class="btn alt sm" data-set="obslib">Observations library</button></div>` +
-    `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
+    `<p class="hint">Styles set how lines, areas, pins and labels look on the soil map. Your saved styles and the last style used for each drawing tool${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
   h += `<h4>Land Use / Vegetation</h4>` + fld("Your choices — one per line", `<textarea class="inp" id="setLanduse" rows="${Math.min(14, Math.max(6, landUses().length + 1))}" aria-label="Land use / vegetation choices">${esc(landUses().join("\n"))}</textarea>`) +
     `<p class="hint">These are the choices in the soil log's Land Use / Vegetation list (Type… is always there too).</p><div class="row"><button type="button" class="btn alt sm" data-set="ludef">Back to the standard list</button></div>`;
   h += `<h4>Horizons</h4>` + fld("Your horizon names — one per line", `<textarea class="inp" id="setHzList" rows="${Math.min(14, Math.max(6, hzPrefs().length + 1))}" autocapitalize="none" spellcheck="false" placeholder="e.g.&#10;Ap&#10;Bt1&#10;Bt2" aria-label="Horizon names">${esc(hzPrefs().join("\n"))}</textarea>`) +
@@ -77,8 +78,8 @@ function renderSettings(){
   parts.prefs = h; h = "";
   const lp = layoutPref();
   h += `<div class="fld"><span>Layout</span><div class="seg" role="radiogroup" aria-label="Layout">${[["auto", "Automatic"], ["field", "Field"], ["office", "Office"]].map(([v, l]) => `<label><input type="radio" name="layout" value="${v}"${lp === v ? " checked" : ""}>${l}</label>`).join("")}</div></div>` +
-    `<p class="hint">Field: Job info · Evaluate · Create Map · Review, for phones and tablets on site. Office: Job info · Create Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p><label class="chk"><input type="checkbox" data-set="sim"${simGps ? " checked" : ""}> Simulate GPS (testing) — a blue dot you can drag instead of the real GPS</label>` +
-    `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this phone</button></div><p class="hint">App version ${esc(String(typeof APP_VER !== "undefined" ? APP_VER : "").replace("osm-shell-v", ""))} — new versions load by themselves.</p>`;
+    `<p class="hint">Field: Job info · Evaluate · Create Map · Review, for phones and tablets on site. Office: Job info · Create Map · Review, with each test hole's soil log beside the map. Automatic picks field on touch screens, office on computers${officeAuto() ? " (office here)" : " (field here)"}.</p>` +
+    `<div class="row"><button type="button" class="btn alt sm" data-set="install">Install app on this device</button></div><p class="hint">App version ${esc(String(typeof APP_VER !== "undefined" ? APP_VER : "").replace("osm-shell-v", ""))} — new versions load by themselves.</p>`;
   parts.device = h;
   // split the long pages into the tree's sections by their headings
   const byH4 = html => { const out = {}, re = /<h4>([\s\S]*?)<\/h4>/g; let m, last = null, at = 0, lead = "";
@@ -143,5 +144,5 @@ $("profBody").addEventListener("input", ev => { if(ev.target.id !== "setLanduse"
   try { if(a.length && a.join("|") !== LANDUSE_DEF.join("|")) localStorage.setItem(LANDUSE_KEY, JSON.stringify(a)); else localStorage.removeItem(LANDUSE_KEY); } catch(e){}
   clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });
 let setTplT = 0;
-$("profBody").addEventListener("change", ev => { if(ev.target.name === "certshow"){ profile.certShow = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings(); return; } if(ev.target.name === "limblank"){ try { localStorage.setItem(LIMBLANK_KEY, ev.target.value); } catch(e){} if(typeof syncSoon === "function") syncSoon(); touched(); } if(ev.target.dataset.set === "sim") simSet(ev.target.checked); if(ev.target.name === "layout") setLayout(ev.target.value); });
+$("profBody").addEventListener("change", ev => { if(ev.target.name === "certshow"){ profile.certShow = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings(); return; } if(ev.target.name === "limblank"){ try { localStorage.setItem(LIMBLANK_KEY, ev.target.value); } catch(e){} if(typeof syncSoon === "function") syncSoon(); touched(); } if(ev.target.name === "layout") setLayout(ev.target.value); });
 $("jobsSet").addEventListener("click", openSettings);

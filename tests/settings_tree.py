@@ -8,9 +8,9 @@ def check(ok, what):
   if not ok: fails.append(what)
 ROWS = "[...document.querySelectorAll('#profTabs .strow')].map(r=>[...r.querySelectorAll('button')].map(b=>b.textContent.replace(' ›','')+(b.getAttribute('aria-selected')==='true'?'*':'')))"
 VIS = "(()=>[...document.querySelectorAll('#profTabs button')].every(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&b.contains(t)}))()"
-TOP = ["Evaluator Profile", "Preferences", "This Device"]
+TOP = ["Evaluator Profile", "Preferences", "Account", "This Device"]
 def star(lst, i): return [x + ("*" if k == i else "") for k, x in enumerate(lst)]
-PROF = ["Profile", "Signature & Stamp", "Account"]; PREF = ["Styles", "Observations", "Soil Report Menus"]
+PROF = ["Profile", "Signature & Stamp"]; PREF = ["Styles", "Observations", "Soil Report Menus"]
 MENUS = ["Land Use / Vegetation", "Limiting Conditions", "Horizons", "Matrix Color", "Concentrations", "Depletions"]
 async def main():
   async with async_playwright() as p:
@@ -42,7 +42,9 @@ async def main():
       await pg.tap('#profTabs .stback'); await pg.wait_for_timeout(200)
       check(await pg.evaluate(ROWS) == [star(TOP, 1)], f"{tag}: Back again — the top row, no Back button")
       await pg.tap('#profTabs [data-sid="device"]'); await pg.wait_for_timeout(200)
-      check(await pg.evaluate(ROWS) == [star(TOP, 2)] and "Layout" in await pg.inner_text("#profBody"), f"{tag}: This Device shows its settings")
+      check(await pg.evaluate(ROWS) == [star(TOP, 3)] and "Layout" in await pg.inner_text("#profBody") and "Simulate GPS" not in await pg.inner_text("#profBody") and "this device" in await pg.inner_text("#profBody"), f"{tag}: This Device shows its settings (no Simulate GPS; Install app on this device)")
+      await pg.tap('#profTabs [data-sid="account"]'); await pg.wait_for_timeout(200)
+      check(await pg.evaluate(ROWS) == [star(TOP, 2)] and "Account" in await pg.inner_text("#profBody"), f"{tag}: Account is its own tab")
       await pg.evaluate("openSettings('landuse')"); await pg.wait_for_timeout(200)
       sel = '#jsSetPath [data-sp="prefs"]' if side else '#profT [data-sp="prefs"]'
       await pg.tap(sel); await pg.wait_for_timeout(200)

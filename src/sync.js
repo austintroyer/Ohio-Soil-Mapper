@@ -134,6 +134,6 @@ async function accStart(){
   Clerk.addListener(onUser); onUser();
 }
 function openAccount(){   // signed in: Settings; signed out: Clerk's sign-in window
-  if(ACC.user){ openSettings("profile"); return; }
+  if(ACC.user){ openSettings("account"); return; }
   if(window.Clerk && ACC.ready){ if(typeof Clerk.openSignIn === "function") Clerk.openSignIn({}); else { openSettings("profile"); $("profBody").insertAdjacentHTML("afterbegin", '<div id="accMount"></div>'); Clerk.mountSignIn($("accMount")); } }
   else note(navigator.onLine ? "Sign-in isn't available right now — try again in a moment" : "Sign in needs a connection — your jobs are safe on this phone", 4000); }

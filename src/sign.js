@@ -1,5 +1,5 @@
 /* ============================ Sign & finalize, signed reports (user, 2026-12-03; simplified 2026-12-04) ============================
-   Signing runs a completeness check, then puts the evaluator's own signature + stamp pictures (Settings → Evaluator profile)
+   Signing runs a completeness check, then puts the evaluator's own signature + stamp pictures (Settings → Evaluator Profile → Signature & Stamp)
    and the date on the report. No report numbers, no locking, no revisions (user): signing works with no signal and no sign-in;
    you can keep editing, and Sign again replaces the signed PDF. The signed PDF is kept on the device (IndexedDB rpt:<jobId>:<rev>)
    and backed up to the account when signed in (sync.js). Status: In progress until signed, then Completed. */
@@ -101,8 +101,8 @@ async function signCheck(){
   const block = [], warn = [];
   const withHz = holes().filter(h => h.field && h.field.hz && h.field.hz.length);
   if(!withHz.length) block.push(["No test hole has horizons yet", "review"]);
-  if(!profile.name) block.push(["Your name — Settings → Evaluator profile", "settings"]);
-  if(!profile.cert && useCertNo()) block.push(["Your certification # — Settings → Evaluator profile", "settings"]);
+  if(!profile.name) block.push(["Your name — Settings → Evaluator Profile → Profile", "settings"]);
+  if(!profile.cert && useCertNo()) block.push(["Your certification # — Settings → Evaluator Profile → Profile", "settings"]);
   if(!profile.sigImg) block.push(["Your signature picture — Settings → Evaluator Profile → Signature & Stamp", "settings-sig"]);
   if(!profile.stampImg && useStamp()) block.push(["Your stamp / seal picture — Settings → Evaluator Profile → Signature & Stamp", "settings-sig"]);
   const jm = jobMissing().filter(x => x !== "evaluator name" && x !== "certification #");
@@ -173,7 +173,7 @@ async function downloadSigned(rev){ const r = await signedPDF(rev);
   if(!r){ note(typeof ACC !== "undefined" && ACC.user ? "That signed copy isn't on this device yet and couldn't be fetched — try again with signal" : "That signed copy isn't on this device — sign in to get it from your account", 5000); return; }
   save(r.pdf, repFile(), "application/pdf"); }
 
-/* ---- Settings → Evaluator profile: signature, stamp, wording ---- */
+/* ---- Settings → Evaluator Profile → Signature & Stamp: signature, stamp, wording ---- */
 function sigSettingsHTML(){
   const slot = (k, key, title, none) => { const im = profile[key];
     return `<div class="imgslot"><b>${title}</b><div class="imgprev${im ? "" : " none"}">${im ? `<img alt="${title}" src="${im.src}">` : none}</div>` +

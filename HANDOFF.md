@@ -318,3 +318,19 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - Jobs page ⋯ menu: Rename · Documents · Duplicate · Delete…  (Documents loads that job, stays on the Jobs page).
 - Tablet ‹ Back in the brand bar: 34px tall, 5px inside the bar.
 - Report links (/r/<token>) still open for anything already sent.
+
+## v189 (2026-12-04) — deep-dive answers 12–28
+- "All Jobs" title everywhere; job and client search boxes just say "Search".
+- Normal capitals: tidyMeta() (jobs.js) turns ALL CAPS address / city / applicant / county / township into normal words and punctuates the
+  applicant phone — when a job opens (openJobRec, startView) and on the job cards; county owner names go in tidied.
+- Sign checklist wording: "Settings → Evaluator Profile → Profile".
+- Evaluate tip: a card above the Evaluate buttons (clear of the side panel and map buttons), shown until its ✕ is tapped (KEY-evtip), then never.
+  The panel hint mentions Private pin. No more toast on entering Evaluate.
+- Clients is a full page like Settings; on the Jobs page side menu the open client shows under Clients (#jsCtPath).
+- Simulate GPS: no button anywhere (only the hidden test hook #fileMenu simgps); never kept between visits.
+- Settings: Account is its own top tab (Evaluator Profile · Preferences · Account · This Device); "Install app on this device"; Styles note reworded.
+- Soil log: Date and Method lines at the top (Date: Today / Type…; Method: Pit / Auger / Probe). Holes 2+ start with hole 1's Date, Method and
+  Land Use (ochre), and follow hole 1 while still unchanged (SAME_AS_FIRST). Depth column "0 – 9" on one line, no stray dash in empty rows;
+  Remarks / Risk Factors as a bordered form table; Munsell colors on one line on phones.
+- Not done (user): 17 closing buttons as is, 23 no Private pin in Create Map, 30 R2 contours — remind him later, 31 stale tests tonight.
+- New test: tests/checklist2.py (tablet, tablet upright, phone).

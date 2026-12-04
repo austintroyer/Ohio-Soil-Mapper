@@ -26,7 +26,11 @@ const chromaOf = c => { const m = /\/(\d+)\s*$/.exec(c || ""); return m ? +m[1] 
 const numOr = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
 const holes = () => items.filter(i => i.type === "pin" && (i.kind || "hole") === "hole");
 function newField(){ return {date: new Date().toLocaleDateString("en-US", {month: "numeric", day: "numeric", year: "2-digit"}), method: "auger", landuse: "", landform: "Upland", position: "", slope: "", shape: "", hz: [], lim: {}, remarks: "", sug: ["date", "landform"]}; }
-function fieldOf(it){ if(!it.field) it.field = newField(); const f = it.field; f.hz = f.hz || []; f.lim = f.lim || {}; return f; }
+/* the second and later test holes start with the first hole's Date, Method and Land Use / Vegetation (user, 2026-12-04) */
+const SAME_AS_FIRST = ["date", "method", "landuse"];
+function fieldOf(it){ if(!it.field){ it.field = newField(); const first = holes().find(o => o !== it && o.field);
+    if(first) for(const k of SAME_AS_FIRST) if(first.field[k]){ it.field[k] = first.field[k]; if(!it.field.sug.includes(k)) it.field.sug.push(k); } }
+  const f = it.field; f.hz = f.hz || []; f.lim = f.lim || {}; return f; }
 const isSug = (z, k) => (z.sug || []).includes(k);
 const unSug = (z, k) => { if(z.sug) z.sug = z.sug.filter(x => x !== k); };
 
@@ -163,15 +167,14 @@ function gpsPlace(fix, name, tapped){
 $("gpsX").addEventListener("click", gpsStop);
 
 
-/* ---- simulated GPS for testing on a computer: a draggable blue dot that "Test hole here" and "My location" use ---- */
-let simGps = (() => { try { return localStorage.getItem(KEY + "-simgps") === "1"; } catch(e){ return false; } })(), simDrag = null;
+/* ---- simulated GPS, for the automatic tests only (no button in the app — user, 2026-12-04): a draggable blue dot used instead of the GPS.
+   Never kept between visits, so the real GPS is always back after a reload. ---- */
+let simGps = false, simDrag = null; try { localStorage.removeItem(KEY + "-simgps"); } catch(e){}
 function simPlace(p){ p = p || [view.cx, view.cy]; const [lat, lon] = llOf(p); me = {x: p[0], y: p[1], acc: 3, lat, lon, fake: true}; schedule(); }
-function simSet(on){ simGps = on; try { localStorage.setItem(KEY + "-simgps", on ? "1" : "0"); } catch(e){}
+function simSet(on){ simGps = on;
   if(on){ if(watchId !== null){ navigator.geolocation.clearWatch(watchId); watchId = null; } simPlace(); note("Simulated GPS on — drag the blue TEST GPS dot, then tap Add test hole", 5000); }
   else { me = null; follow = false; setLocBtn(); schedule(); note("Simulated GPS off — using the real GPS again"); autoLocate(); }
   $("simItem").textContent = (on ? "✓ " : "") + "Simulate GPS (testing)"; }
-$("simItem").textContent = (simGps ? "✓ " : "") + "Simulate GPS (testing)";
-if(simGps) setTimeout(() => simPlace(), 0);
 const simHit = ev => { if(!simGps || !me || !me.fake) return false; const b = mapEl.getBoundingClientRect(), r = resAt(view.z), e = ext();
   const sx = (me.x - e[0])/r + b.left, sy = (e[3] - me.y)/r + b.top; if(Math.hypot(ev.clientX - sx, ev.clientY - sy) >= (ev.pointerType === "mouse" ? 16 : 26)) return false;
   return !hitTest(ev.clientX - b.left, ev.clientY - b.top, 10); };   // a test hole or other point under the dot wins the tap
@@ -494,29 +497,36 @@ $("logBody").addEventListener("keydown", ev => { const el = ev.target.closest &&
 $("logBody").addEventListener("focusout", ev => { const el = ev.target.closest && ev.target.closest("[data-sto]"); if(el && siteOther) setTimeout(() => { if(siteOther === el.dataset.sto) siteOtherDone(el); }, 0); });
 
 /* the site lines of the form, at the top of the soil log (user, 2026-12-04): filled in from the map (ochre) and changed with a tap */
-const SITE_TOP = [["landuse", "Land Use / Vegetation"], ["landform", "Landform"], ["position", "Position on Landform"], ["slope", "Percent Slope"], ["shape", "Shape of Slope"]];
+const SITE_TOP = [["date", "Date"], ["landuse", "Land Use / Vegetation"], ["landform", "Landform"], ["position", "Position on Landform"], ["method", "Method"], ["slope", "Percent Slope"], ["shape", "Shape of Slope"]];   // Date and Method added (user, 2026-12-04)
+const METHODS = [["pit", "Pit"], ["auger", "Auger"], ["probe", "Probe"]];
+const todayShort = () => new Date().toLocaleDateString("en-US", {month: "numeric", day: "numeric", year: "2-digit"});
 const SLOPES = ["0-2", "2-6", "6-12", "12-18", "18-25", "25-35", "35-50"];
 /* the Land Use / Vegetation choices are the evaluator's own — Settings → Preferences (user, 2026-12-04) */
 const LANDUSE_KEY = KEY + "-landuse", LANDUSE_DEF = ["Hay field", "Corn field", "Soybean stubble", "Crop field", "Pasture", "Mowed grass", "Lawn", "Woods", "Brush", "Fallow field"];
 function landUses(){ try { const a = JSON.parse(localStorage.getItem(LANDUSE_KEY) || "null"); if(Array.isArray(a) && a.length) return a; } catch(e){} return LANDUSE_DEF.slice(); }
 let siteOther = null;   // the site line being typed into (land use "type…")
-function siteTopHTML(f){ const sug = k => (f.sug || []).includes(k), cell = ([k, label]) => { const v = f[k] ?? "", shown = k === "slope" && v !== "" ? String(v).replace(/%$/, "") : v;
+function siteTopHTML(f){ const sug = k => (f.sug || []).includes(k), cell = ([k, label]) => { const v = f[k] ?? "", shown = k === "slope" && v !== "" ? String(v).replace(/%$/, "") : k === "method" ? ((METHODS.find(m => m[0] === String(v).toLowerCase()) || [])[1] || v) : v;
     const box = siteOther === k ? `<input class="sv inp" data-sto="${k}" value="${esc(v)}" autocomplete="off" enterkeyhint="done" aria-label="${label}">`
       : `<button type="button" class="sv${sug(k) ? " sug" : ""}${v === "" ? " empty" : ""}" data-st="${k}" aria-label="${label}: ${esc(shown || "not set")}">${esc(shown) || "&nbsp;"}</button>`;
     return `<div class="sl"><span>${label}:</span>${box}</div>`; };
-  return `<div class="sitetop"><div>${SITE_TOP.slice(0, 3).map(cell).join("")}</div><div>${SITE_TOP.slice(3).map(cell).join("")}</div></div>`; }
+  return `<div class="sitetop"><div>${SITE_TOP.slice(0, 4).map(cell).join("")}</div><div>${SITE_TOP.slice(4).map(cell).join("")}</div></div>`; }
 function openSitePicker(btn){ const k = btn.dataset.st, f = fieldOf(logHole()), cur = String(f[k] ?? "");
   if(k === "slope"){ openKeypad(btn, {title: "Percent slope", value: cur.replace(/%$/, "")}, t => siteSet("slope", t)); return; }   // straight to the small keypad (user, 2026-12-04)
+  if(k === "method"){ placePicker(btn, [{v: "", l: "—"}, ...METHODS.map(([v, l]) => ({v, l}))], cur.toLowerCase(), {kind: "site", k}); return; }
+  if(k === "date"){ const t = todayShort(); placePicker(btn, [{v: "__other", l: "Type…"}, ...(cur && cur !== t ? [{v: cur, l: cur}] : []), {v: t, l: `Today (${t})`}, {v: "", l: "—"}], cur, {kind: "site", k}); return; }
   const opts = k === "landuse" ? landUses() : k === "landform" ? LANDFORMS : k === "position" ? POSITIONS : k === "shape" ? SHAPES : SLOPES;
   const other = {v: "__other", l: k === "slope" ? "other…" : k === "landuse" ? "Custom…" : "type…"};
   const items = [...(k === "landuse" ? [other] : []), {v: "", l: "—"}, ...(cur && !opts.some(o => o.toLowerCase() === cur.toLowerCase()) ? [{v: cur, l: cur}] : []), ...opts.map(o => ({v: o, l: o})), ...(k === "landuse" ? [] : [other])];   // land use: Custom… first (user, 2026-12-04)
   placePicker(btn, items, opts.find(o => o.toLowerCase() === cur.toLowerCase()) || cur, {kind: "site", k}); }
-function siteSet(k, v){ const f = fieldOf(logHole()); f[k] = v; if(f.sug) f.sug = f.sug.filter(x => x !== k); logChanged(true); }
+function siteSet(k, v){ const it = logHole(), f = fieldOf(it); f[k] = v; if(f.sug) f.sug = f.sug.filter(x => x !== k);
+  if(SAME_AS_FIRST.includes(k) && holes()[0] === it)   // changed on the first hole: the other holes that still have the copied value follow it
+    for(const o of holes().slice(1)) if(o.field && (o.field.sug || []).includes(k)) o.field[k] = v;
+  logChanged(true); }
 function renderForm(it, f){
   const body = $("logBody"), keep = body.scrollTop;
   const rowHTML = (z, i, blank) => { const top = blank ? (i > f.hz.length ? "" : f.hz.length ? f.hz[f.hz.length - 1].bot : "0") : (i ? f.hz[i - 1].bot : (z.top !== "" && z.top != null ? z.top : "0"));
     let r = `<tr data-i="${i}"${blank ? ' class="blank"' : ""}>`;
-    FORM_COLS.forEach((c, col) => { r += c.k === "bot" ? `<td class="dep"><span>${esc(top ?? "")}</span><b>-</b>${cellHTML(z, i, col)}</td>` : `<td>${cellHTML(z, i, col)}</td>`; });
+    FORM_COLS.forEach((c, col) => { r += c.k === "bot" ? `<td class="dep"><div class="dw">${top !== "" && top != null ? `<span>${esc(top)}</span><b>–</b>` : ""}${cellHTML(z, i, col)}</div></td>` : `<td>${cellHTML(z, i, col)}</td>`; });   // top – bottom on one line; no stray dash in empty rows (user, 2026-12-04)
     return r + `<td class="x">${blank ? "" : `<button type="button" data-a="delhz" aria-label="Delete row ${i + 1}">✕</button>`}</td></tr>`; };
   $("logCopy").hidden = !!f.hz.length || !copySources(it).length;
   let h = siteTopHTML(f) + `<div class="tblwrap"><table class="hzt fz"><colgroup><col class="k-hz"><col class="k-dep"><col class="k-mx"><col class="k-cx"><col class="k-dx"><col class="k-tx"><col class="k-cl"><col class="k-fr"><col class="k-gd"><col class="k-sz"><col class="k-ty"><col class="k-cs"><col class="k-ot"><col class="k-del"></colgroup><thead>` +
@@ -531,7 +541,8 @@ function renderForm(it, f){
   LIMS.forEach(([k, name], r) => { const l = f.lim[k] || {}, v = l.v ?? "", known = ["", "__deep", "n/a"].includes(v) || tops.includes(String(v));
     h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><input class="c lv" data-lv="${k}" value="${esc(limOf(f, k).blank ? "" : limOf(f, k).v)}" placeholder="${esc(limDefault(f))}" inputmode="${matchMedia("(pointer: coarse)").matches ? "none" : "decimal"}" enterkeyhint="next" autocomplete="off" aria-label="${name} depth (in.)"></td>`+
       `<td><input class="c wide" data-ln="${k}" value="${esc(l.note || "")}" autocomplete="off" aria-label="${name} notes"></td></tr>`; });
-  h += `</tbody></table></div>` + fld("Remarks / risk factors", `<textarea class="inp" data-f="remarks" rows="2">${esc(f.remarks || "")}</textarea>`);
+  h += `</tbody></table></div>` +   // remarks in the same form style as the tables above (user, 2026-12-04)
+    `<div class="tblwrap lt"><table class="hzt frem"><thead><tr><th><b>Remarks / Risk Factors</b></th></tr></thead><tbody><tr><td><textarea class="c wide" data-f="remarks" rows="2" aria-label="Remarks / risk factors">${esc(f.remarks || "")}</textarea></td></tr></tbody></table></div>`;
   // no Site details section at the bottom any more (user, 2026-12-04): the site lines are at the top; county / township / lot are on Job info
   const warn = checks(f); if(warn.length) h += `<div class="warn">${warn.map(w => `<p>⚠ ${esc(w)}</p>`).join("")}</div>`;
   body.innerHTML = h; body.scrollTop = keep;
@@ -815,9 +826,23 @@ function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m 
   if(m !== "job"){ ppPhone = false; $("jobDlg").hidden = true; if(typeof marker !== "undefined") marker = null; }   // the red search dot goes away after Job info (user)   // Job info belongs to the Job info tab (user)   // computers: Job info is the Job info tab's own column
   if(m === "job"){ if(typeof selId !== "undefined" && selId != null){ selId = null; selVtx = -1; if(typeof propsOpenFor !== "undefined") propsOpenFor = null; renderPanel(); schedule(); } if(typeof hidePinMenu === "function") hidePinMenu(); if($("holePop")) $("holePop").hidden = true; if($("pastPop")) $("pastPop").hidden = true; openJob(false); }
   if(m !== "job" && typeof autoLocate === "function") autoLocate();   // the blue dot in Evaluate, Create Map and Review's map
-  if(m === "evaluate") note("Site evaluation: Add test hole at each hole, or Add observation for anything else you see", 4000);
+  evTipShow();
   if(m === "finalize") openFin();
   if(m === "map") note("Soil map: draw the map, then Create map → Add map to report.", 5000); }
+/* the Evaluate tip (user, 2026-12-04): shown the first times you open Evaluate and it stays until you close it with ✕ — then never again */
+const EVTIP_KEY = KEY + "-evtip";
+function evTipShow(){ const t = $("evTip"); let seen = false; try { seen = localStorage.getItem(EVTIP_KEY) === "1"; } catch(e){}
+  t.hidden = seen || curMode() !== "evaluate"; if(t.hidden) return;
+  // just above the Evaluate buttons (and above the "In <soil>" tag when it shows), centred on them — never over the map buttons
+  const bar = $("evalBar").getBoundingClientRect(), sh = $("soilHere"), a = sh && !sh.hidden && sh.offsetParent ? sh.getBoundingClientRect() : bar;
+  const sp = $("sheet").getBoundingClientRect(), side = innerWidth >= 700 && sp.width && sp.right < innerWidth*0.7 && sp.top < bar.top ? sp.right : 0;   // tablets: keep clear of the side panel
+  const L0 = side + 12, R0 = innerWidth - 12;
+  t.style.width = Math.min(440, R0 - L0) + "px"; const w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = Math.max(L0 + w/2, Math.min(R0 - w/2, bar.left + bar.width/2)) + "px"; t.style.top = Math.max(8, Math.min(a.top, bar.top) - h - 10) + "px"; }
+new MutationObserver(() => { if(!$("evTip").hidden) evTipShow(); }).observe($("soilHere"), {attributes: true, attributeFilter: ["hidden"]});
+$("evTip").addEventListener("click", ev => { if(!ev.target.closest(".x")) return; try { localStorage.setItem(EVTIP_KEY, "1"); } catch(e){} $("evTip").hidden = true; });
+addEventListener("resize", () => { if(!$("evTip").hidden) evTipShow(); });
+setTimeout(evTipShow, 0);
 for(const bar of ["modeBar", "topBar"]) $(bar).addEventListener("click", ev => { const b = ev.target.closest("button[data-mode]"); if(b){ hidePinMenu(); setMode(b.dataset.mode); } });
 $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", askHoleName);   // asks for the name first (pre-filled with the next number), then drops it at the GPS spot

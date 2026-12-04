@@ -20,9 +20,13 @@ function renderContacts(){
         `<span class="ctn"><b>${esc(c.name || c.company || c.email || "Client")}</b><span>${esc([c.name ? c.company : "", c.email || c.phone, ctPick ? [c.addr, c.addr2].filter(Boolean).join(", ") : ""].filter(Boolean).join(" · "))}</span></span></button>` +
         (ctPick ? `<button type="button" class="btn sm" data-ctpick="${esc(c.id)}">Pick</button>` : "") +
         (open ? `<div class="ctmore"><div class="ctacts"><button type="button" class="btn alt sm" data-cted="${esc(c.id)}">Edit</button></div>` +
-          `${c.note ? `<p class="hint">${esc(c.note)}</p>` : ""}<p class="hint"><b>Jobs</b> — ${js.length ? "" : "none yet (pick them on a job’s Job info, or send them a report)"}</p>` +
+          `${c.note ? `<p class="hint">${esc(c.note)}</p>` : ""}<p class="hint"><b>Jobs</b> — ${js.length ? "" : "none yet (pick them as the applicant in a job’s Job info)"}</p>` +
           (js.length ? `<ul class="ctjobs">${js.map(r => `<li><button type="button" data-ctjob="${esc(r.id)}"><b>${esc(r.name)}</b><span>${esc(jobStatus(r.data.meta).label)}</span></button></li>`).join("")}</ul>` : "") + `</div>` : "") + `</div>`; }).join("")
-    : `<p class="jempty">${all.length ? "No client matches “" + esc(q) + "”." : "No clients yet — tap <b>+ New client</b>. Save homeowners, designers and contractors once and fill them into jobs from then on."}</p>`; }
+    : `<p class="jempty">${all.length ? "No client matches “" + esc(q) + "”." : "No clients yet — tap <b>+ New client</b>. Save homeowners, designers and contractors once and fill them into jobs from then on."}</p>`; ctPathSync(); }
+/* Clients is a full page like Settings (user, 2026-12-04); on the Jobs page's side menu the path shows under Clients: the open client */
+function ctPathSync(){ const P = $("jsCtPath"); if(!P) return; const sideOn = document.body.classList.contains("jdesk") && document.body.classList.contains("jobsopen");
+  const c = ctOpenId && ctById(ctOpenId); P.hidden = !sideOn || $("ctDlg").hidden || !c;
+  P.innerHTML = c ? `<button type="button" aria-current="true" style="padding-left:18px">${esc(c.name || c.company || c.email || "Client")}</button>` : ""; }
 function ctEdit(c){ c = c || {}; $("ceT").textContent = c.id ? "Edit client" : "New client"; $("ceDel").hidden = !c.id; $("ceDlg").dataset.id = c.id || "";
   for(const k of ["email", "phone", "addr", "addr2", "note"]) $("ce_" + k).value = c[k] || "";
   $("ce_name").value = c.name && c.company ? `${c.name} (${c.company})` : c.name || c.company || "";   // one Name / company box (user); older contacts' company folds in
@@ -41,7 +45,7 @@ $("ctBody").addEventListener("click", async ev => { const b = ev.target.closest(
   if(b.dataset.ctjob){ $("ctDlg").hidden = true; closeJobs(); if(b.dataset.ctjob !== meta.jobId) await openJobRec(b.dataset.ctjob); } });
 $("ctQ").addEventListener("input", renderContacts);
 $("ctNew").addEventListener("click", () => ctEdit({}));
-$("ctX").addEventListener("click", () => { $("ctDlg").hidden = true; ctPick = null; });
+$("ctX").addEventListener("click", () => { $("ctDlg").hidden = true; ctPick = null; ctPathSync(); });
 $("ceGo").addEventListener("click", ctSave);
 $("ceX").addEventListener("click", () => { $("ceDlg").hidden = true; ceDone = null; });
 $("ceDel").addEventListener("click", () => { const id = $("ceDlg").dataset.id, c = ctById(id); if(!c || !confirm(`Delete ${ctLabel(c)} from your clients? Jobs keep their name.`)) return;

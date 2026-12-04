@@ -52,6 +52,7 @@ async function openJobRec(id){
   if($("finView") && !$("finView").hidden) closeFin();
   loadProject(r.data); meta.jobId = r.id;
   jobLastSaved = JSON.stringify({meta: r.data.meta, items: r.data.items, subject: r.data.subject});
+  if(tidyMeta(meta)){ jobLastSaved = ""; touched(); }
   applyMode(); if(curMode() === "finalize") openFin();
   if(curMode() === "job" && document.body.classList.contains("office")) openJob(false); else if(document.body.classList.contains("office")) $("jobDlg").hidden = true;
   note(`Opened ${r.name}`, 2500); }
@@ -69,7 +70,7 @@ async function openJobs(){
   if(typeof syncSet === "function") syncSet(syncMsg || ""); }
 /* status (user): In progress until the report is signed, then Completed */
 let jobsFilter = (() => { try { const f = localStorage.getItem(KEY + "-jobsfilter") || "all"; return f === "visits" ? "all" : f; } catch(e){ return "all"; } })();
-const recMeta = r => (r.data && r.data.meta) || {};
+const recMeta = r => { const m = {...((r.data && r.data.meta) || {})}; tidyMeta(m); return m; };   // shown tidied (normal capitals, phone punctuated)
 function renderJobs(){ jmClose();
   const q = $("jobsQ").value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
   const hay = r => { const m = recMeta(r), rp = m.report; return [r.name, r.sub, m.name, m.address, m.address2, m.client, m.parcel, m.county, m.township, m.appPhone, String(m.appPhone || "").replace(/\D/g, ""), m.note].join(" ").toLowerCase(); };
@@ -83,14 +84,14 @@ function renderJobs(){ jmClose();
   for(const b of $("jobsView").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.v === (table ? "table" : "grid"));
   $("jobsBody").classList.toggle("jgrid", desk && !table); $("jobsBody").classList.toggle("jtab", table);
   if(table && list.length){ $("jobsBody").innerHTML = today + `<table class="jtable"><thead><tr><th>Job</th><th>Property</th><th>County</th><th>Status</th><th>Edited</th><th></th></tr></thead><tbody>${list.map(r => { const m = recMeta(r), st = jobStatus(m);
-      return `<tr data-jo="${esc(r.id)}" class="${r.id === meta.jobId ? "cur" : ""}" tabindex="0"><td><b>${esc(r.name)}</b>${m.client && m.client !== r.name ? `<span>${esc(m.client)}</span>` : ""}</td><td>${esc([m.address, m.address2].filter(Boolean).join(", "))}${m.parcel ? `<span>${esc(m.parcel)}</span>` : ""}</td><td>${esc(m.county || "")}</td>` +
+      return `<tr data-jo="${esc(r.id)}" class="${r.id === meta.jobId ? "cur" : ""}" tabindex="0"><td><b>${esc(ncAddr(r.name))}</b>${m.client && m.client !== r.name ? `<span>${esc(m.client)}</span>` : ""}</td><td>${esc([m.address, m.address2].filter(Boolean).join(", "))}${m.parcel ? `<span>${esc(m.parcel)}</span>` : ""}</td><td>${esc(m.county || "")}</td>` +
         `<td><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></td><td>${when(r.updated)}</td>` +
         `<td class="jact"><button type="button" class="jbtn" data-jm="${esc(r.id)}" aria-label="More for ${esc(r.name)}" aria-haspopup="menu" title="More">${JICON.more}</button></td></tr>`; }).join("")}</tbody></table>`; return; }
-  $("jobsBody").innerHTML = today + (list.length ? list.map(r => { const m = (r.data && r.data.meta) || {};
+  $("jobsBody").innerHTML = today + (list.length ? list.map(r => { const m = recMeta(r);
       const addr = [m.address, m.address2].filter(Boolean).join(", "), phone = m.quick && m.appPhone ? m.appPhone : "";
       const st = jobStatus(m);
       return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">${desk ? jobThumb(r) : ""}
-        <div class="jc"><div class="jt"><b>${esc(r.name)}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc((r.sub || "").replace(addr + " · ", "").replace((m.address || "\u0000") + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
+        <div class="jc"><div class="jt"><b>${esc(ncAddr(r.name))}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc(ncAddr(r.sub || "").replace(addr + " · ", "").replace((m.address || "\u0000") + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
         <button type="button" class="jbtn" data-jm="${esc(r.id)}" aria-label="More for ${esc(r.name)}" aria-haspopup="menu" title="More">${JICON.more}</button></div>`; }).join("")
     : `<p class="jempty">${!jobsList.length ? "No jobs yet — tap <b>+ New job</b> to start one." : words.length && !found.length ? "No job matches “" + esc(q) + "”." : jobsFilter === "done" ? "No completed jobs" + (words.length ? " match “" + esc(q) + "”" : " yet — a job is completed once its report is signed") + "." : "No jobs in progress" + (words.length ? " match “" + esc(q) + "”" : "") + "."}</p>`);
 }
@@ -253,7 +254,17 @@ const ppLook = new Map();   // parcel id → {twp, owner} (undefined while looki
 function ppLookup(f){ if(ppLook.has(f.id)) return ppLook.get(f.id); const rec = {}; ppLook.set(f.id, rec);
   rec.p = Promise.all([twpAtParcel(f), ownerOf(f.a.County, f.a.LocalParcelID).catch(() => ""), addrPtsIn(f).catch(() => [])]).then(([twp, owner, pts]) => { rec.twp = twp || ""; rec.owner = owner || ""; rec.pts = pts || []; rec.done = true; return rec; }); return rec; }
 /* "817  SYLVAN SHORES DR  SOUTH VIENNA 45369" → street "817 Sylvan Shores Dr", line 2 "South Vienna, OH 45369" (the statewide layer has no separate city/ZIP fields) */
-const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV","PO","RR","LLC"]);
+const ADDR_UP = new Set(["N","S","E","W","NE","NW","SE","SW","SR","US","CR","TR","TWP","II","III","IV","PO","RR","LLC","OH"]);
+/* normal capitals everywhere (user, 2026-12-04): anything in ALL CAPS (county records, older jobs) reads as normal words — "12 OAK RD" → "12 Oak Rd" */
+const allCaps = s => /[A-Z]{2}/.test(String(s || "")) && !/[a-z]/.test(String(s || ""));
+const ncAddr = s => allCaps(s) ? addrCase(s) : s;
+const ncName = s => allCaps(s) ? titleCase(s).replace(/\b(Llc|Inc|Ii|Iii|Iv|Jr|Sr)\b/g, w => /^(Jr|Sr)$/.test(w) ? w : w.toUpperCase()).replace(/\bMc([a-z])/g, (m, c) => "Mc" + c.toUpperCase()) : s;
+/* a job's details tidied when it opens: normal capitals, and phone numbers punctuated (user, 2026-12-04) */
+function tidyMeta(m){ let ch = false; const set = (k, v) => { if(v !== m[k]){ m[k] = v; ch = true; } };
+  for(const k of ["address", "address2", "appAddr", "appAddr2"]) if(m[k]) set(k, ncAddr(m[k]));
+  for(const k of ["client", "county", "township"]) if(m[k]) set(k, ncName(m[k]));
+  if(m.appPhone && typeof fmtPhone === "function") set("appPhone", fmtPhone(m.appPhone));
+  return ch; }
 const addrCase = t => titleCase(t).replace(/\b[A-Za-z]+\b/g, w => ADDR_UP.has(w.toUpperCase()) ? w.toUpperCase() : w);
 function situsParts(raw){
   const segs = String(raw || "").trim().split(/\s{2,}/).map(clean).filter(Boolean); if(!segs.length) return {street: "", line2: ""};
@@ -293,7 +304,7 @@ async function fillFromParcels(fs, meta){   // meta: where to write (a scratch c
   put("township", uniq(look.map(r => r.twp)).join(", "));
   // the applicant is usually the owner (user): owner name from the county records, mailing address when it reads like a real one
   const own = look[0].owner;
-  if(own && !meta.clientId) put("client", own);
+  if(own && !meta.clientId) put("client", ncName(own));
   const mail = fs.map(f => mailParts(f.a.MailAddressAll)).find(Boolean);
   if(mail && !meta.clientId){ put("appAddr", mail.street); put("appAddr2", mail.line2); }
   return got; }

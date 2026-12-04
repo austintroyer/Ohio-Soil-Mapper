@@ -92,7 +92,7 @@ let viewTimer = 0;
 function saveView(){ clearTimeout(viewTimer); viewTimer = setTimeout(() => { try { localStorage.setItem(KEY + "-view", JSON.stringify({cx: view.cx, cy: view.cy, z: view.z})); } catch(e){} }, 500); }
 function startView(){
   let ok = false;
-  try { const p = JSON.parse(localStorage.getItem(KEY + "-project") || "null"); if(p && p.items){ loadProject(p); ok = !!p.view; } } catch(e){}
+  try { const p = JSON.parse(localStorage.getItem(KEY + "-project") || "null"); if(p && p.items){ loadProject(p); ok = !!p.view; try { if(tidyMeta(meta)) setTimeout(touched, 0); } catch(e){} } } catch(e){}   // normal capitals, phone punctuated (jobs.js)
   try { const v = JSON.parse(localStorage.getItem(KEY + "-view") || "null"); if(v && isFinite(v.cx)){ view = v; ok = true; } } catch(e){}
   if(!ok) fit(OHIO, 9, 20); else changed();
 }
@@ -885,7 +885,7 @@ function renderPanel(){
   $("sumS").textContent = [meta.address || meta.parcel || "", selected.size ? "subject parcel set" : ""].filter(Boolean).join(" · ") || (parts.length ? (parts.length > 3 ? parts.slice(3).join(" · ") : "Tap an item to edit it") : (curMode() === "map" ? "Import a soil report or start drawing" : "No test holes yet"));
   { const P = $("props"); if(P.parentNode !== $("more")) $("more").prepend(P); }   // the settings box may sit inside the list (tablets/phones) — take it out before the list is rebuilt
   const L = $("ilist"); L.textContent = "";
-  if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : (document.body.classList.contains("office") ? "No test holes yet. On <b>Create Map</b>, use <b>Add pin</b> (type Test hole), or <b>Import report</b>. Holes shot in the field on a phone show up here." : "Tap <b>Add test hole</b> at each test hole, or <b>Add observation</b> for anything else you see on the site.")}</p>`; }
+  if(!items.length){ L.innerHTML = `<p class="empty">${curMode() === "map" ? "Import a soil report to drop its test holes on the map, or pick a tool above and draw." : (document.body.classList.contains("office") ? "No test holes yet. On <b>Create Map</b>, use <b>Add pin</b> (type Test hole), or <b>Import report</b>. Holes shot in the field on a phone show up here." : "Tap <b>Add test hole</b> at each test hole, <b>Add observation</b> for anything else you see on the site, or <b>Add private pin</b> for a note just for you (it never shows on the soil map).")}</p>`; }
   const groups = [["pin", "Test holes and points"], ["well", "Wells"], ["area", "Soil areas"], ["line", "Lines"], ["dim", "Dimensions"], ["text", "Labels"]];
   for(const [g, title] of groups){
     const list = items.filter(i => g === "area" ? closedType(i.type) : i.type === g); if(!list.length) continue;
