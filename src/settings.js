@@ -1,7 +1,7 @@
 /* ============================ Settings: account, evaluator profile, preferences (user, 2026-12-02) ============================
    One screen (⋯ → Settings…, or the gear on the Jobs page). The evaluator profile and preferences are saved to the account
    so every signed-in device gets them; device-only things (test GPS, install) stay on the device. */
-const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", emailTpl: KEY + "-emailtpl", limBlank: KEY + "-limblank", landuse: KEY + "-landuse"};
+const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", emailTpl: KEY + "-emailtpl", limBlank: KEY + "-limblank", landuse: KEY + "-landuse", hzlist: KEY + "-hzlist"};
 function setSnapshot(){ const o = {}; for(const [k, ls] of Object.entries(SET_KEYS)){ try { const v = localStorage.getItem(ls); if(v != null) o[k] = v; } catch(e){} } return o; }
 function setApply(o){   // write account settings onto this device and into the running app
   for(const [k, ls] of Object.entries(SET_KEYS)) if(o[k] != null) try { localStorage.setItem(ls, o[k]); } catch(e){}
@@ -41,13 +41,13 @@ let setPath = [];   // ids from the top, e.g. ["prefs", "menus", "landuse"]; [] 
 const SET_TREE = [
   {id: "profile", t: "Evaluator Profile", kids: [{id: "details", t: "Profile", h4: "Evaluator profile"}, {id: "sig", t: "Signature & Stamp", h4: "Signature & stamp"}, {id: "numbers", t: "Report Numbers", h4: "Report numbers"}, {id: "account", t: "Account", h4: "Account"}]},
   {id: "prefs", t: "Preferences", kids: [{id: "styles", t: "Styles", lib: "line"}, {id: "obs", t: "Observations", lib: "obs"},
-    {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}]},
+    {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}]},
     {id: "email", t: "Email", h4: "Email settings"}]},
   {id: "device", t: "This Device"}];
 const setNode = path => { let list = SET_TREE, n = null; for(const id of path){ n = (list || []).find(x => x.id === id); if(!n) return null; list = n.kids; } return n; };
 function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNode(path)) path.pop(); setPath = path; }   // a node with sections shows them as the next row
 const SET_ALIAS = {profile: ["profile", "details"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile", "sig"], numbers: ["profile", "numbers"], account: ["profile", "account"],
-  styles: ["prefs", "styles"], obs: ["prefs", "obs"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], email: ["prefs", "email"]};
+  styles: ["prefs", "styles"], obs: ["prefs", "obs"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], email: ["prefs", "email"]};
 function openSettings(sec){ if(typeof sec === "string" && sec){ setOpen(sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]); } else setPath = [];
   renderSettings(); $("profDlg").hidden = false; }
 const openProfile = openSettings;   // older call sites ("fill in your profile")
@@ -66,6 +66,8 @@ function renderSettings(){
     `<p class="hint">Your saved styles, the last style used for each drawing tool, the map print size and resolution, and which map layers are on${signed ? " are saved to your account." : " are kept with your account once you sign in."}</p>`;
   h += `<h4>Land Use / Vegetation</h4>` + fld("Your choices — one per line", `<textarea class="inp" id="setLanduse" rows="${Math.min(14, Math.max(6, landUses().length + 1))}" aria-label="Land use / vegetation choices">${esc(landUses().join("\n"))}</textarea>`) +
     `<p class="hint">These are the choices in the soil log's Land Use / Vegetation list (Custom… is always there too).</p><div class="row"><button type="button" class="btn alt sm" data-set="ludef">Back to the standard list</button></div>`;
+  h += `<h4>Horizons</h4>` + fld("Your horizon names — one per line", `<textarea class="inp" id="setHzList" rows="${Math.min(14, Math.max(6, hzPrefs().length + 1))}" autocapitalize="none" spellcheck="false" placeholder="e.g.&#10;Ap&#10;Bt1&#10;Bt2" aria-label="Horizon names">${esc(hzPrefs().join("\n"))}</textarea>`) +
+    `<p class="hint">Left empty, you type each horizon name in the soil log. Add names here and the Horizon box becomes a dropdown of them (Type… is always at the top for anything else).</p>`;
   { const lb = limBlankPref(); h += `<h4>Limiting conditions</h4><div class="fld"><span>When one isn't found, fill it in as</span><div class="seg" role="radiogroup" aria-label="Limiting conditions not found">` +
       [["na", "N/A"], ["deep", "&gt; deepest depth"]].map(([v, l]) => `<label><input type="radio" name="limblank" value="${v}"${lb === v ? " checked" : ""}>${l}</label>`).join("") + `</div></div>` +
       `<p class="hint">“&gt; deepest depth” uses the bottom of each test hole's profile, e.g. &gt;60. You can still type a depth (or pick N/A) on any line.</p>`; }
@@ -125,6 +127,9 @@ $("profBody").addEventListener("click", async ev => { const sb = ev.target.close
   if(a === "lib"){ $("profDlg").hidden = true; openLibrary(); }
   if(a === "obslib"){ $("profDlg").hidden = true; openLibrary("obs"); }
   if(a === "install" && window.__installApp) window.__installApp(); });
+$("profBody").addEventListener("input", ev => { if(ev.target.id !== "setHzList") return; const a = ev.target.value.split("\n").map(x => x.trim()).filter(Boolean);
+  try { if(a.length) localStorage.setItem(HZ_LIST_KEY, JSON.stringify(a)); else localStorage.removeItem(HZ_LIST_KEY); } catch(e){}
+  clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });
 $("profBody").addEventListener("input", ev => { if(ev.target.id !== "setLanduse") return; const a = ev.target.value.split("\n").map(x => x.trim()).filter(Boolean);
   try { if(a.length && a.join("|") !== LANDUSE_DEF.join("|")) localStorage.setItem(LANDUSE_KEY, JSON.stringify(a)); else localStorage.removeItem(LANDUSE_KEY); } catch(e){}
   clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });

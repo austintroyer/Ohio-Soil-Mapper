@@ -26,7 +26,7 @@ async def run(b, w, h, mobile, name):
           await pg.fill(sel, v); await pg.press(sel, "Enter"); await pg.wait_for_timeout(40)
       o=f'.fz tr[data-i="{i}"] [data-col="12"]'; await pg.fill(o, ""); await pg.press(o, "Enter"); await pg.wait_for_timeout(40)
     print(name, "lists opened:", len(checks), "| covering the active row:", sum(c["overlap"] for c in checks), "| row off screen:", sum(not c["rowVisible"] for c in checks), "| widths", sorted({c["w"] for c in checks}), "| max height", max(c["h"] for c in checks))
-    await pg.keyboard.press("Escape")
+    await pg.evaluate("document.activeElement && document.activeElement.blur()")   # (Escape would close the log now that Horizon is a typed box)
     for k,v in [("pswt","20"),("awt",">48"),("hpm",""),("bedrock",""),("restrictive",">48")]:
       await pg.fill(f'.flim [data-lv="{k}"]', v); await pg.press(f'.flim [data-lv="{k}"]', "Enter"); await pg.wait_for_timeout(30)
     print("   focus after Enter on last:", await pg.evaluate("document.activeElement.dataset.lv || document.activeElement.tagName"))

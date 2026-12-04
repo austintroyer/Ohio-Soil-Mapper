@@ -23,7 +23,7 @@ async def main():
       await pg.tap('#profTabs [data-sid="styles"]'); await pg.wait_for_timeout(300)
       check(await pg.evaluate(TABS) == ["Styles*", "Observations", "Soil Report Menus", "Email"] and await pg.evaluate("!!document.querySelector('#profBody #libBody .lrow, #profBody #libBody [data-new]')"), f"{tag}: Styles shows the styles library right there")
       await pg.tap('#profTabs [data-sid="menus"]'); await pg.wait_for_timeout(200)
-      check(await pg.evaluate(TABS) == ["Land Use / Vegetation", "Limiting Conditions"], f"{tag}: Soil Report Menus opens the next row ({await pg.evaluate(TABS)})")
+      check(await pg.evaluate(TABS) == ["Land Use / Vegetation", "Limiting Conditions", "Horizons"], f"{tag}: Soil Report Menus opens the next row ({await pg.evaluate(TABS)})")
       await pg.tap('#profTabs [data-sid="landuse"]'); await pg.wait_for_timeout(200)
       check(await pg.evaluate("!!document.getElementById('setLanduse')"), f"{tag}: Land Use / Vegetation shows its list")
       pth = await path(); print("   path:", pth)

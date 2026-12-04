@@ -494,7 +494,7 @@ function siteHTML(it, f){ let h = "";
 const AUTO_SOIL = false;   // soil autofill (row presets, predicted redox, auto limits) is switched off for now; site details still fill in from the map
 const MUN = (list) => list.sort((a, b) => { const p = c => { const m = /^([\d.]+)(YR|Y|R|GY|G|N)\s+([\d.]+)\/(\d+)/.exec(c) || []; const hue = {"5YR": 0, "7.5YR": 1, "10YR": 2, "2.5Y": 3, "5Y": 4}[(m[1] || "") + (m[2] || "")] ?? 5; return hue*1000 + (+m[3] || 0)*10 + (+m[4] || 0); }; return p(a) - p(b); });
 const FORM_COLS = [
-  {k: "hz", opts: ["A","Ap","A1","A2","Ap1","Ap2","AB","BA","BE","E","B","Bt","Bt1","Bt2","Bt3","Bt4","Btg","Btg1","Btg2","Bg","Bw","Bx","Btx","BC","BCt","BCx","BCg","C","Cd","Cg","R","O"], other: true},
+  {k: "hz", opts: [], other: true},
   {k: "bot", opts: [], other: true, depth: true},   // a list of depths starting just below the horizon's top (user, 2026-12-03 night)
   {k: "matrix", opts: MUN(["10YR 2/1","10YR 3/1","10YR 3/2","10YR 3/3","10YR 3/4","10YR 4/1","10YR 4/2","10YR 4/3","10YR 4/4","10YR 4/6","10YR 5/1","10YR 5/2","10YR 5/3","10YR 5/4","10YR 5/5","10YR 5/6","10YR 6/1","10YR 6/2","10YR 6/3","10YR 6/4","10YR 7/1","2.5Y 4/1","2.5Y 4/2","2.5Y 4/3","2.5Y 4/4","2.5Y 5/2","2.5Y 5/3","2.5Y 5/4","2.5Y 5/5","2.5Y 6/1","7.5YR 4/4","7.5YR 5/4","7.5YR 5/6","7.5YR 5/8","7.5YR 6/6","5YR 5/4"]), other: true},
   {k: "conc", none: true, opts: MUN(["10YR 4/6","10YR 5/6","10YR 5/7","10YR 5/8","10YR 6/6","2.5Y 4/3","2.5Y 4/4","2.5Y 5/4","2.5Y 5/5","7.5YR 4/6","7.5YR 5/6","7.5YR 5/7","7.5YR 5/8","7.5YR 6/6"]), other: true},
@@ -511,7 +511,7 @@ const showV = (c, v) => c.up ? String(v).toUpperCase().replace("M/CO", "M/Co") :
 let formOther = null;   // {i, col} of a cell switched to typing ("other…")
 function cellHTML(z, i, col){ const c = FORM_COLS[col], v = z ? (z[c.k] ?? "") : "";
   if(c.k === "bot" && formOther && formOther.i === i && formOther.col === col) return `<input class="c bot" data-z="bot" data-col="${col}" value="${esc(v)}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Bottom depth (in.)">`;
-  if(c.input || (formOther && formOther.i === i && formOther.col === col)) return `<input class="c${c.wide ? " wide" : ""}" data-z="${c.k}" data-col="${col}" value="${esc(v)}" enterkeyhint="next" autocomplete="off" aria-label="${c.k}">`;
+  if(c.input || (c.k === "hz" && !hzPrefs().length) || (formOther && formOther.i === i && formOther.col === col)) return `<input class="c${c.wide ? " wide" : ""}" data-z="${c.k}" data-col="${col}" value="${esc(v)}" enterkeyhint="next" autocomplete="off" aria-label="${c.k}">`;
   return `<button type="button" class="c pk${c.up ? " up" : ""}" data-z="${c.k}" data-col="${col}" aria-label="${c.k}" aria-haspopup="listbox">${esc(v === "" ? "" : showV(c, v))}</button>`; }
 function focusCell(i, col){ const el = $("logBody").querySelector(`.fz tr[data-i="${i}"] [data-col="${col}"]`); if(!el) return;
   if(el.classList.contains("pk")){ el.focus(); openPicker(el); } else { el.focus(); if(el.select) el.select(); } }
@@ -524,9 +524,9 @@ function limDepthItems(f){ const deep = hzDeep(f), set = new Set();
   for(const z of f.hz) for(const v of [z.top, z.bot]) if(v !== "" && v != null && String(v) !== "0") set.add(String(v));
   return [{v: "__deep", l: deep != null ? ">" + deep : ">depth of hole"}, {v: "N/A", l: "N/A"}, ...[...set].sort((a, b) => +a - +b).map(v => ({v, l: v})), {v: "__other", l: "other…"}]; }
 function placePicker(btn, items, cur, info){
-  /* every list in the same order (user, 2026-12-04): Type… at the very top, Build… under it (horizons), the choices, then none and the blank — at the very bottom */
-  if(info.kind !== "copy"){ const sp = v => v === "__other" || v === "__build" || v === "__none" || v === "";
-    items = [...items.filter(o => o.v === "__other").map(o => ({...o, l: "Type…"})), ...items.filter(o => o.v === "__build"), ...items.filter(o => !sp(o.v)), ...items.filter(o => o.v === "__none"), ...items.filter(o => o.v === "")]; }
+  /* every list in the same order (user, 2026-12-04): Type… at the very top, the choices, then none and the blank — at the very bottom */
+  if(info.kind !== "copy"){ const sp = v => v === "__other" || v === "__none" || v === "";
+    items = [...items.filter(o => o.v === "__other").map(o => ({...o, l: "Type…"})), ...items.filter(o => !sp(o.v)), ...items.filter(o => o.v === "__none"), ...items.filter(o => o.v === "")]; }
   const pop = $("pickPop");
   pop.innerHTML = items.map(o => `<button type="button" role="option" data-v="${esc(o.v)}" aria-selected="${o.v === cur && o.v !== ""}">${esc(o.l)}</button>`).join("");
   pop.hidden = false; pickSt = {btn, ...info, at: Date.now()}; btn.classList.add("picking");
@@ -551,16 +551,16 @@ function openPicker(btn){
     items = copySources(it).map((o, k) => { const z = o.field.hz; return {v: String(o.id), l: `${o.label || "Test hole"}${k === 0 ? " (last)" : ""} — ${z.length} horizon${z.length > 1 ? "s" : ""} to ${z[z.length - 1].bot}"`}; }); }
   else if(btn.dataset.lv){ const k = btn.dataset.lv; info = {kind: "lim", k, r: +btn.closest("tr").dataset.r}; cur = (f.lim[k] || {}).v ?? ""; items = [{v: "", l: "—"}, ...limDepthItems(f)]; }
   else { const col = +btn.dataset.col, i = +btn.closest("tr").dataset.i, c = FORM_COLS[col], z = f.hz[i]; info = {kind: "cell", i, col}; cur = z ? String(z[c.k] ?? "") : "";
-    let opts = c.k === "hz" ? hzQuick() : c.opts;
+    let opts = c.k === "hz" ? hzPrefs() : c.opts;
     if(c.depth){ const top = i < f.hz.length ? (i ? numOr(f.hz[i - 1].bot) : numOr(z.top)) : (f.hz.length ? numOr(f.hz[f.hz.length - 1].bot) : 0), t0 = Math.floor(top ?? 0);
       opts = Array.from({length: 72}, (_, k) => String(t0 + 1 + k)); }
-    items = [{v: "", l: "—"}, ...(c.none ? [{v: "__none", l: "none"}] : []), ...(cur && !opts.includes(cur) ? [{v: cur, l: showV(c, cur)}] : []), ...opts.map(o => ({v: o, l: showV(c, o)})), ...(c.k === "hz" ? [{v: "__build", l: "Build…"}] : []), ...(c.other ? [{v: "__other", l: "other…"}] : [])]; }
+    items = [{v: "", l: "—"}, ...(c.none ? [{v: "__none", l: "none"}] : []), ...(cur && !opts.includes(cur) ? [{v: cur, l: showV(c, cur)}] : []), ...opts.map(o => ({v: o, l: showV(c, o)})), ...(c.other ? [{v: "__other", l: "other…"}] : [])]; }
   placePicker(btn, items, cur, info);
 }
 function pickChoose(v){
   if(!pickSt) return; const P = pickSt; closePicker();
   if(P.kind === "fin"){ finAt = P.n; if(v === "__other"){ feOpen(P.n, true); return; }
-    if(v === "__build"){ const n = P.n, F = finFields[n]; openHzBuilder(P.btn, F.get(), name => { finAt = n; feSet(name, true).then(() => feStep(1)); }); return; } feSet(v, true).then(() => feStep(1)); return; }   // Review: same dropdown as the soil log, then on to the next cell
+    feSet(v, true).then(() => feStep(1)); return; }   // Review: same dropdown as the soil log, then on to the next cell
   const f = fieldOf(logHole());
   if(P.kind === "copy"){ const it = logHole(), src = holes().find(o => String(o.id) === v); if(it && src) copyHole(it, src); return; }
   if(P.kind === "site"){ const k = P.k;
@@ -573,7 +573,6 @@ function pickChoose(v){
     if(v === "__other"){ openKeypad(P.btn, {title: "Depth to " + LIMS[P.r][1].toLowerCase() + " (in.)", value: "", na: true, gt: true}, t => put(t)); return; }   // small keypad, not the phone keyboard (user)
     put(v); return; }
   const col = P.col, i = Math.min(P.i, f.hz.length);   // a lower blank row fills the next horizon in order
-  if(v === "__build"){ const z = f.hz[i]; openHzBuilder(P.btn, z ? z.hz : "", n => { formSet(i, col, n); logChanged(true); formNext(i, col); }); return; }   // the horizon builder
   if(v === "__other" && FORM_COLS[col].depth){ openKeypad(P.btn, {title: "Bottom depth (in.)", value: ""}, t => { if(t === "") return; formSet(i, col, t); logChanged(true); formNext(i, col); }); return; }   // small keypad (user)
   if(v === "__other"){ formOther = {i, col}; renderLog(); const el = $("logBody").querySelector(`.fz tr[data-i="${i}"] [data-col="${col}"]`); if(el) el.focus(); return; }
   if(v === "__none") v = "";
@@ -669,48 +668,10 @@ function renderForm(it, f){
   const warn = checks(f); if(warn.length) h += `<div class="warn">${warn.map(w => `<p>⚠ ${esc(w)}</p>`).join("")}</div>`;
   body.innerHTML = h; body.scrollTop = keep;
 }
-/* ---- horizon names (user, 2026-12-04, from the NRCS Field Book v4.0, pp. 2-2 to 2-5): the usual names one tap away, most-used first,
-   and "Build…" — a small panel that puts a name together the book's way: discontinuity number + master + suffixes + subdivision ---- */
-const HZ_COMMON = ["A", "Ap", "Bt1", "Bt2", "Bt3", "BE", "Bx", "Btx", "BC", "BCt", "C"];   // most used in the evaluator's past reports
-const HZ_RECENT_KEY = KEY + "-hzrecent";
-const hzRecent = () => { try { const a = JSON.parse(localStorage.getItem(HZ_RECENT_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } };
-function hzRemember(n){ if(!n) return; const base = new Set([...HZ_COMMON, ...FORM_COLS[0].opts]); if(base.has(n)) return;   // built names join the quick list
-  try { localStorage.setItem(HZ_RECENT_KEY, JSON.stringify([n, ...hzRecent().filter(x => x !== n)].slice(0, 8))); } catch(e){} }
-const hzQuick = () => [...new Set([...hzRecent(), ...HZ_COMMON, ...FORM_COLS[0].opts])];
-const HZB_MASTER = ["O", "A", "E", "B", "C", "R", "AB", "BA", "BE", "BC", "CB", "E/B", "B/E"];
-const HZB_SUF = ["p", "t", "g", "x", "d", "w", "k", "b", "c", "ss"], HZB_MORE = ["a", "e", "i", "h", "s", "o", "q", "r", "m", "n", "y", "z", "f", "ff", "j", "jj", "kk", "yy", "se", "u", "v"];
-const HZB_FIRST = "adehiorstw", HZB_LAST = ["c", "f", "ff", "g", "m", "v", "x"];   // Soil Taxonomy order: t, w… first; c, f, g, m, v, x last; b at the very end
-let hzb = null;
-function hzbParse(v){ const m = /^([2-9])?(E\/B|B\/E|AB|BA|BE|BC|CB|O|A|E|B|C|R)((?:ss|se|ff|jj|kk|yy|[a-z])*)([1-9])?$/.exec(String(v || "").trim());
-  if(!m) return {pre: "", mas: "", suf: [], num: ""};
-  const suf = []; let r = m[3]; while(r){ const two = r.slice(0, 2); if(["ss", "se", "ff", "jj", "kk", "yy"].includes(two)){ suf.push(two); r = r.slice(2); } else { suf.push(r[0]); r = r.slice(1); } }
-  return {pre: m[1] || "", mas: m[2], suf, num: m[4] || ""}; }
-const hzbOk = (sx, mas) => !mas ? true : ["a", "e", "i"].includes(sx) ? mas === "O" : sx === "w" ? mas === "B" : sx === "b" ? mas[0] !== "C" : true;
-function hzbName(st){ if(!st.mas) return ""; const suf = st.suf.filter(x => hzbOk(x, st.mas));
-  const rank = x => x === "b" ? 3 : HZB_LAST.includes(x) ? 2 : HZB_FIRST.includes(x) && x.length === 1 ? 0 : 1;
-  return st.pre + st.mas + [...suf].sort((a, b) => rank(a) - rank(b) || suf.indexOf(a) - suf.indexOf(b)).join("") + st.num; }
-function openHzBuilder(anchor, cur, done){ closeKeypad(); const st = hzbParse(cur); hzb = {anchor, done, st, more: st.suf.some(x => HZB_MORE.includes(x))}; hzbRender(); const el = $("hzb"); el.hidden = false;
-  const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
-  let top = r.bottom + 4; if(top + h > innerHeight - 6) top = Math.max(6, r.top - h - 4); if(top + h > innerHeight - 6) top = Math.max(6, (innerHeight - h)/2);
-  el.style.top = Math.round(top) + "px"; el.style.left = Math.round(Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width/2 - w/2))) + "px";
-  if(anchor.classList) anchor.classList.add("picking"); }
-function closeHzBuilder(){ if(!hzb) return; const a = hzb.anchor; if(a && a.classList) a.classList.remove("picking"); hzb = null; $("hzb").hidden = true; }
-function hzbRender(){ const st = hzb.st, name = hzbName(st), b = (k, v, on, dis, lab) => `<button type="button" data-${k}="${esc(v)}" aria-pressed="${on}"${dis ? " disabled" : ""}>${esc(lab || v)}</button>`;
-  $("hzb").innerHTML = `<div class="hzbh"><span>Horizon</span><b>${esc(name) || "&nbsp;"}</b></div>` +
-    `<div class="hzbl">Master</div><div class="hzbg m">${HZB_MASTER.map(m => b("m", m, st.mas === m, false)).join("")}</div>` +
-    `<div class="hzbl">Suffixes <span>tap one or more</span></div><div class="hzbg s">${HZB_SUF.map(x => b("s", x, st.suf.includes(x), !hzbOk(x, st.mas))).join("")}` +
-      (hzb.more ? HZB_MORE.map(x => b("s", x, st.suf.includes(x), !hzbOk(x, st.mas))).join("") : "") + `<button type="button" data-more="1" class="more">${hzb.more ? "less" : "more…"}</button></div>` +
-    `<div class="hzbl">Subdivision</div><div class="hzbg n">${["", "1", "2", "3", "4", "5"].map(n => b("n", n, st.num === n, false, n || "–")).join("")}</div>` +
-    `<div class="hzbl">Parent material change</div><div class="hzbg n">${["", "2", "3", "4"].map(n => b("p", n, st.pre === n, false, n || "–")).join("")}</div>` +
-    `<div class="hzbf"><button type="button" data-x="1">✕</button><button type="button" data-ok="1" class="ok"${name ? "" : " disabled"}>Use ${esc(name) || "it"}</button></div>`; }
-$("hzb").addEventListener("click", ev => { const t = ev.target.closest("button"); if(!t || !hzb || t.disabled) return; const st = hzb.st, d = t.dataset;
-  if(d.m != null){ st.mas = d.m; st.suf = st.suf.filter(x => hzbOk(x, st.mas)); }
-  else if(d.s != null){ st.suf = st.suf.includes(d.s) ? st.suf.filter(x => x !== d.s) : [...st.suf, d.s]; }
-  else if(d.n != null) st.num = d.n; else if(d.p != null) st.pre = d.p; else if(d.more){ hzb.more = !hzb.more; }
-  else if(d.x){ closeHzBuilder(); return; }
-  else if(d.ok){ const n = hzbName(st), h = hzb; closeHzBuilder(); if(n){ hzRemember(n); h.done(n); } return; }
-  hzbRender(); });
-document.addEventListener("pointerdown", ev => { if(hzb && !$("hzb").contains(ev.target) && ev.target !== hzb.anchor) closeHzBuilder(); }, true);
+/* ---- horizon names (user, 2026-12-04): typed in — unless the evaluator lists their own in Settings → Preferences → Soil Report Menus →
+   Horizons, which then makes a dropdown (Type… always on top). The built-in list and the builder are gone (user). ---- */
+const HZ_LIST_KEY = KEY + "-hzlist";
+function hzPrefs(){ try { const a = JSON.parse(localStorage.getItem(HZ_LIST_KEY) || "[]"); return Array.isArray(a) ? a.filter(Boolean) : []; } catch(e){ return []; } }
 const HZ_MAX = 7;   // the ODH report form has room for 7 horizons (user, 2026-12-04): no more can be added
 const hzFull = () => note(`The report form has room for ${HZ_MAX} horizons — no more can be added.`, 3500);
 const FORM_MIN_ROWS = 3;   // the soil log always opens with at least 3 horizon rows ready (user); one blank row stays after the last horizon
@@ -1318,9 +1279,9 @@ function feOpen(n, typeIt){ const F = finFields[n]; if(!F) return; closePicker()
   if(F.ro){ finMsg(F.ro); return; }
   finAt = n; for(const b of $("finPages").querySelectorAll(".ff.on")) b.classList.remove("on"); const el = finEl(n); if(el) el.classList.add("on");
   /* Review (user, 2026-12-04): a cell with choices opens the same small dropdown as the soil log; a number opens the small keypad */
-  const fOpts = F.depthOpts ? F.depthOpts() : F.k === "hz" ? hzQuick() : F.opts;
+  const fOpts = F.depthOpts ? F.depthOpts() : F.k === "hz" ? (hzPrefs().length ? hzPrefs() : null) : F.opts;
   if(el && !typeIt && !F.remarks && fOpts && fOpts.length && !F.method){ $("finEd").hidden = true; finPad(); const cur = F.get(), o = fOpts.map(x => Array.isArray(x) ? x : [x, x]);
-    const its = [...(o.some(([v]) => v === "") ? [] : [{v: "", l: "—"}]), ...(cur && !o.some(([v]) => v === cur) ? [{v: cur, l: cur}] : []), ...o.map(([v, l]) => ({v, l: l === "" ? "—" : l})), ...(F.k === "hz" ? [{v: "__build", l: "Build…"}] : []), {v: "__other", l: F.depthOpts ? "other…" : "type…"}];
+    const its = [...(o.some(([v]) => v === "") ? [] : [{v: "", l: "—"}]), ...(cur && !o.some(([v]) => v === cur) ? [{v: cur, l: cur}] : []), ...o.map(([v, l]) => ({v, l: l === "" ? "—" : l})), {v: "__other", l: F.depthOpts ? "other…" : "type…"}];
     requestAnimationFrame(() => { finShow(n); requestAnimationFrame(() => placePicker(el, its, cur, {kind: "fin", n, body: $("finPages")})); }); return; }
   if(el && !F.remarks && (NUMK.has(F.k) || F.numeric || F.label === "Percent slope") && matchMedia("(pointer: coarse)").matches){   // also from "other…" in a list $("finEd").hidden = true; finPad();
     requestAnimationFrame(() => { finShow(n); requestAnimationFrame(() => openKeypad(el, {title: F.label, value: F.get() === "NA" ? "" : F.get(), na: !!F.numeric, gt: !!F.numeric}, v => { finAt = n; feSet(v, true).then(() => F.numeric ? feClose() : feStep(1)); }, () => feClose())); }); return; }
