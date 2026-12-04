@@ -6,7 +6,7 @@ function zoneAt(p){
   if(meta.county && COUNTIES.includes(titleCase(meta.county))) return zoneFor(meta.county);
   return latOfY(p[1]) >= 40.1 ? 3734 : 3735;
 }
-const allPts = () => items.flatMap(i => i.leader ? [...i.pts, i.leader] : i.pts).concat([...selected.values()].flatMap(f => f.rings.flat()));
+const allPts = () => items.filter(i => !i.priv).flatMap(i => i.leader ? [...i.pts, i.leader] : i.pts).concat([...selected.values()].flatMap(f => f.rings.flat()));
 
 /* ============================ map sheet (PDF) ============================ */
 /* page layout, in inches */
@@ -108,7 +108,7 @@ function legendEntries(withContours, fr){
   const fb = fr ? [fr.c[0] - fr.wM/2, fr.c[1] - fr.hM/2, fr.c[0] + fr.wM/2, fr.c[1] + fr.hM/2] : null;
   const onPage = it => !fb || it.pts.some(p => p[0] >= fb[0] && p[0] <= fb[2] && p[1] >= fb[1] && p[1] <= fb[3]) || (it.pts.length > 1 && vis(bbox([it.pts]), fb));
   const out = [], seen = new Map();
-  for(const it of items){ if(it.type === "dim" || it.type === "text" || it.noLegend || !onPage(it)) continue;
+  for(const it of items){ if(it.type === "dim" || it.type === "text" || it.noLegend || it.priv || !onPage(it)) continue;
     const cls = closedType(it.type) || isFilledLine(it) ? "area" : it.type, s = it.style;
     const name = (it.legend || "").trim() || LEGEND_DEF(it);
     const key = [name, cls, s.color, s.fill, s.dash, s.shape, s.circle].join("|");

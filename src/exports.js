@@ -15,7 +15,7 @@ function dxfFile(){
   let counts = {parcels: 0, holes: 0, areas: 0, contours: 0};
   for(const f of selected.values()){ for(const r of f.rings) poly("PARCEL-SUBJECT", r, true); text("PARCEL-SUBJECT", f.c, f.a.LocalParcelID || "", 3); }
   for(const f of store.parcels.values()){ if(selected.has(f.id) || !inBox(f.bb)) continue; for(const r of f.rings) poly("PARCELS", r, true); counts.parcels++; }
-  for(const it of items){
+  for(const it of items){ if(it.priv) continue;   // private pins stay out of the designer's files
     if(it.type === "pin"){ const hole = (it.kind || "hole") === "hole", lay = hole ? "TEST-HOLES" : "OBSERVATIONS"; point(lay, it.pts[0]); text(lay, it.pts[0], it.label || (hole ? "TH" : "Observation"), 2, 2.5, 1); if(hole) counts.holes++; }
     else if(it.type === "well"){ point("WELLS", it.pts[0]); text("WELLS", it.pts[0], it.label || "Well", 2, 2.5, 1); }
     else if(closedType(it.type)){ poly("SOIL-AREAS", it.pts, true); counts.areas++; if(it.label) text("SOIL-AREAS", centroid(it.pts), it.label, 3); }
@@ -28,7 +28,7 @@ function dxfFile(){
   return {text: [...head, ...L, "0", "ENDSEC", "0", "EOF"].join("\r\n") + "\r\n", zone, counts}; }
 function csvFile(){ const zone = zoneAt(holes()[0] ? holes()[0].pts[0] : [view.cx, view.cy]), q = s => /[",\n]/.test(s) ? `"${String(s).replace(/"/g, '""')}"` : String(s ?? "");
   const rows = [["Name", "Code", "Longitude", "Latitude", "Ellipsoidal height", "Easting", "Northing", "Description"]];
-  for(const it of items){ if(it.type !== "pin" && it.type !== "well") continue; const [lon, lat] = toLL(...it.pts[0]), [x, y] = lccFwd(lon, lat, zone), hole = it.type === "pin" && (it.kind || "hole") === "hole";
+  for(const it of items){ if((it.type !== "pin" && it.type !== "well") || it.priv) continue; const [lon, lat] = toLL(...it.pts[0]), [x, y] = lccFwd(lon, lat, zone), hole = it.type === "pin" && (it.kind || "hole") === "hole";
     const desc = hole && it.field ? (() => { const s = pastSummary(it.field); return [s.hz, s.lim].filter(Boolean).join(" · "); })() : it.obs ? [it.obs.type, it.obs.note].filter(Boolean).join(": ") : "";
     rows.push([it.label || (hole ? "TH" : "Point"), hole ? "TH" : it.type === "well" ? "WELL" : "OBS", lon.toFixed(8), lat.toFixed(8), "", x.toFixed(3), y.toFixed(3), desc]); }
   return {text: rows.map(r => r.map(q).join(",")).join("\r\n") + "\r\n", zone, n: rows.length - 1}; }

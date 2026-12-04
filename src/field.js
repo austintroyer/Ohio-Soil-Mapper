@@ -976,6 +976,25 @@ $("topMenu").addEventListener("click", openFileMenu);
 $("evHole").addEventListener("click", askHoleName);   // asks for the name first (pre-filled with the next number), then drops it at the GPS spot
 $("tbHole").addEventListener("click", () => askHoleName());   // Create Map toolbar (user, 2026-12-04)
 $("tbObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } openObsPick(); });
+/* Private pin (user, 2026-12-04): readings for the evaluator's own records — e.g. points along a marked gas line — dropped at the GPS spot as a
+   small black ✕. They show on screen (Evaluate and Create Map, to draw over), never on the finished map, the report map, the legend or an export. */
+const PRIV_KEY = KEY + "-privnames";
+const privNames = () => { let a = []; try { a = JSON.parse(localStorage.getItem(PRIV_KEY) || "[]"); } catch(e){} const mine = items.filter(i => i.priv).map(i => i.label).reverse();
+  return [...new Set([...mine, ...a].filter(Boolean))].slice(0, 8); };
+function openPriv(){ if(reportLocked()){ lockedNote(); return; } const L = privNames(); $("prIn").value = L[0] || ""; privChips(); $("privDlg").hidden = false; $("prIn").blur();
+  if(!matchMedia("(pointer: coarse)").matches) setTimeout(() => { $("prIn").focus(); $("prIn").select(); }, 30); }
+function privChips(){ const v = $("prIn").value.trim().toLowerCase(); $("prList").innerHTML = privNames().map(n => `<button type="button" data-pn="${esc(n)}" aria-pressed="${n.toLowerCase() === v}">${esc(n)}</button>`).join(""); }
+$("prList").addEventListener("click", ev => { const b = ev.target.closest("[data-pn]"); if(!b) return; $("prIn").value = b.dataset.pn; privChips(); });
+$("prIn").addEventListener("input", privChips);
+$("prIn").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); privGo(); } });
+$("prX").addEventListener("click", () => { $("privDlg").hidden = true; });
+$("prGo").addEventListener("click", privGo);
+function privGo(){ const name = $("prIn").value.trim() || "Private pin"; $("privDlg").hidden = true;
+  try { const a = [name, ...JSON.parse(localStorage.getItem(PRIV_KEY) || "[]").filter(x => x.toLowerCase() !== name.toLowerCase())].slice(0, 8); localStorage.setItem(PRIV_KEY, JSON.stringify(a)); } catch(e){}
+  gpsStart(fix => { const before = snap(), it = addPin(toMerc(fix.lon, fix.lat), name, "private", {color: "#111111", shape: "cross", size: 5});
+    it.priv = true; it.noLegend = true; it.gps = {acc: Math.round(fix.acc*3.28)};
+    commit(before); changed(); note(`Private pin “${name}” added — GPS ±${it.gps.acc} ft. Only on your map, never on the finished one.`, 3500); }); }
+$("evPriv").addEventListener("click", openPriv);
 $("evObs").addEventListener("click", () => { if(reportLocked()){ lockedNote(); return; } openObsPick(); });
 /* Add observation (user, 2026-12-03 night): pick one of your common observations (kept in your evaluator profile — add or remove your own),
    a well, or a pin you just name. No colours or styles here. Then it drops at the GPS spot. */
@@ -1012,12 +1031,12 @@ function modePanelHook(){ applyMode(); if(selId == null) hidePinMenu(); requestA
 /* tap a test hole / observation (outside Soil map mode): small box with Open report · Delete; hold & drag moves it */
 let pinMenuFor = null;
 function showPinMenu(it){ pinMenuFor = it.id; const hole = (it.kind || "hole") === "hole";
-  $("hpT").textContent = it.label || (hole ? "Test hole" : "Observation"); $("hpOpen").textContent = hole ? "Open report" : "Open";
+  $("hpT").textContent = it.priv ? `${it.label || "Private pin"} · private` : it.label || (hole ? "Test hole" : "Observation"); $("hpOpen").textContent = hole ? "Open report" : "Open"; $("hpOpen").hidden = !!it.priv;
   const pop = $("holePop"); pop.hidden = false;
   const [sx, sy] = S(it.pts[0], ext(), resAt(view.z)), w = pop.offsetWidth, hgt = pop.offsetHeight;
   pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, sx - w/2)) + "px";
   pop.style.top = (sy + 14 + hgt < innerHeight - 8 ? sy + 14 : Math.max(8, sy - 40 - hgt)) + "px"; }
-function openPinReport(it){ hidePinMenu(); if((it.kind || "hole") === "hole") openLog(it.id); else openObs(it.id); }
+function openPinReport(it){ hidePinMenu(); if(it.priv) return; if((it.kind || "hole") === "hole") openLog(it.id); else openObs(it.id); }
 function hidePinMenu(){ pinMenuFor = null; const p = $("holePop"); if(p) p.hidden = true; }
 $("hpOpen").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return; if((it.kind || "hole") === "hole") openLog(id); else openObs(id); });
 $("hpDel").addEventListener("click", () => { const id = pinMenuFor, it = items.find(i => i.id === id); hidePinMenu(); if(!it) return;

@@ -341,7 +341,7 @@ function handlesOf(it){   // [{p, kind, i}] in map coords
 }
 /* pin labels: right of the pin if clear, otherwise left, above, below or a corner — never on top of another pin or label */
 function placePinLabels(e, r){
-  const pins = items.filter(i => i.type === "pin");
+  const pins = items.filter(i => i.type === "pin" && !(EXP && i.priv));
   ctx.save();
   const info = pins.map(it => { const fs = it.labelSize || 13; ctx.font = `800 ${fs}px Figtree, system-ui, sans-serif`; const st = it.style, s = st.size || 8, [x, y] = Sz(it.pts[0], e, r), isPin = st.shape === "pin";
     const k = st.shape === "ccross" ? 1.5 : 1;
@@ -373,7 +373,7 @@ function drawItems(e, r){
   SZ = EXP ? 1 : annoScale();
   placePinLabels(e, r);
   const order = {poly: 0, rect: 0, line: 1, dim: 2, well: 3, pin: 3, text: 4};
-  const list = items.slice().sort((a, b) => order[a.type] - order[b.type]);
+  const list = items.filter(i => !(EXP && i.priv)).sort((a, b) => order[a.type] - order[b.type]);   // private pins never go on an export or the report map
   for(const it of list) if(EXP || it.id !== selId) drawItem(it, e, r, false);
   if(EXP) return;
   const s = items.find(i => i.id === selId);
