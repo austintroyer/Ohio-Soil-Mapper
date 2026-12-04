@@ -1,0 +1,11 @@
+# Checks the live contour-elevation endpoint (worker/dem.js) from outside: two requests for the same square over Wooster —
+# the first may go to USGS, the second should come from our cache. Run by hand: Actions → Check elevation squares → Run workflow.
+name: Check elevation squares
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          U=https://fragrant-king-2f22.saltcreekseptic.workers.dev/api/dem/16/17852/24618
+          for i in 1 2 3; do curl -sS -D - -o /tmp/t.tif -w "status %{http_code}  bytes %{size_download}  seconds %{time_total}\n" "$U" | grep -iE "^(status|x-dem|content-type|cf-cache-status)"; head -c 4 /tmp/t.tif | od -c | head -1; done
