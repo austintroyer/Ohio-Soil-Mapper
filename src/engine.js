@@ -464,6 +464,27 @@ function twpOf(f){
   for(const t of store.townships.values()) if(f.c[0] >= t.bb[0] && f.c[0] <= t.bb[2] && f.c[1] >= t.bb[1] && f.c[1] <= t.bb[3] && pip(t.rings, f.c[0], f.c[1])) return (f.a._twp = t.a.twp_name || "");
   return "";
 }
+/* Job info tab (user, 2026-12-03 night): every parcel in view is labelled inside with its owner, address and parcel # (the job's own in bold).
+   Owner names come from ODNR's statewide parcels (county copies from 2023), fetched in one request per county for what's on screen. */
+const JOB_OWN = new Map(); let jobOwnWant = new Map(), jobOwnT = 0;
+function jobParcelLabels(e, r, L){
+  const fs = [...store.parcels.values()].filter(f => vis(f.bb, e) && (f.bb[2]-f.bb[0])/r >= 70 && (f.bb[3]-f.bb[1])/r >= 34);
+  fs.sort((a, b) => (selected.has(b.id) ? 1 : 0) - (selected.has(a.id) ? 1 : 0));
+  const cover = typeof mapCoverLeft === "function" ? mapCoverLeft() : 0;
+  for(const f of fs){ const a = f.a, k = String(a.County || "").toUpperCase() + "|" + (a.LocalParcelID || ""), own = JOB_OWN.get(k);
+    if(own === undefined && a.County && a.LocalParcelID){ if(!jobOwnWant.has(a.County)) jobOwnWant.set(a.County, new Set()); jobOwnWant.get(a.County).add(String(a.LocalParcelID)); }
+    const street = typeof situsParts === "function" ? situsParts(a.SitusAddressAll).street : clean(a.SitusAddressAll), sel = selected.has(f.id);
+    let x = (f.c[0]-e[0])/r; const xr = (f.bb[2]-e[0])/r;
+    if(x < cover + 70 && xr > cover + 110) x = (cover + Math.min(xr, W))/2;   // half under Job info: label the part you can see
+    label([own || "", street, a.LocalParcelID ? "PPN " + a.LocalParcelID : ""], x, (e[3]-f.c[1])/r, {...L, size: sel ? 13 : 11.5, bold: sel, force: sel}); }
+  if(jobOwnWant.size){ clearTimeout(jobOwnT); jobOwnT = setTimeout(jobOwnFetch, 350); } }
+async function jobOwnFetch(){ const want = jobOwnWant; jobOwnWant = new Map();
+  for(const [county, pins] of want){ const list = [...pins].filter(p => !JOB_OWN.has(String(county).toUpperCase() + "|" + p)).slice(0, 150); if(!list.length) continue;
+    for(const p of list) JOB_OWN.set(String(county).toUpperCase() + "|" + p, "");   // asked (blank until the answer comes)
+    try { const j = await post(ODNR_PARCELS, {where: `COUNTY = '${sq(String(county).toUpperCase())}' AND PIN IN (${list.map(p => "'" + sq(p) + "'").join(",")})`, outFields: "PIN,OWNER1", returnGeometry: "false", resultRecordCount: 200});
+      for(const ft of j.features || []){ const a = ft.attributes || {}; if(a.PIN && a.OWNER1) JOB_OWN.set(String(county).toUpperCase() + "|" + a.PIN, ownerName(a.OWNER1)); } } catch(err){}
+  }
+  schedule(); }
 function parcelLines(a, twp){
   const on = id => $(id).checked, out = [];
   if(on("T_owner") && a._owner) out.push(a._owner);
@@ -538,7 +559,9 @@ function render(){
 
   /* labels: most important first */
   const L = {color: P.text, halo: P.halo};
-  const anyParcelLabel = ["T_ppn","T_owner","T_addr","T_mail","T_acres","T_twp"].some(on);
+  const jobTab = !EXP && typeof curMode === "function" && curMode() === "job";
+  const anyParcelLabel = !jobTab && ["T_ppn","T_owner","T_addr","T_mail","T_acres","T_twp"].some(on);
+  if(jobTab && view.z >= 16.3) jobParcelLabels(e, r, L);   // Job info (user): owner, address and parcel # inside each parcel
   if(anyParcelLabel && view.z >= 15){
     for(const f of selected.values()){ f.a._owner = owners[ownerKey(f.a)] || "";
       label(parcelLines(f.a, twpOf(f)), (f.c[0]-e[0])/r, (e[3]-f.c[1])/r, {...L, size: 13, bold: true, force: true}); }
