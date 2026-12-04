@@ -1,7 +1,7 @@
 /* ============================ Settings: account, evaluator profile, preferences (user, 2026-12-02) ============================
    One screen (⋯ → Settings…, or the gear on the Jobs page). The evaluator profile and preferences are saved to the account
    so every signed-in device gets them; device-only things (test GPS, install) stay on the device. */
-const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", limBlank: KEY + "-limblank", landuse: KEY + "-landuse", hzlist: KEY + "-hzlist", colmatrix: KEY + "-colmatrix", colconc: KEY + "-colconc", coldepl: KEY + "-coldepl"};
+const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", limBlank: KEY + "-limblank", landuse: KEY + "-landuse", hzlist: KEY + "-hzlist", colmatrix: KEY + "-colmatrix", colconc: KEY + "-colconc", coldepl: KEY + "-coldepl", mailSubj: KEY + "-mailsubj", mailBody: KEY + "-mailbody", mailReply: KEY + "-mailreply"};
 function setSnapshot(){ const o = {}; for(const [k, ls] of Object.entries(SET_KEYS)){ try { const v = localStorage.getItem(ls); if(v != null) o[k] = v; } catch(e){} } return o; }
 function setApply(o){   // write account settings onto this device and into the running app
   for(const [k, ls] of Object.entries(SET_KEYS)) if(o[k] != null) try { localStorage.setItem(ls, o[k]); } catch(e){}
@@ -41,14 +41,14 @@ let setPath = [], setLevel = 0;   // setLevel = which row of tabs shows (only on
 const SET_TREE = [
   {id: "profile", t: "Evaluator Profile", kids: [{id: "details", t: "Profile", h4: "Evaluator profile"}, {id: "sig", t: "Signature & Stamp", h4: "Signature & stamp"}]},
   {id: "prefs", t: "Preferences", kids: [{id: "styles", t: "Styles", lib: "line"}, {id: "obs", t: "Observations", lib: "obs"},
-    {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}, {id: "matrix", t: "Matrix Color", h4: "Matrix Color"}, {id: "conc", t: "Concentrations", h4: "Concentrations"}, {id: "depl", t: "Depletions", h4: "Depletions"}]}]},
+    {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}, {id: "matrix", t: "Matrix Color", h4: "Matrix Color"}, {id: "conc", t: "Concentrations", h4: "Concentrations"}, {id: "depl", t: "Depletions", h4: "Depletions"}]}, {id: "email", t: "Email", h4: "Email"}]},
   {id: "account", t: "Account", h4: "Account"},   // its own tab (user, 2026-12-04)
   {id: "device", t: "This Device"}];
 const setNode = path => { let list = SET_TREE, n = null; for(const id of path){ n = (list || []).find(x => x.id === id); if(!n) return null; list = n.kids; } return n; };
 function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNode(path)) path.pop();   // the first tab is always picked, at every level (user)
   let n = setNode(path); if(!path.length){ path = [SET_TREE[0].id]; n = SET_TREE[0]; } while(n && n.kids){ path.push(n.kids[0].id); n = n.kids[0]; } setPath = path; }
 const SET_ALIAS = {profile: ["profile", "details"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile", "sig"], account: ["account"],
-  styles: ["prefs", "styles"], obs: ["prefs", "obs"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"]};
+  styles: ["prefs", "styles"], obs: ["prefs", "obs"], email: ["prefs", "email"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"]};
 function openSettings(sec){ const deep = typeof sec === "string" && sec; setOpen(deep ? (sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]) : []); setLevel = deep ? setPath.length - 1 : 0;
   renderSettings(); $("profDlg").hidden = false; }
 const openProfile = openSettings;   // older call sites ("fill in your profile")
@@ -75,6 +75,13 @@ function renderSettings(){
   { const lb = limBlankPref(); h += `<h4>Limiting conditions</h4><div class="fld"><span>When one isn't found, fill it in as</span><div class="seg" role="radiogroup" aria-label="Limiting conditions not found">` +
       [["na", "N/A"], ["deep", "&gt; deepest depth"]].map(([v, l]) => `<label><input type="radio" name="limblank" value="${v}"${lb === v ? " checked" : ""}>${l}</label>`).join("") + `</div></div>` +
       `<p class="hint">“&gt; deepest depth” uses the bottom of each test hole's profile, e.g. &gt;60. You can still type a depth (or pick N/A) on any line.</p>`; }
+  h += `<h4>Email</h4><p class="hint">What fills in when you email a signed report from the app. You can still change any of it before it goes out. These fill themselves in: ` +
+      MAIL_TAGS.map(t => `<b>[${t}]</b>`).join(" ") + ` — a line left empty is dropped.</p>` +
+    fld("Subject", `<input class="inp" id="setMailSubj" value="${esc(mailTpl().subj)}" autocomplete="off">`) +
+    fld("Message", `<textarea class="inp" id="setMailBody" rows="9" spellcheck="true">${esc(mailTpl().body)}</textarea>`) +
+    fld("Replies go to", `<input class="inp" id="setMailReply" type="email" inputmode="email" value="${esc(mailTpl().reply)}" placeholder="${esc((signed && ACC.user.email) || "your email")}" autocomplete="email">`) +
+    `<p class="hint">Reports are sent from the app's address; when the client hits Reply it comes to this email${signed && ACC.user.email ? ` (left empty: ${esc(ACC.user.email)})` : ""}.</p>` +
+    `<div class="row"><button type="button" class="btn alt sm" data-set="maildef">Back to the standard subject and message</button></div>`;
   parts.prefs = h; h = "";
   const lp = layoutPref();
   h += `<div class="fld"><span>Layout</span><div class="seg" role="radiogroup" aria-label="Layout">${[["auto", "Automatic"], ["field", "Field"], ["office", "Office"]].map(([v, l]) => `<label><input type="radio" name="layout" value="${v}"${lp === v ? " checked" : ""}>${l}</label>`).join("")}</div></div>` +
@@ -129,6 +136,7 @@ $("profBody").addEventListener("click", async ev => { const sb = ev.target.close
     if(ACC.test){ try { localStorage.removeItem(KEY + "-testuser"); } catch(e){} ACC.test = null; ACC.user = null; syncSet(""); }
     else if(window.Clerk) await Clerk.signOut(); }
   if(a === "coldef"){ try { localStorage.removeItem(COLOR_KEY(b.dataset.k)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
+  if(a === "maildef"){ for(const k of ["-mailsubj", "-mailbody"]) try { localStorage.removeItem(KEY + k); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "ludef"){ try { localStorage.removeItem(LANDUSE_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "lib"){ $("profDlg").hidden = true; openLibrary(); }
   if(a === "obslib"){ $("profDlg").hidden = true; openLibrary("obs"); }
@@ -142,6 +150,10 @@ $("profBody").addEventListener("input", ev => { if(ev.target.id !== "setHzList")
   clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });
 $("profBody").addEventListener("input", ev => { if(ev.target.id !== "setLanduse") return; const a = ev.target.value.split("\n").map(x => x.trim()).filter(Boolean);
   try { if(a.length && a.join("|") !== LANDUSE_DEF.join("|")) localStorage.setItem(LANDUSE_KEY, JSON.stringify(a)); else localStorage.removeItem(LANDUSE_KEY); } catch(e){}
+  clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });
+$("profBody").addEventListener("input", ev => { const id = ev.target.id, k = {setMailSubj: "-mailsubj", setMailBody: "-mailbody", setMailReply: "-mailreply"}[id]; if(!k) return;
+  const v = ev.target.value, def = id === "setMailSubj" ? MAIL_SUBJ_DEF : id === "setMailBody" ? MAIL_BODY_DEF : "";
+  try { if(v.trim() && v !== def) localStorage.setItem(KEY + k, v); else localStorage.removeItem(KEY + k); } catch(e){}
   clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });
 let setTplT = 0;
 $("profBody").addEventListener("change", ev => { if(ev.target.name === "certshow"){ profile.certShow = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings(); return; } if(ev.target.name === "limblank"){ try { localStorage.setItem(LIMBLANK_KEY, ev.target.value); } catch(e){} if(typeof syncSoon === "function") syncSoon(); touched(); } if(ev.target.name === "layout") setLayout(ev.target.value); });

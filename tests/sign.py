@@ -87,12 +87,11 @@ async def main():
     await A.screenshot(path=SH+"signed_phone.png")
     check(await A.evaluate(topmost("#signDl")) and await A.evaluate(topmost("#signMail")), "signed panel: Download PDF and Email buttons")
     await A.evaluate("localStorage.setItem('osm1-contacts', JSON.stringify([{id:'cT',name:'Test Applicant',email:'applicant@example.com'}])); __osm.meta.clientId='cT'")
-    # Email: the share sheet opens straight from the tap (no waiting first — that made the browser refuse), PDF attached, subject = street + Soil Report
-    await A.evaluate("""(()=>{window.__shared=null;document.addEventListener('click',()=>{window.__inTap=true;setTimeout(()=>window.__inTap=false,0);},true);
-      navigator.canShare=()=>true;navigator.share=d=>{if(!window.__inTap)return Promise.reject(new DOMException('needs a tap','NotAllowedError'));window.__shared=d.files[0].name+'|'+d.title;return Promise.resolve();};
-      navigator.clipboard.writeText=t=>{window.__copied=t;return Promise.resolve();};})()""")
-    await tap("#signMail"); await A.wait_for_timeout(300); sh = await A.evaluate("window.__shared") or ""; print("  shared:", sh, "| msg:", await A.inner_text("#signMsg"))
-    check(sh.endswith("|1 Test Rd Soil Report") and sh.split("|")[0].endswith(".pdf") and await A.evaluate("window.__copied") == "applicant@example.com", "Email: share sheet opens right from the tap with the PDF attached, subject street + Soil Report, the applicant's email copied")
+    # Email: the app's email screen, filled in (To = the applicant, Subject = street + Soil Report), the signed PDF attached
+    await tap("#signMail"); await A.wait_for_selector("#mailDlg:not([hidden])"); await A.wait_for_timeout(200)
+    mto, msub = await A.input_value("#mlTo"), await A.input_value("#mlSub"); print("  email screen:", mto, "|", msub)
+    check(mto == "applicant@example.com" and msub == "1 Test Rd Soil Report" and await A.evaluate(topmost("#mlSend")), "Email in the signed panel opens the email screen: To = the applicant, subject = street + Soil Report")
+    await tap("#mlX"); await A.wait_for_timeout(200)
     fn, txt, imgs = await pdf_text(A, lambda: A.evaluate("document.getElementById('signDl').click()"), "signed1.pdf")
     print("  file:", fn); nimg = len([l for l in imgs.splitlines()[2:] if l.strip()])
     check(not re.search(r"Report \d{4}-\d{4}", txt) and "DRAFT" not in txt and "Signed" not in txt and "Certified Soil Evaluator" in txt, "PDF has the stamp wording — no report number, no 'Signed <date>' note")

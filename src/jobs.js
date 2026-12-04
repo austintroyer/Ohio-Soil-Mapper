@@ -356,13 +356,10 @@ function jrClose(){ $("jrDlg").hidden = true; if(jrSt && jrSt.url) setTimeout(()
 function reportEmailTo(m){ const c = m.clientId && typeof ctById === "function" && ctById(m.clientId); if(c && c.email) return c.email;
   const n = String(m.client || "").trim().toLowerCase(); if(!n || typeof contacts !== "function") return "";
   const k = contacts().find(x => x.email && [x.name, x.company, typeof ctLabel === "function" ? ctLabel(x) : ""].some(v => v && String(v).trim().toLowerCase() === n)); return k ? k.email : ""; }
-function jrEmailText(m){ const street = String(m.address || "").trim(), where = [street, m.address2].filter(Boolean).join(", ");
-  const subj = street ? `${street} Soil Report` : "Soil Report";
-  const body = [`Hello${m.client ? " " + m.client : ""},`, "", `Attached is the soil evaluation report${where ? " for " + where : ""}.`, "", "Thank you,", profile.name, profile.company, profile.phone].filter(v => v != null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
-  return {subj, body}; }
 /* The share sheet must open straight from the tap — nothing awaited first (a wait before it made the browser refuse, so it fell back to a
    download with nothing attached — user, 2026-12-04). Where a tablet / phone can't attach files it says so instead of downloading. */
-function emailReport(m, pdf, name, msg){ m = {...m}; tidyMeta(m); const {subj, body} = jrEmailText(m), to = reportEmailTo(m);
+function emailReport(m, pdf, name, msg){ openMailer(m, pdf, name, msg); }   // email straight from the app (mail.js); the share sheet is "Share instead"
+function shareReport(m, pdf, name, msg){ m = {...m}; tidyMeta(m); const T = mailTpl(), v = mailVals(m), subj = mailFill(T.subj, v).replace(/\s+/g, " ").trim(), body = mailFill(T.body, v), to = reportEmailTo(m);
   let file = null, can = false; try { file = new File([pdf], name, {type: "application/pdf"}); can = !!navigator.share && (!navigator.canShare || navigator.canShare({files: [file]})); } catch(e){}
   if(can){ if(to && navigator.clipboard) navigator.clipboard.writeText(to).catch(() => {});   // started, not waited for
     navigator.share({files: [file], title: subj, text: body})

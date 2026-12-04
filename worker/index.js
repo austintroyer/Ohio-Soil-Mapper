@@ -33,6 +33,8 @@ function ensureSchema(db){
     // "send a link" (user): a private link to one signed PDF; the evaluator can turn it off
     db.prepare(`CREATE TABLE IF NOT EXISTS report_links (token TEXT PRIMARY KEY, owner TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL,
       created INTEGER NOT NULL, off INTEGER NOT NULL DEFAULT 0)`),
+    // email straight from the app (user, 2026-12-04): one row per email, so an account can't send too many in a day
+    db.prepare(`CREATE TABLE IF NOT EXISTS email_log (owner TEXT NOT NULL, at INTEGER NOT NULL, to_addr TEXT NOT NULL)`),
   ]).catch(e => { schemaReady = null; throw e; }));
 }
 
@@ -69,7 +71,7 @@ async function userFrom(req, env){
 
 /* ---- the API ---- */
 async function api(req, env, path){
-  if(path === "/api/health") return json({ok: true, accounts: !!clerkHost(env.CLERK_PK), db: !!env.DB});
+  if(path === "/api/health") return json({ok: true, accounts: !!clerkHost(env.CLERK_PK), db: !!env.DB, mail: mailReady(env)});
   if(path === "/api/config") return json({clerk: env.CLERK_PK || ""});
   if(!env.DB) return json({error: "The job database isn't set up yet."}, 503);
   const user = await userFrom(req, env);
@@ -104,6 +106,7 @@ async function api(req, env, path){
     const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(22)), token = Array.from(r, b => abc[b % abc.length]).join("");
     await db.prepare("INSERT INTO report_links (token, owner, id, rev, created) VALUES (?, ?, ?, ?, ?)").bind(token, user, rl[1], +rl[2], Date.now()).run();
     return json({token, url: new URL(req.url).origin + "/r/" + token}); }
+  if(path === "/api/email" && req.method === "POST") return emailRoute(req, env, db, user);
   const lk = /^\/api\/links\/([A-Za-z0-9]{10,40})$/.exec(path);
   if(lk && req.method === "DELETE"){ await db.prepare("UPDATE report_links SET off = 1 WHERE token = ? AND owner = ?").bind(lk[1], user).run(); return json({ok: true}); }
   const dr = /^\/api\/jobs\/([A-Za-z0-9_-]{1,40})\/docs\/([A-Za-z0-9_-]{1,40})$/.exec(path);
@@ -223,6 +226,31 @@ async function docRoute(req, db, user, id, doc){
     return json({ok: true, at});
   }
   return json({error: "Method not allowed"}, 405);
+}
+
+/* ---- email a signed report straight from the app (user, 2026-12-04) ----
+   Sent through Resend (resend.com — free up to 100 a day) once the RESEND_API_KEY secret and the MAIL_FROM variable
+   ("Ohio Soil Mapper <reports@your-domain>", a domain verified in Resend) are set in Cloudflare. The app sends the signed PDF along
+   (base64), the subject and message the evaluator checked; replies go to the evaluator (Reply-To). Signed-in accounts only, 50 a day each. */
+const mailReady = env => !!(env.RESEND_API_KEY && env.MAIL_FROM);
+const EMAIL_RE = /^[^@\s,;<>"]+@[^@\s,;<>"]+\.[^@\s,;<>"]+$/;
+async function emailRoute(req, env, db, user){
+  if(!mailReady(env)) return json({error: "Sending email from the app isn't set up yet.", setup: true}, 503);
+  let b; try { b = JSON.parse(await req.text()); } catch(e){ return json({error: "Bad request"}, 400); }
+  const to = String(b.to || "").trim(), subject = String(b.subject || "").replace(/[\r\n]+/g, " ").trim().slice(0, 200), text = String(b.body || "").slice(0, 20000);
+  const replyTo = String(b.replyTo || "").trim(), fromName = String(b.fromName || "").replace(/[<>"\r\n]/g, "").trim().slice(0, 80);
+  const file = (String(b.file || "soil-report.pdf").replace(/[^A-Za-z0-9 _.-]/g, "") || "soil-report.pdf").slice(0, 120), pdf = String(b.pdf || "");
+  if(!EMAIL_RE.test(to)) return json({error: "That email address doesn't look right."}, 400);
+  if(!subject) return json({error: "Put in a subject."}, 400);
+  if(!pdf || pdf.length > 20e6 || !/^[A-Za-z0-9+/=]+$/.test(pdf.slice(0, 200))) return json({error: "The report didn't come through — try again."}, 400);
+  const day = Date.now() - 86400000, n = await db.prepare("SELECT COUNT(*) AS n FROM email_log WHERE owner = ? AND at > ?").bind(user, day).first();
+  if(n && n.n >= 50) return json({error: "That's the most emails the app can send in a day."}, 429);
+  const from = fromName ? `${fromName} <${String(env.MAIL_FROM).replace(/^.*<|>.*$/g, "")}>` : env.MAIL_FROM;
+  const r = await fetch(env.MAIL_API || "https://api.resend.com/emails", {method: "POST", headers: {"authorization": "Bearer " + env.RESEND_API_KEY, "content-type": "application/json"},
+    body: JSON.stringify({from, to: [to], subject, text, ...(EMAIL_RE.test(replyTo) ? {reply_to: replyTo} : {}), attachments: [{filename: file, content: pdf}]})});
+  if(!r.ok){ let d = ""; try { d = (await r.json()).message || ""; } catch(e){} return json({error: "The email service didn't take it" + (d ? ": " + d : "") + ".", detail: d}, 502); }
+  await db.prepare("INSERT INTO email_log (owner, at, to_addr) VALUES (?, ?, ?)").bind(user, Date.now(), to).run();
+  return json({ok: true});
 }
 
 /* ---- the public side of a link: /r/<token> opens the signed PDF (no sign-in); a link that was turned off says so ---- */

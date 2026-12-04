@@ -10,7 +10,7 @@ ROWS = "[...document.querySelectorAll('#profTabs .strow')].map(r=>[...r.querySel
 VIS = "(()=>[...document.querySelectorAll('#profTabs button')].every(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&b.contains(t)}))()"
 TOP = ["Evaluator Profile", "Preferences", "Account", "This Device"]
 def star(lst, i): return [x + ("*" if k == i else "") for k, x in enumerate(lst)]
-PROF = ["Profile", "Signature & Stamp"]; PREF = ["Styles", "Observations", "Soil Report Menus"]
+PROF = ["Profile", "Signature & Stamp"]; PREF = ["Styles", "Observations", "Soil Report Menus", "Email"]
 MENUS = ["Land Use / Vegetation", "Limiting Conditions", "Horizons", "Matrix Color", "Concentrations", "Depletions"]
 async def main():
   async with async_playwright() as p:

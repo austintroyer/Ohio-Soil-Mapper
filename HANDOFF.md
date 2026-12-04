@@ -397,3 +397,14 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
   (nothing awaited first: the old code awaited the clipboard write, after which browsers refuse to share); the signed panel keeps the just-signed
   PDF in hand (signedNow). A tablet/phone that can't attach files gets a message instead of a pointless download; only computers download +
   open a draft. Tests: sign.py and job_report.py fail a share that isn't made during the tap.
+
+## v204 (2026-12-04) — email straight from the app
+- src/mail.js: Email (completed job's report, signed panel) opens #mailDlg — To (reportEmailTo: the client picked in Job info), Subject,
+  Message from Settings → Preferences → Email (KEY-mailsubj / -mailbody / -mailreply, synced; tags [Client] [Street] [City] [Address]
+  [County] [Job] [My name] [Company] [Phone], a line left empty is dropped), the signed PDF attached; all editable; Send → POST /api/email
+  with the PDF base64. Signed out / no signal / not set up → says so and shows "Share instead" (shareReport, the share sheet).
+- worker: /api/email (signed-in accounts, 50 a day, email_log) → Resend with from "<company> <MAIL_FROM address>", reply_to = the
+  evaluator's Replies-go-to email (else the account email). Needs Cloudflare secret RESEND_API_KEY + variable MAIL_FROM
+  ("Ohio Soil Mapper <reports@DOMAIN>", domain verified in Resend). Until then the app says sending isn't set up.
+- Tests: email_app.py (needs tests/fakemail.py on 8799 + devserver with MAIL_API=http://127.0.0.1:8799/emails), sign.py, job_report.py,
+  settings_tree.py updated. devserver serves .mjs as JavaScript.

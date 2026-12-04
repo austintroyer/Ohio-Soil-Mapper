@@ -978,6 +978,11 @@ body.jdesk.jobsopen #jmDlg{left:240px!important}
 @media (max-width:600px){.jmside{width:auto;right:10px;max-width:none;top:130px}.jmside.empty{right:auto}}
 .jmme{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.22),0 1px 4px rgba(0,0,0,.4);pointer-events:none;box-sizing:border-box}
 #jmDlg{z-index:11}
+#mailDlg{z-index:14}#mailDlg .dbox{width:min(620px,calc(100vw - 24px));max-width:none}
+@media (min-width:700px){#mailDlg{align-items:center!important;justify-content:center!important}#mailDlg .dbox,body.jdesk.jobsopen #mailDlg .dbox{margin:auto!important;height:auto!important;max-height:92dvh!important;border-radius:16px!important;overflow:auto}}   /* a centred box over the report */
+.mlbody{display:grid;gap:10px}.mlbody .fld{display:grid;gap:4px}.mlbody .fld>span{font-size:13px;font-weight:600;color:var(--muted)}.mlbody textarea{font-size:15px;line-height:1.4;resize:vertical;min-height:150px}
+.mlfile{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600}.mlfile svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.mlbtns .btn{flex:1}#mlShare[hidden]{display:none}.sgmsg.ok{color:#1d6b33}
 /* a completed job's report (user, 2026-12-04) */
 .jobcard{grid-template-columns:minmax(0,1fr) auto}.jgrid .jobcard{grid-template-columns:minmax(0,1fr) auto}.jacts{display:flex;align-items:center;gap:0}.jgrid .jobcard .jacts .jbtn{margin-top:6px}
 .jrep svg{width:25px!important;height:25px!important;color:var(--soil)}.jtable .jact .jbtn{display:inline-grid;vertical-align:middle}
@@ -1256,6 +1261,19 @@ body.jdesk.jobsopen #jrDlg .dbox{margin:0 0 0 240px!important;width:calc(100vw -
     <div class="jrview" id="jrView"></div>
     <p class="sgmsg" id="jrMsg" hidden></p>
     <div class="row jrbtns"><button type="button" class="btn alt" data-jr="dl">Download PDF</button><button type="button" class="btn" data-jr="mail">Email</button></div>
+  </div>
+</div>
+<div class="dlg" id="mailDlg" hidden>
+  <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="mlT">
+    <h3 id="mlT">Email the report</h3>
+    <div class="setbody mlbody">
+      <label class="fld"><span>To</span><input class="inp" id="mlTo" type="email" inputmode="email" list="mlList" autocomplete="email"></label><datalist id="mlList"></datalist>
+      <label class="fld"><span>Subject</span><input class="inp" id="mlSub" autocomplete="off"></label>
+      <label class="fld"><span>Message</span><textarea class="inp" id="mlMsg" rows="9" spellcheck="true"></textarea></label>
+      <div class="mlfile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5l6.6-6.6a3.2 3.2 0 0 1 4.5 4.5l-8.3 8.3a5 5 0 0 1-7.1-7.1L11.4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="mlFile"></span></div>
+      <p class="sgmsg" id="mlOut" hidden></p>
+    </div>
+    <div class="row mlbtns"><button type="button" class="btn alt" id="mlX">Cancel</button><button type="button" class="btn alt" id="mlShare" hidden>Share instead</button><button type="button" class="btn" id="mlSend">Send</button></div>
   </div>
 </div>
 <div class="dlg small" id="trashDlg" hidden>

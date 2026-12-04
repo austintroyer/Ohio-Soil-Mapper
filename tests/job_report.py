@@ -45,12 +45,12 @@ async def main():
       async with pg.expect_download() as d: await pg.tap('#jrDlg [data-jr="dl"]')
       dl = await d.value; check(dl.suggested_filename == "Pat_Example_386_Crawford_St_soil_report_signed.pdf", f"{tag}: Download gives the signed PDF ({dl.suggested_filename})")
       await pg.evaluate("(()=>{document.addEventListener('click',()=>{window.__inTap=true;setTimeout(()=>window.__inTap=false,0);},true);navigator.canShare = () => true; navigator.share = d => { if(!window.__inTap) return Promise.reject(new DOMException('needs a tap','NotAllowedError')); window.__shared = d.files[0].name + '|' + d.files[0].type + '|' + d.title + '|' + d.text; return Promise.resolve(); };})()")
-      await pg.tap('#jrDlg [data-jr="mail"]'); await pg.wait_for_timeout(300); sh = await pg.evaluate("window.__shared") or ""; print("  ", sh.replace("\n", " / "))
-      check(sh.startswith("Pat_Example_386_Crawford_St_soil_report_signed.pdf|application/pdf|386 Crawford St Soil Report|Hello Pat Example,"), f"{tag}: Email opens the share sheet with the PDF attached, subject '<street> Soil Report'")
-      # a tablet browser that can't attach files: it says so — no download with nothing attached
-      await pg.evaluate("(()=>{window.__shared=null;navigator.share=undefined;})()"); dl2 = []; pg.on("download", lambda d: dl2.append(d))
-      await pg.tap('#jrDlg [data-jr="mail"]'); await pg.wait_for_timeout(500)
-      check(not dl2 and "can't attach" in await pg.inner_text("#jrMsg"), f"{tag}: where the browser can't attach files it says so instead of downloading")
+      await pg.tap('#jrDlg [data-jr="mail"]'); await pg.wait_for_selector("#mailDlg:not([hidden])"); await pg.wait_for_timeout(200)
+      check(await pg.input_value("#mlSub") == "386 Crawford St Soil Report" and "Hello Pat Example," in await pg.input_value("#mlMsg"), f"{tag}: Email opens the email screen, filled in")
+      await pg.fill("#mlTo", "pat@example.com"); await pg.tap("#mlSend"); await pg.wait_for_timeout(500)   # signed out here: it says so, Share instead appears
+      await pg.tap("#mlShare"); await pg.wait_for_timeout(300); sh = await pg.evaluate("window.__shared") or ""; print("  ", sh.replace("\n", " / "))
+      check(sh.startswith("Pat_Example_386_Crawford_St_soil_report_signed.pdf|application/pdf|386 Crawford St Soil Report|Hello Pat Example,"), f"{tag}: Share instead opens the share sheet with the PDF attached")
+      await pg.tap("#mlX"); await pg.wait_for_timeout(200)
       await pg.tap('#jrDlg [data-jr="x"]'); await pg.wait_for_timeout(200); check(await pg.evaluate("document.getElementById('jrDlg').hidden"), f"{tag}: Close")
       check(errs == [], f"{tag}: no errors {errs}")
       await ctx.close()
