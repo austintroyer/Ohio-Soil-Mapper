@@ -413,4 +413,4 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - v205: Signature & Stamp settings show "Where they go on the report" — the form's top-right corner (odh-p1.png, x 446–792, y 34–214) with
   the signature and stamp as they'll print. Drag to move; Size (40–250 %) and Turn (±45°) for the picked one; Put back. Saved in the
   profile as sigPos / stpPos {dx, dy, s, r} (offsets from the standard spot, synced). sigLayout applies them (sgPlace); the PDF draws turned
-  pictures (pdfPage.image rot). The stamp wording follows the stamp. Test: tests/sig_place.py (needs /tmp/sgprof.json — see the test).
+  pictures (pdfPage.image rot). The stamp wording follows the stamp. Test: tests/sig_place.py.

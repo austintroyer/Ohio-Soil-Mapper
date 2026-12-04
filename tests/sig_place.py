@@ -7,7 +7,13 @@ def check(ok, what):
   print(("  ok  " if ok else "  FAIL ") + what)
   if not ok: fails.append(what)
 VIS = "(el)=>{if(!el||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&(t===el||el.contains(t))}"
-PROF = open("/tmp/sgprof.json").read()
+from PIL import Image, ImageDraw
+import base64, io
+def _url(im):
+  b = io.BytesIO(); im.save(b, "PNG"); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+_sig = Image.new("RGBA", (600, 160), (0, 0, 0, 0)); ImageDraw.Draw(_sig).line([(10, 120)] + [(30 + i*28, 40 if i % 2 else 130) for i in range(20)], fill=(20, 20, 60, 255), width=7)
+_st = Image.new("RGBA", (400, 400), (0, 0, 0, 0)); _d = ImageDraw.Draw(_st); _d.ellipse((10, 10, 390, 390), outline=(150, 20, 30, 255), width=14); _d.ellipse((60, 60, 340, 340), outline=(150, 20, 30, 255), width=5)
+PROF = json.dumps({"name": "Test Evaluator", "cert": "SE-0000", "stampText": "Certified Soil Evaluator\nSE-0000", "sigImg": {"src": _url(_sig), "w": 600, "h": 160}, "stampImg": {"src": _url(_st), "w": 400, "h": 400}})
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome")
