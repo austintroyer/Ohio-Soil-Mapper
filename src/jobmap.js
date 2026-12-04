@@ -57,6 +57,7 @@ function jmDraw(){ if($("jmDlg").hidden || !jm.v) return; const M = $("jmMap"), 
       if(!im){ im = new Image(); im.alt = ""; im.draggable = false; im.className = "jmt"; im.onerror = () => { im.style.visibility = "hidden"; }; im.src = B.url(tz, ty, tx); jm.tiles.set(k, im); T.append(im); }
       const [sx, sy] = jmScr(tx*ts - O, O - ty*ts); im.style.transform = `translate(${sx}px,${sy}px)`; im.style.width = im.style.height = (px + 0.6) + "px"; }
   for(const [k, im] of jm.tiles) if(!want.has(k)){ im.remove(); jm.tiles.delete(k); }
+  jmCounties(W, H, r);
   // pins (the picked ones numbered in route order)
   const shown = jmShown(), P = $("jmPins"), labels = jm.v.z >= 12 || shown.length <= 15; let h = "";   // names beside the pins when there are few, or close in
   for(const j of shown){ const [sx, sy] = jmScr(...toMerc(j.at.lon, j.at.lat)); if(sx < -40 || sy < -40 || sx > W + 40 || sy > H + 60) continue;
@@ -67,6 +68,18 @@ function jmDraw(){ if($("jmDlg").hidden || !jm.v) return; const M = $("jmMap"), 
   if(jm.me){ const [mx, my] = jmScr(...toMerc(jm.me.lon, jm.me.lat)); if(mx > -20 && my > -20 && mx < W + 20 && my < H + 20) h = `<span class="jmme" style="transform:translate(${Math.round(mx)}px,${Math.round(my)}px)" aria-label="You are here"></span>` + h; }
   P.innerHTML = h; }
 /* the picked stops: a small bar on the right of the map (user, 2026-12-04 — compact, no Open job) */
+/* county lines and names, bold over the map (user, 2026-12-04: much more noticeable) — the statewide counties the app already has */
+function jmCounties(W, H, r){ const cv = $("jmCty"), dpr = devicePixelRatio || 1; if(cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); if(typeof store === "undefined" || !store.counties.size) return;
+  const e = [jm.v.cx - W/2*r, jm.v.cy - H/2*r, jm.v.cx + W/2*r, jm.v.cy + H/2*r], aer = jm.base === "aerial", col = aer ? "#ffe14d" : "#166534", halo = aer ? "rgba(0,0,0,.75)" : "rgba(255,255,255,.9)";
+  const S = p => [(p[0] - e[0])/r, (e[3] - p[1])/r], seen = [];
+  g.beginPath(); for(const c of store.counties.values()){ if(!vis(c.bb, e)) continue; for(const ln of c.rings){ ln.forEach((p, i) => { const [x, y] = S(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); } }
+  g.lineJoin = "round"; g.strokeStyle = halo; g.lineWidth = 8; g.stroke(); g.strokeStyle = col; g.lineWidth = 4; g.stroke();
+  const size = jm.v.z < 8 ? 13 : 17; g.font = `800 ${size}px Figtree, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  for(const c of store.counties.values()){ if(!vis(c.bb, e)) continue; const p = jm.v.z < 11 ? c.c : viewLabelPoint({lab: c.c, bb: c.bb, rings: c.rings}, e, r); if(!p) continue;
+    const [x, y] = S(p), t = String(c.a.name || "").toUpperCase() + (jm.v.z < 11 ? "" : " COUNTY"), w = g.measureText(t).width;
+    if(x < w/2 || x > W - w/2 || y < 10 || y > H - 10 || seen.some(q => Math.abs(q[0] - x) < (w + q[2])/2 + 6 && Math.abs(q[1] - y) < size + 4)) continue; seen.push([x, y, w]);
+    g.lineWidth = 4; g.strokeStyle = halo; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); } }
 function jmFoot(){ const stops = jm.sel.map(id => jm.jobs.find(j => j.id === id)).filter(Boolean), F = $("jmFoot");
   F.classList.toggle("empty", !stops.length);
   if(!stops.length){ F.innerHTML = `<p class="jmtip">Tap jobs to plan a route</p>`; return; }

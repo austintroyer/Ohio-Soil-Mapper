@@ -370,3 +370,5 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
   topo looked like an old atlas — user). Fine for light use; a paid tile plan with the same look once many evaluators use the app.
 - v194: Job Map — the picked stops are a small bar on the right of the map (#jmFoot .jmside: number, name, ✕; "Open in Google Maps";
   Clear); no Open job. A blue dot for your location (the app's GPS fix, else watchPosition while the Job Map is open). Fit leaves room for the bar.
+- v195: Job Map draws the county lines (bold dark green with a white edge; yellow on the aerial) and names ("WAYNE", zoomed in
+  "WAYNE COUNTY" inside the part showing) on its own canvas (#jmCty) from the statewide counties the app loads. Main map unchanged.
