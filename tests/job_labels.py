@@ -26,7 +26,11 @@ async def main():
     async def dbl(mx, my):
       xy = await pg.evaluate(f"__osm.scr({mx},{my})"); await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(120); await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(900)
     await dbl(X0+S/2, Y0+S/2); await dbl(X0+3.1*S, Y0+S/2)
-    check(await pg.evaluate("__osm.selected.size") == 1, "a parcel that doesn't touch the job's parcel can't be added")
+    check(await pg.evaluate("[...__osm.selected.keys()]") == [103], "a parcel away from the job's parcel replaces it (user, 2026-12-04)")
+    check(await pg.evaluate("__osm.meta.parcel") == "12-34599.000", "Job info now has the new parcel")
+    print("  note:", await pg.evaluate("[...document.querySelectorAll('.note, #note, .toast')].map(n=>n.textContent).join(' | ')"))
+    await dbl(X0+S/2, Y0+S/2)
+    check(await pg.evaluate("[...__osm.selected.keys()]") == [101], "picking the first one again switches back")
     await dbl(X0+1.5*S, Y0+S/2)
     check(await pg.evaluate("__osm.selected.size") == 2, "a touching parcel can be added")
     await pg.screenshot(path="/home/claude/shots/job_labels.png")

@@ -740,9 +740,11 @@ function toggleParcelAt(px, py){
   if(view.z < LMIN.parcels){ note("Zoom in closer to pick a parcel"); return; }
   const [x, y] = toMap(px, py);
   for(const f of store.parcels.values()) if(x >= f.bb[0] && x <= f.bb[2] && y >= f.bb[1] && y <= f.bb[3] && pip(f.rings, x, y)){
-    if(!selected.has(f.id) && selected.size && ![...selected.values()].some(g => parcelsTouch(f, g))){   // the job's parcels must touch each other (user)
-      note("That parcel doesn't touch the job's parcel. To use it instead, first double-tap the selected parcel to remove it.", 5000); return; }
-    const before = snap(); if(selected.has(f.id)) selected.delete(f.id); else { selected.set(f.id, f); subjectChanged(f); } commit(before); return; }
+    const before = snap();
+    /* the job's parcels touch each other (user): a parcel away from the picked ones replaces them (user, 2026-12-04 — it used to be refused) */
+    if(!selected.has(f.id) && selected.size && ![...selected.values()].some(g => parcelsTouch(f, g))){ const n = selected.size; selected.clear();
+      note(`Switched to this parcel — the ${n > 1 ? n + " parcels" : "parcel"} picked before ${n > 1 ? "aren't" : "isn't"} next to it.`, 4000); }
+    if(selected.has(f.id)) selected.delete(f.id); else { selected.set(f.id, f); subjectChanged(f); } commit(before); return; }
   note("No parcel there"); }
 function clickMap(px, py, ev){
   if(meas){ measTap(pointAt(px, py, ev)); return; }
