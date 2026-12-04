@@ -8,8 +8,8 @@ jobs:
       - run: |
           P=https://services2.arcgis.com/MlJ0G8iWUyC7jAmu/arcgis/rest/services/OhioStatewidePacels_full_view/FeatureServer/0/query
           O=https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer/4/query
-          echo "== OGRIP parcels near Wooster"; curl -sS "$P" --data-urlencode "where=1=1" --data-urlencode "geometry=-81.936,40.804,-81.934,40.806" -d geometryType=esriGeometryEnvelope -d inSR=4326 -d outFields=County,LocalParcelID,SitusAddressAll -d returnGeometry=false -d resultRecordCount=4 -d f=json | head -c 1200; echo
-          PIN=$(curl -sS "$P" --data-urlencode "where=1=1" --data-urlencode "geometry=-81.936,40.804,-81.934,40.806" -d geometryType=esriGeometryEnvelope -d inSR=4326 -d outFields=LocalParcelID -d returnGeometry=false -d resultRecordCount=1 -d f=json | python3 -c "import sys,json;print(json.load(sys.stdin)['features'][0]['attributes']['LocalParcelID'])")
+          echo "== OGRIP parcels in Wayne"; curl -sS "$P" --data-urlencode "where=County LIKE 'WAY%'" -d outFields=County,LocalParcelID,SitusAddressAll -d returnGeometry=false -d resultRecordCount=3 -d f=json | head -c 1200; echo
+          PIN=$(curl -sS "$P" --data-urlencode "where=County LIKE 'WAY%'" -d outFields=LocalParcelID -d returnGeometry=false -d resultRecordCount=1 -d f=json | python3 -c "import sys,json;print(json.load(sys.stdin)['features'][0]['attributes']['LocalParcelID'])")
           echo "== ODNR for PIN $PIN"; curl -sS "$O" --data-urlencode "where=PIN = '$PIN'" -d outFields=COUNTY,PIN,OWNER1 -d returnGeometry=false -d f=json | head -c 800; echo
           echo "== ODNR COUNTY='WAYNE' AND PIN IN"; curl -sS "$O" --data-urlencode "where=COUNTY = 'WAYNE' AND PIN IN ('$PIN')" -d outFields=COUNTY,PIN,OWNER1 -d returnGeometry=false -d f=json | head -c 800; echo
           echo "== ODNR COUNTY='Wayne' AND PIN IN"; curl -sS "$O" --data-urlencode "where=COUNTY = 'Wayne' AND PIN IN ('$PIN')" -d outFields=COUNTY,PIN,OWNER1 -d returnGeometry=false -d f=json | head -c 800; echo
