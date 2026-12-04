@@ -58,9 +58,10 @@ async def main():
     # a repeat customer: new job, pick from Saved clients
     await pg.tap("#topJobs"); await pg.tap("#jobsNew"); await pg.fill("#jnIn", "Repeat job"); await pg.tap("#jnGo"); await pg.wait_for_timeout(400); await pg.wait_for_timeout(300)
     check(not await pg.evaluate("!!document.querySelector('#jobBody [data-cl=\"pick\"], #jobBody [data-rg]')"), "no Saved clients / Pick client / + New buttons (user)")
-    await pg.evaluate("document.querySelector('[data-j=\"client\"]').scrollIntoView({block:'center'})"); await pg.tap('[data-j="client"]'); await pg.wait_for_selector("#clDrop:not([hidden])")
+    await pg.evaluate("document.querySelector('[data-j=\"client\"]').scrollIntoView({block:'center'})"); await pg.tap('#jobBody .clopen'); await pg.wait_for_selector("#clDrop:not([hidden])")
+    check(await pg.evaluate("document.activeElement?.dataset?.j !== 'client'") and await pg.evaluate(topmost("#jobBody .clopen")), "the list button opens the list without the keyboard (user, 2026-12-04)")
     opts = await pg.evaluate("[...document.querySelectorAll('#clDrop [data-cid]')].map(b=>b.innerText.replace(/\\n/g,' | '))"); print("  list:", opts)
-    check(opts == ["Michael J & Sarah Miller | PO Box 77, Smithville, OH 44677"] and await pg.evaluate(topmost("#clDrop [data-cid]")), "tapping Applicant name shows the saved clients right under it")
+    check(opts == ["Michael J & Sarah Miller"] and await pg.evaluate(topmost("#clDrop [data-cid]")), "the list shows just the names, right under the box")
     await pg.screenshot(path="/home/claude/shots/pick_client_phone.png")
     await pg.tap("#clDrop [data-cid]"); await pg.wait_for_timeout(400)
     m2 = await pg.evaluate("({c:__osm.meta.client,a:__osm.meta.appAddr,a2:__osm.meta.appAddr2,p:__osm.meta.appPhone})"); print("  picked:", m2)

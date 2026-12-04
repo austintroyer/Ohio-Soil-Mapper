@@ -62,13 +62,14 @@ function saveAsClient(){ if(!meta.client && !meta.appPhone){ note("Type the appl
   if(i >= 0) all[i] = c; else all.push(c); saveContacts(all); meta.clientId = c.id; touched(); jobsSaveCurrent(); openJob(false, i >= 0 ? `Updated ${c.name} in your client list.` : `Saved ${c.name || "this applicant"} to your client list — next time, pick them from the Applicant name list.`); }
 $("jobBody").addEventListener("click", ev => { const b = ev.target.closest("[data-cl]"); if(!b) return;
   if(b.dataset.cl === "save") saveAsClient();
-  if(b.dataset.cl === "open"){ const el = $("jobBody").querySelector('[data-j="client"]'); if($("clDrop").hidden){ el.focus(); clDrop(""); } else clHide(); } });
+  if(b.dataset.cl === "open"){ if($("clDrop").hidden) clDrop(""); else clHide(); } });   // the list only — no keyboard (user, 2026-12-04)
+document.addEventListener("pointerdown", ev => { const d = $("clDrop"); if(d && !d.hidden && !ev.target.closest(".clwrap")) clHide(); }, true);
 /* Applicant name: a compact list of saved clients under the box (user, 2026-12-03) — pick one, or just type a one-time applicant */
 let clAt = -1;
 function clDrop(q){ const d = $("clDrop"); if(!d) return; const n = String(q || "").trim().toLowerCase();
   const list = contacts().filter(c => c.name && (!n || c.name.toLowerCase().includes(n) || String(c.addr || "").toLowerCase().includes(n))).sort((a, b) => a.name.localeCompare(b.name));
   if(!list.length || reportLocked()){ clHide(); return; }
-  clAt = -1; d.innerHTML = list.map(c => `<button type="button" role="option" data-cid="${esc(c.id)}" tabindex="-1"><b>${esc(c.name)}</b>${c.addr || c.addr2 ? `<span>${esc([c.addr, c.addr2].filter(Boolean).join(", "))}</span>` : ""}</button>`).join("");
+  clAt = -1; d.innerHTML = list.map(c => `<button type="button" role="option" data-cid="${esc(c.id)}" tabindex="-1">${esc(c.name)}</button>`).join("");
   d.hidden = false; const el = $("jobBody").querySelector('[data-j="client"]'); if(el) el.setAttribute("aria-expanded", "true"); }
 function clHide(){ const d = $("clDrop"); if(d) d.hidden = true; clAt = -1; const el = $("jobBody").querySelector('[data-j="client"]'); if(el) el.setAttribute("aria-expanded", "false"); }
 function clPick(id){ const c = ctById(id); if(!c) return; clHide(); useClient(c, false); openJob(false, `Filled in from your saved client ${c.name}.`); }

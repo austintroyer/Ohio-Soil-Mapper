@@ -450,10 +450,11 @@ body:not([data-mode=map]) #toolbar{display:none!important}
 #jobBody h4{margin:6px 0 -2px}
 .jvisit{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto;gap:8px;align-items:end}
 .ibtn{width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:9px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.ibtn svg{width:20px;height:20px}.ibtn:disabled{opacity:.4;cursor:default}.ibtn:hover:not(:disabled){background:var(--soft)}
-.clwrap{position:relative}.clwrap .inp{width:100%;padding-right:34px}
-.clopen{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:13px;cursor:pointer}.clopen:hover{background:var(--soft)}
-.cldrop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:228px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:4px}
-.cldrop button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:7px;padding:6px 9px;font:inherit;cursor:pointer;color:var(--ink)}
+.clwrap{position:relative}.clwrap .inp{width:100%;padding-right:46px}
+/* the saved-clients button (user, 2026-12-04): looks like its own button, same place at the right end of the box */
+.clopen{position:absolute;right:3px;top:3px;bottom:3px;width:38px;border:1px solid #cdbfae;border-radius:7px;background:#f1ebe3;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}.clopen svg{width:18px;height:18px}.clopen:hover,.clopen:active{background:#e6dccf}
+.cldrop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:210px;overflow:auto;padding:3px!important;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:4px}
+.cldrop button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:6px;padding:5px 9px;font:inherit;font-size:14px;font-weight:600;line-height:1.25;cursor:pointer;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cldrop button:hover,.cldrop button.on{background:var(--soft)}.cldrop b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cldrop span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* computers: Job info is one field per line, label beside the box (user, 2026-12-03) */
 body.office #jobBody{grid-template-columns:minmax(0,1fr)!important;gap:4px!important}
