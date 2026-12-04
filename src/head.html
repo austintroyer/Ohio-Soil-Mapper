@@ -517,7 +517,8 @@ body.ppick .evalbar,body.ppick .toolbar{display:none!important}
 .oplist button{min-height:46px;border:1px solid var(--line);border-radius:10px;background:#fff;font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer;padding:4px 8px;text-align:center}
 .oplist button{display:flex;align-items:center;justify-content:center;gap:6px}.oplist button .sws{width:26px;height:16px;flex:none}.oplist button.well{border-color:#7aa7d6;background:#eef5fd}.oplist.editing button{border-style:dashed}.oplist button i{font-style:normal;color:#c0392b;margin-left:4px}
 .oprow{display:flex;gap:6px}.oprow .inp{flex:1;min-width:0}.oprow[hidden]{display:none}
-body[data-mode=finalize] .search,body[data-mode=finalize] #searchBtn{display:none!important}   /* Review: no search (user) */
+body[data-mode=finalize] .search,body[data-mode=finalize] #searchBtn{display:none!important}
+body[data-mode=evaluate] .search,body[data-mode=evaluate] #searchBtn{display:none!important}   /* no parcel search in Evaluate (user, 2026-12-04) */   /* Review: no search (user) */
 @media (min-width:820px){body:not(.office)[data-mode=finalize] .sheet{top:0!important;left:0!important;right:0!important;bottom:auto!important;width:auto!important;padding:8px!important;background:var(--soil)!important;border-radius:0!important;box-shadow:0 2px 10px rgba(0,0,0,.3)!important;z-index:10;display:flex!important;align-items:center;justify-content:flex-start!important}   /* Review: a solid bar across the top holding the stage buttons, far left (user, 2026-12-04) */
   body:not(.office)[data-mode=finalize] .sheet .modebar{margin:0 auto 0 0!important;flex:none!important;width:auto!important}body:not(.office)[data-mode=finalize] .tools{display:none!important}
   body:not(.office)[data-mode=finalize] .sheet>:not(.modebar){display:none!important}

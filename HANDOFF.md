@@ -422,3 +422,4 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - Sign & finalize window shows the same corner (look-only) instead of thumbnails.
 - Review: data page (odh-p2.png) shown last; no red ✕ (#finX removed); "Sign again" → "Re-sign & update".
 - v208: tablets get + / − zoom buttons under Layers and Fit (.tools .zb, coarse pointer ≥600 px wide); tests/zoom_btns.py.
+- v209: no parcel search bar / button in Evaluate (CSS + setMode closes an open search); tests/eval_nosearch.py.

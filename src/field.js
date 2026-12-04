@@ -830,6 +830,7 @@ function applyMode(){ const m = curMode(); document.body.dataset.mode = m;
 function setMode(m){ if(!meta.jobId) meta.jobId = Date.now().toString(36); if(m === "evaluate" && document.body.classList.contains("office")) m = "map"; meta.mode = m; applyMode(); touched();
   if(m !== "job"){ ppPhone = false; $("jobDlg").hidden = true; if(typeof marker !== "undefined") marker = null; }   // the red search dot goes away after Job info (user)   // Job info belongs to the Job info tab (user)   // computers: Job info is the Job info tab's own column
   if(m === "job"){ if(typeof selId !== "undefined" && selId != null){ selId = null; selVtx = -1; if(typeof propsOpenFor !== "undefined") propsOpenFor = null; renderPanel(); schedule(); } if(typeof hidePinMenu === "function") hidePinMenu(); if($("holePop")) $("holePop").hidden = true; if($("pastPop")) $("pastPop").hidden = true; openJob(false); }
+  if(m === "evaluate" && document.body.classList.contains("searching") && typeof closeSearch === "function") closeSearch();   // no search in Evaluate (user)
   if(m !== "job" && typeof autoLocate === "function") autoLocate();   // the blue dot in Evaluate, Create Map and Review's map
   evTipShow();
   if(m === "finalize") openFin();
