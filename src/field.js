@@ -124,11 +124,17 @@ $("hnList").addEventListener("click", ev => { const b = ev.target.closest("butto
 $("hnIn").addEventListener("input", () => { const v = $("hnIn").value.trim().toLowerCase(); for(const x of $("hnList").querySelectorAll("button")){ const on = x.dataset.n.toLowerCase() === v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); } });
 /* Create Map (user, 2026-12-04): a test hole or observation goes where you pick on the map, or at coordinates you type */
 function whereMode(id){ const r = document.querySelector(`input[name="${id}M"]:checked`); return r ? r.value : "map"; }
-function whereSync(id){ const box = $(id); if(!box) return; box.hidden = curMode() !== "map"; box.querySelector(".wxy").hidden = whereMode(id) !== "xy"; $(id + "Err").textContent = "";
-  if(id === "hnW") $("hnAdd").textContent = curMode() !== "map" ? "Add test hole" : whereMode(id) === "xy" ? "Place at coordinates" : "Pick on the map";
-  if(id === "opW") $("opHint").textContent = curMode() !== "map" ? "" : whereMode(id) === "xy" ? "Type the coordinates, then tap what it is." : "Tap what it is, then tap the map where it goes."; }
-function whereXY(id){ try { const {lat, lon} = parseLatLon($(id + "In").value); return {lat, lon}; } catch(e){ $(id + "Err").textContent = e.message; $(id + "In").focus(); return null; } }
-for(const id of ["hnW", "opW"]) $(id).addEventListener("change", () => { whereSync(id); if(whereMode(id) === "xy") setTimeout(() => $(id + "In").focus(), 30); });
+function whereSync(id){ const box = $(id); if(!box) return; box.hidden = curMode() !== "map"; const xy = whereMode(id) === "xy"; box.querySelector(".wxy").hidden = !xy; $(id + "Err").textContent = "";
+  $(id + "Hint").textContent = curMode() !== "map" ? "" : xy ? "Decimal degrees or degrees minutes seconds — no minus sign needed, it's always west in Ohio." : "After you tap " + (id === "hnW" ? "Add test hole" : "a choice") + ", tap the map where it goes.";
+  if(id === "hnW") $("hnAdd").textContent = "Add test hole"; }
+function whereXY(id){ const la = $(id + "Lat").value.trim(), lo = $(id + "Lon").value.trim();
+  if(!la || !lo){ $(id + "Err").textContent = !la ? "Put in the latitude." : "Put in the longitude."; $(id + (!la ? "Lat" : "Lon")).focus(); return null; }
+  try { const {lat, lon} = parseLatLon(la + ", " + lo); return {lat, lon}; } catch(e){ $(id + "Err").textContent = e.message; $(id + "Lat").focus(); return null; } }
+for(const id of ["hnW", "opW"]){ $(id).addEventListener("change", ev => { if(ev.target.type !== "radio") return; whereSync(id); if(whereMode(id) === "xy") setTimeout(() => $(id + "Lat").focus(), 30); });
+  $(id + "Lat").addEventListener("input", () => { const v = $(id + "Lat").value, m = /^\s*(-?[\d.\s°'"NSns]+?)\s*[,;]\s*(-?[\d.\s°'"EWew]+)\s*$/.exec(v);   // a pasted "lat, lon" splits itself
+    if(m && !$(id + "Lon").value.trim()){ $(id + "Lat").value = m[1].trim(); $(id + "Lon").value = m[2].trim(); } $(id + "Err").textContent = ""; });
+  $(id + "Lon").addEventListener("input", () => { $(id + "Err").textContent = ""; });
+  $(id + "Lat").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); $(id + "Lon").focus(); } }); }
 function hnAdd(){ const name = $("hnIn").value.trim() || nextHoleName();
   if(curMode() === "map" && whereMode("hnW") === "xy"){ const c = whereXY("hnW"); if(!c) return; $("hnDlg").hidden = true; gpsPlace({lat: c.lat, lon: c.lon, acc: 0}, name, true); return; }
   $("hnDlg").hidden = true;
@@ -979,7 +985,7 @@ function openObsPick(){ $("opName").value = ""; renderObsPick(); whereSync("opW"
 function renderObsPick(){ const L = obsCommon();
   $("opList").innerHTML = L.map((s, k) => `<button type="button" data-op="${k}">${swatchSVG(s, "pin")}<span>${esc(s.name)}</span></button>`).join("") +
     `<button type="button" class="well" data-op="well"><b>⊗</b> Well</button>`;
-  $("opEdit").textContent = "Edit my list"; $("opPinRow").hidden = false; }
+  $("opEdit").textContent = "Edit my list"; $("opPinRow").hidden = false; $("opHint").hidden = true; }
 function obsDrop(label, type, st){
   if(curMode() === "map" && whereMode("opW") === "xy"){ const c = whereXY("opW"); if(!c) return; $("obsPick").hidden = true; obsMake(toMerc(c.lon, c.lat), null, label, type, st); return; }
   $("obsPick").hidden = true;
@@ -998,6 +1004,7 @@ $("opList").addEventListener("click", ev => { const b = ev.target.closest("butto
 $("opEdit").addEventListener("click", () => { $("obsPick").hidden = true; openLibrary("obs", openObsPick); });
 function opPin(){ const v = $("opName").value.trim(); if(!v){ $("opName").focus(); return; } obsDrop(v, "obs"); }
 $("opPin").addEventListener("click", opPin);
+$("hnWLon").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); hnAdd(); } });
 $("opName").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); opPin(); } });
 $("opX").addEventListener("click", () => { $("obsPick").hidden = true; });
 let lastAutoOpen = null;   // in Evaluate/Finalize, tapping a test hole opens its form

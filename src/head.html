@@ -534,6 +534,12 @@ body:not(.office) .evalbar{top:auto!important;bottom:max(30px,calc(env(safe-area
 #layDlg .opt .num select{min-height:28px;padding:0 4px}#layDlg .foot{font-size:10.5px;margin-top:6px;line-height:1.3}
 .where{display:grid;gap:5px;margin:2px 0 4px}.where[hidden],.where .wxy[hidden]{display:none}.where .wh{font-size:13px;font-weight:700;color:var(--muted)}
 .where .seg label{min-height:38px}.where .werr{color:#b42318;font-size:13px;font-weight:600}.where .werr:empty{display:none}
+/* Add test hole / Add observation (user, 2026-12-04): name first, "Where it goes" last, latitude and longitude in their own boxes */
+.wh{font-size:13px;font-weight:700;color:var(--muted)}.where{margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.wll{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wll label{display:grid;gap:3px}.wll label>span{font-size:12px;font-weight:600;color:var(--muted)}.wll .inp{min-width:0}
+.whint{margin:0;font-size:12.5px;color:var(--muted)}.whint:empty{display:none}
+.opsec{display:grid;gap:5px}.opsec[hidden]{display:none}.ophead{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}
+#obsPick .row .btn,#hnDlg .row .btn{flex:1}#opEdit{color:var(--blue)}
 .soilhere{position:fixed;z-index:8;height:26px;line-height:26px;padding:0 9px;border-radius:13px;background:rgba(20,16,12,.82);color:#fff;font:700 12px Figtree,system-ui,sans-serif;white-space:nowrap;max-width:min(52vw,320px);overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 1px 6px rgba(0,0,0,.3)}.soilhere[hidden]{display:none}
 /* Settings as a full page (user, 2026-12-04) */
 #profDlg{padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:rgba(0,0,0,.25)}
@@ -1027,21 +1033,23 @@ h4.bad{color:var(--red)}
 </div>
 <div class="dlg small" id="hnDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="hnT">
-    <h3 id="hnT">Test hole name</h3>
+    <h3 id="hnT">Add test hole</h3>
+    <span class="wh">Name</span>
     <input class="inp" id="hnIn" autocomplete="off" autocapitalize="characters" enterkeyhint="done" aria-label="Test hole name">
     <div class="hnlist" id="hnList" role="group" aria-label="Pick a test hole number"></div>
-    <div class="where" id="hnW" hidden><span class="wh">Where it goes</span><div class="seg" role="radiogroup" aria-label="Where it goes"><label><input type="radio" name="hnWM" value="map" checked>Pick on the map</label><label><input type="radio" name="hnWM" value="xy">Coordinates</label></div><div class="wxy" hidden><input class="inp" id="hnWIn" autocomplete="off" inputmode="decimal" placeholder="Latitude, longitude — e.g. 40.5473, -81.0759" aria-label="Coordinates (latitude, longitude)"><div class="werr" id="hnWErr" role="alert"></div></div></div>
+    <div class="where" id="hnW" hidden><span class="wh">Where it goes</span><div class="seg" role="radiogroup" aria-label="Where it goes"><label><input type="radio" name="hnWM" value="map" checked>On the map</label><label><input type="radio" name="hnWM" value="xy">Coordinates</label></div><div class="wxy" hidden><div class="wll"><label><span>Latitude</span><input class="inp" id="hnWLat" autocomplete="off" inputmode="decimal" placeholder="40.5473" aria-label="Latitude"></label><label><span>Longitude</span><input class="inp" id="hnWLon" autocomplete="off" inputmode="decimal" placeholder="-81.0759" aria-label="Longitude"></label></div><div class="werr" id="hnWErr" role="alert"></div></div><p class="whint" id="hnWHint"></p></div>
     <div class="row"><button type="button" class="btn alt" id="hnX">Cancel</button><button type="button" class="btn" id="hnAdd">Add test hole</button></div>
   </div>
 </div>
 <div class="dlg small" id="obsPick" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="opT">
     <h3 id="opT">Add observation</h3>
-    <p class="hint" id="opHint" style="margin:0"></p>
-    <div class="where" id="opW" hidden><span class="wh">Where it goes</span><div class="seg" role="radiogroup" aria-label="Where it goes"><label><input type="radio" name="opWM" value="map" checked>Pick on the map</label><label><input type="radio" name="opWM" value="xy">Coordinates</label></div><div class="wxy" hidden><input class="inp" id="opWIn" autocomplete="off" inputmode="decimal" placeholder="Latitude, longitude — e.g. 40.5473, -81.0759" aria-label="Coordinates (latitude, longitude)"><div class="werr" id="opWErr" role="alert"></div></div></div>
+    <div class="opsec" id="opPinRow"><span class="wh">Custom name</span><div class="oprow"><input class="inp" id="opName" placeholder="e.g. Old septic tank" autocomplete="off" enterkeyhint="done" aria-label="Custom name"><button type="button" class="btn" id="opPin">Add</button></div></div>
+    <div class="ophead"><span class="wh">Or pick one</span><button type="button" class="felink" id="opEdit">Edit my list</button></div>
     <div class="oplist" id="opList"></div>
-    <div class="oprow" id="opPinRow"><input class="inp" id="opName" placeholder="Or name a pin, e.g. Old septic tank" autocomplete="off" enterkeyhint="done" aria-label="Pin name"><button type="button" class="btn" id="opPin">Drop pin</button></div>
-    <div class="row"><button type="button" class="btn alt" id="opEdit">Edit my list</button><button type="button" class="btn alt" id="opX">Cancel</button></div>
+    <div class="where" id="opW" hidden><span class="wh">Where it goes</span><div class="seg" role="radiogroup" aria-label="Where it goes"><label><input type="radio" name="opWM" value="map" checked>On the map</label><label><input type="radio" name="opWM" value="xy">Coordinates</label></div><div class="wxy" hidden><div class="wll"><label><span>Latitude</span><input class="inp" id="opWLat" autocomplete="off" inputmode="decimal" placeholder="40.5473" aria-label="Latitude"></label><label><span>Longitude</span><input class="inp" id="opWLon" autocomplete="off" inputmode="decimal" placeholder="-81.0759" aria-label="Longitude"></label></div><div class="werr" id="opWErr" role="alert"></div></div><p class="whint" id="opWHint"></p></div>
+    <p class="hint" id="opHint" hidden></p>
+    <div class="row"><button type="button" class="btn alt" id="opX">Cancel</button></div>
   </div>
 </div>
 <div class="dlg" id="obsDlg" hidden>
