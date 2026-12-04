@@ -1,0 +1,21 @@
+# Copies Mozilla's PDF.js (the PDF viewer Firefox uses; Apache-2.0) into public/pdfjs so the app can show signed reports on Android tablets,
+# whose browsers can't show a PDF inside a page. Run by hand.
+name: Vendor PDF.js
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          V=4.10.38
+          npm pack pdfjs-dist@$V >/dev/null && tar xzf pdfjs-dist-$V.tgz
+          mkdir -p public/pdfjs
+          cp package/legacy/build/pdf.min.mjs package/legacy/build/pdf.worker.min.mjs public/pdfjs/
+          cp package/LICENSE public/pdfjs/LICENSE.txt 2>/dev/null || curl -sSL https://raw.githubusercontent.com/mozilla/pdf.js/master/LICENSE -o public/pdfjs/LICENSE.txt
+          echo "PDF.js $V (pdfjs-dist legacy build), Apache License 2.0 — https://github.com/mozilla/pdf.js" > public/pdfjs/README.txt
+          ls -la public/pdfjs
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add public/pdfjs && git commit -m "Vendor PDF.js $V (legacy build) for showing signed reports" && git push
