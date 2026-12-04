@@ -47,9 +47,12 @@ async def main():
       check(await pg.evaluate("__osm.items.find(i=>i.type==='pin').field.slope") == "6-12", f"{tag}: slope typed as 6-12")
       # land use: type…
       await pg.tap('#logBody [data-st="landuse"]'); await pg.wait_for_selector("#pickPop:not([hidden])")
-      await pg.evaluate("[...document.querySelectorAll('#pickPop button')].find(b=>b.textContent==='type…').click()"); await pg.wait_for_timeout(200)
+      first = await pg.evaluate("document.querySelector('#pickPop button')?.textContent")
+      check(first == "Custom…", f"{tag}: land use list starts with Custom… ({first})")
+      await pg.evaluate("[...document.querySelectorAll('#pickPop button')].find(b=>b.textContent==='Custom…').click()"); await pg.wait_for_timeout(200)
       await pg.fill('#logBody [data-sto="landuse"]', "old orchard"); await pg.press('#logBody [data-sto="landuse"]', "Enter"); await pg.wait_for_timeout(200)
       check(await pg.evaluate("__osm.items.find(i=>i.type==='pin').field.landuse") == "old orchard" and await pg.inner_text('#logBody [data-st="landuse"]') == "old orchard", f"{tag}: land use typed in")
+      check(not await pg.evaluate("!!document.querySelector('#logBody [data-sec=\"site\"]')"), f"{tag}: no Site details section at the bottom")
       check(errs == [], f"{tag}: no errors {errs}")
       await ctx.close()
     await b.close()

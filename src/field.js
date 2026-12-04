@@ -628,7 +628,8 @@ function siteTopHTML(f){ const sug = k => (f.sug || []).includes(k), cell = ([k,
   return `<div class="sitetop"><div>${SITE_TOP.slice(0, 3).map(cell).join("")}</div><div>${SITE_TOP.slice(3).map(cell).join("")}</div></div>`; }
 function openSitePicker(btn){ const k = btn.dataset.st, f = fieldOf(logHole()), cur = String(f[k] ?? "");
   const opts = k === "landuse" ? [...$("luList").options].map(o => o.value) : k === "landform" ? LANDFORMS : k === "position" ? POSITIONS : k === "shape" ? SHAPES : SLOPES;
-  const items = [{v: "", l: "—"}, ...(cur && !opts.some(o => o.toLowerCase() === cur.toLowerCase()) ? [{v: cur, l: cur}] : []), ...opts.map(o => ({v: o, l: o})), {v: "__other", l: k === "slope" ? "other…" : "type…"}];
+  const other = {v: "__other", l: k === "slope" ? "other…" : k === "landuse" ? "Custom…" : "type…"};
+  const items = [...(k === "landuse" ? [other] : []), {v: "", l: "—"}, ...(cur && !opts.some(o => o.toLowerCase() === cur.toLowerCase()) ? [{v: cur, l: cur}] : []), ...opts.map(o => ({v: o, l: o})), ...(k === "landuse" ? [] : [other])];   // land use: Custom… first (user, 2026-12-04)
   placePicker(btn, items, opts.find(o => o.toLowerCase() === cur.toLowerCase()) || cur, {kind: "site", k}); }
 function siteSet(k, v){ const f = fieldOf(logHole()); f[k] = v; if(f.sug) f.sug = f.sug.filter(x => x !== k); logChanged(true); }
 function renderForm(it, f){
@@ -650,7 +651,7 @@ function renderForm(it, f){
     h += `<tr data-k="${k}" data-r="${r}"><td class="lname">${name}</td><td><input class="c lv" data-lv="${k}" value="${esc(limOf(f, k).blank ? "" : limOf(f, k).v)}" placeholder="NA" inputmode="${matchMedia("(pointer: coarse)").matches ? "none" : "decimal"}" enterkeyhint="next" autocomplete="off" aria-label="${name} depth (in.), blank = NA"></td>`+
       `<td><input class="c wide" data-ln="${k}" value="${esc(l.note || "")}" autocomplete="off" aria-label="${name} notes"></td></tr>`; });
   h += `</tbody></table></div>` + fld("Remarks / risk factors", `<textarea class="inp" data-f="remarks" rows="2">${esc(f.remarks || "")}</textarea>`);
-  h += siteHTML(it, f);
+  // no Site details section at the bottom any more (user, 2026-12-04): the site lines are at the top; county / township / lot are on Job info
   const warn = checks(f); if(warn.length) h += `<div class="warn">${warn.map(w => `<p>⚠ ${esc(w)}</p>`).join("")}</div>`;
   body.innerHTML = h; body.scrollTop = keep;
 }
