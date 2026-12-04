@@ -524,6 +524,9 @@ function limDepthItems(f){ const deep = hzDeep(f), set = new Set();
   for(const z of f.hz) for(const v of [z.top, z.bot]) if(v !== "" && v != null && String(v) !== "0") set.add(String(v));
   return [{v: "__deep", l: deep != null ? ">" + deep : ">depth of hole"}, {v: "N/A", l: "N/A"}, ...[...set].sort((a, b) => +a - +b).map(v => ({v, l: v})), {v: "__other", l: "other…"}]; }
 function placePicker(btn, items, cur, info){
+  /* every list in the same order (user, 2026-12-04): Type… at the very top, Build… under it (horizons), the choices, then none and the blank — at the very bottom */
+  if(info.kind !== "copy"){ const sp = v => v === "__other" || v === "__build" || v === "__none" || v === "";
+    items = [...items.filter(o => o.v === "__other").map(o => ({...o, l: "Type…"})), ...items.filter(o => o.v === "__build"), ...items.filter(o => !sp(o.v)), ...items.filter(o => o.v === "__none"), ...items.filter(o => o.v === "")]; }
   const pop = $("pickPop");
   pop.innerHTML = items.map(o => `<button type="button" role="option" data-v="${esc(o.v)}" aria-selected="${o.v === cur && o.v !== ""}">${esc(o.l)}</button>`).join("");
   pop.hidden = false; pickSt = {btn, ...info, at: Date.now()}; btn.classList.add("picking");
@@ -540,7 +543,7 @@ function placePicker(btn, items, cur, info){
   pop.style.left = Math.max(6, Math.min(innerWidth - pw - 6, r.left + r.width/2 - pw/2)) + "px";
   if(below >= want || below >= above){ pop.style.maxHeight = Math.max(60, Math.min(MAXH, below)) + "px"; pop.style.top = (r.bottom + 1) + "px"; }
   else { const hgt = Math.min(MAXH, above); pop.style.maxHeight = hgt + "px"; pop.style.top = (r.top - 1 - Math.min(want, hgt)) + "px"; }
-  const sel = pop.querySelector('[aria-selected="true"]') || (info.kind === "copy" ? pop.firstElementChild : pop.querySelector("button:nth-child(2)")) || pop.firstElementChild;
+  const sel = pop.querySelector('[aria-selected="true"]') || (info.kind === "copy" ? pop.firstElementChild : [...pop.children].find(b => b.dataset.v && !b.dataset.v.startsWith("__"))) || pop.firstElementChild;
   if(sel){ sel.scrollIntoView({block: "center"}); if(matchMedia("(pointer: fine)").matches) sel.focus({preventScroll: true}); } }
 function openPicker(btn){
   closePicker(); const f = fieldOf(logHole()); let items, cur, info;

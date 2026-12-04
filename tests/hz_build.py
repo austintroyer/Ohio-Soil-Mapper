@@ -19,7 +19,7 @@ async def main():
       cell = '#logBody .fz tr[data-i="0"] [data-col="0"]'
       await pg.tap(cell); await pg.wait_for_selector("#pickPop:not([hidden])")
       lst = await pg.evaluate("[...document.querySelectorAll('#pickPop button')].map(b=>b.textContent)")
-      check(lst[1:6] == ["A", "Ap", "Bt1", "Bt2", "Bt3"] and "Build…" in lst, f"{tag}: the usual names first, and Build… ({lst[:7]} … {lst[-3:]})")
+      check(lst[:7] == ["Type…", "Build…", "A", "Ap", "Bt1", "Bt2", "Bt3"] and lst[-1] == "—", f"{tag}: Type… at the very top, Build… under it, the usual names, blank at the very bottom ({lst[:7]} … {lst[-2:]})")
       await pg.evaluate("[...document.querySelectorAll('#pickPop button')].find(b=>b.textContent==='Build…').click()"); await pg.wait_for_timeout(250)
       size = await pg.evaluate(INSIDE); check(bool(size), f"{tag}: Build… opens the small panel, fully on screen ({size})")
       for k, v in [("m", "A")]: await pg.tap(f'#hzb [data-{k}="{v}"]')
@@ -35,7 +35,7 @@ async def main():
       await pg.touchscreen.tap(5, H - 5); await pg.wait_for_timeout(200)
       await pg.tap('#logBody .fz tr[data-i="1"] [data-col="0"]'); await pg.wait_for_selector("#pickPop:not([hidden])")
       lst = await pg.evaluate("[...document.querySelectorAll('#pickPop button')].map(b=>b.textContent)")
-      check(lst[1] == "Btx2", f"{tag}: a built name joins the top of the list next time ({lst[:4]})")
+      check(lst[2] == "Btx2", f"{tag}: a built name joins the top of the list next time ({lst[:4]})")
       await pg.touchscreen.tap(5, H - 5); await pg.wait_for_timeout(200)
       await pg.tap("#logClose"); await pg.wait_for_timeout(200)
       # Review
