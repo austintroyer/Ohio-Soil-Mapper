@@ -1,5 +1,5 @@
-# Looks at what the state map services actually return (field values, formats) — run by hand when an answer from them seems off.
-# 2026-12-04: the full soil map unit description for a point (USDA Soil Data Access) — fields for the soil popup.
+# Looks at what the outside map services actually return — run by hand when an answer from them seems off.
+# 2026-12-04: is the USGS 3DEP elevation service (slope / shape / position on landform) answering?
 name: Probe state services
 on: workflow_dispatch
 jobs:
@@ -7,10 +7,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          SDA=https://sdmdataaccess.sc.egov.usda.gov/tabular/post.rest
-          q() { python3 -c "import json,sys;print(json.dumps({'query':sys.argv[1],'format':'JSON+COLUMNNAME'}))" "$1" | curl -sS --max-time 60 -H 'Content-Type: application/json' -d @- "$SDA" | head -c 3000; echo; echo; }
-          MK="SELECT mukey FROM SDA_Get_Mukey_from_intersection_with_WktWgs84('point(-81.8665 40.6760)')"
-          echo "== map unit"; q "SELECT M.mukey, M.musym, M.muname, M.muacres, A.slopegraddcp, A.slopegradwta, A.drclassdcd, A.hydclprs, A.hydgrpdcd, A.flodfreqdcd, A.pondfreqprs, A.wtdepannmin, A.wtdepaprjunmin, A.brockdepmin, A.niccdcd, L.areaname FROM mapunit M LEFT JOIN muaggatt A ON A.mukey = M.mukey LEFT JOIN legend L ON L.lkey = M.lkey WHERE M.mukey IN ($MK)"
-          echo "== components"; q "SELECT C.cokey, C.compname, C.comppct_r, C.majcompflag, C.slope_l, C.slope_r, C.slope_h, C.taxclname, C.drainagecl, C.hydricrating, C.localphase, C.geomdesc, (SELECT TOP 1 pmgroupname FROM copmgrp G WHERE G.cokey = C.cokey AND G.rvindicator = 'Yes') AS pm, (SELECT TOP 1 CONCAT(reskind, ' ', resdept_r) FROM corestrictions R WHERE R.cokey = C.cokey ORDER BY resdept_r) AS restr FROM component C WHERE C.mukey IN ($MK) ORDER BY C.comppct_r DESC"
-          echo "== septic rating"; q "SELECT C.compname, C.comppct_r, I.interphrc, I.interphr FROM component C INNER JOIN cointerp I ON I.cokey = C.cokey WHERE C.mukey IN ($MK) AND I.mrulename = 'ENG - Septic Tank Absorption Fields' AND I.ruledepth = 0 ORDER BY C.comppct_r DESC"
-          echo "== septic reasons"; q "SELECT TOP 8 C.compname, I.interphrc, I.rulename, I.interphr FROM component C INNER JOIN cointerp I ON I.cokey = C.cokey WHERE C.mukey IN ($MK) AND C.majcompflag = 'Yes' AND I.mrulename = 'ENG - Septic Tank Absorption Fields' AND I.ruledepth <> 0 AND I.interphr > 0 ORDER BY I.interphr DESC"
+          DEM=https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer
+          echo "== service info"; curl -sS --max-time 60 "$DEM?f=json" | head -c 600; echo
+          echo "== exportImage tiff (Ohio North ft, 100x100)"
+          curl -sS --max-time 90 -o /tmp/d.tif -w "status %{http_code} type %{content_type} bytes %{size_download} time %{time_total}\n" -X POST "$DEM/exportImage" \
+            --data-urlencode "bbox=2193000,383000,2193300,383300" --data-urlencode "bboxSR=3734" --data-urlencode "imageSR=3734" --data-urlencode "size=100,100" \
+            --data-urlencode "format=tiff" --data-urlencode "pixelType=F32" --data-urlencode "noData=-9999" --data-urlencode "compression=None" \
+            --data-urlencode "interpolation=RSP_BilinearInterpolation" --data-urlencode "f=image"
+          head -c 300 /tmp/d.tif | strings | head -5
+          echo "== identify"; curl -sS --max-time 60 "$DEM/identify?geometry=-81.95,40.79&geometryType=esriGeometryPoint&sr=4326&f=json" | head -c 400; echo
