@@ -107,7 +107,19 @@ const libDesc = s => s.group === "obs" ? [{circle: "Circle", square: "Square", t
   : [`${s.width} px`, {solid: "solid", dash: "dashed", dot: "dotted", flow: "directional"}[s.dash] || "solid", s.fill === "none" ? "no fill" : s.fill === "hatch" ? "hatch fill" : "tint fill", "legend: " + legendOf(s)].join(" · ");
 /* live preview in the style editor: a closed area drawn by the same code (and at the same size) as on the map */
 const styleBg = new Image(); styleBg.src = "style-bg.jpg";
-styleBg.onload = () => { if(libEditing && libEditing.group !== "pin") drawStylePreview($("libCv"), libEditing); };
+styleBg.onload = () => { if(!libEditing) return; if(libEditing.group === "obs") drawPinPreview($("libCv"), libEditing); else if(libEditing.group !== "pin") drawStylePreview($("libCv"), libEditing); };
+/* the same field picture for an observation (user, 2026-12-03 night): its symbol, at its size and colour, with its name, as on the map */
+function drawPinPreview(cvEl, s){
+  if(!cvEl) return;
+  const w = Math.max(200, cvEl.clientWidth || 320), h = 200, dpr = Math.min(2, devicePixelRatio || 1);
+  cvEl.width = Math.round(w*dpr); cvEl.height = Math.round(h*dpr); cvEl.style.height = h + "px";
+  const g = cvEl.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if(styleBg.complete && styleBg.naturalWidth){ const k = Math.max(w/styleBg.naturalWidth, h/styleBg.naturalHeight), iw = styleBg.naturalWidth*k, ih = styleBg.naturalHeight*k; g.drawImage(styleBg, (w - iw)/2, (h - ih)/2, iw, ih); }
+  else { g.fillStyle = "#4f5a44"; g.fillRect(0, 0, w, h); }
+  const it = {type: "pin", kind: "other", label: s.name || "Observation", pts: [[w/2, h/2]], style: {...styleFor("pin"), color: s.color, shape: s.shape || "circle", size: s.size || 8}};
+  const saved = {ctx, DPR, placed: typeof placed !== "undefined" ? placed : null}; ctx = g; DPR = dpr; if(saved.placed) placed = [];
+  try { drawItem(it, [0, 0, w, h], 1, false); } catch(e){} finally { ctx = saved.ctx; DPR = saved.DPR; if(saved.placed) placed = saved.placed; schedule(); }
+}
 function drawStylePreview(cvEl, s){
   if(!cvEl) return;
   const w = Math.max(200, cvEl.clientWidth || 320), h = 230, dpr = Math.min(2, devicePixelRatio || 1);
@@ -126,7 +138,7 @@ function drawStylePreview(cvEl, s){
 function renderLibForm(box){
   const s = libEditing, obs = s.group === "obs", pin = s.group === "pin" || obs;
   const radios = (name, opts, val) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val) === String(v) ? "checked" : ""}>${l}</label>`).join("")}</div>`;
-  let h = (pin ? "" : `<canvas class="lcv" id="libCv" aria-label="Preview of an area drawn with this style"></canvas>`) + `<div class="lprev" id="libPrev"${pin ? "" : " hidden"}></div>
+  let h = (obs ? `<canvas class="lcv" id="libCv" aria-label="Preview of this observation on a field"></canvas>` : pin ? "" : `<canvas class="lcv" id="libCv" aria-label="Preview of an area drawn with this style"></canvas>`) + `<div class="lprev" id="libPrev"${pin && !obs ? "" : " hidden"}></div>
     <label class="f">Style name<input class="inp" data-k="name" value="${esc(s.name)}" placeholder="${obs ? "e.g. Sinkhole" : pin ? "e.g. Soil pit" : "e.g. Soil delineation"}" autocomplete="off"></label>
     <label class="f"><span>Legend entry <span style="font-weight:500">(blank = style name)</span></span><input class="inp" data-k="legend" value="${esc(s.legend || "")}" autocomplete="off"></label>
     <div style="display:grid;gap:4px"><span class="lab">Color</span><div class="swatches" id="libSw"></div></div>`;
@@ -141,7 +153,7 @@ function renderLibForm(box){
     row(LBL.fillPct, sliderHTML('data-k="alpha"', 0.05, 0.6, 0.05, s.alpha ?? .2, "Fill strength"), "libAlpha");
   h += `<p class="hint bad" id="libErr"></p><div class="row"><button type="button" class="btn alt" id="libBack">Cancel</button><button type="button" class="btn" id="libSave">Save style</button></div>`;
   box.innerHTML = h; $("libFoot").hidden = true; wireSliders(box);
-  const prev = () => { $("libPrev").innerHTML = swatchSVG(s, pin ? "pin" : s.group) + `<b>${esc(s.name || "New style")}</b>`; if(!pin){ drawStylePreview($("libCv"), s); $("libAlpha").classList.toggle("off", (s.fill || "none") === "none"); } };
+  const prev = () => { $("libPrev").innerHTML = swatchSVG(s, pin ? "pin" : s.group) + `<b>${esc(s.name || "New style")}</b>`; if(obs) drawPinPreview($("libCv"), s); if(!pin){ drawStylePreview($("libCv"), s); $("libAlpha").classList.toggle("off", (s.fill || "none") === "none"); } };
   const sw = () => { $("libSw").innerHTML = PRESETS.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c.toLowerCase() === s.color.toLowerCase()}"></button>`).join("") + `<input type="color" id="libCol" value="${s.color}" aria-label="Custom color">`;
     $("libSw").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { s.color = b.dataset.c; sw(); prev(); }));
     $("libCol").addEventListener("input", () => { s.color = $("libCol").value; prev(); }); };
