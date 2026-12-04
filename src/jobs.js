@@ -59,7 +59,7 @@ async function openJobRec(id){
 /* ---- the Jobs page: the app's home screen (user). Lists every job, search by name, New job, Duplicate, Delete.
    Opens when the app starts (the job you were on is first, marked "open now"), and from the Jobs button / ⋯ → My jobs. ---- */
 let jobsList = [];
-const JICON = {more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>', dup: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+const JICON = {rep: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v4h4M6 3v18h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 10h5M9 14h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="18" r="5.2" fill="#1d8a3e"/><path d="M15.6 18.1l1.6 1.6 3.1-3.3" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>', more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>', dup: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'};
 async function openJobs(){
   await jobsSaveCurrent();
@@ -86,13 +86,16 @@ function renderJobs(){ jmClose();
   if(table && list.length){ $("jobsBody").innerHTML = today + `<table class="jtable"><thead><tr><th>Job</th><th>Property</th><th>County</th><th>Status</th><th>Edited</th><th></th></tr></thead><tbody>${list.map(r => { const m = recMeta(r), st = jobStatus(m);
       return `<tr data-jo="${esc(r.id)}" class="${r.id === meta.jobId ? "cur" : ""}" tabindex="0"><td><b>${esc(ncAddr(r.name))}</b>${m.client && m.client !== r.name ? `<span>${esc(m.client)}</span>` : ""}</td><td>${esc([m.address, m.address2].filter(Boolean).join(", "))}${m.parcel ? `<span>${esc(m.parcel)}</span>` : ""}</td><td>${esc(m.county || "")}</td>` +
         `<td><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></td><td>${when(r.updated)}</td>` +
-        `<td class="jact"><button type="button" class="jbtn" data-jm="${esc(r.id)}" aria-label="More for ${esc(r.name)}" aria-haspopup="menu" title="More">${JICON.more}</button></td></tr>`; }).join("")}</tbody></table>`; return; }
+        `<td class="jact">${st.done ? `<button type="button" class="jbtn jrep" data-jrep="${esc(r.id)}" aria-label="Signed report for ${esc(r.name)}" title="Signed report">${JICON.rep}</button>` : ""}<button type="button" class="jbtn" data-jm="${esc(r.id)}" aria-label="More for ${esc(r.name)}" aria-haspopup="menu" title="More">${JICON.more}</button></td></tr>`; }).join("")}</tbody></table>`; return; }
   $("jobsBody").innerHTML = today + (list.length ? list.map(r => { const m = recMeta(r);
       const addr = [m.address, m.address2].filter(Boolean).join(", "), phone = m.quick && m.appPhone ? m.appPhone : "";
+      /* the card says the street, the city and the county — not the state and ZIP (user, 2026-12-04) */
+      const city = String(m.address2 || "").split(",")[0].replace(/\s+(OH|Ohio)\b.*$/i, "").replace(/\s*\d{5}(-\d{4})?\s*$/, "").trim();
+      const cty = m.county ? (/county$/i.test(m.county) ? m.county : m.county + " County") : "", place = [[m.address, city].filter(Boolean).join(", "), cty].filter(Boolean).join(" · ");
       const st = jobStatus(m);
       return `<div class="jobrow jobcard${r.id === meta.jobId ? " cur" : ""}" data-jo="${esc(r.id)}" role="button" tabindex="0">${desk ? jobThumb(r) : ""}
-        <div class="jc"><div class="jt"><b>${esc(ncAddr(r.name))}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${addr && addr !== r.name ? `<span>${esc(addr)}</span>` : ""}<span class="jm">${esc(ncAddr(r.sub || "").replace(addr + " · ", "").replace((m.address || "\u0000") + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
-        <button type="button" class="jbtn" data-jm="${esc(r.id)}" aria-label="More for ${esc(r.name)}" aria-haspopup="menu" title="More">${JICON.more}</button></div>`; }).join("")
+        <div class="jc"><div class="jt"><b>${esc(ncAddr(r.name))}</b><i class="jst${st.done ? " done" : ""}">${esc(st.label)}</i></div>${phone || m.note ? `<span>${phone ? `<a class="jtel" href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>${m.note ? " · " : ""}` : ""}${esc(m.note || "")}</span>` : ""}${place && addr !== r.name ? `<span class="jplace">${esc(place)}</span>` : cty ? `<span class="jplace">${esc(cty)}</span>` : ""}<span class="jm">${esc(ncAddr(r.sub || "").replace(addr + " · ", "").replace((m.address || "\u0000") + " · ", ""))} · edited ${when(r.updated)}${r.id === meta.jobId ? " · <em>open now</em>" : ""}${typeof syncBadge === "function" ? esc(syncBadge(r)) : ""}</span></div>
+        <div class="jacts">${st.done ? `<button type="button" class="jbtn jrep" data-jrep="${esc(r.id)}" aria-label="Signed report for ${esc(r.name)}" title="Signed report">${JICON.rep}</button>` : ""}<button type="button" class="jbtn" data-jm="${esc(r.id)}" aria-label="More for ${esc(r.name)}" aria-haspopup="menu" title="More">${JICON.more}</button></div></div>`; }).join("")
     : `<p class="jempty">${!jobsList.length ? "No jobs yet — tap <b>+ New job</b> to start one." : words.length && !found.length ? "No job matches “" + esc(q) + "”." : jobsFilter === "done" ? "No completed jobs" + (words.length ? " match “" + esc(q) + "”" : " yet — a job is completed once its report is signed") + "." : "No jobs in progress" + (words.length ? " match “" + esc(q) + "”" : "") + "."}</p>`);
 }
 $("jobsFilt").addEventListener("click", ev => { const b = ev.target.closest("button[data-f]"); if(!b) return; jobsFilter = b.dataset.f;
@@ -151,6 +154,7 @@ $("jobsBody").addEventListener("scroll", jmClose, true);
 $("jobsBody").addEventListener("click", async ev => {
   if(ev.target.closest("a[href]")) return;   // tap-to-call on a card
   const mb = ev.target.closest("[data-jm]"); if(mb){ ev.stopPropagation(); jmOpen(mb); return; }
+  const rb = ev.target.closest("[data-jrep]"); if(rb){ ev.stopPropagation(); openJobReport(rb.dataset.jrep); return; }
   const o = ev.target.closest("[data-jo]"); if(!o) return;
   closeJobs(); if(o.dataset.jo !== meta.jobId) await openJobRec(o.dataset.jo); });
 $("jobsBody").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.matches("[data-jo]")) ev.target.click(); });
@@ -319,3 +323,46 @@ $("jnIn").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.prevent
 $("jobsAcc").addEventListener("click", () => openAccount());
 $("jobAll").addEventListener("click", () => { $("jobDlg").hidden = true; openJobs(); });
 for(const id of ["topJobs", "brandJobs"]) $(id).addEventListener("click", openJobs);
+
+/* ---- a completed job's signed report, from its report button (green check) on All Jobs (user, 2026-12-04): see it, download it, or
+   email it — the phone's / tablet's share sheet with the PDF attached (pick Mail or Gmail); on a computer the PDF downloads and an
+   email draft opens to attach it to. ---- */
+let jrSt = null;
+const jrFile = m => ([m.client, m.address || m.parcel].filter(Boolean).join(" ") || "soil-map").replace(/[^A-Za-z0-9 _.-]+/g, "").trim().replace(/\s+/g, "_").slice(0, 60) + "_soil_report_signed.pdf";
+async function openJobReport(id){
+  const r = await JOBS.get(id), m = r && r.data && r.data.meta ? {...r.data.meta} : null; if(!m || !m.report || m.report.state !== "signed") return; tidyMeta(m);
+  jrSt = {id, m, pdf: null, url: null}; $("jrT").textContent = ncAddr(r.name || jobName(m)); $("jrS").textContent = `Signed ${fmtDate(m.report.at)}` + ([m.address, m.address2].filter(Boolean).length ? " · " + [m.address, m.address2].filter(Boolean).join(", ") : "");
+  $("jrView").innerHTML = `<p class="hint">Getting the signed report…</p>`; jrMsg(""); $("jrDlg").hidden = false;
+  const p = await signedPDF(m.report.rev, id);
+  if(!p){ $("jrView").innerHTML = `<p class="hint">${typeof ACC !== "undefined" && ACC.user ? "The signed report isn't on this device yet and couldn't be fetched — try again with signal." : "The signed report isn't on this device — sign in to get it from your account."}</p>`; return; }
+  if(!jrSt || jrSt.id !== id) return;
+  jrSt.pdf = p.pdf; jrSt.url = URL.createObjectURL(new Blob([p.pdf], {type: "application/pdf"}));
+  $("jrView").innerHTML = navigator.pdfViewerEnabled !== false && !/Android/i.test(navigator.userAgent) ? `<iframe title="Signed report" src="${jrSt.url}#view=FitH"></iframe>`
+    : `<div class="jrno"><p>This browser can't show the PDF here.</p><button type="button" class="btn alt" data-jr="open">Open the PDF</button></div>`; }
+function jrMsg(t, bad){ const e = $("jrMsg"); e.hidden = !t; e.textContent = t || ""; e.classList.toggle("bad", !!bad); }
+function jrClose(){ $("jrDlg").hidden = true; if(jrSt && jrSt.url) setTimeout(() => URL.revokeObjectURL(jrSt.url), 60000); jrSt = null; }
+/* email a signed report (user, 2026-12-04): subject "<street> Soil Report", to the applicant's email (the client picked in Job info), the PDF
+   attached. Phones / tablets: the share sheet with the PDF attached (pick Mail) — a browser can't fill in the To line there, so the address is
+   copied to paste in. Computers: the email app opens with To, subject and message filled in, and the PDF downloads to attach. */
+function reportEmailTo(m){ const c = m.clientId && typeof ctById === "function" && ctById(m.clientId); if(c && c.email) return c.email;
+  const n = String(m.client || "").trim().toLowerCase(); if(!n || typeof contacts !== "function") return "";
+  const k = contacts().find(x => x.email && [x.name, x.company, typeof ctLabel === "function" ? ctLabel(x) : ""].some(v => v && String(v).trim().toLowerCase() === n)); return k ? k.email : ""; }
+function jrEmailText(m){ const street = String(m.address || "").trim(), where = [street, m.address2].filter(Boolean).join(", ");
+  const subj = street ? `${street} Soil Report` : "Soil Report";
+  const body = [`Hello${m.client ? " " + m.client : ""},`, "", `Attached is the soil evaluation report${where ? " for " + where : ""}.`, "", "Thank you,", profile.name, profile.company, profile.phone].filter(v => v != null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return {subj, body}; }
+async function emailReport(m, pdf, name, msg){ m = {...m}; tidyMeta(m); const {subj, body} = jrEmailText(m), to = reportEmailTo(m), file = new File([pdf], name, {type: "application/pdf"});
+  let share = false; try { share = matchMedia("(pointer: coarse)").matches && !!navigator.canShare && navigator.canShare({files: [file]}); } catch(e){}
+  if(share){ if(to) try { await navigator.clipboard.writeText(to); } catch(e){}
+    try { await navigator.share({files: [file], title: subj, text: body}); msg(to ? `Pick Mail — ${to} is copied: paste it in the To line.` : "Pick Mail — the report is attached."); }
+    catch(e){ if(!e || e.name !== "AbortError") msg("Couldn't open the share sheet — use Download, then attach it in your email.", true); else msg(""); } return; }
+  save(pdf, name, "application/pdf");
+  const q = s => encodeURIComponent(s), el = document.createElement("a"); el.href = `mailto:${q(to)}?subject=${q(subj)}&body=${q(body)}`; document.body.append(el); el.click(); el.remove();
+  msg(`${name} downloaded — attach it to the email that just opened${to ? " (to " + to + ")" : ""}.`); }
+$("jrDlg").addEventListener("click", async ev => { const b = ev.target.closest("[data-jr]"); if(ev.target === $("jrDlg")){ jrClose(); return; } if(!b || !jrSt) return; const a = b.dataset.jr, name = jrFile(jrSt.m);
+  if(a === "x"){ jrClose(); return; }
+  if(!jrSt.pdf){ jrMsg("The signed report isn't here yet.", true); return; }
+  if(a === "open") window.open(jrSt.url, "_blank");
+  if(a === "dl"){ save(jrSt.pdf, name, "application/pdf"); jrMsg("Downloaded " + name); }
+  if(a === "mail") emailReport(jrSt.m, jrSt.pdf, name, jrMsg); });
+document.addEventListener("keydown", ev => { if(ev.key === "Escape" && !$("jrDlg").hidden) jrClose(); });

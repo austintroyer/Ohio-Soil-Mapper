@@ -374,3 +374,13 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
   "WAYNE COUNTY" inside the part showing) on its own canvas (#jmCty) from the statewide counties the app loads. Main map unchanged.
 - v197: Job Map route list moved to the bottom-left corner and made larger ("Route · N stops", 15 px names, 44 px Google Maps button;
   phones: full width at the bottom). Fit leaves room for it and the + / − buttons.
+
+## v198 (2026-12-04)
+- All Jobs: a completed (signed) job has a report button (document with a green check) beside its ⋯ (cards and list). It opens #jrDlg: the
+  signed PDF (iframe where the browser shows PDFs, else "Open the PDF"), Download PDF and Email. Test: tests/job_report.py.
+- Email (emailReport in jobs.js, also the signed panel in Review): subject "<street> Soil Report", to the applicant's email (the client picked
+  in Job info, else a client with the same name). Phones/tablets: share sheet with the PDF attached (a browser can't fill To there, so the
+  address is copied for pasting); computers: mailto with To/subject/message + the PDF downloads to attach.
+- Review after signing: no Download button in the top bar; the signed panel has Download PDF + Email.
+- Offline aerials: a signed job keeps its offline aerial for a week after signing, then it's cleared (offPrune sweeps, also at start-up).
+- Job cards: "street, city · County" (no state / ZIP).

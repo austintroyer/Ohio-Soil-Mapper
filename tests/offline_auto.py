@@ -1,5 +1,5 @@
 # Automatic offline aerials (user, 2026-12-04): a job with a subject parcel keeps the aerial of the parcel + 600 ft around it (zoom 15–19),
-# saved quietly with signal; only the 50 most recent jobs keep theirs; a finalized (signed) job's are cleared; pictures another job uses stay.
+# saved quietly with signal; only the 50 most recent jobs keep theirs; a signed job's are kept a week, then cleared; pictures another job uses stay.
 import asyncio, base64
 from playwright.async_api import async_playwright
 U = "http://localhost:8765/"; fails = []
@@ -32,12 +32,14 @@ async def main():
     check(180 <= ext <= 240, f"the buffer is about 600 ft (183 m) on the ground: {ext} m to the saved area's edge")
     h0 = len(hits); await pg.evaluate("__osm.commit(__osm.snap())"); await pg.wait_for_timeout(5500)
     check(len(hits) == h0, "opening it again doesn't download it again")
-    # another job sharing the same pictures keeps them when this one is finalized
+    # signed: kept for a week, then cleared; pictures another kept job uses stay
     await pg.evaluate("(()=>{const o=JSON.parse(localStorage.getItem('osm1-offauto'));o.jobB={...o.jobA,at:Date.now()-1000};localStorage.setItem('osm1-offauto',JSON.stringify(o));})()")
     await pg.evaluate("__osm.meta.report={state:'signed',rev:1,at:Date.now(),versions:[{rev:1,at:Date.now()}]}; __osm.offAuto()"); await pg.wait_for_timeout(800)
+    check("jobA" in await pg.evaluate("JSON.parse(localStorage.getItem('osm1-offauto'))"), "just signed: still kept for offline")
+    await pg.evaluate("__osm.meta.report.at=Date.now()-8*864e5; __osm.offAuto()"); await pg.wait_for_timeout(800)
     idx = await pg.evaluate("JSON.parse(localStorage.getItem('osm1-offauto'))")
     kept = await pg.evaluate("caches.open('osm-offline-tiles').then(c=>c.keys()).then(k=>k.length)")
-    check("jobA" not in idx and kept == n, "a finalized job's entry is cleared; pictures another kept job uses stay")
+    check("jobA" not in idx and kept == n, "a week after signing it's cleared; pictures another kept job uses stay")
     await pg.evaluate("__osm.offDrop('jobB')"); await pg.wait_for_timeout(800)
     kept = await pg.evaluate("caches.open('osm-offline-tiles').then(c=>c.keys()).then(k=>k.length)")
     check(kept == 0, f"once no job needs them, the pictures are deleted ({kept} left)")

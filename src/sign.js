@@ -86,7 +86,7 @@ function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta
   if(rp && rp.state === "signed"){ bar.hidden = false; const changed = rp.base ? rp.base !== contentHash() : false; fab.textContent = "Sign again";
     bar.innerHTML = `<span class="fbok" aria-hidden="true">✓</span><b>Signed</b><span class="fbd">${fmtDate(rp.at)}</span>` +
       (changed ? `<span class="fbd">Changed since it was signed — Sign again to update the signed PDF.</span>` : "") +
-      `<span class="fbacts"><button type="button" class="btn sm" data-sb="dl">Download PDF</button></span>`; }
+      ""; }   // no Download button up here — the signed panel has Download and Email (user, 2026-12-04)
   else { fab.textContent = "Sign & finalize"; bar.hidden = true; bar.textContent = ""; } }
 $("finBar").addEventListener("click", ev => { const b = ev.target.closest("[data-sb]"); if(!b) return; const a = b.dataset.sb;
   if(a === "dl") downloadSigned(meta.report.rev); });
@@ -144,18 +144,19 @@ async function doSign(){
     undo.length = redo.length = 0; touched(); jobLastSaved = ""; await jobsSaveCurrent();
     const r = await JOBS.get(meta.jobId); if(r) await JOBS.put({...r, reps: [...new Set([...(r.reps || []), rev])], repDirty: [...new Set([...(r.repDirty || []), rev])]});
     if(typeof syncSoon === "function") syncSoon(800);
-    if(typeof offDrop === "function") offDrop(meta.jobId);   // finalized: its offline aerial isn't needed any more (user)
     if(finOpen()) renderFin();
     $("signT").textContent = "Signed";
     const acct = typeof ACC !== "undefined" && ACC.user;
     $("signBody").innerHTML = `<p class="sgok">✓ The report is signed.</p>` +
       `<p class="hint">The signed PDF is kept with this job (Review → Download PDF, or Documents)${acct ? " and backed up to your account" + (navigator.onLine ? "" : " when you have signal") : ""}. The job now shows as <b>Completed</b>.</p>` +
-      `<div class="row"><button type="button" class="btn" id="signDl">Download the PDF</button></div>`;
+      `<div class="row"><button type="button" class="btn alt" id="signDl">Download PDF</button><button type="button" class="btn" id="signMail">Email</button></div>` + `<p class="sgmsg" id="signMsg" hidden></p>`;
     $("signGo").hidden = true; $("signX").textContent = "Done"; $("signX").classList.remove("alt");
   } catch(e){ signMsg(e.message || "Couldn't sign the report", true); btn.disabled = false; } }
 $("signGo").addEventListener("click", doSign);
 $("signX").addEventListener("click", () => { $("signDlg").hidden = true; if(typeof finRefit === "function") finRefit(); });
-$("signBody").addEventListener("click", ev => { if(ev.target.id === "signDl") downloadSigned(meta.report.rev); });
+$("signBody").addEventListener("click", async ev => { if(ev.target.id === "signDl") downloadSigned(meta.report.rev);
+  if(ev.target.id === "signMail"){ const r = await signedPDF(meta.report.rev); if(!r){ signMsg("The signed PDF isn't on this device.", true); return; }
+    emailReport(meta, r.pdf, repFile(), (t, bad) => signMsg(t, bad)); } });
 $("signFab").addEventListener("click", openSign);
 
 /* ---- the job's signed reports: every version, newest first ---- */
