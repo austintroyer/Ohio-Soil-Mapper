@@ -262,7 +262,8 @@ function openJob(isNew, msg){
   if(reportLocked()){ for(const el of $("jobBody").querySelectorAll('input, [data-cl]')) el.disabled = true;
     $("jobBody").insertAdjacentHTML("afterbegin", `<p class="hint lockmsg">Signed — report ${esc(repName(meta.report))}. These details are on the signed report; Review → Unlock to edit to change them.</p>`); }
   $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Go to Evaluate"; jobTop();
-  $("jobDlg").hidden = false; syncPPBar(); setTimeout(() => { const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30);
+  $("jobDlg").hidden = false; syncPPBar(); setTimeout(() => { if(matchMedia("(pointer: coarse)").matches){ const a = document.activeElement; if(a && $("jobBody").contains(a) && a.blur) a.blur(); return; }   // touch screens: never bring the keyboard up by itself (user, 2026-12-04 — it came up after picking a client)
+    const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30);
 }
 /* where Job info starts: just under the phone's top bar / the tablet's title + steps, so they always show (user) */
 function jobTop(){ if(document.body.classList.contains("office")) return; let top = 0;

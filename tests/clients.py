@@ -64,6 +64,7 @@ async def main():
     check(opts == ["Michael J & Sarah Miller"] and await pg.evaluate(topmost("#clDrop [data-cid]")), "the list shows just the names, right under the box")
     await pg.screenshot(path="/home/claude/shots/pick_client_phone.png")
     await pg.tap("#clDrop [data-cid]"); await pg.wait_for_timeout(400)
+    check(await pg.evaluate("!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)"), "picking a client doesn't bring the keyboard up (user, 2026-12-04)")
     m2 = await pg.evaluate("({c:__osm.meta.client,a:__osm.meta.appAddr,a2:__osm.meta.appAddr2,p:__osm.meta.appPhone})"); print("  picked:", m2)
     check(m2 == {"c": "Michael J & Sarah Miller", "a": "PO Box 77", "a2": "Smithville, OH 44677", "p": "330-555-0123"} and not await pg.is_hidden("#jobDlg"), "picking the client fills name, address, city, phone")
     # typing the name of a saved client fills the rest
