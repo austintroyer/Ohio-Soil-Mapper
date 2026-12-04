@@ -1091,6 +1091,7 @@ function finFieldHTML(F, n){ const raw = F.get(), shown = F.text ? F.text() : F.
     inner = `<span class="t${F.align === "c" ? " c" : ""}${F.na && F.na() ? " na" : ""}" style="left:${F.tx - F.x}px;top:${F.base - F.y - sz*0.8}px;font-size:${sz}px">${esc(shown)}</span>`; }
   return `<button type="button" class="ff${miss ? " miss" : ""}${F.sug && F.sug() ? " sug" : ""}${F.ro ? " ro" : ""}${n === finAt ? " on" : ""}" data-n="${n}" style="left:${F.x}px;top:${F.y}px;width:${F.w}px;height:${F.h}px" aria-label="${esc(F.label)}">${inner}</button>`; }
 function finFit(){ const w = Math.min($("finPages").clientWidth - 16, 1100); return Math.max(0.3, w/792); }
+let finMapURLs = [];
 async function renderFin(keepScroll = true){
   const box = $("finPages"), st = [box.scrollLeft, box.scrollTop];
   if(finS == null) finS = finFit();
@@ -1105,6 +1106,9 @@ async function renderFin(keepScroll = true){
       for(const F of Fs){ const n = finFields.length; F.hole = it.id; finFields.push(F); h += finFieldHTML(F, n); }
       if(reportLocked()) h += signedOverlayHTML();
       h += `</div></div>`; }); }
+  if(finOnly == null){ for(const u of finMapURLs) URL.revokeObjectURL(u); finMapURLs = [];   // the report's maps follow the test holes (user)
+    (await allMaps()).forEach((m, i) => { const u = URL.createObjectURL(new Blob([m.jpg], {type: "image/jpeg"})); finMapURLs.push(u);
+      h += `<div class="fincap"><b>Soil map ${i + 1}</b></div><div class="fpg img" style="width:${792*finS}px"><img src="${u}" alt="Soil map ${i + 1}" draggable="false" style="width:100%;display:block"></div>`; }); }
   box.innerHTML = h + `</div>`; if(typeof renderSignBar === "function") renderSignBar();
   if(keepScroll){ box.scrollLeft = st[0]; box.scrollTop = st[1]; } }
 function finScale(s, ax, ay){   // zoom around a point of the page area (client coords)
@@ -1187,8 +1191,8 @@ const extraMaps = () => (meta.docs || []).filter(d => d.kind === "map");
 const map1 = async () => meta.map1Off ? null : await IDB.get(mapKey(), Infinity);   // map 1 can be deleted (map1Off syncs with the job)
 async function mapCount(){ return (await map1() ? 1 : 0) + extraMaps().length; }
 async function allMaps(){ const out = [], m = await map1(); if(m) out.push(m);
-  for(const d of extraMaps()){ const b = await docBytes(d); if(b) out.push({jpg: b, w: d.w, h: d.h, pw: d.pw, ph: d.ph}); } return out; }
-/* put a finished map into a slot: 1 = the job's map (rmap), 2… = extra maps kept like job files */
+  for(const d of extraMaps()){ const b = await docBytes(d); if(b) out.push({jpg: b, w: d.w, h: d.h, pw: d.pw, ph: d.ph, view: d.view}); } return out; }
+/* put a finished map into a slot: 1 = the job's map (rmap), 2… = extra maps kept like job files; `dims` also carries the view it was made from */
 async function saveMapSlot(slot, jpg, dims){
   if(slot === 1){ await IDB.put(mapKey(), {jpg, ...dims}); meta.map1Off = false; meta.mapSaved = new Date().toLocaleString(); touched(); if(typeof jobsMarkMap === "function") await jobsMarkMap(Date.now()); return; }
   const ex = extraMaps(), old = ex[slot - 2], id = old ? old.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1196,22 +1200,36 @@ async function saveMapSlot(slot, jpg, dims){
   const ent = {id, name: `Soil map ${slot}.jpg`, type: "image/jpeg", size: jpg.length, at: Date.now(), kind: "map", ...dims};
   meta.docs = old ? (meta.docs || []).map(d => d.id === id ? ent : d) : [...(meta.docs || []), ent];
   meta.mapSaved = new Date().toLocaleString(); touched(); jobLastSaved = ""; await jobsSaveCurrent(); if(typeof docMark === "function") await docMark("docDirty", id); }
-async function canvasJpg(canvas, L){ const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9)); return {jpg: new Uint8Array(await blob.arrayBuffer()), dims: {w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72}}; }
+async function canvasJpg(canvas, L){ const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9));
+  return {jpg: new Uint8Array(await blob.arrayBuffer()), dims: {w: canvas.width, h: canvas.height, pw: L.pw*72, ph: L.ph*72, view: {page: PV.page, c: PV.c ? [...PV.c] : null, scale: PV.scale}}}; }
 async function keepMapForReport(canvas, L, add){ const {jpg, dims} = await canvasJpg(canvas, L), n = await mapCount();
   const slot = add || !n ? n + 1 : n; await saveMapSlot(n ? slot : 1, jpg, dims); return n ? slot : 1; }
-/* the maps already in the report, as little pictures under the button (user, 2026-12-03 night): replace one with this view, or delete it */
-let pvThumbURLs = [];
-async function pvRepLabels(){ const n = await mapCount(); $("pvRep").textContent = n ? "Add another map" : "Add map to report"; $("pvRepl").hidden = true; pvMapList(); }
+/* the maps already in the report, as little pictures under the button (user, 2026-12-03 night): tap one to change it (the preview goes back
+   to that map's view; the button then reads Update map N), move it up / down, or delete it */
+let pvThumbURLs = [], pvEdit = 0;   // pvEdit: the map being changed (0 = adding a new one)
+async function pvRepLabels(){ const n = await mapCount(); if(pvEdit > n) pvEdit = 0;
+  $("pvRep").textContent = pvEdit ? `Update map ${pvEdit}` : n ? "Add another map" : "Add map to report"; $("pvRepl").hidden = !pvEdit; $("pvRepl").textContent = "Cancel";
+  pvMapList(); }
 async function pvMapList(){ const box = $("pvMaps"); if(!box) return; for(const u of pvThumbURLs) URL.revokeObjectURL(u); pvThumbURLs = [];
   const maps = await allMaps(); if(!maps.length){ box.innerHTML = ""; box.hidden = true; return; }
   box.hidden = false;
-  box.innerHTML = `<b class="pvmh">Maps in the report</b>` + maps.map((m, i) => { const u = URL.createObjectURL(new Blob([m.jpg], {type: "image/jpeg"})); pvThumbURLs.push(u);
-    return `<div class="pvm"><img src="${u}" alt="Map ${i + 1}"><span>Map ${i + 1}</span><button type="button" class="btn alt sm" data-mrep="${i + 1}">Use this view</button><button type="button" class="jbtn del" data-mdel="${i + 1}" aria-label="Delete map ${i + 1}" title="Delete map ${i + 1}">${JICON.del}</button></div>`; }).join(""); }
-async function pvKeep(slot){ const b = $("pvRep"); b.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
+  box.innerHTML = `<b class="pvmh">Maps in the report — tap one to change it</b>` + maps.map((m, i) => { const u = URL.createObjectURL(new Blob([m.jpg], {type: "image/jpeg"})); pvThumbURLs.push(u);
+    return `<div class="pvm${pvEdit === i + 1 ? " on" : ""}"><button type="button" class="pvmpick" data-medit="${i + 1}" aria-label="Change map ${i + 1}"><img src="${u}" alt=""><span>Map ${i + 1}${pvEdit === i + 1 ? " — changing" : ""}</span></button>` +
+      `<span class="pvmord"><button type="button" class="jbtn" data-mup="${i + 1}" aria-label="Move map ${i + 1} up" title="Move up"${i ? "" : " disabled"}>▲</button><button type="button" class="jbtn" data-mdn="${i + 1}" aria-label="Move map ${i + 1} down" title="Move down"${i < maps.length - 1 ? "" : " disabled"}>▼</button></span>` +
+      `<button type="button" class="jbtn del" data-mdel="${i + 1}" aria-label="Delete map ${i + 1}" title="Delete map ${i + 1}">${JICON.del}</button></div>`; }).join(""); }
+async function pvKeep(){ const b = $("pvRep"); b.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
   try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m), {jpg, dims} = await canvasJpg(canvas, L);
-    const n = await mapCount(), s2 = slot || n + 1; await saveMapSlot(n ? s2 : 1, jpg, dims); const tot = await mapCount();
-    $("pvMsg").innerHTML = `<span class="ok">Map ${n ? s2 : 1} ${slot ? "replaced with this view" : "added to the report"} (${tot} map${tot > 1 ? "s" : ""} in all).</span>`; }
+    const n = await mapCount(), slot = pvEdit || n + 1; await saveMapSlot(n ? slot : 1, jpg, dims); const tot = await mapCount();
+    $("pvMsg").innerHTML = `<span class="ok">Map ${n ? slot : 1} ${pvEdit ? "updated" : "added to the report"} (${tot} map${tot > 1 ? "s" : ""} in all — they show in Review after the test holes).</span>`; pvEdit = 0; }
   catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = false; pvRepLabels(); } }
+async function pvEditMap(slot){ const m = (await allMaps())[slot - 1]; if(!m) return; pvEdit = slot;
+  const v = m.view; if(v && v.c){ if(v.page && PAGES[v.page]){ PV.page = v.page; $("pvPage").value = v.page; } PV.c = [...v.c]; if(v.scale) PV.scale = v.scale; PV.dirty = true; pvLoad(); }
+  $("pvMsg").textContent = v && v.c ? `Changing map ${slot}: the preview is back where it was made. Move or zoom it, then tap Update map ${slot}.` : `Changing map ${slot}: set up the view, then tap Update map ${slot}.`;
+  pvRepLabels(); }
+async function pvMoveMap(slot, by){ const maps = await allMaps(), j = slot - 1 + by; if(j < 0 || j >= maps.length) return;
+  const A = maps[slot - 1], B = maps[j], dims = m => ({w: m.w, h: m.h, pw: m.pw, ph: m.ph, view: m.view});
+  await saveMapSlot(slot, B.jpg, dims(B)); await saveMapSlot(j + 1, A.jpg, dims(A)); if(pvEdit === slot) pvEdit = j + 1; else if(pvEdit === j + 1) pvEdit = slot;
+  $("pvMsg").innerHTML = `<span class="ok">Map moved to number ${j + 1}.</span>`; pvRepLabels(); }
 async function pvDelMap(slot){ if(!confirm(`Delete map ${slot} from the report?`)) return;
   const ex = extraMaps();
   if(slot === 1 && await map1()){
@@ -1220,9 +1238,11 @@ async function pvDelMap(slot){ if(!confirm(`Delete map ${slot} from the report?`
   else { const d = ex[slot - ((await map1()) ? 2 : 1)]; if(d) await pvDropExtra(d); }
   $("pvMsg").innerHTML = `<span class="ok">Map ${slot} deleted.</span>`; pvRepLabels(); }
 async function pvDropExtra(d){ meta.docs = (meta.docs || []).filter(x => x.id !== d.id); await IDB.del(`doc:${meta.jobId}:${d.id}`); touched(); jobLastSaved = ""; await jobsSaveCurrent(); if(typeof docMark === "function") await docMark("docGone", d.id); }
-$("pvRep").addEventListener("click", () => pvKeep(0));
-$("pvMaps").addEventListener("click", ev => { const r = ev.target.closest("[data-mrep]"), d = ev.target.closest("[data-mdel]");
-  if(r) pvKeep(+r.dataset.mrep); if(d) pvDelMap(+d.dataset.mdel); });
+$("pvRep").addEventListener("click", () => pvKeep());
+$("pvRepl").addEventListener("click", () => { pvEdit = 0; $("pvMsg").textContent = ""; pvRepLabels(); });   // Cancel changing a map
+$("pvMaps").addEventListener("click", ev => { const t = ev.target.closest("button"); if(!t) return;
+  if(t.dataset.medit) pvEditMap(+t.dataset.medit); if(t.dataset.mup) pvMoveMap(+t.dataset.mup, -1); if(t.dataset.mdn) pvMoveMap(+t.dataset.mdn, 1);
+  if(t.dataset.mdel){ pvEdit = 0; pvDelMap(+t.dataset.mdel); } });
 /* the whole report's pages: one front page per test hole (7 horizons each), the soil map picture, ODH's data page last */
 async function reportPages(){
   const list = holes().filter(h => h.field && h.field.hz && h.field.hz.length), maps = await allMaps(), pages = [];

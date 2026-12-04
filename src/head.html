@@ -520,7 +520,8 @@ body:not(.office) .evalbar{top:auto!important;bottom:max(30px,calc(env(safe-area
 .measbar[hidden]{display:none}.measbar .measstop{background:#d92d20;border-color:#d92d20;color:#fff;min-height:42px;padding:0 16px;font-weight:800}.measbar #measUndo{min-height:42px}
 .measbar.tight{flex-wrap:wrap;justify-content:center;white-space:normal;padding:6px}.measbar.tight #measInfo{flex:1 0 100%;text-align:center}
 .pvmaps{display:grid;gap:6px;margin-top:8px}.pvmaps .pvmh{font-size:13px;color:var(--muted)}
-.pvm{display:grid;grid-template-columns:64px 1fr auto auto;align-items:center;gap:8px;background:var(--soft);border-radius:10px;padding:5px}
+.pvm{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;background:var(--soft);border-radius:10px;padding:5px;border:2px solid transparent}.pvm.on{border-color:var(--ochre);background:#fff6e8}
+.pvmpick{all:unset;display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}.pvmpick:focus-visible{outline:2px solid var(--blue)}.pvmord{display:flex;gap:2px}.pvmord .jbtn{width:34px;height:34px;font-size:12px}.pvmord .jbtn:disabled{opacity:.3}
 .pvm img{width:64px;height:46px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#fff}.pvm span{font-weight:700;font-size:14px}
 /* Map layers: compact (user, 2026-12-03 night) — same one-per-line list, tighter */
 #layDlg .dbox{width:min(300px,calc(100vw - 20px))!important;padding:10px 12px!important;gap:0!important}
