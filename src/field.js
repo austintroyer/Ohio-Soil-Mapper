@@ -714,7 +714,16 @@ const useStamp = () => certShow() !== "cert", useCertNo = () => certShow() !== "
 function fmtPhone(v){ const t = String(v || "").trim(); if(!t) return ""; let d = t.replace(/\D/g, ""); if(d.length === 11 && d[0] === "1") d = d.slice(1);
   if(/[a-wyz]/i.test(t.replace(/ext?\.?|x/ig, ""))) return t;
   if(d.length === 10) return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; if(d.length === 7) return `${d.slice(0, 3)}-${d.slice(3)}`; return t; }
-document.addEventListener("focusout", ev => { const el = ev.target; if(!el || el.tagName !== "INPUT" || !(el.type === "tel" || el.inputMode === "tel" || el.dataset.p === "phone")) return;
+/* phone numbers get their punctuation as they're typed, everywhere (user, 2026-12-04): (330) 466-5446. Only while typing at the end and not
+   deleting (so backspace isn't fought); 7 digits become 466-5446 when you leave the box; anything with letters (ext. 12) is left alone. */
+const isPhoneBox = el => !!el && el.tagName === "INPUT" && (el.type === "tel" || el.inputMode === "tel" || el.dataset.p === "phone");
+function phoneLive(t){ if(/[a-z]/i.test(t)) return t; let d = t.replace(/\D/g, ""); const one = d.length > 10 && d[0] === "1"; if(one) d = d.slice(1); if(d.length > 10) return t;
+  const f = d.length <= 3 ? d : d.length <= 6 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; return (one ? "1 " : "") + f; }
+document.addEventListener("input", ev => { const el = ev.target; if(!isPhoneBox(el) || !ev.inputType || /^delete/.test(ev.inputType)) return;   // real typing only (not the app re-sending a value)
+  if(ev.inputType === "insertText" && !/^\d+$/.test(ev.data || "")) return;   // a space, "ext"…: typed as is
+  const end = el.selectionStart == null || el.selectionStart === el.value.length; if(!end) return;
+  const v = phoneLive(el.value); if(v !== el.value){ el.value = v; try { el.setSelectionRange(v.length, v.length); } catch(e){} } }, true);
+document.addEventListener("focusout", ev => { const el = ev.target; if(!isPhoneBox(el)) return;
   const v = fmtPhone(el.value); if(v !== el.value){ el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); } }, true);
 const PF = [["company","Company"],["name","Evaluator name"],["addr1","Street address"],["addr2","City, state ZIP"],["phone","Phone"],["cert","Certification #"]];
 $("profBody").addEventListener("input", ev => { const k = ev.target.dataset.p; if(k){ profile[k] = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); } });   // Settings screen (settings.js)
@@ -1127,7 +1136,7 @@ function feOpen(n, typeIt){ const F = finFields[n]; if(!F) return; closePicker()
   const ed = $("finEd"); ed.hidden = false; $("feLbl").textContent = F.label;
   const ta = $("feTa"), inp = $("feIn"), v = F.get();
   ta.hidden = !F.remarks; inp.hidden = !!F.remarks; const box = F.remarks ? ta : inp; box.value = v;
-  inp.inputMode = NUMK.has(F.k) || F.numeric || (F.label === "Percent slope") ? "decimal" : "text"; inp.placeholder = F.numeric ? "N/A" : "";
+  inp.inputMode = NUMK.has(F.k) || F.numeric || (F.label === "Percent slope") ? "decimal" : /phone/i.test(F.label || "") ? "tel" : "text"; inp.placeholder = F.numeric ? "N/A" : "";
   $("feDelRow").hidden = !(F.row != null && F.row < fieldOf(items.find(i => i.id === F.hole)).hz.length);
   const o = F.opts && F.opts.length ? F.opts.map(x => Array.isArray(x) ? x : [x, x]) : null;
   $("feOpts").innerHTML = o ? o.map(([val, l]) => `<button type="button" data-v="${esc(val)}" aria-pressed="${val !== "" && val === v}">${esc(l)}</button>`).join("") : "";

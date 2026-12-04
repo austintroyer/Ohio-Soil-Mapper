@@ -149,13 +149,10 @@ async function openSign(){
   if(block.length) h += `<h4 class="bad">Before you can sign</h4><ul class="sglist blk">${block.map(li).join("")}</ul>`;
   if(warn.length) h += `<h4>Check these</h4><ul class="sglist">${warn.map(li).join("")}</ul><p class="hint">You can still sign with these — tap one to fix it first.</p>`;
   if(!block.length && !warn.length) h += `<p class="sgok">✓ Everything the report needs is filled in.</p>`;
-  h += `<h4>Goes on every page</h4>` + sgCornerHTML() +
-    (!profile.sigImg || (useStamp() && !profile.stampImg) ? `<p class="hint">${!profile.sigImg ? "No signature yet" : "No stamp yet"} — add it in Settings → Evaluator Profile.</p>` : "") +
-    `<p class="hint">Signed by <b>${esc(profile.name || "—")}</b>${profile.cert ? " · cert # " + esc(profile.cert) : ""} · ${fmtDate(Date.now())}.</p>` +
-    `<p class="hint">${revising ? "This replaces the signed PDF from " + fmtDate(rp.at) + "." : "You can still change anything after signing. Tap Re-sign &amp; update to make a new signed PDF — it replaces the old one."} No signal needed.</p>`;
+  // no preview or explanation here (user, 2026-12-04: "we all know, it's clear in the name") — missing pictures are listed under "Before you can sign"
   h += `<p class="sgmsg" id="signMsg" hidden></p>`;
   $("signBody").innerHTML = h; $("signGo").textContent = revising ? "Re-sign & update" : "Sign & finalize"; $("signGo").disabled = !!block.length;
-  requestAnimationFrame(() => { const c = $("signBody").querySelector(".sgpv.ro"); if(c) sgPvDraw(c); }); }
+ }
 $("signBody").addEventListener("click", ev => { const b = ev.target.closest("[data-go]"); if(!b) return; const g = b.dataset.go; $("signDlg").hidden = true;
   if(g === "settings") openSettings("profile"); if(g === "settings-sig") openSettings("sig"); if(g === "job") openJob(false); if(g === "map") setMode("map");
   if(g === "review"){ if(curMode() !== "finalize") setMode("finalize"); const n = finFields.findIndex(F => F.req && F.get() === ""); if(n >= 0) feOpen(n); } });
@@ -216,11 +213,6 @@ function sigSettingsHTML(){
     `<p class="hint">${cs === "cert" ? "Your signature is required to sign reports; your certification # (above) goes in the box." : cs === "stamp" ? "Your signature and stamp are required to sign reports; the certification # is left off the form." : "Your signature, stamp and certification # are all required to sign reports."}</p>` +
     fld("Wording next to the stamp", `<textarea class="inp" data-p="stampText" rows="2" placeholder="e.g. Certified Soil Evaluator · SE-1234">${esc(profile.stampText || "")}</textarea>`) + sgPvHTML(); }
 const SG_PV = {x0: 446, y0: 34, w: 346, h: 180};
-/* the same corner, look-only, in the Sign & finalize window — shows exactly what goes on every page (user, 2026-12-04) */
-function sgCornerHTML(){ const stp = useStamp() && profile.stampImg, sig = profile.sigImg;
-  return `<div class="sgpv ro"><div class="sgpvin"><img class="sgform" src="odh-p1.png" alt="" draggable="false"><div class="sgpvtxt"></div>` +
-    (stp ? `<img class="sgimg" data-sg="stp" src="${profile.stampImg.src}" alt="Your stamp" draggable="false">` : "") +
-    (sig ? `<img class="sgimg" data-sg="sig" src="${profile.sigImg.src}" alt="Your signature" draggable="false">` : "") + `</div></div>`; }
 const sgPos = k => ({dx: 0, dy: 0, s: 1, r: 0, ...(profile[k === "sig" ? "sigPos" : "stpPos"] || {})});
 function sgPlace(b, p){ const w = b.w*p.s, h = b.h*p.s, cx = b.x + b.w/2 + p.dx, cy = b.y + b.h/2 + p.dy; return {x: cx - w/2, y: cy - h/2, w, h, r: p.r}; }
 let sgPick = "sig";
@@ -268,7 +260,7 @@ const sgRefresh = () => { const b = $("profBody").querySelector(".sgbtns"); if(b
 $("profBody").addEventListener("change", ev => { if(ev.target.name === "sgpick"){ sgPick = ev.target.value; sgRefresh(); } });
 $("profBody").addEventListener("click", ev => { const b = ev.target.closest("[data-sgs],[data-sgr],[data-sgreset]"); if(!b) return; const p = sgPos(sgPick);
   if(b.dataset.sgs) sgSet(sgPick, {s: p.s + b.dataset.sgs/100}); if(b.dataset.sgr) sgSet(sgPick, {r: p.r + +b.dataset.sgr}); if(b.dataset.sgreset) sgSet(sgPick, {dx: 0, dy: 0, s: 1, r: 0}); });
-addEventListener("resize", () => { if($("sgPv")) sgPvDraw(); const c = $("signBody").querySelector(".sgpv.ro"); if(c) sgPvDraw(c); });
+addEventListener("resize", () => { if($("sgPv")) sgPvDraw(); });
 let imgKind = "sig";
 $("profBody").addEventListener("click", async ev => {
   const a = ev.target.closest("[data-img]"); if(a){ imgKind = a.dataset.img; $("imgFile").value = ""; $("imgFile").click(); return; }
