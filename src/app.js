@@ -765,10 +765,7 @@ function clickMap(px, py, ev){
     toggleParcelAt(px, py); return; }
   if(ppOn && tool === "select" && ppDoubleTap(px, py)) return;   // Job info tab: double-tap a parcel to pick / unpick it (user)
   if(tool === "select"){ if(selId !== null){ selId = null; selVtx = -1; renderPanel(); schedule(); }
-    if($("L_soils").checked && view.z >= LMIN.soils && curMode() !== "evaluate"){ const [x, y] = toMap(px, py);   // what soil is here? (Evaluate shows the soil you're standing in instead)
-      for(const s of store.soils.values()) if(x >= s.bb[0] && x <= s.bb[2] && y >= s.bb[1] && y <= s.bb[3] && pip(s.rings, x, y)){
-        showSoil(s); return; } }
-    $("soilPop").hidden = true; }
+    const s = soilLabelAt(px, py); if(s){ openSoilInfo(s); return; } }   // a tap on a soil label: its full description (user, 2026-12-04 — no more pop-up for a tap anywhere in a soil area)
 }
 
 /* keyboard */
@@ -1190,12 +1187,55 @@ $("attr").textContent = ATTR[basemap()] || "";
 for(const evn of ["keydown", "keyup"]) addEventListener(evn, ev => { if(ev.key !== "Shift" || !draft || !lastHover) return;
   hover = pointAt(lastHover.p[0], lastHover.p[1], {shiftKey: ev.type === "keydown", altKey: lastHover.alt, pointerType: "mouse"}); scheduleItems(); });
 
-/* soil survey info card: bottom centre of the map, stays until you close it or click somewhere else */
-function showSoil(s){
-  $("soilSym").textContent = s.sym || "?"; $("soilName").textContent = s.name || "Unnamed map unit";
-  $("soilMeta").textContent = [s.drain, s.hydric && "Hydric: " + String(s.hydric).toLowerCase()].filter(Boolean).join("  ·  ");
-  $("soilPop").hidden = false; }
-$("soilX").addEventListener("click", () => $("soilPop").hidden = true);
+/* ---- soil label → full description (user, 2026-12-04): tap a soil symbol on the map and a box in the middle of the screen describes the map
+   unit from the USDA soil survey (SSURGO via Soil Data Access): name, slope, drainage, hydric, flooding, ponding, water table, bedrock,
+   hydrologic group, the septic tank absorption field rating and why, and the soils (components) that make it up ---- */
+function soilLabelAt(px, py){ if(!$("L_soils").checked || view.z < LMIN.soils) return null;
+  const e = ext(), r = resAt(view.z); let best = null, bd = 1e9; ctx.save(); ctx.font = "700 12.5px Figtree, system-ui, sans-serif";
+  for(const s of store.soils.values()){ if(!s.sym || !vis(s.bb, e) || (s.bb[2]-s.bb[0])/r < 26) continue;
+    const sx = (s.lab[0]-e[0])/r, sy = (e[3]-s.lab[1])/r, hw = ctx.measureText(s.sym).width/2 + 12, dx = Math.abs(px - sx), dy = Math.abs(py - sy);
+    if(dx <= hw && dy <= 16){ const d = dx + dy; if(d < bd){ bd = d; best = s; } } }
+  ctx.restore(); return best; }
+const soilInfoCache = new Map();
+const cmIn = v => v == null || v === "" ? null : Math.round(+v/2.54);
+async function soilInfoFetch(s){ if(soilInfoCache.has(s.id)) return soilInfoCache.get(s.id);
+  const [lon, lat] = toLL(s.lab[0], s.lab[1]), MK = `SELECT mukey FROM SDA_Get_Mukey_from_intersection_with_WktWgs84('point(${lon.toFixed(6)} ${lat.toFixed(6)})')`;
+  const q = async sql => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
+    try { const r = await fetch(SDA, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({query: sql, format: "JSON+COLUMNNAME"}), signal: ac.signal});
+      if(!r.ok) throw new Error("Soil survey answered " + r.status); const j = await r.json(), T = j.Table || [], h = T[0] || [];
+      return T.slice(1).map(row => Object.fromEntries(h.map((k, i) => [k, row[i]]))); } finally { clearTimeout(t); } };
+  const [mu, comps, sep, why] = await Promise.all([
+    q(`SELECT M.mukey, M.musym, M.muname, A.slopegraddcp, A.drclassdcd, A.hydclprs, A.hydgrpdcd, A.flodfreqdcd, A.pondfreqprs, A.wtdepannmin, A.brockdepmin, L.areaname FROM mapunit M LEFT JOIN muaggatt A ON A.mukey = M.mukey LEFT JOIN legend L ON L.lkey = M.lkey WHERE M.mukey IN (${MK})`),
+    q(`SELECT C.compname, C.comppct_r, C.majcompflag, C.slope_l, C.slope_h, C.taxclname, C.drainagecl, C.hydricrating, C.geomdesc, (SELECT TOP 1 pmgroupname FROM copmgrp G WHERE G.cokey = C.cokey AND G.rvindicator = 'Yes') AS pm, (SELECT TOP 1 CONCAT(reskind, '|', resdept_r) FROM corestrictions R WHERE R.cokey = C.cokey ORDER BY resdept_r) AS restr FROM component C WHERE C.mukey IN (${MK}) ORDER BY C.comppct_r DESC`),
+    q(`SELECT C.compname, C.comppct_r, I.interphrc FROM component C INNER JOIN cointerp I ON I.cokey = C.cokey WHERE C.mukey IN (${MK}) AND C.majcompflag = 'Yes' AND I.mrulename = 'ENG - Septic Tank Absorption Fields' AND I.ruledepth = 0 ORDER BY C.comppct_r DESC`),
+    q(`SELECT C.compname, I.interphrc, I.interphr FROM component C INNER JOIN cointerp I ON I.cokey = C.cokey WHERE C.mukey IN (${MK}) AND C.majcompflag = 'Yes' AND I.mrulename = 'ENG - Septic Tank Absorption Fields' AND I.ruledepth <> 0 AND I.interphr > 0 ORDER BY I.interphr DESC`)]);
+  const out = {mu: mu[0] || null, comps, sep, why}; soilInfoCache.set(s.id, out); return out; }
+function soilInfoHTML(s, d){ const m = d && d.mu, rows = [], row = (k, v) => { if(v != null && v !== "") rows.push(`<div class="sir"><span>${k}</span><b>${esc(String(v))}</b></div>`); };
+  const majors = d ? d.comps.filter(c => String(c.majcompflag || "").trim() === "Yes") : [], c0 = majors[0];
+  if(c0 && c0.slope_l != null && c0.slope_h != null) row("Slope", `${c0.slope_l}–${c0.slope_h}%`); else if(m && m.slopegraddcp != null) row("Slope", `about ${m.slopegraddcp}%`);
+  row("Drainage", m ? m.drclassdcd : s.drain);
+  row("Hydric", m && m.hydclprs != null ? (+m.hydclprs === 0 ? "No hydric soils" : `${m.hydclprs}% hydric soils`) : s.hydric ? s.hydric : null);
+  if(m){ row("Flooding", m.flodfreqdcd); row("Ponding", m.pondfreqprs != null ? (+m.pondfreqprs === 0 ? "None" : `${m.pondfreqprs}% of the unit`) : null);
+    const wt = cmIn(m.wtdepannmin); row("Water table (shallowest)", wt == null ? "Below 80 in." : `${wt} in.`);
+    const br = cmIn(m.brockdepmin); row("Depth to bedrock", br == null ? "Below 80 in." : `${br} in.`);
+    row("Hydrologic group", m.hydgrpdcd); }
+  if(c0 && c0.restr){ const [k, dep] = String(c0.restr).split("|"); if(k && k.trim()) row("Restrictive layer", `${k.trim()}${dep ? ` at ${cmIn(dep)} in.` : ""}`); }
+  if(c0){ row("Landform", c0.geomdesc); row("Parent material", c0.pm); }
+  let h = `<div class="sihead"><b class="sisym">${esc(s.sym || "?")}</b><div><h3 id="siT">${esc((m && m.muname) || s.name || "Unnamed map unit")}</h3><span>${esc((m && m.areaname) || "")}</span></div><button type="button" class="six" id="siX" aria-label="Close">✕</button></div>`;
+  if(!d) h += `<p class="hint">Getting the full description from the soil survey…</p>`;
+  h += `<div class="sirows">${rows.join("")}</div>`;
+  if(d && d.sep.length){ const sp = d.sep[0], why = [...new Set(d.why.filter(w => w.compname === sp.compname).map(w => w.interphrc))].slice(0, 4);
+    h += `<div class="sisep ${/very/i.test(sp.interphrc) ? "bad" : /somewhat/i.test(sp.interphrc) ? "mid" : /not limited/i.test(sp.interphrc) ? "ok" : ""}"><span>Septic tank absorption fields</span><b>${esc(sp.interphrc)}</b>${why.length ? `<em>${esc(why.join(" · "))}</em>` : ""}</div>`; }
+  if(d && d.comps.length) h += `<h4>What it's made of</h4><ul class="sicomp">${d.comps.map(c => `<li><b>${esc(c.compname)} ${c.comppct_r != null ? esc(c.comppct_r) + "%" : ""}</b>${[c.taxclname, c.drainagecl, c.hydricrating === "Yes" ? "hydric" : ""].filter(Boolean).length ? `<span>${esc([c.taxclname, c.drainagecl, c.hydricrating === "Yes" ? "hydric" : ""].filter(Boolean).join(" · "))}</span>` : ""}</li>`).join("")}</ul>`;
+  h += `<p class="sisrc">USDA NRCS Soil Survey (SSURGO)</p>`;
+  return h; }
+let soilInfoFor = null;
+async function openSoilInfo(s){ soilInfoFor = s.id; const box = $("siBody"); box.innerHTML = soilInfoHTML(s, soilInfoCache.get(s.id) || null); $("soilDlg").hidden = false;
+  try { const d = await soilInfoFetch(s); if(soilInfoFor === s.id && !$("soilDlg").hidden) box.innerHTML = soilInfoHTML(s, d); }
+  catch(e){ if(soilInfoFor === s.id){ const p = box.querySelector(".hint"); if(p) p.textContent = "Couldn't reach the soil survey for the full description" + (navigator.onLine ? " — try again in a moment." : " (no signal)."); } } }
+function closeSoilInfo(){ $("soilDlg").hidden = true; soilInfoFor = null; }
+$("soilDlg").addEventListener("click", ev => { if(ev.target === $("soilDlg") || ev.target.closest("#siX")) closeSoilInfo(); });
+addEventListener("keydown", ev => { if(ev.key === "Escape" && !$("soilDlg").hidden) closeSoilInfo(); });
 /* Evaluate with the soil survey on (user, 2026-12-04): a very small tag beside the layers button always says which soil you're standing in */
 let soilHereKey = "";
 function soilHere(){ const tag = $("soilHere"); if(!tag) return;
@@ -1206,7 +1246,7 @@ function soilHere(){ const tag = $("soilHere"); if(!tag) return;
   if(key === soilHereKey) return; soilHereKey = key;
   tag.hidden = !txt; if(!txt) return; tag.textContent = txt; tag.title = s ? [s.name, s.drain, s.hydric && "Hydric: " + String(s.hydric).toLowerCase()].filter(Boolean).join(" · ") : "";
   tag.style.top = Math.round(lb.top + (lb.height - 26)/2) + "px"; tag.style.right = Math.round(innerWidth - lb.left + 6) + "px"; }
-$("L_soils").addEventListener("change", () => { if(!$("L_soils").checked) $("soilPop").hidden = true; });
+$("L_soils").addEventListener("change", () => { if(!$("L_soils").checked) closeSoilInfo(); });
 
 /* Polyline / Rectangle start in the last style you used (either tool, menu or side panel); the top style if you haven't picked one yet */
 function startDrawing(t){

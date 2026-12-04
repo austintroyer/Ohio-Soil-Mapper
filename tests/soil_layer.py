@@ -23,6 +23,6 @@ async def main():
     await pg.evaluate(f"__osm.view = {{cx:{cx}, cy:{cy}, z:17.3}}"); await pg.wait_for_timeout(2500)
     await pg.screenshot(path="/home/claude/shots/soil.png", clip={"x":440,"y":150,"width":1000,"height":700})
     await pg.mouse.click(820, 700); await pg.wait_for_timeout(300)
-    await pg.screenshot(path='/home/claude/shots/soilpop.png'); note = await pg.inner_text('#soilPop')
+    await pg.screenshot(path='/home/claude/shots/soilpop.png'); note = 'no pop-up' if await pg.is_hidden('#soilDlg') else await pg.inner_text('#soilDlg')   # a tap in a soil area opens nothing now (user, 2026-12-04); labels do — tests/soil_info.py
     print("SDA queries:", n["q"], "| click note:", note, errs); await b.close()
 asyncio.run(main())

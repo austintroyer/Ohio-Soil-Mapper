@@ -29,7 +29,7 @@ async def main():
       t2 = await pg.inner_text("#soilHere"); print("   moved:", t2)
       check(t2.startswith("Ra"), f"{tag}: it changes as you move into another soil")
       x, y = (W + (424 if W >= 820 else 0))/2, H*0.7; await pg.touchscreen.tap(x, y); await pg.wait_for_timeout(300)
-      check(await pg.is_hidden("#soilPop"), f"{tag}: no soil pop-up on tap in Evaluate")
+      check(await pg.is_hidden("#soilDlg"), f"{tag}: no soil pop-up on a tap away from a soil label")
       await pg.tap(f'{hdr} [data-mode="map"]'); await pg.wait_for_timeout(400)
       check(await pg.is_hidden("#soilHere"), f"{tag}: the tag is only in Evaluate")
       await pg.tap(f'{hdr} [data-mode="evaluate"]'); await pg.wait_for_timeout(400)

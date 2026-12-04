@@ -302,13 +302,16 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .seg .oi{display:block;margin:0 auto;pointer-events:none}
 #toolMenu .mempty{margin:4px 12px 6px;font-size:13px;color:var(--muted)}
 #libDlg .lrow2{display:grid;gap:4px}
-.soilpop{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:16px;
-  background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);padding:16px 48px 16px 20px;max-width:min(680px,calc(100% - 32px))}
-.soilpop[hidden]{display:none}
-.soilpop #soilSym{font:800 28px/1 Figtree,system-ui,sans-serif;background:#ffe14d;color:#3a2a00;border-radius:10px;padding:10px 14px;flex:none}
-.soilpop #soilName{font:700 18px/1.25 Figtree,system-ui,sans-serif}
-.soilpop #soilMeta{font:600 15px/1.3 Figtree,system-ui,sans-serif;color:var(--muted);margin-top:4px}
-.soilpop .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:24px;line-height:1;color:var(--muted);cursor:pointer;padding:4px 6px}
+/* soil description (user, 2026-12-04): tap a soil label — a box in the middle of the screen */
+.soildlg{align-items:center!important;z-index:13}.soildlg .dbox{border-radius:16px;width:min(520px,calc(100% - 24px));max-height:min(86dvh,720px);gap:10px}
+.sihead{display:flex;align-items:center;gap:12px}.sihead>div{flex:1;min-width:0}.sihead h3{margin:0;font-size:18px;line-height:1.25}.sihead span{font-size:13px;color:var(--muted)}
+.sisym{font:800 22px/1 Figtree,system-ui,sans-serif;background:#ffe14d;color:#3a2a00;border-radius:10px;padding:10px 12px;flex:none}
+.six{border:0;background:var(--soft);border-radius:50%;width:38px;height:38px;font-size:17px;cursor:pointer;flex:none;align-self:flex-start}
+.sirows{display:grid;gap:0;border-top:1px solid var(--line)}.sir{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14.5px}.sir span{color:var(--muted)}.sir b{text-align:right}
+.sisep{display:grid;gap:2px;border-radius:10px;padding:9px 12px;background:var(--soft)}.sisep span{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}.sisep b{font-size:16px}.sisep em{font-style:normal;font-size:13px;color:#4a4038}
+.sisep.bad{background:#fde8e7}.sisep.bad b{color:#b42318}.sisep.mid{background:#fff4dc}.sisep.mid b{color:#9a5b00}.sisep.ok{background:#e7f6ec}.sisep.ok b{color:#1d6b33}
+.soildlg h4{margin:4px 0 0;font-size:14px}.sicomp{margin:0;padding:0;list-style:none;display:grid;gap:6px}.sicomp li{display:grid;gap:1px;font-size:14px}.sicomp span{font-size:12.5px;color:var(--muted)}
+.sisrc{margin:0;font-size:12px;color:var(--muted)}
 .ctip{position:fixed;left:0;top:0;z-index:60;pointer-events:none;background:rgba(22,20,18,.88);color:#fff;border-radius:9px;padding:6px 10px;
   font:700 14px/1.25 Figtree,system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.35)}
 .ctip[hidden]{display:none}
@@ -973,7 +976,6 @@ h4.bad{color:var(--red)}
     <button type="button" id="fitAll" aria-label="Zoom to everything drawn" title="Zoom to everything drawn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
   <div class="mapnote" id="mapnote"></div>
-  <div class="soilpop" id="soilPop" hidden role="status"><button type="button" class="x" id="soilX" aria-label="Close">×</button><b id="soilSym"></b><div><div id="soilName"></div><div id="soilMeta"></div></div></div>
   <div class="ctip" id="ctip" hidden></div>
   <div class="drawbar" id="drawbar" hidden>
     <div class="t"><b id="dbT">Polyline</b><span id="dbS"></span> <span class="len" id="dbL"></span></div>
@@ -1067,6 +1069,7 @@ h4.bad{color:var(--red)}
     <div class="row"><button type="button" class="btn alt" id="hnX">Cancel</button><button type="button" class="btn" id="hnAdd">Add test hole</button></div>
   </div>
 </div>
+<div class="dlg small soildlg" id="soilDlg" hidden><div class="dbox" role="dialog" aria-modal="true" aria-labelledby="siT" id="siBody"></div></div>
 <div class="dlg small" id="privDlg" hidden>
   <div class="dbox" role="dialog" aria-modal="true" aria-labelledby="prT">
     <h3 id="prT">Private pin</h3>
