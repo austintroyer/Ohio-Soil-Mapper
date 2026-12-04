@@ -256,7 +256,7 @@ async function loadCounties(){
   pending--; busy(); schedule(); updateExtInfo();
 }
 let demComp = "LZ77", demCompOK = false;
-async function fetchDEMgrid(box, sr, maxDim, minCell, signal){
+async function fetchDEMgrid(box, sr, maxDim, minCell, signal, tile){
   const sx = box[2]-box[0], sy = box[3]-box[1], cell = Math.max(minCell, Math.max(sx, sy)/maxDim);
   const w = Math.round(sx/cell) + 1, h = Math.round(sy/cell) + 1, x0 = box[0], y1 = box[3];
   const bb = [x0 - cell/2, y1 - (h-0.5)*cell, x0 + (w-0.5)*cell, y1 + cell/2];
@@ -269,7 +269,10 @@ async function fetchDEMgrid(box, sr, maxDim, minCell, signal){
   const dkey = "dem/" + sr + "/" + bb.map(v => v.toFixed(1)).join(",") + "/" + w + "x" + h;
   const hit = await IDB.get(dkey, 180*864e5); if(hit) return hit;
   let t;
-  try { t = await get(demComp); if(demComp !== "None") demCompOK = true; }
+  if(tile && location.protocol.startsWith("http")) try {   // our own copy first (worker/dem.js) — much faster than the USGS service; falls back to it
+    const r = await fetch(`/api/dem/${tile.join("/")}`, {signal});
+    if(r.ok){ const tt = await decodeTiff(await r.arrayBuffer()); if(tt && tt.w === Math.round(sx/cell) + 1 && tt.h === Math.round(sy/cell) + 1) t = tt; } } catch(e){ if(e.name === "AbortError") throw e; }
+  if(!t) try { t = await get(demComp); if(demComp !== "None") demCompOK = true; }
   catch(e){ if(demComp === "None" || e.name === "AbortError" || (e instanceof TypeError && demCompOK)) throw e;
     t = await get("None"); demComp = "None"; }   // compressed never worked here: use uncompressed from now on   // server/decoder didn't like compression
   const z = new Float32Array(t.w*t.h);
@@ -308,7 +311,7 @@ function loadContoursView(){
     const box = [te[0] - CT_PAD*cell, te[1] - CT_PAD*cell, te[2] + CT_PAD*cell, te[3] + CT_PAD*cell];
     demQueue.push(() => { if(!CT.has(k) || CT.get(k).state !== "queued") return Promise.resolve();
       CT.set(k, {state:"loading"}); pending++; busy();
-      return fetchDEMgrid(box, 102100, CT_N + 2*CT_PAD, cell).then(g => {
+      return fetchDEMgrid(box, 102100, CT_N + 2*CT_PAD, cell, undefined, [dz, tx, ty]).then(g => {
         const gg = crop(sm ? smoothGrid(g, sm) : g, CT_PAD);
         const lines = contourGrid(gg, cint).map(c => ({...c, major: majorOf(c.elev, cint), bb: bbox([c.pts])}));
         CT.set(k, {state:"done", dz, ext: te, key, lines}); ctFill.clear();

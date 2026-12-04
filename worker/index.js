@@ -5,6 +5,7 @@
    version it replaced is kept in job_versions, so nothing is ever silently lost. */
 
 import {idxRoute} from "./idx.js";
+import {demRoute} from "./dem.js";
 
 const MAX_BODY = 1_800_000;   // D1 rows max out at 2 MB
 const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {"content-type": "application/json", "cache-control": "no-store"}});
@@ -270,6 +271,10 @@ export default {
     if(url.pathname.startsWith("/api/idx/")){   // type-ahead search index (worker/idx.js)
       try { return await idxRoute(req, env, url.pathname, ctx); }
       catch(e){ return json({error: "Search index error", detail: String(e && e.message || e)}, 500); }
+    }
+    if(url.pathname.startsWith("/api/dem/")){   // elevation squares for contours, cached on our side (worker/dem.js)
+      try { return await demRoute(req, env, ctx, url.pathname); }
+      catch(e){ return new Response("Elevation error: " + String(e && e.message || e), {status: 502}); }
     }
     if(url.pathname.startsWith("/r/")){   // a report link from an email
       try { return await linkRoute(req, env, url.pathname.slice(3)); }
