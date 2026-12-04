@@ -468,7 +468,11 @@ function findSnap(px, py, tol, skip){
 /* ============================ tools & pointer handling ============================ */
 const DRAW_TOOLS = new Set(["line", "polyline", "area", "rect", "dim"]);
 const toolTitle = {line: "Line", polyline: "Polyline", area: "Soil area", rect: "Rectangle", dim: "Dimension"};
+/* Create Map (user, 2026-12-04): Test hole and Observation in the toolbar instead of Add pin — pick the name / kind, then tap the map */
+let placeAt = null, placeWhat = "";
+function startPlace(what, fn){ placeAt = fn; placeWhat = what; setTool("pin"); placeAt = fn; if(!mouseMode) note(`Tap the map where ${what} goes`, 3000); }
 function setTool(t){
+  if(t !== "pin") placeAt = null;
   if(draft) finishDraft(true);
   tool = t; hover = null; snapPt = null;
   for(const b of document.querySelectorAll(".tb[data-tool]")) b.setAttribute("aria-pressed", String(b.dataset.tool === t));
@@ -484,7 +488,7 @@ function setTool(t){
 let mouseMode = window.matchMedia("(pointer: fine)").matches, tipXY = null;
 function tipText(){
   const sname = draft && draft.styleId && libGet(draft.styleId) ? libGet(draft.styleId).name : "";
-  if(tool === "pin" && !draft) return ["Click to place the pin", "Esc to cancel"];
+  if(tool === "pin" && !draft) return [placeAt ? `Click to place ${placeWhat}` : "Click to place the pin", "Esc to cancel"];
   if(tool === "text") return ["Click to place a label", "Esc to cancel"];
   if(tool === "well") return ["Click to place a well", "Esc to cancel"];
   if(ppOn && tool === "select") return ["Double-click a parcel to select it", "Double-click again to remove it"];
@@ -507,7 +511,7 @@ function updateDrawbar(){
   if(mouseMode){ document.body.classList.toggle("drawing", !!draft || tool === "pin"); bar.hidden = true; $("undoBtn").disabled = !draft && !undo.length; return; }
   document.body.classList.toggle("drawing", !!draft || tool === "pin");
   if(tool === "pin" && !draft){ bar.hidden = false; $("mapnote").textContent = "";
-    $("dbT").textContent = "Add pin"; $("dbS").textContent = `${wide() ? "Click" : "Tap"} the map where ${$("xyLabel").value.trim() || "the pin"} goes.`; $("dbL").textContent = "";
+    $("dbT").textContent = placeAt ? "Place " + placeWhat : "Add pin"; $("dbS").textContent = `${wide() ? "Click" : "Tap"} the map where ${placeAt ? placeWhat : $("xyLabel").value.trim() || "the pin"} goes.`; $("dbL").textContent = "";
     $("dbDone").hidden = true; $("dbUndo").hidden = true; $("undoBtn").disabled = !undo.length; return; }
   $("dbDone").textContent = "Finish";
   if(!draft){ bar.hidden = true; $("undoBtn").disabled = !undo.length; return; }
@@ -740,6 +744,7 @@ function toggleParcelAt(px, py){
 function clickMap(px, py, ev){
   if(meas){ measTap(pointAt(px, py, ev)); return; }
   if(draft){ addDraftPoint(pointAt(px, py, ev)); return; }
+  if(tool === "pin" && placeAt){ const p = pointAt(px, py, ev), f = placeAt; snapPt = null; placeAt = null; setTool("select"); f(p); return; }   // Create Map: put the test hole / observation here
   if(tool === "pin"){ const p = pointAt(px, py, ev); snapPt = null; if(xyPicking) xyPicked(p); else setTool("select"); return; }
   if(tool === "text"){ const p = pointAt(px, py, ev); snapPt = null; openText(null, p); return; }
   if(tool === "well"){ const p = pointAt(px, py, ev); snapPt = null; const before = snap();   // drop a well where you click, last-used colour and circle size
