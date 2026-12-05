@@ -1041,8 +1041,9 @@ function renderProps(){
   box.innerHTML = h;
   // fade whatever doesn't apply right now
   const fades = () => {
-    const f = $("rFillPct"); if(f) f.classList.toggle("off", (st.fill || "none") === "none");
-    const t = $("rTextSize"); if(t) t.classList.toggle("off", it.type !== "dim" && !(it.label || "").trim() && !it.showTotal);
+    // Fill % only once there's a fill, Text size only once there's text: hidden till then, not just faded (user, 2026-12-04)
+    const f = $("rFillPct"); if(f) f.hidden = (st.fill || "none") === "none";
+    const t = $("rTextSize"); if(t) t.hidden = it.type !== "dim" && !(it.label || "").trim() && !it.showTotal;
     if(it.type === "well"){ const off = st.circle === false; for(const id of ["rCircType", "rCircSize"]) $(id).classList.toggle("off", off);
       $("rRadius").classList.toggle("off", off); }
     const l = $("rLegend"); if(l){ l.classList.toggle("off", !!it.noLegend); l.querySelector("[data-k=legend]").disabled = !!it.noLegend; } };
@@ -1062,8 +1063,8 @@ function renderProps(){
   box.querySelectorAll("[data-n]").forEach(el => { el.addEventListener("input", () => { begin(); it[el.dataset.n] = parseFloat(el.value); schedule(); }); el.addEventListener("change", () => { propsLock = true; try { end(); } finally { propsLock = false; } }); });
   box.querySelectorAll("[data-s]").forEach(el => el.addEventListener("change", () => { before = snap(); st[el.dataset.s] = el.checked; rememberStyle(it); end(); }));
   box.querySelectorAll("[data-b]").forEach(el => el.addEventListener("change", () => { before = snap(); const k = el.dataset.b;
-    if(k === "leaderOn"){ if(el.checked){ const r = resAt(view.z); it.leader = [it.pts[0][0] - 60*r, it.pts[0][1] - 50*r]; } else it.leader = null; } else it[k] = el.checked; end(); }));
-  const radio = (name, fn) => box.querySelectorAll(`input[name=${name}]`).forEach(el => el.addEventListener("change", () => { before = snap(); fn(el.value); rememberStyle(it); end(); }));
+    if(k === "leaderOn"){ if(el.checked){ const r = resAt(view.z); it.leader = [it.pts[0][0] - 60*r, it.pts[0][1] - 50*r]; } else it.leader = null; } else it[k] = el.checked; end();  fades(); }));
+  const radio = (name, fn) => box.querySelectorAll(`input[name=${name}]`).forEach(el => el.addEventListener("change", () => { before = snap(); fn(el.value); rememberStyle(it); end();  fades(); }));
   radio("pShape", v => st.shape = v); radio("pDash", v => st.dash = v);
   radio("pFill", v => { st.fill = v; if(it.type === "line"){ const cr = closingRing(it); it.fillWith = cr && v !== "none" ? cr.partner.id : null; } });
   radio("pKind", v => { it.kind = v; if(v === "other"){ st.color = "#0a84ff"; } });
