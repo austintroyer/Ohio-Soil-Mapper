@@ -18,7 +18,7 @@ async def main():
       await pg.evaluate("document.getElementById('tbMap').click()"); await pg.wait_for_timeout(800)
       await pg.evaluate("document.getElementById('pvCont').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(200)
       opts = await pg.evaluate("[...document.getElementById('pvCont').options].map(o=>o.textContent)")
-      check(await pg.evaluate(f"({VIS})(document.getElementById('pvCont'))") and opts == ["All — every 2 ft", "Major only — every 10 ft"], f"{tag}: Contours choice shows in the soil map box ({opts})")
+      check(await pg.evaluate(f"({VIS})(document.getElementById('pvCont'))") and opts == ["All (2 ft)", "Major only (10 ft)"], f"{tag}: Contours choice shows in the soil map box ({opts})")
       fr = "pvFrame()"
       check(await pg.evaluate(f"legendEntries(true, {fr}).find(e=>e.cls==='contour').name") == "2' contour", f"{tag}: All: legend says 2' contour")
       await pg.select_option("#pvCont", "major"); await pg.wait_for_timeout(300)

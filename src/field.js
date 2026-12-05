@@ -257,15 +257,17 @@ function openJob(isNew, msg){
   $("jobT").textContent = "Job info for soil report";
   /* laid out the way the user drew it (2026-12-03): Property, then Client information; label beside each box */
   const row = (label, inner, aria) => `<label class="fl jr"><span>${label}</span>${inner}</label>`, rowD = (label, inner) => `<div class="fl jr"><span>${label}</span>${inner}</div>`;
-  $("jobBody").innerHTML = (msg ? `<p class="hint jobmsg">${esc(msg)}</p>` : "") +
+  $("jobBody").innerHTML =
     `<h4 class="jsec">Property</h4>` + row("County", inp("county")) + row("Township", inp("township")) + row("Property address", inp("address")) +
     row("", inp("address2", ' placeholder="(city, state ZIP)" aria-label="Property city, state ZIP"')) + row("Lot #", inp("parcel", ' aria-label="Lot # (parcel #)"')) +
     `<hr class="jdiv"><h4 class="jsec">Client information</h4>` +
     rowD("Applicant name", `<div class="clwrap">${inp("client", ' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="clDrop"')}${contacts().length ? '<button type="button" class="clopen" data-cl="open" tabindex="-1" aria-label="Show saved clients" title="Saved clients"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ""}<div class="cldrop" id="clDrop" role="listbox" hidden></div></div>`) +
     row("Address", inp("appAddr", ' aria-label="Applicant address"')) + row("", inp("appAddr2", ' placeholder="(city, state ZIP)" aria-label="Applicant city, state ZIP"')) +
     row("Phone #", inp("appPhone", ' inputmode="tel" aria-label="Applicant phone"')) +
-    `<div class="clsave"><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client list" : "Save to client list"}</button></div><hr class="jdiv">`;
+    `<div class="clsave"><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client list" : "Save to client list"}</button></div>` +
+    (msg ? `<p class="hint jobmsg clmsg" role="status">${esc(msg)}</p>` : "") + `<hr class="jdiv">`;   // the client message sits by the client list button (user, 2026-12-04)
   $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Go to Evaluate"; jobTop();
+  if(msg) requestAnimationFrame(() => { const m = $("jobBody").querySelector(".clmsg"); if(m) m.scrollIntoView({block: "nearest"}); });
   $("jobDlg").hidden = false; syncPPBar(); setTimeout(() => { if(matchMedia("(pointer: coarse)").matches){ const a = document.activeElement; if(a && $("jobBody").contains(a) && a.blur) a.blur(); return; }   // touch screens: never bring the keyboard up by itself (user, 2026-12-04 — it came up after picking a client)
     const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30);
 }
@@ -1235,7 +1237,7 @@ async function pvMapList(){ const box = $("pvMaps"); if(!box) return; for(const 
 async function pvKeep(){ const b = $("pvRep"); b.disabled = true; $("pvMsg").textContent = "Saving the map into the report…";
   try { if(!meta.jobId) meta.jobId = Date.now().toString(36); const {canvas, L} = await makeSheet(pvFrame(), m => $("pvMsg").textContent = m), {jpg, dims} = await canvasJpg(canvas, L);
     const n = await mapCount(), slot = pvEdit || n + 1; await saveMapSlot(n ? slot : 1, jpg, dims); const tot = await mapCount();
-    $("pvMsg").innerHTML = `<span class="ok">Map ${n ? slot : 1} ${pvEdit ? "updated" : "added to the report"} (${tot} map${tot > 1 ? "s" : ""} in all — they show in Review after the test holes).</span>`; pvEdit = 0; }
+    $("pvMsg").innerHTML = `<span class="ok">Map ${n ? slot : 1} ${pvEdit ? "updated" : "added"} — ${tot} map${tot > 1 ? "s" : ""} in the report.</span>`; pvEdit = 0; }
   catch(e){ $("pvMsg").innerHTML = `<span class="bad">${esc(e.message || "Couldn't make the map")}</span>`; } finally { b.disabled = false; pvRepLabels(); } }
 async function pvEditMap(slot){ const m = (await allMaps())[slot - 1]; if(!m) return; pvEdit = slot;
   const v = m.view; if(v && v.c){ if(v.page && PAGES[v.page]){ PV.page = v.page; $("pvPage").value = v.page; } PV.c = [...v.c]; if(v.scale) PV.scale = v.scale; PV.dirty = true; pvLoad(); }

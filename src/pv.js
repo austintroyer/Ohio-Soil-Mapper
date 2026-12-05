@@ -132,8 +132,8 @@ function openPreview(){
   PV.fitJob = meta.jobId;
   $("pvPage").value = PV.page;
   pvContOpts();
-  $("pvFields").innerHTML = `<label class="f full">Address box (upper left)<input class="inp" data-m="address" value="${esc(meta.address || "")}" placeholder="e.g. Walnut Creek Bottom Rd. NW" autocomplete="off"></label>` +
-    `<label class="f full"><span>County / township line <span style="font-weight:500">(blank = automatic, - = none)</span></span><input class="inp" id="pvLoc" data-m="loc" value="${esc(meta.loc || "")}" autocomplete="off"></label>`;
+  $("pvFields").innerHTML = `<label class="f">Address box<input class="inp" data-m="address" value="${esc(meta.address || "")}" placeholder="upper-left box" autocomplete="off"></label>` +
+    `<label class="f">County / township<input class="inp" id="pvLoc" data-m="loc" value="${esc(meta.loc || "")}" placeholder="automatic ( - = none)" autocomplete="off"></label>`;
   for(const el of $("pvFields").querySelectorAll("[data-m]"))
     el.addEventListener("input", () => { meta[el.dataset.m] = el.value; PV.dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 500); });
   $("pvMsg").textContent = ""; $("pv").hidden = false; PV.open = true; PV.dirty = true; pvLoad(); if(typeof pvRepLabels === "function") pvRepLabels();
@@ -149,7 +149,7 @@ $("pvOut").addEventListener("click", () => setScale(PV.scale + STEP));
 $("pvFitBtn").addEventListener("click", () => { pvFit(); PV.dirty = true; pvLoad(); });
 /* contours on the map sheet: all of them, or just the major ones (every 5th — 10 ft at a 2 ft interval); remembered (user, 2026-12-04) */
 function pvContOpts(){ const ci = +$("cint").value || 2, on = $("L_contours").checked; $("pvContW").hidden = !on;
-  $("pvCont").options[0].textContent = `All — every ${ci} ft`; $("pvCont").options[1].textContent = `Major only — every ${ci*5} ft`; $("pvCont").value = PV.majorOnly ? "major" : "all"; }
+  $("pvCont").options[0].textContent = `All (${ci} ft)`; $("pvCont").options[1].textContent = `Major only (${ci*5} ft)`; $("pvCont").value = PV.majorOnly ? "major" : "all"; }
 try { PV.majorOnly = localStorage.getItem(KEY + "-majoronly") === "1"; } catch(e){}
 for(const id of ["cint", "L_contours"]) $(id).addEventListener("change", () => { if(PV.open) pvContOpts(); });
 $("pvCont").addEventListener("change", () => { PV.majorOnly = $("pvCont").value === "major"; try { localStorage.setItem(KEY + "-majoronly", PV.majorOnly ? "1" : "0"); } catch(e){} PV.dirty = true; });

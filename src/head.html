@@ -339,7 +339,14 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 .pvside{background:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px;align-content:start;overflow:auto;max-height:46dvh;box-shadow:0 -4px 20px rgba(0,0,0,.3)}
 .pvside .pvh{display:flex;align-items:center;gap:8px}
 .pvside .pvh h3{margin:0;font-size:19px;flex:1}
-.pvside label.f{display:grid;gap:3px;font-size:15px;font-weight:700;color:#3a332c}
+.pvside label.f{display:grid;gap:2px;font-size:12.5px;font-weight:700;color:#3a332c;min-width:0}
+/* compact settings so the saved maps show without scrolling (user, 2026-12-04) */
+.pvside{gap:7px!important;padding-top:10px!important}.pvopts{display:grid;grid-template-columns:1fr 1fr;gap:7px 8px}.pvopts [hidden]{display:none}
+.pvside select.f,.pvside .inp{min-height:34px;font-size:14px;padding:4px 8px;min-width:0;width:100%}
+.pvside #pvFields{gap:7px 8px}.pvside .hint{font-size:12.5px;margin:0}.pvside .row .btn{min-height:40px}
+.pvmaps{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important;gap:6px!important}.pvm{padding:4px!important;gap:2px!important}.pvm .jbtn{width:30px!important;height:30px!important}.pvm .pvmord{gap:0!important}.pvmaps .pvmh{grid-column:1/-1}
+.pvm{grid-template-columns:1fr auto!important;grid-template-areas:"pick pick" "ord del"}.pvm .pvmpick{grid-area:pick;flex-direction:column;align-items:stretch;gap:4px}
+.pvm .pvmord{grid-area:ord}.pvm .del{grid-area:del}.pvm img{width:100%!important;height:auto!important;aspect-ratio:11/8.5}.pvm .pvmpick span{font-size:13px}
 .pvside h4{margin:6px 0 0;font-size:12.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 .pvside .row{display:flex;gap:8px;position:sticky;bottom:calc(-14px - env(safe-area-inset-bottom));background:#fff;padding:10px 0 4px;margin-top:-4px;box-shadow:0 -8px 10px -6px rgba(255,255,255,1)}.pvside .row .btn{flex:1}
 #pvScaleNow{font-weight:800;color:var(--ink);font-size:14px}
@@ -500,7 +507,7 @@ body.office #jobBody>.half,body.office #jobBody .g2>.fl{grid-column:auto}body.of
 body.office #jobBody{gap:5px!important}body.office #jobBody .inp{min-height:34px;padding:4px 9px;font-size:14.5px}body.office #jobBody .fl>span{font-size:12px;margin-bottom:1px}
 body.office #jobBody h4{margin:6px 0 -1px;font-size:14px}body.office #jobBody .apphead{margin-top:6px}body.office #jobBody .apphead .btn{min-height:30px;padding:0 10px;font-size:13px}
 body.office #jobBody .ibtn{width:34px;height:34px}body.office #jobBody .jnote{min-height:34px}
-body.office #jobDlg .dbox>.row:last-child{padding:8px 16px}body.office #jobDlg .dbox>.row:last-child .btn{min-height:40px}#jobBody .apphead{display:flex;align-items:center;gap:6px;margin-top:6px}#jobBody .apphead h4{flex:1;margin:0}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}
+body.office #jobDlg .dbox>.row:last-child{padding:8px 16px}body.office #jobDlg .dbox>.row:last-child .btn{min-height:40px}#jobBody .apphead{display:flex;align-items:center;gap:6px;margin-top:6px}#jobBody .apphead h4{flex:1;margin:0}#jobBody .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#jobBody .jobmsg{color:#9a5b00;font-weight:600;font-size:13.5px}#jobBody .clmsg{text-align:right;margin:4px 0 0}
 .sres.sugs #status:empty{display:none}
 #results .rrow{display:flex;align-items:center;gap:12px;padding:10px 14px}#results .ric{flex:none;width:22px;height:22px;color:var(--muted)}#results .ric svg{width:22px;height:22px;display:block}
 #results .rtx{flex:1;line-height:1.3}#results .rtx .pid{font-weight:500;overflow-wrap:anywhere}#results .rtx .pid b{font-weight:800}#results .rtx .meta{font-size:13.5px}
@@ -852,6 +859,10 @@ body.jdesk .jplist{max-width:1304px;padding:10px 32px 32px}
 .jthumb{position:relative;overflow:hidden;background:#eef0eb}.jthumb svg{width:100%;height:100%;display:block}
 .jthumb.empty{display:grid;place-items:center;color:var(--muted);font-size:12.5px;background:repeating-linear-gradient(135deg,#f1efea 0 10px,#ecebe5 10px 20px)}
 .jgrid .jempty{grid-column:1/-1}
+/* grid cards: ⋯ and the report button sit up by the job name, so the lines under it run the full width (user, 2026-12-04) */
+.jgrid .jobcard{position:relative}.jgrid .jobcard .jc{grid-column:1/-1;padding-right:14px!important}
+.jgrid .jobcard .jt{padding-right:44px}.jgrid .jobcard:has(.jrep) .jt{padding-right:86px}
+.jgrid .jobcard .jacts{position:absolute;right:4px;top:4px}.jgrid .jobcard .jthumb~.jacts{top:154px}.jgrid .jobcard .jacts .jbtn{margin-top:0!important}
 .jplist.jtab{display:block}@media (min-width:820px){body:not(.office) .jpview{display:flex;margin-left:auto;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;flex:none}body:not(.office) .jpview button{min-height:36px!important}}   /* tablets too (user) */
 .jtable{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
 .jtable th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);background:#faf8f5}
@@ -1437,10 +1448,12 @@ body.jdesk.jobsopen #jrDlg .dbox{margin:0 0 0 240px!important;width:calc(100vw -
   </div>
   <aside class="pvside" aria-label="Map sheet settings">
     <div class="pvh"><h3>Soil map</h3><div class="pvz"><button type="button" id="pvIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="pvOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="pvFitBtn" class="txt" title="Fit everything drawn">Fit</button></div><button class="btn alt sm" id="pvClose" type="button">Close</button></div>
+    <div class="pvopts">
     <label class="f">Page<select class="f" id="pvPage"><option value="L-l">Letter, landscape</option><option value="L-p">Letter, portrait</option><option value="T-l">Tabloid 11×17, landscape</option><option value="T-p">Tabloid 11×17, portrait</option></select></label>
     <label class="f">Scale<select class="f" id="pvScale"></select></label>
     <label class="f">Export resolution<select class="f" id="pvDpi"><option value="150">150 dpi (small file)</option><option value="200">200 dpi</option><option value="300" selected>300 dpi (standard)</option><option value="400">400 dpi</option><option value="600">600 dpi (very large file)</option></select></label>
     <label class="f" id="pvContW">Contours<select class="f" id="pvCont"><option value="all">All</option><option value="major">Major only</option></select></label>
+    </div>
     <p class="ro" id="pvScaleNow" hidden></p>
     <div class="grid2" id="pvFields"></div>
     <p class="hint" id="pvMsg"></p>
