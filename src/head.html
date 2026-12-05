@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* the report's filled-in text: a Times look-alike (Liberation Serif, SIL Open Font License — public/fonts/LICENSE.txt), the same on every device */
-@font-face{font-family:FormSerif;src:url(fonts/form-serif.ttf) format("truetype");font-weight:400;font-display:swap}
+/* the report's filled-in text: the Report Font (set in rfontApply; files in public/fonts/report, open licences — public/fonts/LICENSE.txt) */
+
 /* VOICE: a soil scientist's drafting table — plain, exact, legible on a phone in a field
    COLOUR and TYPE: soil brown #2f2419, ochre accent, cyan selection that reads on any aerial; Figtree
    LAYOUT: full-screen map; search on top; tools + item list in a bottom tray (phone) / left panel (desktop) */
@@ -712,10 +712,12 @@ details.sec>summary span{font-weight:500;color:var(--ochre);font-size:13px}detai
 .fincap span{opacity:.85}.fincap .bad{color:#ffc9a8;opacity:1}.fincap .ok{color:#b9f0c2;opacity:1}
 .fincard{background:#fff;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13px;max-width:780px}
 .fpg{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);overflow:hidden;margin-bottom:6px}
-.fpg.img img{display:block;width:100%;height:auto}.finpp{margin:0 auto}.jpsacc.tap{cursor:pointer;border-radius:10px}.jpsacc.tap:hover{background:rgba(0,0,0,.05)}.fin .fsg{position:absolute;pointer-events:none;user-select:none;z-index:2}.fin .fsgt{position:absolute;font:8px/1 FormSerif,"Times New Roman",Times,serif;white-space:nowrap;pointer-events:none;color:#111;z-index:2}   /* a narrower page (the data page) centred with the rest (user) */
+.fpg.img img{display:block;width:100%;height:auto}.finpp{margin:0 auto}.rflist{display:grid;gap:8px;max-width:720px}.rfo{display:grid;gap:4px;padding:10px 12px 10px 40px;border:1.5px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;position:relative}
+.rfo input{position:absolute;left:13px;top:13px;width:18px;height:18px;margin:0;accent-color:var(--soil)}.rfo.on{border-color:var(--soil);background:#fbf7f1}
+.rfn{font-size:13.5px}.rfn i{color:var(--muted);font-style:normal;font-size:12.5px}.rfp{font-size:19px;line-height:1.3;color:#111;overflow-wrap:anywhere}.jpsacc.tap{cursor:pointer;border-radius:10px}.jpsacc.tap:hover{background:rgba(0,0,0,.05)}.fin .fsg{position:absolute;pointer-events:none;user-select:none;z-index:2}.fin .fsgt{position:absolute;font:8px/1 ReportFont,"Times New Roman",Times,serif;white-space:nowrap;pointer-events:none;color:#111;z-index:2}   /* a narrower page (the data page) centred with the rest (user) */
 .fin{position:absolute;left:0;top:0;width:792px;height:612px;transform-origin:0 0}
 .fin>img{position:absolute;left:0;top:0;width:792px;height:612px;pointer-events:none;user-select:none}
-.ff{position:absolute;border:0;padding:0;margin:0;background:transparent;cursor:pointer;font-family:FormSerif,"Times New Roman",Times,serif;color:#000;border-radius:1.5px}
+.ff{position:absolute;border:0;padding:0;margin:0;background:transparent;cursor:pointer;font-family:ReportFont,"Times New Roman",Times,serif;color:#000;border-radius:1.5px}
 .ff:hover{background:rgba(40,110,220,.10)}
 .ff.miss{background:rgba(240,150,0,.22)}
 .ff.sug .t{color:#9a5b00}
@@ -902,7 +904,7 @@ body.dockopen .tools{right:calc(min(760px,52vw) + 12px)!important}body.dockopen 
 .signfab{background:#1d6b33;border-color:#1d6b33;box-shadow:0 4px 16px rgba(0,0,0,.4);border-radius:999px;padding:0 20px;min-height:48px}
 .signfab.same{background:#e9e4dc;border-color:#e9e4dc;color:#6b6259;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:default}   /* signed and nothing changed (user) */
 body:has(#finEd:not([hidden])) .sigdock{display:none}
-.fin .sgo{position:absolute;pointer-events:none;white-space:nowrap;line-height:1;font-family:FormSerif,"Times New Roman",Times,serif;color:#000}.fin .sgo.b{font-weight:700}
+.fin .sgo{position:absolute;pointer-events:none;white-space:nowrap;line-height:1;font-family:ReportFont,"Times New Roman",Times,serif;color:#000}.fin .sgo.b{font-weight:700}
 /* Sign & finalize screen */
 .sglist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .sgl{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;border-radius:10px;background:#fdf1de;color:#6b4610;font-size:14px;cursor:pointer}
@@ -925,7 +927,7 @@ h4.bad{color:var(--red)}
 #profBody .sgpv,#profBody .sgctl,#profBody .sgpick,#profBody .sgbtns{max-width:440px}#profBody .sgpick{flex:none;min-height:38px}#profBody .sgpick label{padding:8px 4px}.sgpv.ro{touch-action:auto;max-width:440px}.sgpv.ro .sgimg{cursor:default;pointer-events:none}   /* beats the 720px setting-page width (the preview came out too big — user) */
 .sgadd{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px;border:1.4px dashed #1d58b0;border-radius:3px;background:rgba(29,88,176,.08);color:#1d58b0;font:700 9.5px/1.1 system-ui,sans-serif;cursor:pointer}.sgadd:hover{background:rgba(29,88,176,.16)}
 .sgimg{position:absolute;cursor:grab;user-select:none;touch-action:none;outline:1px dashed transparent}.sgimg.on{outline:1.2px dashed #1d58b0;outline-offset:1px}.sgimg:active{cursor:grabbing}
-.sgt{position:absolute;font:8px/1 FormSerif,"Times New Roman",Times,serif;white-space:nowrap;pointer-events:none;color:#111}
+.sgt{position:absolute;font:8px/1 ReportFont,"Times New Roman",Times,serif;white-space:nowrap;pointer-events:none;color:#111}
 .sgctl{display:flex;align-items:center;gap:8px;max-width:440px}.sgctl>span{width:38px;font-weight:600;font-size:13.5px}.sgctl input[type=range]{flex:1;min-width:0}.sgctl b{width:48px;text-align:right;font-size:13px}.sgctl .btn{min-width:40px}
 .sgpick{max-width:320px}
 .imgprev{height:96px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;padding:6px;background:#fff repeating-conic-gradient(#f3f0ec 0 25%,#fff 0 50%) 0 0/14px 14px}

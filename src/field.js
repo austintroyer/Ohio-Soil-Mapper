@@ -733,12 +733,20 @@ $("profClose").addEventListener("click", () => { $("profDlg").hidden = true; if(
 /* The filled-in text's font is put inside the PDF (Liberation Serif, a Times look-alike, public/fonts/form-serif.ttf — SIL Open Font
    License), so the saved PDF looks exactly like Review on every device: without it, PDF viewers swapped in their own, bigger font
    (user, 2026-12-04). Widths per 1000 for characters 32–255: regular = that font's own; bold = Adobe Times-Bold. */
-const FORM_FONT = {"bbox":[-177,-216,942,859],"asc":891,"desc":-216,"cap":655};
-let formFontBin = null;
-const formFontP = fetch(new URL("fonts/form-serif.ttf", location.href)).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if(!b) return;
-  const u = new Uint8Array(b); let s = ""; for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); formFontBin = s; }).catch(() => {});
+/* the Report Font (Settings → Preferences → Report Font, user 2026-12-04): its file goes inside every PDF and Review uses the same one */
+const RFONT_KEY = KEY + "-rfont";
+const rfont = () => { let id = ""; try { id = localStorage.getItem(RFONT_KEY) || ""; } catch(e){} return RFONTS.find(f => f.id === id) || RFONTS[0]; };
+const rfBins = new Map();
+function rfontBin(f){ if(!rfBins.has(f.id)) rfBins.set(f.id, fetch(new URL(`fonts/report/${f.id}.ttf`, location.href)).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if(!b) return null;
+  const u = new Uint8Array(b); let s = ""; for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return s; }).catch(() => { rfBins.delete(f.id); return null; }));
+  return rfBins.get(f.id); }
+let formFontBin = null, formFontId = "";
+const formFontP = { then(res, rej){ const f = rfont(); return rfontBin(f).then(s => { formFontBin = s; formFontId = s ? f.id : ""; }).then(res, rej); } };   // await formFontP → the chosen font is ready
+function rfontApply(){ const f = rfont(); let st = $("rfStyle"); if(!st){ st = document.createElement("style"); st.id = "rfStyle"; document.head.append(st); }
+  st.textContent = `@font-face{font-family:ReportFont;src:url(fonts/report/${f.id}.ttf) format("truetype");font-display:swap}`; rfontBin(f); }
+rfontApply();
 const TIMES_W = {"r":[250,333,408,500,500,833,778,180,333,333,500,564,250,333,250,278,500,500,500,500,500,500,500,500,500,500,278,278,564,564,564,444,921,722,667,667,722,611,556,722,722,333,389,722,611,889,722,722,556,722,667,556,611,722,722,944,722,722,611,333,278,333,469,500,333,444,500,444,500,444,333,500,500,278,278,500,278,778,500,500,500,500,333,389,278,500,500,722,500,500,444,480,200,480,541,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,250,333,500,500,500,500,200,500,333,760,276,500,564,333,760,500,400,549,300,300,333,576,453,333,333,300,310,500,750,750,750,444,722,722,722,722,722,722,889,667,611,611,611,611,333,333,333,333,722,722,722,722,722,722,722,564,722,722,722,722,722,722,556,500,444,444,444,444,444,444,667,444,444,444,444,444,278,278,278,278,500,500,500,500,500,500,500,549,500,500,500,500,500,500,500,500],"b":[250,333,555,500,500,1000,833,278,333,333,500,570,250,333,250,278,500,500,500,500,500,500,500,500,500,500,333,333,570,570,570,500,930,722,667,722,722,667,611,778,778,389,500,778,667,944,722,778,611,778,722,556,667,722,722,1000,722,722,667,333,278,333,581,500,333,500,556,444,556,444,333,500,556,278,333,556,278,833,556,500,556,556,444,389,333,556,500,722,500,500,444,394,220,394,520,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,250,333,500,500,500,500,220,500,333,747,300,500,570,333,747,333,400,570,500,500,333,556,540,250,333,500,330,500,750,750,750,500,722,722,722,722,722,722,1000,722,667,667,667,667,389,389,389,389,722,722,778,778,778,778,778,570,778,722,722,722,722,722,611,556,500,500,500,500,500,500,722,444,444,444,444,444,278,278,278,278,500,556,500,500,500,500,500,570,500,556,556,556,556,500,556,500]}, TW_MAP = {"–": 45, "—": 45, "’": 39, "‘": 39, "“": 34, "”": 34};
-const tw = (s, size, bold) => { const W = bold ? TIMES_W.b : TIMES_W.r; let t = 0;
+const tw = (s, size, bold) => { const W = bold ? TIMES_W.b : rfont().w; let t = 0;
   for(const ch of String(s ?? "")){ const c = TW_MAP[ch] ?? ch.charCodeAt(0); t += c >= 32 && c < 256 ? W[c - 32] : 500; } return t*size/1000; };
 const pdfStr = s => "(" + String(s).replace(/[^\x20-\x7e\xa0-\xff]/g, c => ({"–":"-","—":"-","’":"'","‘":"'","“":'"',"”":'"',"±":"\xb1","°":"\xb0"}[c] || "?")).replace(/[\\()]/g, "\\$&") + ")";
 function pdfPage(w, h){ const ops = [];
@@ -760,9 +768,9 @@ function pdfBytes(pages){   // pages: {w,h,ops} drawn in their own (landscape) c
   add("<< /Type /Catalog /Pages 2 0 R >>"); add("PAGES");
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>");
   add("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>");
-  if(formFontBin){ const ff = add(`<< /Length ${formFontBin.length} /Length1 ${formFontBin.length} >>\nstream\n${formFontBin}\nendstream`);
-    const fd = add(`<< /Type /FontDescriptor /FontName /OSMFSA+LiberationSerif /Flags 34 /FontBBox [${FORM_FONT.bbox.join(" ")}] /ItalicAngle 0 /Ascent ${FORM_FONT.asc} /Descent ${FORM_FONT.desc} /CapHeight ${FORM_FONT.cap} /StemV 80 /FontFile2 ${ff} 0 R >>`);
-    objs[2] = `<< /Type /Font /Subtype /TrueType /BaseFont /OSMFSA+LiberationSerif /FirstChar 32 /LastChar 255 /Widths [${TIMES_W.r.join(" ")}] /Encoding /WinAnsiEncoding /FontDescriptor ${fd} 0 R >>`; }
+  const RF = rfont(); if(formFontBin && formFontId === RF.id){ const ff = add(`<< /Length ${formFontBin.length} /Length1 ${formFontBin.length} >>\nstream\n${formFontBin}\nendstream`), nm = "OSMRFA+" + RF.ps;
+    const fd = add(`<< /Type /FontDescriptor /FontName /${nm} /Flags ${RF.flags} /FontBBox [${RF.bbox.join(" ")}] /ItalicAngle 0 /Ascent ${RF.asc} /Descent ${RF.desc} /CapHeight ${RF.cap} /StemV 80 /FontFile2 ${ff} 0 R >>`);
+    objs[2] = `<< /Type /Font /Subtype /TrueType /BaseFont /${nm} /FirstChar 32 /LastChar 255 /Widths [${RF.w.join(" ")}] /Encoding /WinAnsiEncoding /FontDescriptor ${fd} 0 R >>`; }
   const base = objs.length, fix = t => t.replace(/@@(\d+)@@/g, (m, n) => String(base + +n));
   if(pages.some(p => p.tmpl != null)) for(const o of ODH.objs) add(o.stream != null ? `${fix(o.head)}\nstream\n${atob(o.stream)}\nendstream` : fix(o.head));
   const stream = t => add(`<< /Length ${t.length} >>\nstream\n${t}\nendstream`), kids = [];

@@ -1,12 +1,13 @@
 /* ============================ Settings: account, evaluator profile, preferences (user, 2026-12-02) ============================
    One screen (⋯ → Settings…, or the gear on the Jobs page). The evaluator profile and preferences are saved to the account
    so every signed-in device gets them; device-only things (test GPS, install) stay on the device. */
-const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", limBlank: KEY + "-limblank", landuse: KEY + "-landuse", hzlist: KEY + "-hzlist", colmatrix: KEY + "-colmatrix", colconc: KEY + "-colconc", coldepl: KEY + "-coldepl", mailSubj: KEY + "-mailsubj", mailBody: KEY + "-mailbody", mailReply: KEY + "-mailreply"};
+const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", limBlank: KEY + "-limblank", landuse: KEY + "-landuse", hzlist: KEY + "-hzlist", colmatrix: KEY + "-colmatrix", colconc: KEY + "-colconc", coldepl: KEY + "-coldepl", mailSubj: KEY + "-mailsubj", mailBody: KEY + "-mailbody", mailReply: KEY + "-mailreply", rfont: KEY + "-rfont"};
 function setSnapshot(){ const o = {}; for(const [k, ls] of Object.entries(SET_KEYS)){ try { const v = localStorage.getItem(ls); if(v != null) o[k] = v; } catch(e){} } return o; }
 function setApply(o){   // write account settings onto this device and into the running app
   for(const [k, ls] of Object.entries(SET_KEYS)) if(o[k] != null) try { localStorage.setItem(ls, o[k]); } catch(e){}
   const P = s => { try { return JSON.parse(s); } catch(e){ return null; } };
   if(o.profile){ const p = P(o.profile); if(p){ for(const k of Object.keys(profile)) delete profile[k]; Object.assign(profile, p); } }
+  if(typeof rfontApply === "function") rfontApply();
   if(o.style2){ const s = P(o.style2); if(s){ for(const k of Object.keys(styleMem)) delete styleMem[k]; Object.assign(styleMem, s); } }
   if(o.styles){ const s = P(o.styles); if(Array.isArray(s)) LIB = s.filter(x => x.group === "line"); }
   if(o.activeStyle){ const a = P(o.activeStyle) || {}; for(const k in activeStyle) activeStyle[k] = a[k] && LIB.find(s => s.id === a[k]) ? a[k] : null; }
@@ -42,17 +43,19 @@ const SET_TREE = [
   {id: "account", t: "Account", h4: "Account"},   // its own tab, first (user, 2026-12-04: Account · Evaluator Profile · Preferences · This Device)
   {id: "profile", t: "Evaluator Profile", h4: "Evaluator profile"},   // signature & stamp are on the same page (user, 2026-12-04)
   {id: "prefs", t: "Preferences", kids: [{id: "styles", t: "Styles", lib: "line"}, {id: "obs", t: "Observations", lib: "obs"},
-    {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}, {id: "matrix", t: "Matrix Color", h4: "Matrix Color"}, {id: "conc", t: "Concentrations", h4: "Concentrations"}, {id: "depl", t: "Depletions", h4: "Depletions"}]}, {id: "email", t: "Email", h4: "Email"}]},
+    {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}, {id: "matrix", t: "Matrix Color", h4: "Matrix Color"}, {id: "conc", t: "Concentrations", h4: "Concentrations"}, {id: "depl", t: "Depletions", h4: "Depletions"}]}, {id: "rfont", t: "Report Font", h4: "Report font"}, {id: "email", t: "Email", h4: "Email"}]},
   {id: "device", t: "This Device"}];
 const setNode = path => { let list = SET_TREE, n = null; for(const id of path){ n = (list || []).find(x => x.id === id); if(!n) return null; list = n.kids; } return n; };
 function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNode(path)) path.pop();   // the first tab is always picked, at every level (user)
   let n = setNode(path); if(!path.length){ path = [SET_TREE[0].id]; n = SET_TREE[0]; } while(n && n.kids){ path.push(n.kids[0].id); n = n.kids[0]; } setPath = path; }
 const SET_ALIAS = {profile: ["profile"], details: ["profile"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile"], account: ["account"],
-  styles: ["prefs", "styles"], obs: ["prefs", "obs"], email: ["prefs", "email"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"]};
+  styles: ["prefs", "styles"], obs: ["prefs", "obs"], email: ["prefs", "email"], rfont: ["prefs", "rfont"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"]};
 function openSettings(sec){ const deep = typeof sec === "string" && sec; setOpen(deep ? (sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]) : []); setLevel = deep ? setPath.length - 1 : 0;
   renderSettings(); $("profDlg").hidden = false;
   if(sec === "sig") requestAnimationFrame(() => { const h = $("sgSec"); if(h) h.scrollIntoView({block: "start"}); }); }
 const openProfile = () => openSettings("profile");   // older call sites ("fill in your profile")
+function rfPreviewFaces(){ if($("rfFaces")) return; const st = document.createElement("style"); st.id = "rfFaces";   // each Report Font for its preview; only downloaded when shown
+  st.textContent = RFONTS.map(f => `@font-face{font-family:"RF-${f.id}";src:url(fonts/report/${f.id}.ttf) format("truetype");font-display:swap}`).join(""); document.head.append(st); }
 function renderSettings(){
   const signed = typeof ACC !== "undefined" && ACC.user, accOn = typeof ACC !== "undefined" && (ACC.pk || ACC.test);
   const parts = {}; let h = `<h4>Account</h4>`;
@@ -76,6 +79,11 @@ function renderSettings(){
   { const lb = limBlankPref(); h += `<h4>Limiting conditions</h4><div class="fld"><span>When one isn't found, fill it in as</span><div class="seg" role="radiogroup" aria-label="Limiting conditions not found">` +
       [["na", "N/A"], ["deep", "&gt; deepest depth"]].map(([v, l]) => `<label><input type="radio" name="limblank" value="${v}"${lb === v ? " checked" : ""}>${l}</label>`).join("") + `</div></div>` +
       `<p class="hint">“&gt; deepest depth” uses the bottom of each test hole's profile, e.g. &gt;60. You can still type a depth (or pick N/A) on any line.</p>`; }
+  { const cur = rfont().id;   // Report Font (user, 2026-12-04): every choice shown in its own lettering
+    h += `<h4>Report font</h4><p class="hint">The lettering for everything filled in on the report — on Review and in every PDF. Reports already signed keep theirs until you re-sign.</p>` +
+      `<div class="rflist" role="radiogroup" aria-label="Report font">` + RFONTS.map(f => `<label class="rfo${cur === f.id ? " on" : ""}"><input type="radio" name="rfont" value="${f.id}"${cur === f.id ? " checked" : ""}>` +
+        `<span class="rfn"><b>${esc(f.name)}</b>${f.note ? ` <i>${esc(f.note)}</i>` : ""}${f.id === RFONTS[0].id ? ` <i>· standard</i>` : ""}</span>` +
+        `<span class="rfp" style="font-family:'RF-${f.id}',serif">Franklin · 6003 Abbey Chapel Dr · Dublin, OH 43017 · (330) 466-5446 · Ap 0-9 10YR 4/3 SIL</span></label>`).join("") + `</div>`; }
   h += `<h4>Email</h4><p class="hint">What fills in when you email a signed report from the app. You can still change any of it before it goes out. These fill themselves in: ` +
       MAIL_TAGS.map(t => `<b>[${t}]</b>`).join(" ") + ` — a line left empty is dropped.</p>` +
     fld("Subject", `<input class="inp" id="setMailSubj" value="${esc(mailTpl().subj)}" autocomplete="off">`) +
@@ -118,7 +126,7 @@ function renderSettings(){
   if(leafN && leafN.id === "styles") body = (secs[""] ? `<div class="hint">${secs[""].replace(/<div class="row">[\s\S]*?<\/div>/, "")}</div>` : "") + body;
   $("profBody").innerHTML = body;
   if(leafN && leafN.lib){ $("setLibSlot").replaceWith(libBox); libKind = leafN.lib; libEditing = null; libBackTo = null; renderLibrary(); }
-  $("profBody").scrollTop = 0; if($("sgPv")) requestAnimationFrame(sgPvDraw); }   // no Report Numbers section any more (user, 2026-12-04); the signature / stamp preview sizes itself once showing
+  $("profBody").scrollTop = 0; if($("sgPv")) requestAnimationFrame(sgPvDraw); if($("profBody").querySelector(".rflist")) rfPreviewFaces(); }   // no Report Numbers section any more (user, 2026-12-04); the signature / stamp preview sizes itself once showing
 $("profBack").addEventListener("click", () => { setOpen([]); setLevel = 0; renderSettings(); });
 $("profTabs").addEventListener("click", ev => { if(ev.target.closest("[data-back]")){ setLevel = Math.max(0, setLevel - 1); renderSettings(); return; }
   const b = ev.target.closest("button[data-sid]"); if(!b) return; const L = setLevel, n = (L ? setNode(setPath.slice(0, L)).kids : SET_TREE).find(x => x.id === b.dataset.sid); if(!n) return;
@@ -157,5 +165,8 @@ $("profBody").addEventListener("input", ev => { const id = ev.target.id, k = {se
   try { if(v.trim() && v !== def) localStorage.setItem(KEY + k, v); else localStorage.removeItem(KEY + k); } catch(e){}
   clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });
 let setTplT = 0;
-$("profBody").addEventListener("change", ev => { if(ev.target.name === "certshow"){ profile.certShow = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings(); return; } if(ev.target.name === "limblank"){ try { localStorage.setItem(LIMBLANK_KEY, ev.target.value); } catch(e){} if(typeof syncSoon === "function") syncSoon(); touched(); } if(ev.target.name === "layout") setLayout(ev.target.value); });
+$("profBody").addEventListener("change", ev => { if(ev.target.name === "rfont"){ try { localStorage.setItem(RFONT_KEY, ev.target.value); } catch(e){} rfontApply();
+    for(const l of $("profBody").querySelectorAll(".rfo")) l.classList.toggle("on", l.querySelector("input").checked);
+    if(typeof syncSoon === "function") syncSoon(); if(typeof finOpen === "function" && finOpen()) renderFin(); return; }
+  if(ev.target.name === "certshow"){ profile.certShow = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings(); return; } if(ev.target.name === "limblank"){ try { localStorage.setItem(LIMBLANK_KEY, ev.target.value); } catch(e){} if(typeof syncSoon === "function") syncSoon(); touched(); } if(ev.target.name === "layout") setLayout(ev.target.value); });
 $("jobsSet").addEventListener("click", openSettings);

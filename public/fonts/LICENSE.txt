@@ -1,3 +1,21 @@
-form-serif.ttf is a subset of Liberation Serif 2.1.5 Regular, Copyright (c) 2012 Red Hat, Inc. Liberation is a trademark of Red Hat, Inc.
-Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
-The license text is also kept in each font file's name table.
+The Report Font files in fonts/report/ are Latin-1 subsets (regular weight) of open-licensed fonts. Each file keeps its copyright
+and licence text in its name table. None of them is the trademarked font it may look like.
+
+report/times.ttf  Liberation Serif 2.1 — SIL Open Font License 1.1
+report/arial.ttf  Liberation Sans 2.1 — SIL Open Font License 1.1
+report/courier.ttf  Liberation Mono 2.1 — SIL Open Font License 1.1
+report/calibri.ttf  Carlito — SIL Open Font License 1.1
+report/cambria.ttf  Caladea — Apache License 2.0
+report/georgia.ttf  Gelasio — SIL Open Font License 1.1
+report/verdana.ttf  DejaVu Sans — Bitstream Vera licence (DejaVu changes public domain)
+report/roboto.ttf  Roboto — SIL Open Font License 1.1
+report/opensans.ttf  Open Sans — SIL Open Font License 1.1
+report/montserrat.ttf  Montserrat — SIL Open Font License 1.1
+report/firasans.ttf  Fira Sans — SIL Open Font License 1.1
+report/poppins.ttf  Poppins — SIL Open Font License 1.1
+report/lora.ttf  Lora — SIL Open Font License 1.1
+report/crimson.ttf  Crimson Text — SIL Open Font License 1.1
+report/bitter.ttf  Bitter — SIL Open Font License 1.1
+report/comic.ttf  Comic Relief — SIL Open Font License 1.1
+
+SIL Open Font License 1.1: https://openfontlicense.org   Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0

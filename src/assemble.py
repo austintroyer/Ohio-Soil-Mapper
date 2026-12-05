@@ -1,5 +1,5 @@
 import re
-parts = ["keys.js","core.js","report.js","engine.js","app.js","search.js","import.js","lib.js","export.js","pv.js","field.js","jobs.js","suggest.js","sync.js","settings.js","sign.js","mail.js","docs.js","contacts.js","nearby.js","prep.js","offline.js","office.js","desk.js","jobmap.js"]
+parts = ["keys.js","core.js","report.js","engine.js","app.js","search.js","import.js","lib.js","export.js","pv.js","rfonts.js","field.js","jobs.js","suggest.js","sync.js","settings.js","sign.js","mail.js","docs.js","contacts.js","nearby.js","prep.js","offline.js","office.js","desk.js","jobmap.js"]
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "public", "index.html")
