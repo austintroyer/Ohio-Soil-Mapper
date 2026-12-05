@@ -81,7 +81,7 @@ function renderSettings(){
       [["na", "N/A"], ["deep", "&gt; deepest depth"]].map(([v, l]) => `<label><input type="radio" name="limblank" value="${v}"${lb === v ? " checked" : ""}>${l}</label>`).join("") + `</div></div>` +
       `<p class="hint">“&gt; deepest depth” uses the bottom of each test hole's profile, e.g. &gt;60. You can still type a depth (or pick N/A) on any line.</p>`; }
   { const hs = holeStyle(), custom = !HOLE_PREFIXES.includes(hs.prefix);   // Test Hole Style (user, 2026-12-04)
-    h += `<h4>Test hole style</h4><p class="hint">How new test holes look on the map and what they're called. Test holes you already have keep theirs — or use the button at the bottom for the job that's open.</p>` +
+    h += `<h4>Test hole style</h4><p class="hint">How new test holes look on the map and what they're called. Test holes you already have keep theirs.</p>` +
       `<div class="hsprev" id="hsPrev" aria-hidden="true"></div>` +
       `<div class="fld"><span>Name</span><div class="seg" role="radiogroup" aria-label="Test hole name">` +
         [...HOLE_PREFIXES, "custom"].map(v => `<label><input type="radio" name="hsPre" value="${v}"${(v === "custom" ? custom : hs.prefix === v) ? " checked" : ""}>${v === "custom" ? "Custom" : v}</label>`).join("") + `</div></div>` +
@@ -90,7 +90,7 @@ function renderSettings(){
       `<div class="fld"><span>Color</span><div class="swatches hssw">` + PRESETS.map(c => `<button type="button" data-hsc="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c.toLowerCase() === hs.color.toLowerCase()}"></button>`).join("") +
         `<input type="color" id="hsColor" value="${esc(hs.color)}" aria-label="Custom color"></div></div>` +
       `<div class="fld"><span>Size</span><div class="hsrow"><input type="range" id="hsSize" min="4" max="16" step="1" value="${hs.size}" aria-label="Icon size"><b id="hsSizeV">${hs.size}</b></div></div>` +
-      `<div class="row"><button type="button" class="btn alt sm" data-set="hsapply">Use it on this job's test holes</button><button type="button" class="btn alt sm" data-set="hsdef">Back to the standard (pink pin, TH)</button></div>`; }
+      `<div class="row"><button type="button" class="btn alt sm" data-set="hsdef">Back to the standard (pink pin, TH)</button></div>`; }
   { const cur = rfont().id;   // Report Font (user, 2026-12-04): every choice shown in its own lettering
     h += `<h4>Report font</h4><p class="hint">The lettering for everything filled in on the report — on Review and in every PDF. Reports already signed keep theirs until you re-sign.</p>` +
       `<div class="rflist" role="radiogroup" aria-label="Report font">` + RFONTS.map(f => `<label class="rfo${cur === f.id ? " on" : ""}"><input type="radio" name="rfont" value="${f.id}"${cur === f.id ? " checked" : ""}>` +
@@ -158,10 +158,6 @@ $("profBody").addEventListener("click", async ev => { const sb = ev.target.close
     else if(window.Clerk) await Clerk.signOut(); }
   if(a === "coldef"){ try { localStorage.removeItem(COLOR_KEY(b.dataset.k)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "hsdef"){ try { localStorage.removeItem(HOLE_STYLE_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
-  if(a === "hsapply"){ const hs = holeStyle(), hs2 = holes(); if(!hs2.length){ note("This job has no test holes yet", 2500); return; }
-    if(!confirm(`Give this job's ${hs2.length} test hole${hs2.length > 1 ? "s" : ""} this icon and color${hs.prefix !== undefined ? ` and call them ${hs.prefix ? hs.prefix + " " : ""}1, 2…` : ""}? Their numbers stay the same.`)) return;
-    const before = snap(); for(const h of hs2){ h.style = {...h.style, shape: hs.shape, color: hs.color, size: hs.size}; const n = holeNumOf(h.label); if(/^\d/.test(n)) h.label = (hs.prefix ? hs.prefix + " " : "") + n; }
-    commit(before); note(`Updated ${hs2.length} test hole${hs2.length > 1 ? "s" : ""}`, 2500); }
   if(a === "maildef"){ for(const k of ["-mailsubj", "-mailbody"]) try { localStorage.removeItem(KEY + k); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "ludef"){ try { localStorage.removeItem(LANDUSE_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "lib"){ $("profDlg").hidden = true; openLibrary(); }

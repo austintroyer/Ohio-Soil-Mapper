@@ -435,3 +435,4 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - v219: item settings: Fill % hidden until a fill is picked, Text size hidden until the shape has text (were only faded). tests/props_hide.py.
 - v220: Settings → Preferences → Test Hole Style (after Observations): name TH / TP / TB / custom (≤8 letters, or none), icon, color, size, live preview; new test holes use it (styleFor pin, nextHoleLabel default prefix, imported reports); "Use it on this job's test holes" restyles/renames the open job's holes (numbers kept). Form's Test Hole # = number part of any name (holeNumOf). Report fonts: Liberation Mono and Gelasio removed (14 left). tests/hole_style.py.
 - v221: signature / stamp turn all the way round (−180…180°, wraps; a Turn 90° button) and size up to 500 %.
+- v222: Test Hole Style: the "Use it on this job's test holes" button removed (user).
