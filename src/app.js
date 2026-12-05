@@ -50,7 +50,9 @@ const styleFor = type => { const t = type === "rect" ? "poly" : type, s = {...DE
   return s; };
 function rememberStyle(it){ const t = it.type === "rect" ? "poly" : it.type; styleMem[t] = {...it.style}; try { localStorage.setItem(KEY + "-style2", JSON.stringify(styleMem)); } catch(e){} }
 const TYPE_NAME = {pin:"Pin", well:"Well", line:"Line", poly:"Area", rect:"Rectangle", dim:"Dimension", text:"Label"};
-const LEGEND_DEF = it => it.type === "well" ? "Well" : it.type === "pin" ? (it.kind === "other" ? "Other point" : "Test hole locations") : it.type === "poly" || it.type === "rect" ? "Soil area" : it.type === "line" ? (isFilledLine(it) ? "Soil area" : "Line") : "";
+/* the legend says what the test holes are, from their name (user, 2026-12-04): TP → test pits, TB → borings */
+const holeLegend = it => { const p = (/^\s*([A-Za-z.]+)/.exec(it.label || "") || [])[1]; const u = (p || "").replace(/\./g, "").toUpperCase(); return u === "TP" ? "Test pit locations" : u === "TB" ? "Test boring locations" : "Test hole locations"; };
+const LEGEND_DEF = it => it.type === "well" ? "Well" : it.type === "pin" ? (it.kind === "other" ? "Other point" : holeLegend(it)) : it.type === "poly" || it.type === "rect" ? "Soil area" : it.type === "line" ? (isFilledLine(it) ? "Soil area" : "Line") : "";
 
 /* geometry in feet (web mercator → ground) */
 const latOfY = y => toLL(0, y)[1];

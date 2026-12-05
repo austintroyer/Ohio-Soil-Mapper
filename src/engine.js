@@ -44,11 +44,16 @@ function mapCoverLeft(){ let l = 0; const m = document.getElementById("map"); if
   for(const e of [document.querySelector("#jobDlg:not([hidden]) .dbox"), document.querySelector("#sheet")]){ if(!e || !e.getClientRects().length || getComputedStyle(e).visibility === "hidden") continue;   // (the panel is position:fixed, so offsetParent was always null)
     const r = e.getBoundingClientRect(); if(r.width && r.left - mr.left < 40 && r.right - mr.left < W*0.7 && r.bottom - r.top > H*0.5) l = Math.max(l, r.right - mr.left); }
   return l; }
+/* …and the right side: the job details panel / docked soil log on computers (user, 2026-12-04: Fit put things behind it) */
+function mapCoverRight(){ let l = 0; const m = document.getElementById("map"); if(!m) return 0; const mr = m.getBoundingClientRect();
+  for(const e of [document.getElementById("oRight"), document.querySelector(".finv.dock:not([hidden])")]){ if(!e || e.hidden || !e.getClientRects().length || getComputedStyle(e).visibility === "hidden") continue;
+    const r = e.getBoundingClientRect(); if(r.width && mr.right - r.right < 40 && r.left - mr.left > W*0.3 && r.bottom - r.top > H*0.5) l = Math.max(l, mr.right - r.left); }
+  return l; }
 function fit(b, maxZ = 19, pad = 40){
-  const cov = mapCoverLeft(), w = W - cov;
+  const cov = mapCoverLeft(), cr = mapCoverRight(), w = W - cov - cr;
   const zx = Math.log2(2*O/256*Math.max(50, w - 2*pad)/Math.max(1, b[2]-b[0])), zy = Math.log2(2*O/256*Math.max(50, H - 2*pad)/Math.max(1, b[3]-b[1]));
   const z = Math.max(5, Math.min(maxZ, zx, zy));
-  view = {cx:(b[0]+b[2])/2 - cov/2*resAt(z), cy:(b[1]+b[3])/2, z}; changed(); }
+  view = {cx:(b[0]+b[2])/2 - (cov - cr)/2*resAt(z), cy:(b[1]+b[3])/2, z}; changed(); }
 function zoomAbout(px, py, dz){
   const r = resAt(view.z), e = ext(), wx = e[0] + px*r, wy = e[3] - py*r;
   const z = Math.max(5, Math.min(22, view.z + dz)), r2 = resAt(z);
@@ -619,7 +624,7 @@ function render(){
     for(const [name, c] of byName){ c.list.sort((a, b) => a.d - b.d);
       for(const k of c.list.slice(0, 40)) if(label(name, k.mx, k.my, {...L, size: k.small ? 12 : RS, bold: true, angle: k.ang, color: aer ? "#fff7d6" : "#7c2d12"})) break; }
   }
-  const cvl = !EXP && typeof mapCoverLeft === "function" ? mapCoverLeft() : 0, ve = cvl > 0 ? [e[0] + cvl*r, e[1], e[2], e[3]] : e;   // the part of the map not under the side panel
+  const cvl = !EXP ? mapCoverLeft() : 0, cvr = !EXP ? mapCoverRight() : 0, ve = cvl > 0 || cvr > 0 ? [e[0] + cvl*r, e[1], e[2] - cvr*r, e[3]] : e;   // the part of the map not under the side panel
   if(on("L_soils") && on("T_soils") && view.z >= LMIN.soils) for(const s of store.soils.values()){   // the symbols can be turned off: Layers → Labels (user)
     s.vlab = null; if(!s.sym || !vis(s.bb, e) || (s.bb[2]-s.bb[0])/r < 26) continue;
     const p = viewLabelPoint(s, ve, r); if(!p) continue;
