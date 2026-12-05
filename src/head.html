@@ -277,7 +277,7 @@ select.f{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radi
 
 .brand{display:none;flex:none;margin:0 0 10px;height:44px;background:var(--soil);color:#fff;border-radius:11px;align-items:center;gap:10px;padding:0 12px}
 .brand img{width:28px;height:28px;border-radius:7px}
-.brand b{font-size:16.5px;letter-spacing:.01em;white-space:nowrap}
+.brand b{font-size:16.5px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}   /* the job's name (user, 2026-12-04) */
 .brand span{display:none}.brand .brandjobs{margin-left:auto;white-space:nowrap}   /* the backup status lives on the Jobs page */
 /* add pin box */
 .llrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
@@ -1092,7 +1092,7 @@ body.jdesk.jobsopen #jrDlg .dbox{margin:0 0 0 240px!important;width:calc(100vw -
 
 <section class="sheet" id="sheet" aria-label="Drawing tools and map items">
   <button class="grab" id="grab" type="button" aria-label="Show or hide the item list"></button>
-  <div class="brand"><img src="icon-192.png" alt=""><b>Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs bigback" id="brandJobs" aria-label="Back to All Jobs">‹ Back</button></div>
+  <div class="brand"><img src="icon-192.png" alt=""><b id="brandT">Ohio Soil Mapper</b><span id="saved"></span><button type="button" class="brandjobs bigback" id="brandJobs" aria-label="Back to All Jobs">‹ Back</button></div>
   <div class="modebar" id="modeBar" role="tablist" aria-label="Workflow">
     <button type="button" data-mode="job" role="tab"><i>1</i>Job info</button><button type="button" data-mode="evaluate" role="tab"><i>2</i>Evaluate</button><button type="button" data-mode="map" role="tab"><i>3</i>Create Map</button><button type="button" data-mode="finalize" role="tab"><i>4</i>Review</button>
   </div>

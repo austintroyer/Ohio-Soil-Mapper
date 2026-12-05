@@ -904,6 +904,7 @@ function renderPanel(){
   const nHole = items.filter(i => i.type === "pin" && (i.kind || "hole") === "hole").length, nPt = items.filter(i => i.type === "pin").length - nHole, areas = (counts.poly || 0) + (counts.rect || 0);
   const parts = [nHole && `${nHole} test hole${nHole > 1 ? "s" : ""}`, nPt && `${nPt} point${nPt > 1 ? "s" : ""}`, areas && `${areas} area${areas > 1 ? "s" : ""}`, counts.line && `${counts.line} line${counts.line > 1 ? "s" : ""}`,
     counts.dim && `${counts.dim} dimension${counts.dim > 1 ? "s" : ""}`, counts.text && `${counts.text} label${counts.text > 1 ? "s" : ""}`].filter(Boolean);
+  { const bt = $("brandT"), n = jobName(meta); if(bt.textContent !== n){ bt.textContent = n; bt.title = n; } }   // the job's name at the top, not the app's (user, 2026-12-04)
   $("sumT").textContent = parts.length ? parts.slice(0, 3).join(" · ") : curMode() === "map" ? "Nothing drawn yet" : jobName(meta);
   $("sumS").textContent = [meta.address || meta.parcel || "", selected.size ? "subject parcel set" : ""].filter(Boolean).join(" · ") || (parts.length ? (parts.length > 3 ? parts.slice(3).join(" · ") : "Tap an item to edit it") : (curMode() === "map" ? "Import a soil report or start drawing" : "No test holes yet"));
   { const P = $("props"); if(P.parentNode !== $("more")) $("more").prepend(P); }   // the settings box may sit inside the list (tablets/phones) — take it out before the list is rebuilt
