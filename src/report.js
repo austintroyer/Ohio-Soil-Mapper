@@ -81,7 +81,7 @@ function readReport(pages){
   // number unlabeled test holes after the highest number found
   let next = Math.max(0, ...found.filter(f => f.num && /^\d+$/.test(f.num)).map(f => +f.num)) + 1;
   for(const f of found) if(f.kind === "hole" && !f.num) f.num = String(next++);
-  for(const f of found) if(f.kind === "hole") f.label = "TH " + f.num;
+  for(const f of found) if(f.kind === "hole") f.label = (typeof holePrefix === "function" && holePrefix() ? holePrefix() + " " : "") + f.num;
   let nextP = Math.max(0, ...found.filter(f => f.kind === "pswt" && f.num && /^\d+$/.test(f.num)).map(f => +f.num)) + 1;
   for(const f of found) if(f.kind === "pswt"){ if(!f.num) f.num = String(nextP++); f.label = "PSWT " + f.num; }
   found.forEach((f, i) => { if(!f.label) f.label = "Point " + (i + 1); });

@@ -1,7 +1,7 @@
 /* ============================ Settings: account, evaluator profile, preferences (user, 2026-12-02) ============================
    One screen (⋯ → Settings…, or the gear on the Jobs page). The evaluator profile and preferences are saved to the account
    so every signed-in device gets them; device-only things (test GPS, install) stay on the device. */
-const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", limBlank: KEY + "-limblank", landuse: KEY + "-landuse", hzlist: KEY + "-hzlist", colmatrix: KEY + "-colmatrix", colconc: KEY + "-colconc", coldepl: KEY + "-coldepl", mailSubj: KEY + "-mailsubj", mailBody: KEY + "-mailbody", mailReply: KEY + "-mailreply", rfont: KEY + "-rfont"};
+const SET_KEYS = {profile: PROFILE_KEY, style2: KEY + "-style2", styles: LIB_KEY, activeStyle: KEY + "-activeStyle", sheet: KEY + "-sheet", dpi: KEY + "-dpi", layers: KEY + "-layers", contacts: KEY + "-contacts", limBlank: KEY + "-limblank", landuse: KEY + "-landuse", hzlist: KEY + "-hzlist", colmatrix: KEY + "-colmatrix", colconc: KEY + "-colconc", coldepl: KEY + "-coldepl", mailSubj: KEY + "-mailsubj", mailBody: KEY + "-mailbody", mailReply: KEY + "-mailreply", rfont: KEY + "-rfont", holeStyle: KEY + "-holestyle"};
 function setSnapshot(){ const o = {}; for(const [k, ls] of Object.entries(SET_KEYS)){ try { const v = localStorage.getItem(ls); if(v != null) o[k] = v; } catch(e){} } return o; }
 function setApply(o){   // write account settings onto this device and into the running app
   for(const [k, ls] of Object.entries(SET_KEYS)) if(o[k] != null) try { localStorage.setItem(ls, o[k]); } catch(e){}
@@ -43,13 +43,14 @@ const SET_TREE = [
   {id: "account", t: "Account", h4: "Account"},   // its own tab, first (user, 2026-12-04: Account · Evaluator Profile · Preferences · This Device)
   {id: "profile", t: "Evaluator Profile", h4: "Evaluator profile"},   // signature & stamp are on the same page (user, 2026-12-04)
   {id: "prefs", t: "Preferences", kids: [{id: "styles", t: "Styles", lib: "line"}, {id: "obs", t: "Observations", lib: "obs"},
+    {id: "holestyle", t: "Test Hole Style", h4: "Test hole style"},
     {id: "menus", t: "Soil Report Menus", kids: [{id: "landuse", t: "Land Use / Vegetation", h4: "Land Use / Vegetation"}, {id: "lim", t: "Limiting Conditions", h4: "Limiting conditions"}, {id: "hz", t: "Horizons", h4: "Horizons"}, {id: "matrix", t: "Matrix Color", h4: "Matrix Color"}, {id: "conc", t: "Concentrations", h4: "Concentrations"}, {id: "depl", t: "Depletions", h4: "Depletions"}]}, {id: "rfont", t: "Report Font", h4: "Report font"}, {id: "email", t: "Email", h4: "Email"}]},
   {id: "device", t: "This Device"}];
 const setNode = path => { let list = SET_TREE, n = null; for(const id of path){ n = (list || []).find(x => x.id === id); if(!n) return null; list = n.kids; } return n; };
 function setOpen(path){ path = path.filter(Boolean); while(path.length && !setNode(path)) path.pop();   // the first tab is always picked, at every level (user)
   let n = setNode(path); if(!path.length){ path = [SET_TREE[0].id]; n = SET_TREE[0]; } while(n && n.kids){ path.push(n.kids[0].id); n = n.kids[0]; } setPath = path; }
 const SET_ALIAS = {profile: ["profile"], details: ["profile"], prefs: ["prefs", "styles"], device: ["device"], sig: ["profile"], account: ["account"],
-  styles: ["prefs", "styles"], obs: ["prefs", "obs"], email: ["prefs", "email"], rfont: ["prefs", "rfont"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"]};
+  styles: ["prefs", "styles"], obs: ["prefs", "obs"], email: ["prefs", "email"], rfont: ["prefs", "rfont"], holestyle: ["prefs", "holestyle"], menus: ["prefs", "menus"], landuse: ["prefs", "menus", "landuse"], lim: ["prefs", "menus", "lim"], hz: ["prefs", "menus", "hz"], matrix: ["prefs", "menus", "matrix"], conc: ["prefs", "menus", "conc"], depl: ["prefs", "menus", "depl"]};
 function openSettings(sec){ const deep = typeof sec === "string" && sec; setOpen(deep ? (sec.includes("/") ? sec.split("/") : SET_ALIAS[sec] || [sec]) : []); setLevel = deep ? setPath.length - 1 : 0;
   renderSettings(); $("profDlg").hidden = false;
   if(sec === "sig") requestAnimationFrame(() => { const h = $("sgSec"); if(h) h.scrollIntoView({block: "start"}); }); }
@@ -79,6 +80,17 @@ function renderSettings(){
   { const lb = limBlankPref(); h += `<h4>Limiting conditions</h4><div class="fld"><span>When one isn't found, fill it in as</span><div class="seg" role="radiogroup" aria-label="Limiting conditions not found">` +
       [["na", "N/A"], ["deep", "&gt; deepest depth"]].map(([v, l]) => `<label><input type="radio" name="limblank" value="${v}"${lb === v ? " checked" : ""}>${l}</label>`).join("") + `</div></div>` +
       `<p class="hint">“&gt; deepest depth” uses the bottom of each test hole's profile, e.g. &gt;60. You can still type a depth (or pick N/A) on any line.</p>`; }
+  { const hs = holeStyle(), custom = !HOLE_PREFIXES.includes(hs.prefix);   // Test Hole Style (user, 2026-12-04)
+    h += `<h4>Test hole style</h4><p class="hint">How new test holes look on the map and what they're called. Test holes you already have keep theirs — or use the button at the bottom for the job that's open.</p>` +
+      `<div class="hsprev" id="hsPrev" aria-hidden="true"></div>` +
+      `<div class="fld"><span>Name</span><div class="seg" role="radiogroup" aria-label="Test hole name">` +
+        [...HOLE_PREFIXES, "custom"].map(v => `<label><input type="radio" name="hsPre" value="${v}"${(v === "custom" ? custom : hs.prefix === v) ? " checked" : ""}>${v === "custom" ? "Custom" : v}</label>`).join("") + `</div></div>` +
+      `<div class="fld" id="hsCustW"${custom ? "" : " hidden"}><span>Your own (up to 8 letters — leave empty for just the number)</span><input class="inp" id="hsCust" maxlength="8" autocapitalize="characters" autocomplete="off" value="${esc(custom ? hs.prefix : "")}" placeholder="e.g. PIT"></div>` +
+      `<div class="fld"><span>Icon</span><div class="seg hsshape" role="radiogroup" aria-label="Test hole icon">` + SHAPE_OPTS.map(([v, svg]) => `<label title="${v}"><input type="radio" name="hsShape" value="${v}"${hs.shape === v ? " checked" : ""}>${svg}</label>`).join("") + `</div></div>` +
+      `<div class="fld"><span>Color</span><div class="swatches hssw">` + PRESETS.map(c => `<button type="button" data-hsc="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c.toLowerCase() === hs.color.toLowerCase()}"></button>`).join("") +
+        `<input type="color" id="hsColor" value="${esc(hs.color)}" aria-label="Custom color"></div></div>` +
+      `<div class="fld"><span>Size</span><div class="hsrow"><input type="range" id="hsSize" min="4" max="16" step="1" value="${hs.size}" aria-label="Icon size"><b id="hsSizeV">${hs.size}</b></div></div>` +
+      `<div class="row"><button type="button" class="btn alt sm" data-set="hsapply">Use it on this job's test holes</button><button type="button" class="btn alt sm" data-set="hsdef">Back to the standard (pink pin, TH)</button></div>`; }
   { const cur = rfont().id;   // Report Font (user, 2026-12-04): every choice shown in its own lettering
     h += `<h4>Report font</h4><p class="hint">The lettering for everything filled in on the report — on Review and in every PDF. Reports already signed keep theirs until you re-sign.</p>` +
       `<div class="rflist" role="radiogroup" aria-label="Report font">` + RFONTS.map(f => `<label class="rfo${cur === f.id ? " on" : ""}"><input type="radio" name="rfont" value="${f.id}"${cur === f.id ? " checked" : ""}>` +
@@ -126,7 +138,7 @@ function renderSettings(){
   if(leafN && leafN.id === "styles") body = (secs[""] ? `<div class="hint">${secs[""].replace(/<div class="row">[\s\S]*?<\/div>/, "")}</div>` : "") + body;
   $("profBody").innerHTML = body;
   if(leafN && leafN.lib){ $("setLibSlot").replaceWith(libBox); libKind = leafN.lib; libEditing = null; libBackTo = null; renderLibrary(); }
-  $("profBody").scrollTop = 0; if($("sgPv")) requestAnimationFrame(sgPvDraw); if($("profBody").querySelector(".rflist")) rfPreviewFaces(); }   // no Report Numbers section any more (user, 2026-12-04); the signature / stamp preview sizes itself once showing
+  $("profBody").scrollTop = 0; if($("sgPv")) requestAnimationFrame(sgPvDraw); if($("profBody").querySelector(".rflist")) rfPreviewFaces(); hsDraw(); }   // no Report Numbers section any more (user, 2026-12-04); the signature / stamp preview sizes itself once showing
 $("profBack").addEventListener("click", () => { setOpen([]); setLevel = 0; renderSettings(); });
 $("profTabs").addEventListener("click", ev => { if(ev.target.closest("[data-back]")){ setLevel = Math.max(0, setLevel - 1); renderSettings(); return; }
   const b = ev.target.closest("button[data-sid]"); if(!b) return; const L = setLevel, n = (L ? setNode(setPath.slice(0, L)).kids : SET_TREE).find(x => x.id === b.dataset.sid); if(!n) return;
@@ -145,6 +157,11 @@ $("profBody").addEventListener("click", async ev => { const sb = ev.target.close
     if(ACC.test){ try { localStorage.removeItem(KEY + "-testuser"); } catch(e){} ACC.test = null; ACC.user = null; syncSet(""); }
     else if(window.Clerk) await Clerk.signOut(); }
   if(a === "coldef"){ try { localStorage.removeItem(COLOR_KEY(b.dataset.k)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
+  if(a === "hsdef"){ try { localStorage.removeItem(HOLE_STYLE_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
+  if(a === "hsapply"){ const hs = holeStyle(), hs2 = holes(); if(!hs2.length){ note("This job has no test holes yet", 2500); return; }
+    if(!confirm(`Give this job's ${hs2.length} test hole${hs2.length > 1 ? "s" : ""} this icon and color${hs.prefix !== undefined ? ` and call them ${hs.prefix ? hs.prefix + " " : ""}1, 2…` : ""}? Their numbers stay the same.`)) return;
+    const before = snap(); for(const h of hs2){ h.style = {...h.style, shape: hs.shape, color: hs.color, size: hs.size}; const n = holeNumOf(h.label); if(/^\d/.test(n)) h.label = (hs.prefix ? hs.prefix + " " : "") + n; }
+    commit(before); note(`Updated ${hs2.length} test hole${hs2.length > 1 ? "s" : ""}`, 2500); }
   if(a === "maildef"){ for(const k of ["-mailsubj", "-mailbody"]) try { localStorage.removeItem(KEY + k); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "ludef"){ try { localStorage.removeItem(LANDUSE_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "lib"){ $("profDlg").hidden = true; openLibrary(); }
@@ -165,8 +182,19 @@ $("profBody").addEventListener("input", ev => { const id = ev.target.id, k = {se
   try { if(v.trim() && v !== def) localStorage.setItem(KEY + k, v); else localStorage.removeItem(KEY + k); } catch(e){}
   clearTimeout(setTplT); setTplT = setTimeout(() => { if(typeof syncSoon === "function") syncSoon(); }, 800); });
 let setTplT = 0;
+/* Test Hole Style: save, preview */
+function hsSave(ch){ const o = {...holeStyle(), ...ch}; try { localStorage.setItem(HOLE_STYLE_KEY, JSON.stringify(o)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); hsDraw(); }
+function hsDraw(){ const b = $("hsPrev"); if(!b) return; const hs = holeStyle(), svg = (SHAPE_OPTS.find(o => o[0] === hs.shape) || SHAPE_OPTS[0])[1], px = 10 + hs.size*2.4;
+  b.innerHTML = `<span class="hsic" style="color:${hs.color};width:${px}px;height:${px}px">${svg}</span><b>${esc((hs.prefix ? hs.prefix + " " : "") + "1")}</b><span class="hsic" style="color:${hs.color};width:${px}px;height:${px}px">${svg}</span><b>${esc((hs.prefix ? hs.prefix + " " : "") + "2")}</b>`;
+  for(const x of $("profBody").querySelectorAll("[data-hsc]")) x.setAttribute("aria-pressed", String(x.dataset.hsc.toLowerCase() === hs.color.toLowerCase())); if($("hsColor")) $("hsColor").value = hs.color; if($("hsSizeV")) $("hsSizeV").textContent = hs.size; }
+$("profBody").addEventListener("click", ev => { const c = ev.target.closest("[data-hsc]"); if(c) hsSave({color: c.dataset.hsc}); });
+$("profBody").addEventListener("input", ev => { const t = ev.target;
+  if(t.id === "hsSize") hsSave({size: +t.value}); if(t.id === "hsColor") hsSave({color: t.value});
+  if(t.id === "hsCust"){ const v = t.value.replace(/[^A-Za-z.\-]/g, "").toUpperCase().slice(0, 8); if(t.value !== v) t.value = v; hsSave({prefix: v}); } });
 $("profBody").addEventListener("change", ev => { if(ev.target.name === "rfont"){ try { localStorage.setItem(RFONT_KEY, ev.target.value); } catch(e){} rfontApply();
     for(const l of $("profBody").querySelectorAll(".rfo")) l.classList.toggle("on", l.querySelector("input").checked);
     if(typeof syncSoon === "function") syncSoon(); if(typeof finOpen === "function" && finOpen()) renderFin(); return; }
+  if(ev.target.name === "hsPre"){ const v = ev.target.value; $("hsCustW").hidden = v !== "custom"; if(v === "custom"){ hsSave({prefix: ($("hsCust").value || "").toUpperCase()}); setTimeout(() => $("hsCust").focus(), 30); } else hsSave({prefix: v}); return; }
+  if(ev.target.name === "hsShape"){ hsSave({shape: ev.target.value}); return; }
   if(ev.target.name === "certshow"){ profile.certShow = ev.target.value; saveProfile(); if(typeof syncSoon === "function") syncSoon(); renderSettings(); return; } if(ev.target.name === "limblank"){ try { localStorage.setItem(LIMBLANK_KEY, ev.target.value); } catch(e){} if(typeof syncSoon === "function") syncSoon(); touched(); } if(ev.target.name === "layout") setLayout(ev.target.value); });
 $("jobsSet").addEventListener("click", openSettings);

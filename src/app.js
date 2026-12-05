@@ -38,8 +38,15 @@ const DEF = {
   text: {color:"#ffffff", size:15, halo:true, bold:true}};
 const styleMem = (() => { try { return JSON.parse(localStorage.getItem(KEY + "-style2") || "{}"); } catch(e){ return {}; } })();
 if(styleMem.pin && styleMem.pin.color === "#ff2d55") delete styleMem.pin.color;   // old default red → new pink default
+/* Test Hole Style (Settings → Preferences, user 2026-12-04): how new test holes look and what they're called — TH / TP / TB or your own */
+const HOLE_STYLE_KEY = KEY + "-holestyle", HOLE_PREFIXES = ["TH", "TP", "TB"];
+function holeStyle(){ let o = {}; try { o = JSON.parse(localStorage.getItem(HOLE_STYLE_KEY) || "{}") || {}; } catch(e){}
+  const prefix = typeof o.prefix === "string" ? o.prefix.trim().slice(0, 8) : "TH";
+  return {prefix, shape: SHAPE_IDS.includes(o.shape) ? o.shape : DEF.pin.shape, color: /^#[0-9a-f]{6}$/i.test(o.color || "") ? o.color : DEF.pin.color, size: Math.max(4, Math.min(16, +o.size || DEF.pin.size))}; }
+const holePrefix = () => holeStyle().prefix;
+const SHAPE_IDS = ["pin", "ccross", "square", "circle", "cross"];
 const styleFor = type => { const t = type === "rect" ? "poly" : type, s = {...DEF[t], ...(styleMem[t] || {})};
-  if(t === "pin"){ s.shape = "pin"; s.color = DEF.pin.color; }   // new pins always start as the pink map-pin (test holes); "Other point" switches to blue
+  if(t === "pin"){ const hs = holeStyle(); s.shape = hs.shape; s.color = hs.color; s.size = hs.size; }   // new test holes start in your Test Hole Style; "Other point" switches to blue
   return s; };
 function rememberStyle(it){ const t = it.type === "rect" ? "poly" : it.type; styleMem[t] = {...it.style}; try { localStorage.setItem(KEY + "-style2", JSON.stringify(styleMem)); } catch(e){} }
 const TYPE_NAME = {pin:"Pin", well:"Well", line:"Line", poly:"Area", rect:"Rectangle", dim:"Dimension", text:"Label"};
@@ -565,7 +572,7 @@ function finishDraft(cancel){
 }
 function nextAreaLetter(){ const used = new Set(items.filter(i => closedType(i.type)).map(i => i.label));
   for(let k = 0; k < 702; k++){ const s = k < 26 ? String.fromCharCode(65 + k) : String.fromCharCode(64 + Math.floor(k/26)) + String.fromCharCode(65 + k % 26); if(!used.has(s)) return s; } return ""; }
-function nextHoleLabel(prefix = "TH"){ const re = new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(\\d+)\\s*$", "i"); let n = 0;
+function nextHoleLabel(prefix = holePrefix()){ const re = new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(\\d+)\\s*$", "i"); let n = 0;
   for(const i of items) if(i.type === "pin"){ const m = re.exec(i.label || ""); if(m) n = Math.max(n, +m[1]); } return (prefix ? prefix + " " : "") + (n + 1); }
 function addPin(p, label, kind, style){
   const it = {id: nextId++, type: "pin", pts: [p], style: {...styleFor("pin"), ...(style || {})}, label: label || nextHoleLabel(), kind: kind || "hole", legend: ""};

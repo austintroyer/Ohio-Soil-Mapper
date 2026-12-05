@@ -9,10 +9,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONTS = [  # id, family to find, name shown, note shown, kind
   ("times", "Liberation Serif", "Liberation Serif", "looks like Times New Roman", "serif"),
   ("arial", "Liberation Sans", "Liberation Sans", "looks like Arial", "sans"),
-  ("courier", "Liberation Mono", "Liberation Mono", "looks like Courier New", "mono"),
   ("calibri", "Carlito", "Carlito", "looks like Calibri", "sans"),
   ("cambria", "Caladea", "Caladea", "looks like Cambria", "serif"),
-  ("georgia", "Gelasio", "Gelasio", "looks like Georgia", "serif"),
   ("verdana", "DejaVu Sans", "DejaVu Sans", "looks like Verdana", "sans"),
   ("roboto", "Roboto", "Roboto", "", "sans"),
   ("opensans", "Open Sans", "Open Sans", "", "sans"),

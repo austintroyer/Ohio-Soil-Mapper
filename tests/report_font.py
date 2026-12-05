@@ -15,7 +15,7 @@ async def main():
       await pg.goto(U); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); localStorage.setItem('osm1-nohome','1'); localStorage.setItem('osm1-evaluator', JSON.stringify({name:'Test Evaluator',company:'Test Co'}))"); await pg.reload(); await pg.wait_for_timeout(900)
       await pg.evaluate("openSettings('prefs')"); await pg.wait_for_timeout(300)
       tabs = await pg.evaluate("[...document.querySelectorAll('#profTabs [data-sid]')].map(b=>b.textContent.replace('›','').trim())")
-      check(tabs[2:5] == ["Soil Report Menus", "Report Font", "Email"], f"{tag}: Report Font sits between Soil Report Menus and Email ({tabs})")
+      check(tabs[-3:] == ["Soil Report Menus", "Report Font", "Email"], f"{tag}: Report Font sits between Soil Report Menus and Email ({tabs})")
       await pg.tap('#profTabs [data-sid="rfont"]'); await pg.wait_for_timeout(1500)
       n = await pg.evaluate("document.querySelectorAll('.rfo').length")
       fams = await pg.evaluate("[...document.querySelectorAll('.rfo .rfp')].map(e=>getComputedStyle(e).fontFamily)")

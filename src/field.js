@@ -106,6 +106,9 @@ function gpsStart(onFix = gpsPlace){
     {enableHighAccuracy: true, maximumAge: 5000, timeout: 20000});
 }
 function gpsStop(){ if(gps) gps.cancelled = true; gps = null; $("gpsbar").hidden = true; }
+/* the form's "Test Hole #" is just the number part, whatever the name starts with (TH 3, TP 3, TB-3 → 3) */
+const holeNumOf = l => { l = String(l || "").trim(); const m = /^(?:[A-Za-z]{1,8}\.?(?:[A-Za-z]\.)?)\s*[-#]?\s*(\d.*)$/.exec(l); return m ? m[1] : l; };
+const holePrefixOf = l => { const m = /^(.*?)(\d.*)?$/.exec(String(l || "").trim()); const p = m && m[2] ? m[1] : ""; return p || (holePrefix() ? holePrefix() + " " : ""); };
 /* next test hole name: keeps counting from the names used so far (TH 3 → TH 4, "Hole-7" → "Hole-8"), else TH 1, TH 2… */
 function nextHoleName(){ const hs = holes(), last = hs.length ? String(hs[hs.length - 1].label || "") : "", m = /^(.*?)(\d+)\s*$/.exec(last);
   if(!m) return nextHoleLabel();
@@ -807,7 +810,7 @@ function formPage(it, hz, part){
   const P = pdfPage(792, 612), f = fieldOf(it), [lat, lon] = llOf(it.pts[0]); P.tmpl = 0;
   const v = (x, line, s, max) => P.text(x, line - 2.2, s, 8, {max});   // the filled-in blanks a little smaller (user, 2026-12-04: 9 was too large)
   const left = [[83.8, meta.county], [95.5, meta.township], [107.2, meta.address], [118.8, meta.address2], [130.2, meta.client], [142.2, meta.appAddr], [153.8, meta.appAddr2],
-    [165.2, fmtPhone(meta.appPhone)], [177.0, meta.parcel], [188.8, String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, "") + (part ? ` (continued)` : "")], [200.2, `${lat.toFixed(6)}, ${lon.toFixed(6)}`]];
+    [165.2, fmtPhone(meta.appPhone)], [177.0, meta.parcel], [188.8, holeNumOf(it.label) + (part ? ` (continued)` : "")], [200.2, `${lat.toFixed(6)}, ${lon.toFixed(6)}`]];
   for(const [y, s] of left) v(127, y, s || "", 127);
   const mx = {pit: 131, auger: 167, probe: 216}[f.method]; if(mx) P.text(mx, 210.6, "X", 9, {align: "c"});   // just above the line (user)
   const mid = [[83.8, f.landuse], [95.5, f.landform], [107.2, f.position], [118.8, f.slope ? String(f.slope).replace(/%$/, "") + "%" : ""], [130.2, f.shape],
@@ -1046,7 +1049,7 @@ function finPageFields(it, rows, start, cont){
   const fF = (k, label, opts) => ({label, get: () => f[k] ?? "", set: v => { f[k] = v; if(f.sug) f.sug = f.sug.filter(x => x !== k); }, opts, sug: () => (f.sug || []).includes(k)});
   const left = [[83.8, mF("county", "County", 1)], [95.5, mF("township", "Township / Sec.", 1)], [107.2, mF("address", "Property address", 1)], [118.8, mF("address2", "Property address (line 2)")],
     [130.2, mF("client", "Applicant name", 1)], [142.2, mF("appAddr", "Applicant address")], [153.8, mF("appAddr2", "Applicant address (line 2)")], [165.2, {...mF("appPhone", "Applicant phone #"), text: () => fmtPhone(meta.appPhone)}], [177.0, mF("parcel", "Lot / parcel #", 1)],
-    [188.8, {label: "Test hole #", get: () => String(it.label || "").replace(/^(TH|T\.H\.)\s*/i, ""), set: v => { v = String(v).replace(/^(TH|T\.H\.)\s*/i, "").trim(); it.label = v ? "TH " + v : "Test hole"; }, show: v => v + (cont ? " (continued)" : "")}],
+    [188.8, {label: "Test hole #", get: () => holeNumOf(it.label), set: v => { v = holeNumOf(v).trim(); it.label = v ? holePrefixOf(it.label) + v : "Test hole"; }, show: v => v + (cont ? " (continued)" : "")}],
     [200.2, {label: "Latitude / longitude", ro: "To change the location, move the test hole on the map (Evaluate → hold and drag it).", get: () => llOf(it.pts[0]).map(n => n.toFixed(6)).join(", ")}]];
   for(const [y, d] of left) F.push({...L(y, 127, 133), ...d, nav: hdr});
   F.push({x: 122, y: 199, w: 125, h: 13, label: "Method", get: () => f.method || "", set: v => { f.method = v; }, opts: ["pit", "auger", "probe"], method: true, nav: hdr});

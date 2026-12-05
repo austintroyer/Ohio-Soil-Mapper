@@ -3,10 +3,8 @@ and licence text in its name table. None of them is the trademarked font it may 
 
 report/times.ttf  Liberation Serif 2.1 — SIL Open Font License 1.1
 report/arial.ttf  Liberation Sans 2.1 — SIL Open Font License 1.1
-report/courier.ttf  Liberation Mono 2.1 — SIL Open Font License 1.1
 report/calibri.ttf  Carlito — SIL Open Font License 1.1
 report/cambria.ttf  Caladea — Apache License 2.0
-report/georgia.ttf  Gelasio — SIL Open Font License 1.1
 report/verdana.ttf  DejaVu Sans — Bitstream Vera licence (DejaVu changes public domain)
 report/roboto.ttf  Roboto — SIL Open Font License 1.1
 report/opensans.ttf  Open Sans — SIL Open Font License 1.1

@@ -10,7 +10,7 @@ ROWS = "[...document.querySelectorAll('#profTabs .strow')].map(r=>[...r.querySel
 VIS = "(()=>[...document.querySelectorAll('#profTabs button')].every(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&b.contains(t)}))()"
 TOP = ["Account", "Evaluator Profile", "Preferences", "This Device"]   # Account first (user, 2026-12-04)
 def star(lst, i): return [x + ("*" if k == i else "") for k, x in enumerate(lst)]
-PROF = ["Profile", "Signature & Stamp"]; PREF = ["Styles", "Observations", "Soil Report Menus", "Report Font", "Email"]
+PROF = ["Profile", "Signature & Stamp"]; PREF = ["Styles", "Observations", "Test Hole Style", "Soil Report Menus", "Report Font", "Email"]
 MENUS = ["Land Use / Vegetation", "Limiting Conditions", "Horizons", "Matrix Color", "Concentrations", "Depletions"]
 async def main():
   async with async_playwright() as p:
@@ -40,7 +40,7 @@ async def main():
       await pg.tap('#profTabs [data-sid="depl"]'); await pg.wait_for_timeout(200)
       check(await pg.evaluate("!!document.querySelector('#profBody textarea[data-col=depl]')"), f"{tag}: Depletions shows its colors")
       await pg.tap('#profTabs .stback'); await pg.wait_for_timeout(200)
-      check(await pg.evaluate(ROWS) == [B + star(PREF, 2)], f"{tag}: Back goes up to Preferences' row, Soil Report Menus picked")
+      check(await pg.evaluate(ROWS) == [B + star(PREF, 3)], f"{tag}: Back goes up to Preferences' row, Soil Report Menus picked")
       await pg.tap('#profTabs .stback'); await pg.wait_for_timeout(200)
       check(await pg.evaluate(ROWS) == [star(TOP, 2)], f"{tag}: Back again — the top row, no Back button")
       await pg.tap('#profTabs [data-sid="device"]'); await pg.wait_for_timeout(200)
