@@ -41,7 +41,7 @@ function resize(){ const b = $("map").getBoundingClientRect(); W = Math.max(50, 
   if(!homeDone){ homeDone = true; startView(); } else changed(); }
 /* how much of the map's left side is covered by a panel (Job info, or the side panel on tablets and computers): fit centres things in the rest */
 function mapCoverLeft(){ let l = 0; const m = document.getElementById("map"); if(!m) return 0; const mr = m.getBoundingClientRect();
-  for(const e of [document.querySelector("#jobDlg:not([hidden]) .dbox"), document.querySelector("#sheet")]){ if(!e || !e.offsetParent) continue;
+  for(const e of [document.querySelector("#jobDlg:not([hidden]) .dbox"), document.querySelector("#sheet")]){ if(!e || !e.getClientRects().length || getComputedStyle(e).visibility === "hidden") continue;   // (the panel is position:fixed, so offsetParent was always null)
     const r = e.getBoundingClientRect(); if(r.width && r.left - mr.left < 40 && r.right - mr.left < W*0.7 && r.bottom - r.top > H*0.5) l = Math.max(l, r.right - mr.left); }
   return l; }
 function fit(b, maxZ = 19, pad = 40){
@@ -148,16 +148,27 @@ function interiorPoint(rings){   // a spot inside the polygon for its label: mid
   return best ? best.p : centroid(rings[0]);
 }
 /* the soil symbol always on screen (user, 2026-12-04): when the polygon's usual label spot is off screen, a spot inside the part of the
-   polygon that is showing — the middle of its widest run across the visible area */
-function viewLabelPoint(s, e, r){ const m = 40*r, x0 = e[0] + m, x1 = e[2] - m, y0 = Math.max(e[1] + m, s.bb[1]), y1 = Math.min(e[3] - m, s.bb[3]);
-  if(s.lab[0] >= x0 && s.lab[0] <= x1 && s.lab[1] >= e[1] + m && s.lab[1] <= e[3] - m) return s.lab;
-  if(y1 <= y0) return null; let best = null;
-  for(const f of [0.5, 0.3, 0.7, 0.15, 0.85]){ const y = y0 + (y1 - y0)*f, xs = [];
+   polygon that is showing. Never in the middle of the page / screen (user, 2026-12-04: a big soil area got its symbol right in the
+   centre, on top of the test holes): the middle 40 % each way is kept clear; the symbol goes off to the side, the left or right of the
+   middle first (the page's corners hold the title, legend and scale). Only a small soil area that sits wholly in the middle is labelled there. */
+function viewLabelPoint(s, e, r, mid = true){ const m = 40*r, x0 = e[0] + m, x1 = e[2] - m, vy0 = e[1] + m, vy1 = e[3] - m;   // mid = keep the middle clear
+  const cx = (e[0] + e[2])/2, cy = (e[1] + e[3])/2, hw = mid ? (e[2] - e[0])*0.2 : 0, hh = mid ? (e[3] - e[1])*0.2 : 0, K = [cx - hw, cy - hh, cx + hw, cy + hh];
+  const inK = (x, y) => x > K[0] && x < K[2] && y > K[1] && y < K[3];
+  if(s.lab[0] >= x0 && s.lab[0] <= x1 && s.lab[1] >= vy0 && s.lab[1] <= vy1 && !inK(s.lab[0], s.lab[1])) return s.lab;
+  const y0 = Math.max(vy0, s.bb[1]), y1 = Math.min(vy1, s.bb[3]); if(y1 <= y0) return null;
+  let side = null, edge = null, any = null; const minW = 26*r;
+  for(const f of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9]){ const y = y0 + (y1 - y0)*f, xs = [];
     for(const rg of s.rings) for(let i = 0, j = rg.length - 1; i < rg.length; j = i++){ const [ax, ay] = rg[i], [bx, by] = rg[j];
       if((ay > y) !== (by > y)) xs.push(ax + (y - ay)*(bx - ax)/(by - ay)); }
-    xs.sort((a, b) => a - b);
-    for(let i = 0; i + 1 < xs.length; i += 2){ const a = Math.max(xs[i], x0), b = Math.min(xs[i+1], x1), w = b - a; if(w > 0 && (!best || w > best.w)) best = {w, p: [(a + b)/2, y]}; } }
-  return best && best.w/r >= 26 ? best.p : null; }
+    xs.sort((a, b) => a - b); const band = y > K[1] && y < K[3];
+    for(let i = 0; i + 1 < xs.length; i += 2){ const a = Math.max(xs[i], x0), b = Math.min(xs[i+1], x1); if(b - a <= 0) continue;
+      if(!any || b - a > any.w) any = {w: b - a, p: [(a + b)/2, y]};
+      for(const [pa, pb] of band ? [[a, Math.min(b, K[0])], [Math.max(a, K[2]), b]] : [[a, b]]){ const w = pb - pa; if(w < minW) continue;
+        const c = {w, p: [(pa + pb)/2, y]};
+        if(!band && inK(c.p[0], c.p[1])) continue;
+        if(band){ if(!side || w > side.w) side = c; } else if(!edge || w > edge.w) edge = c; } } }
+  if(side) return side.p; if(edge) return edge.p;
+  return any && any.w >= minW && (s.bb[0] > K[0] && s.bb[2] < K[2] && s.bb[1] > K[1] && s.bb[3] < K[3]) ? any.p : null; }
 function addSoil(id, sym, name, drain, hydric, rings){
   if(store.soils.has(id) || !rings.length) return;
   store.soils.set(id, {id, sym: String(sym || "").trim(), name: String(name || "").trim(), drain: drain || "", hydric: hydric || "", rings, bb: bbox(rings), lab: interiorPoint(rings)});
@@ -607,9 +618,10 @@ function render(){
     for(const [name, c] of byName){ c.list.sort((a, b) => a.d - b.d);
       for(const k of c.list.slice(0, 40)) if(label(name, k.mx, k.my, {...L, size: k.small ? 12 : RS, bold: true, angle: k.ang, color: aer ? "#fff7d6" : "#7c2d12"})) break; }
   }
+  const cvl = !EXP && typeof mapCoverLeft === "function" ? mapCoverLeft() : 0, ve = cvl > 0 ? [e[0] + cvl*r, e[1], e[2], e[3]] : e;   // the part of the map not under the side panel
   if(on("L_soils") && on("T_soils") && view.z >= LMIN.soils) for(const s of store.soils.values()){   // the symbols can be turned off: Layers → Labels (user)
     s.vlab = null; if(!s.sym || !vis(s.bb, e) || (s.bb[2]-s.bb[0])/r < 26) continue;
-    const p = viewLabelPoint(s, e, r); if(!p) continue;
+    const p = viewLabelPoint(s, ve, r); if(!p) continue;
     if(label(s.sym, (p[0]-e[0])/r, (e[3]-p[1])/r, {...L, size: 12.5, bold: true, color: aer ? "#ffe14d" : "#7c2d12"}) !== false) s.vlab = p; }
   else for(const s of store.soils.values()) s.vlab = null;
   if(on("T_contours") && CL.length) contourLadder(CL, e, r, {...L, size: 11, color: aer ? "#ffd9a8" : "#7a4a14"});

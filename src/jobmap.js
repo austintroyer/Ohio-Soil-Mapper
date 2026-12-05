@@ -76,7 +76,7 @@ function jmCounties(W, H, r){ const cv = $("jmCty"), dpr = devicePixelRatio || 1
   g.beginPath(); for(const c of store.counties.values()){ if(!vis(c.bb, e)) continue; for(const ln of c.rings){ ln.forEach((p, i) => { const [x, y] = S(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); } }
   g.lineJoin = "round"; g.strokeStyle = halo; g.lineWidth = 5.5; g.stroke(); g.strokeStyle = col; g.lineWidth = 2.75; g.stroke();
   const size = jm.v.z < 8 ? 13 : 17; g.font = `800 ${size}px Figtree, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
-  for(const c of store.counties.values()){ if(!vis(c.bb, e)) continue; const p = jm.v.z < 11 ? c.c : viewLabelPoint({lab: c.c, bb: c.bb, rings: c.rings}, e, r); if(!p) continue;
+  for(const c of store.counties.values()){ if(!vis(c.bb, e)) continue; const p = jm.v.z < 11 ? c.c : viewLabelPoint({lab: c.c, bb: c.bb, rings: c.rings}, e, r, false); if(!p) continue;
     const [x, y] = S(p), t = String(c.a.name || "").toUpperCase() + (jm.v.z < 11 ? "" : " COUNTY"), w = g.measureText(t).width;
     if(x < w/2 || x > W - w/2 || y < 10 || y > H - 10 || seen.some(q => Math.abs(q[0] - x) < (w + q[2])/2 + 6 && Math.abs(q[1] - y) < size + 4)) continue; seen.push([x, y, w]);
     g.lineWidth = 4; g.strokeStyle = halo; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); } }

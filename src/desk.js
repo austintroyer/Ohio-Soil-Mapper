@@ -48,8 +48,10 @@ $("jsAll").addEventListener("click", () => { jsCloseDrawers(); $("jobsQ").value 
 $("jsCt").addEventListener("click", () => { if(!$("ctDlg").hidden){ ctOpenId = null; renderContacts(); return; } jsCloseDrawers(); openContacts(); });   // Clients again = back to the list
 $("jsSet").addEventListener("click", () => { if(!$("profDlg").hidden){ openSettings(); return; } jsCloseDrawers(); openSettings(); });   // Settings again = back to the top
 { const mo = new MutationObserver(jsNavSync); for(const id of ["profDlg", "ctDlg", "ceDlg", "jmDlg"]) mo.observe($(id), {attributes: true, attributeFilter: ["hidden"]}); }
-$("jsAcc").addEventListener("click", ev => { if(ev.target.closest("button")) openAccount(); });
+$("jsAcc").addEventListener("click", ev => { if(ev.target.closest("button") || (typeof ACC !== "undefined" && ACC.user)) openAccount(); });   // your name opens Settings → Account (user, 2026-12-04)
+$("jsAcc").addEventListener("keydown", ev => { if((ev.key === "Enter" || ev.key === " ") && typeof ACC !== "undefined" && ACC.user){ ev.preventDefault(); openAccount(); } });
 function jsAccRender(){ const el = $("jsAcc"); if(!el) return; const u = typeof ACC !== "undefined" && ACC.user;
+  el.classList.toggle("tap", !!u); if(u){ el.setAttribute("role", "button"); el.tabIndex = 0; el.setAttribute("aria-label", "Account settings"); el.title = "Account settings"; } else { el.removeAttribute("role"); el.removeAttribute("tabindex"); el.removeAttribute("aria-label"); el.removeAttribute("title"); }
   el.innerHTML = u ? `<span class="jsav">${esc((u.email || "?").charAt(0).toUpperCase())}</span><div><b>${esc(profile.name || u.email || "")}</b><span>${esc(u.email || "")}</span><span>${esc(typeof syncMsg !== "undefined" ? syncMsg : "")}</span></div>`
     : `<button type="button" class="btn alt sm">Sign in</button><span class="hint">to back up your jobs</span>`; }
 /* the small map on a job card: drawn from the job's own data + the parcel and road lines this device loaded for it (kept on the job record) */

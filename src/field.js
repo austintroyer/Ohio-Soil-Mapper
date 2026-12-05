@@ -1234,7 +1234,7 @@ async function pvMoveMap(slot, by){ const maps = await allMaps(), j = slot - 1 +
   const A = maps[slot - 1], B = maps[j], dims = m => ({w: m.w, h: m.h, pw: m.pw, ph: m.ph, view: m.view});
   await saveMapSlot(slot, B.jpg, dims(B)); await saveMapSlot(j + 1, A.jpg, dims(A)); if(pvEdit === slot) pvEdit = j + 1; else if(pvEdit === j + 1) pvEdit = slot;
   $("pvMsg").innerHTML = `<span class="ok">Map moved to number ${j + 1}.</span>`; pvRepLabels(); }
-async function pvDelMap(slot){ if(!confirm(`Delete map ${slot} from the report?`)) return;
+async function pvDelMap(slot){ if(!confirm(`Delete map ${slot} from the report?`)) return; meta.mapSaved = new Date().toLocaleString();   // the report's maps changed (re-sign)
   const ex = extraMaps();
   if(slot === 1 && await map1()){
     if(ex.length){ const d = ex[0], bytes = await docBytes(d); if(bytes) await saveMapSlot(1, bytes, {w: d.w, h: d.h, pw: d.pw, ph: d.ph}); await pvDropExtra(d); }   // map 2 moves up

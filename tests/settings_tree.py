@@ -8,7 +8,7 @@ def check(ok, what):
   if not ok: fails.append(what)
 ROWS = "[...document.querySelectorAll('#profTabs .strow')].map(r=>[...r.querySelectorAll('button')].map(b=>b.textContent.replace(' ›','')+(b.getAttribute('aria-selected')==='true'?'*':'')))"
 VIS = "(()=>[...document.querySelectorAll('#profTabs button')].every(b=>{const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&b.contains(t)}))()"
-TOP = ["Evaluator Profile", "Preferences", "Account", "This Device"]
+TOP = ["Account", "Evaluator Profile", "Preferences", "This Device"]   # Account first (user, 2026-12-04)
 def star(lst, i): return [x + ("*" if k == i else "") for k, x in enumerate(lst)]
 PROF = ["Profile", "Signature & Stamp"]; PREF = ["Styles", "Observations", "Soil Report Menus", "Email"]
 MENUS = ["Land Use / Vegetation", "Limiting Conditions", "Horizons", "Matrix Color", "Concentrations", "Depletions"]
@@ -23,7 +23,9 @@ async def main():
       path = lambda: pg.evaluate("document.getElementById('jsSetPath').offsetParent ? [...document.querySelectorAll('#jsSetPath button')].map(b=>b.textContent) : [...document.querySelectorAll('#profT button, #profT span')].map(b=>b.textContent)")
       B = ["‹ Back"]
       rows = await pg.evaluate(ROWS)
-      check(rows == [star(TOP, 0)] and await pg.evaluate("!!document.querySelector('#profBody [data-p=name]')") and await pg.evaluate(VIS), f"{tag}: opens on the top row, Evaluator Profile picked, its Profile showing ({rows})")
+      check(rows == [star(TOP, 0)] and "Account" in await pg.inner_text("#profBody"), f"{tag}: opens on the top row, Account picked and showing ({rows})")
+      await pg.tap('#profTabs [data-sid="profile"]'); await pg.wait_for_timeout(200)
+      check(await pg.evaluate("!!document.querySelector('#profBody [data-p=name]')") and await pg.evaluate(VIS), f"{tag}: Evaluator Profile shows the profile")
       await pg.tap('#profTabs [data-sid="prefs"]'); await pg.wait_for_timeout(300)
       rows = await pg.evaluate(ROWS)
       check(rows == [B + star(PREF, 0)] and await pg.evaluate("!!document.querySelector('#profBody #libBody')"), f"{tag}: Preferences — only its row shows, with Back, Styles picked ({rows})")
@@ -40,11 +42,11 @@ async def main():
       await pg.tap('#profTabs .stback'); await pg.wait_for_timeout(200)
       check(await pg.evaluate(ROWS) == [B + star(PREF, 2)], f"{tag}: Back goes up to Preferences' row, Soil Report Menus picked")
       await pg.tap('#profTabs .stback'); await pg.wait_for_timeout(200)
-      check(await pg.evaluate(ROWS) == [star(TOP, 1)], f"{tag}: Back again — the top row, no Back button")
+      check(await pg.evaluate(ROWS) == [star(TOP, 2)], f"{tag}: Back again — the top row, no Back button")
       await pg.tap('#profTabs [data-sid="device"]'); await pg.wait_for_timeout(200)
       check(await pg.evaluate(ROWS) == [star(TOP, 3)] and "Layout" in await pg.inner_text("#profBody") and "Simulate GPS" not in await pg.inner_text("#profBody") and "this device" in await pg.inner_text("#profBody"), f"{tag}: This Device shows its settings (no Simulate GPS; Install app on this device)")
       await pg.tap('#profTabs [data-sid="account"]'); await pg.wait_for_timeout(200)
-      check(await pg.evaluate(ROWS) == [star(TOP, 2)] and "Account" in await pg.inner_text("#profBody"), f"{tag}: Account is its own tab")
+      check(await pg.evaluate(ROWS) == [star(TOP, 0)] and "Account" in await pg.inner_text("#profBody"), f"{tag}: Account is its own tab")
       await pg.evaluate("openSettings('landuse')"); await pg.wait_for_timeout(200)
       sel = '#jsSetPath [data-sp="prefs"]' if side else '#profT [data-sp="prefs"]'
       await pg.tap(sel); await pg.wait_for_timeout(200)

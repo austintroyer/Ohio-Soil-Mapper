@@ -110,11 +110,19 @@ function sigOverlayHTML(){ const rp = meta.report; if(!rp || rp.state !== "signe
   return (L.stp ? im(L.stp, stp.src, "Your stamp") : "") + L.words.map(l => `<span class="fsgt" style="right:${792 - l.x}px;top:${l.y - 8*0.8}px">${esc(l.t)}</span>`).join("") + im(L.sig, profile.sigImg.src, "Your signature"); }
 /* ---- Review: the bar at the top once signed (Download PDF), and the Sign button — hidden while the Sign & finalize panel is open, so there is
    only ever one Sign button on screen (user, 2026-12-04). No draft PDF any more (user). ---- */
-function contentHash(){ const p = projectJSON(), m = {...p.meta}; for(const k of ["report", "mode", "_auto", "mapSaved", "sent", "docs", "clientId", "note", "trash", "name", "title"]) delete m[k];   // only what the report is made from
-  const s = JSON.stringify({m, items: p.items, sub: p.subject}); let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+/* what the signed report is made from — a change here means it can be re-signed. Not: moving / zooming the map, the screen's own
+   bookkeeping, drawing on the map (that reaches the report only when a map is added again — mapSaved), job name, client link, notes
+   (user, 2026-12-04: dragging the map made it say Re-sign & update). */
+const HASH_SKIP = new Set(["autoAt", "autoBusy", "terrAt", "sug", "gps"]);
+function contentHash(){ const p = projectJSON(), m = {...p.meta};
+  for(const k of ["report", "mode", "_auto", "sent", "docs", "clientId", "note", "trash", "name", "title"]) delete m[k];
+  const holes = p.items.filter(i => i.kind === "hole").map(i => ({label: i.label, pts: i.pts, field: i.field}));
+  const s = JSON.stringify({m, holes}, (k, v) => k && (k[0] === "_" || HASH_SKIP.has(k)) ? undefined : v);
+  let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function renderSignBar(){ const bar = $("finBar"), fab = $("signFab"), rp = meta.report, open = !$("signDlg").hidden; fab.hidden = false; $("sigDock").hidden = open;
   const signed = !!(rp && rp.state === "signed"); $("rvDl").hidden = $("rvMail").hidden = !signed;   // a signed job: Download and Email right here (user, 2026-12-04)
   fab.classList.remove("same"); fab.disabled = false;
+  if(signed && rp.hv !== 2){ rp.base = contentHash(); rp.hv = 2; jobLastSaved = ""; touched(); }   // signed before this way of telling changes: counts as unchanged
   if(signed){ bar.hidden = false; const changed = rp.base ? rp.base !== contentHash() : false;
     // nothing changed since signing: nothing to re-sign (user, 2026-12-04)
     fab.textContent = changed ? "Re-sign & update" : "No changes to update"; fab.classList.toggle("same", !changed); fab.disabled = !changed;
@@ -173,7 +181,7 @@ async function doSign(){
     const {pages} = await reportPages(); await decoratePages(pages, {rev, at});
     const pdf = pdfBytes(pages), file = repFile(); signedNow = {jobId: meta.jobId, rev, pdf};   // kept in hand so Email opens the share sheet straight from the tap
     if(await IDB.put(`rpt:${meta.jobId}:${rev}`, {pdf, rev, at, file}) === false) throw new Error("Couldn't save the signed PDF on this device");
-    meta.report = {rev, at, state: "signed", versions: [{rev, at}], base: contentHash()};   // only the latest signed PDF counts (user: no revision tracking)
+    meta.report = {rev, at, state: "signed", versions: [{rev, at}], base: contentHash(), hv: 2};   // only the latest signed PDF counts (user: no revision tracking)
     undo.length = redo.length = 0; touched(); jobLastSaved = ""; await jobsSaveCurrent();
     const r = await JOBS.get(meta.jobId); if(r) await JOBS.put({...r, reps: [...new Set([...(r.reps || []), rev])], repDirty: [...new Set([...(r.repDirty || []), rev])]});
     if(typeof syncSoon === "function") syncSoon(800);

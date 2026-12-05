@@ -9,7 +9,7 @@ def check(ok, what):
   if not ok: fails.append(what)
 async def main():
   async with async_playwright() as p:
-    b = await p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     for tag, W, H in [("tablet", 1180, 820), ("phone", 390, 844)]:
       ctx = await b.new_context(viewport={"width": W, "height": H}, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []
       pg.on("pageerror", lambda e: errs.append(str(e)))
