@@ -156,10 +156,11 @@ $("profBody").addEventListener("click", async ev => { const sb = ev.target.close
   if(a === "out"){ $("profDlg").hidden = true; await syncNow();
     if(ACC.test){ try { localStorage.removeItem(KEY + "-testuser"); } catch(e){} ACC.test = null; ACC.user = null; syncSet(""); }
     else if(window.Clerk) await Clerk.signOut(); }
-  if(a === "coldef"){ try { localStorage.removeItem(COLOR_KEY(b.dataset.k)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
-  if(a === "hsdef"){ try { localStorage.removeItem(HOLE_STYLE_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
-  if(a === "maildef"){ for(const k of ["-mailsubj", "-mailbody"]) try { localStorage.removeItem(KEY + k); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
-  if(a === "ludef"){ try { localStorage.removeItem(LANDUSE_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
+  if(a === "coldef"){ const nm = {matrix: "Matrix Color", conc: "Concentrations", depl: "Depletions"}[b.dataset.k] || "this";
+    if(!confirm(`Put the ${nm} list back to the standard Munsell colors?\n\nYour own list of colors here is replaced with the standard one (on every device you sign in on). Soil logs you've already filled in keep their colors.`)) return; try { localStorage.removeItem(COLOR_KEY(b.dataset.k)); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
+  if(a === "hsdef"){ if(!confirm("Put Test Hole Style back to the standard?\n\nNew test holes go back to the pink pin, size 8, called TH 1, TH 2… Test holes you already have keep their look and names.")) return; try { localStorage.removeItem(HOLE_STYLE_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
+  if(a === "maildef"){ if(!confirm("Put the email subject and message back to the standard ones?\n\nWhat you wrote for the subject and message is replaced with the standard wording. Your Replies go to address stays.")) return; for(const k of ["-mailsubj", "-mailbody"]) try { localStorage.removeItem(KEY + k); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
+  if(a === "ludef"){ if(!confirm("Put Land Use / Vegetation back to the standard list?\n\nYour own choices here are replaced with the standard list (on every device you sign in on). Soil logs you've already filled in keep what they say.")) return; try { localStorage.removeItem(LANDUSE_KEY); } catch(e){} if(typeof syncSoon === "function") syncSoon(); renderSettings(); }
   if(a === "lib"){ $("profDlg").hidden = true; openLibrary(); }
   if(a === "obslib"){ $("profDlg").hidden = true; openLibrary("obs"); }
   if(a === "install" && window.__installApp) window.__installApp(); });
