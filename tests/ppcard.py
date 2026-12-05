@@ -99,7 +99,7 @@ async def main():
         check(await pg.is_hidden("#jobDlg") and await pg.evaluate(topmost("#jsAll")), "desktop: All jobs closes the Job info column (nothing left on top)")
         await pg.click("#jsCt"); await pg.wait_for_selector("#ctDlg:not([hidden])"); await pg.wait_for_timeout(200)
         cr = await pg.evaluate("(()=>{const r=document.querySelector('#ctDlg .dbox').getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})()"); print("  contacts drawer (left, top, width):", cr)
-        check(cr[0] >= 238 and cr[1] == 0 and cr[2] <= 400 and await pg.evaluate(topmost("#jsAll")), "desktop: Contacts opens beside the sidebar, normal width")
+        check(cr[0] >= 238 and cr[1] == 0 and await pg.evaluate(topmost("#jsAll")), "desktop: Clients opens beside the sidebar (a full page now)")
         check(not await pg.evaluate("!!document.getElementById('ceRoles')"), "no contact roles anywhere")
         on = lambda: pg.evaluate("[...document.querySelectorAll('#jpSide .jpsnav button.on')].map(b=>b.id)")
         check(await on() == ["jsCt"], "desktop: the sidebar highlights Contacts while it's open")

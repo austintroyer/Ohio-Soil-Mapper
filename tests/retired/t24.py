@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 async def run(b, w, h, m):
   ctx = await b.new_context(viewport={"width":w,"height":h}, is_mobile=m, has_touch=m); pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
   await pg.add_init_script("localStorage.setItem('osm1-layout','field')"); await pg.goto("http://localhost:8765/"); await pg.wait_for_timeout(800); await pg.evaluate("localStorage.setItem('osm1-nohome','1'); document.getElementById('jobsPage').hidden=true")
+  await pg.wait_for_timeout(600); await pg.evaluate("localStorage.setItem('osm1-nohome','1'); document.getElementById('jobsPage').hidden=true; document.body.classList.remove('jobsopen'); setMode('map')"); await pg.wait_for_timeout(300)   # the app now opens on All Jobs / Job info: go to Create Map
   await pg.evaluate("__osm.view = {cx:-9103000, cy:4987000, z:19}"); await pg.wait_for_timeout(200)
   await pg.click("[data-tool=pin]"); await pg.wait_for_timeout(200)
   await pg.screenshot(path=f"/home/claude/shots/addpin_{w}.png")

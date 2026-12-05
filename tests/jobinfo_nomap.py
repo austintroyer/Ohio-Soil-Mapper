@@ -8,7 +8,7 @@ def check(ok, what):
   if not ok: fails.append(what)
 async def main():
   async with async_playwright() as p:
-    b = await p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     for tag, W, H, touch in [("tablet", 1180, 820, True), ("tablet upright", 820, 1180, True), ("phone", 390, 844, True), ("computer", 1400, 900, False)]:
       ctx = await b.new_context(viewport={"width": W, "height": H}, is_mobile=touch, has_touch=touch); pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
       await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(600)
@@ -17,7 +17,7 @@ async def main():
       # an observation in the middle of the open map area
       await pg.evaluate("document.getElementById('tbObs').click()"); await pg.wait_for_selector("#obsPick:not([hidden])")
       await pg.evaluate("[...document.querySelectorAll('#opList button')].find(b=>b.innerText.trim()==='Spring').click()"); await pg.wait_for_timeout(250)
-      x, y = (W + (430 if W >= 820 else 0))/2 + 120, H*0.4
+      x, y = ((W + (430 if W >= 820 else 0))/2 + 120 if touch else 760), H*0.4   # computers: the open map is between the two side panels
       await (pg.touchscreen.tap(x, y) if touch else pg.mouse.click(x, y)); await pg.wait_for_timeout(400)
       sp = await pg.evaluate("(()=>{const o=__osm.items.find(i=>i.label==='Spring');return o?__osm.scr(o.pts[0][0],o.pts[0][1]):null})()")
       await pg.evaluate("__osm.selId = null"); await pg.wait_for_timeout(100)

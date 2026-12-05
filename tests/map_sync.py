@@ -29,7 +29,7 @@ async def main():
     await B.evaluate("(()=>{const h=__osm.items.find(i=>i.type==='pin');h.field=h.field||{};h.field.hz=[{hz:'Ap',top:'0',bot:'9',matrix:'10YR 4/3',conc:'',depl:'',tex:'sil',clay:'20',frag:'2',grade:'2',size:'m',type:'sbk',cons:'fr',other:'',sug:[]}];h.field.lim={};})()")
     async with B.expect_download(timeout=20000) as d:
       B.once("dialog", lambda dl: asyncio.ensure_future(dl.dismiss()))   # "no map saved" question would mean it failed
-      await B.click("#fileBtn"); await B.click('[data-act="report"]')
+      await B.evaluate("document.querySelector('#fileMenu [data-act=report]').click()")   # the ⋯ menu is hidden now; its Full report still works
     path = "/home/claude/shots/report_from_B.pdf"; dl = await d.value; await dl.save_as(path)
     raw = open(path, "rb").read()
     print("B's full report:", dl.suggested_filename, "| pages:", raw.count(b"/Type /Page ") , "| has the map picture:", b"/Subtype /Image" in raw, "| errors", ea, eb)

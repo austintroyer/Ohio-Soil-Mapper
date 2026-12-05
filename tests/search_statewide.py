@@ -29,6 +29,7 @@ async def main():
       ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=mob, has_touch=mob); await ctx.route("**/query*", q)
       pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
       await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); localStorage.setItem('osm1-nohome','1'); indexedDB.deleteDatabase('osm-jobs')"); await pg.reload(); await pg.wait_for_timeout(700)
+      await pg.evaluate("setMode('job')"); await pg.wait_for_timeout(400); await pg.evaluate("innerWidth < 820 && document.getElementById('jobEdit') && document.getElementById('jobEdit').click()"); await pg.wait_for_timeout(400)   # the parcel search lives in Job info now (not in Evaluate / Create Map)
       sel = lambda: pg.evaluate("[...__osm.selected.values()].map(f=>f.a.LocalParcelID)")
       async def find(text):
         await pg.evaluate("__osm.selected.clear()"); await pg.evaluate("document.body.classList.contains('searching') || document.getElementById('searchBtn').click()")

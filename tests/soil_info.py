@@ -25,7 +25,7 @@ async def sda(route):
   await route.fulfill(body=json.dumps(body), content_type="application/json", headers=H)
 async def main():
   async with async_playwright() as p:
-    b = await p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     for tag, W, Hh in [("tablet", 1180, 820), ("tablet upright", 820, 1180), ("phone", 390, 844)]:
       ctx = await b.new_context(viewport={"width": W, "height": Hh}, is_mobile=True, has_touch=True); await ctx.route("**/tabular/post.rest", sda)
       pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -39,8 +39,8 @@ async def main():
         # tap inside the soil area but away from its label: nothing
         await pg.touchscreen.tap(mx + 120, Hh*0.5 + 120); await pg.wait_for_timeout(500)
         check(await pg.is_hidden("#soilDlg"), f"{tag} {m}: a tap in the soil area (not on the label) opens nothing")
-        # the label sits at the soil's middle point
-        sxy = await pg.evaluate(f"__osm.scr({cx},{cy})")
+        # the label: where it's drawn (kept off the middle of the screen since 2026-12-04)
+        sxy = await pg.evaluate("(()=>{const s=[...__osm.store.soils.values()].find(s=>s.vlab);return s?__osm.scr(s.vlab[0],s.vlab[1]):[0,0]})()")
         await pg.touchscreen.tap(sxy[0], sxy[1]); await pg.wait_for_timeout(1200)
         opened = not await pg.is_hidden("#soilDlg")
         check(opened, f"{tag} {m}: a tap on the soil label opens its description")

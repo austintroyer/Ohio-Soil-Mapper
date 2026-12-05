@@ -7,7 +7,7 @@ async def main():
       ctx = await b.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True, **({"user_agent":ua} if ua else {})); pg = await ctx.new_page(); errs=[]
       pg.on("pageerror", lambda e: errs.append(str(e)))
       await pg.add_init_script("localStorage.setItem('osm1-layout','field')"); await pg.goto("http://localhost:8765/"); await pg.evaluate("localStorage.setItem('osm-install-snooze', String(Date.now()+864e6))"); await pg.reload(); await pg.wait_for_timeout(500)
-      await pg.click("#fileBtn"); await pg.click('[data-act="install"]'); await pg.wait_for_timeout(200)
+      await pg.evaluate("openSettings('device')"); await pg.wait_for_timeout(200); await pg.click('[data-set="install"]'); await pg.wait_for_timeout(200)   # Settings → This Device → Install app on this device
       print(name, "banner shown:", not await pg.is_hidden("#install"), "|", (await pg.inner_text("#install")).replace("\n"," "), errs)
       await ctx.close()
     await b.close()

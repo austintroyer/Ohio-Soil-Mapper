@@ -20,6 +20,7 @@ async def main():
       ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=mob, has_touch=mob); await ctx.route("**/query*", q)
       pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
       await pg.goto("http://localhost:8787/"); await pg.evaluate("localStorage.clear(); localStorage.setItem('osm1-layout','field'); localStorage.setItem('osm1-nohome','1')"); await pg.reload(); await pg.wait_for_timeout(600)
+      await pg.evaluate("setMode('job')"); await pg.wait_for_timeout(400); await pg.evaluate("innerWidth < 820 && document.getElementById('jobEdit') && document.getElementById('jobEdit').click()"); await pg.wait_for_timeout(400)   # the parcel search lives in Job info now (not in Evaluate / Create Map)
       await pg.evaluate("document.getElementById('searchBtn').click()"); await pg.wait_for_timeout(200)
       async def typ(text, wait=900):
         await pg.evaluate("document.body.classList.contains('searching') || document.getElementById('searchBtn').click()"); await pg.wait_for_timeout(150)

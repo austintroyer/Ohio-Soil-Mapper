@@ -27,7 +27,7 @@ async def main():
       await pg.screenshot(path=f"/tmp/shots/hzmax_{tag}.png")
       await pg.tap("#logClose"); await pg.wait_for_timeout(200)
       await mode("finalize"); await pg.wait_for_selector("#finView:not([hidden])"); await pg.wait_for_timeout(800)
-      pages = await pg.evaluate("document.querySelectorAll('.fpg').length"); row8 = await pg.evaluate("[...document.querySelectorAll('.ff')].some(b=>/row 8/.test(b.getAttribute('aria-label')))")
+      pages = await pg.evaluate("document.querySelectorAll('.fpg:not(.img)').length"); row8 = await pg.evaluate("[...document.querySelectorAll('.ff')].some(b=>/row 8/.test(b.getAttribute('aria-label')))")
       check(pages == 1 and not row8, f"{tag}: Review — one page, no 8th row ({pages} page(s))")
       check(errs == [], f"{tag}: no errors {errs}")
       await ctx.close()

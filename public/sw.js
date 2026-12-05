@@ -1,6 +1,6 @@
 /* Ohio Soil Mapper service worker: keeps the app itself available offline-ish and up to date.
    Map tiles, parcels and elevation come live from the network; aerial tiles a job saved for offline are the fallback with no signal. */
-const CACHE = "osm-shell-v225";
+const CACHE = "osm-shell-v226";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./style-bg.jpg", "./odh-p1.png", "./odh-p2.png", "./fonts/report/arial.ttf", "./fonts/report/bitter.ttf", "./fonts/report/calibri.ttf", "./fonts/report/cambria.ttf", "./fonts/report/comic.ttf", "./fonts/report/crimson.ttf", "./fonts/report/firasans.ttf", "./fonts/report/lora.ttf", "./fonts/report/montserrat.ttf", "./fonts/report/opensans.ttf", "./fonts/report/poppins.ttf", "./fonts/report/roboto.ttf", "./fonts/report/times.ttf", "./fonts/report/verdana.ttf", "./lib/pdf.min.mjs", "./lib/pdf.worker.min.mjs"];   // PDF.js: signed reports show with no signal too
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && !k.startsWith("osm-offline")).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

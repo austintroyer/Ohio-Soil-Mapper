@@ -26,7 +26,7 @@ async def main():
     check("No jobs yet" in await pg.inner_text("#jobsBody"), "empty Jobs page says how to start")
     await pg.click("#jobsNew"); await pg.fill("#jnIn", "Miller Farm"); await pg.click("#jnGo"); await pg.wait_for_timeout(400); await pg.click('#oTop [data-mode="map"]'); await pg.wait_for_timeout(300)
     await pg.evaluate(SITE, -81.9); await pg.wait_for_timeout(3500)   # the card's map is kept a moment after changes
-    for sel in ["#oAll", "#oJob", "#oStat", '#oTop [data-mode="map"]', '#oCenter [data-tool="polyline"]', "#tbMap", "#oSet", "#oMenu", "#oRight .orhead h2", "#layersBtn"]:
+    for sel in ["#oAll", "#oJob", "#oStat", '#oTop [data-mode="map"]', '#oCenter [data-tool="polyline"]', "#tbMap", "#oSet", "#oRight .orhead h2", "#layersBtn"]:
       check(await pg.evaluate(topmost(sel)), f"visible: {sel}")
     check(await pg.evaluate("getComputedStyle(document.querySelector('.search')).display") == "none", "Create Map has no search bar (user)")
     check(await pg.inner_text("#oJob") == "Miller Farm" and "In progress" in await pg.inner_text("#oStat"), "top bar: All jobs › Miller Farm · In progress")
@@ -36,7 +36,7 @@ async def main():
     check(await pg.evaluate("document.getElementById('oRight').hidden") and await pg.evaluate(topmost("#fdT")) and await pg.evaluate(topmost("#layersBtn")), "a hole's soil log replaces the details; title and map buttons not covered")
     await pg.screenshot(path=SH+"desk_dock.png"); await pg.click("#fdX"); await pg.wait_for_timeout(300)
     check(not await pg.evaluate("document.getElementById('oRight').hidden"), "closing the log brings the details back")
-    await pg.click("#oMenu"); await pg.wait_for_timeout(200); check(await pg.evaluate(topmost('#fileMenu [data-act="docs"]')), "⋯ menu opens from the top bar"); await pg.keyboard.press("Escape"); await pg.mouse.click(700, 500)
+    check(not await pg.evaluate("!!document.getElementById('oMenu').offsetParent"), "no ⋯ menu in the top bar (removed)")
     await pg.click("#oAll"); await pg.wait_for_selector("#jobsPage:not([hidden])"); await pg.wait_for_timeout(400)
     svg = await pg.evaluate("(()=>{const s=document.querySelector('.jthumb svg');return s?{polys:s.querySelectorAll('polygon').length,roads:s.querySelectorAll('polyline').length,labels:[...s.querySelectorAll('text')].map(t=>t.textContent),dots:s.querySelectorAll('circle').length}:null})()")
     print("  card map:", svg)

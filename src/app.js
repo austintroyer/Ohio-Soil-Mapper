@@ -1110,7 +1110,7 @@ function openXY(lib){
   xyLib = lib || null;
   xyStyle = xyLib ? {...styleFor("pin"), ...libStyleProps(xyLib)} : {...styleFor("pin")};
   $("xyT").textContent = xyLib ? `Add pin — ${xyLib.name}` : "Add pin";
-  $("xyLabel").value = nextHoleLabel(xyLib ? xyLib.prefix || "" : "TH"); $("xyLat").value = $("xyLon").value = ""; $("xyErr").textContent = ""; marker = null; schedule();
+  $("xyLabel").value = nextHoleLabel(xyLib && xyLib.prefix != null ? xyLib.prefix : holePrefix()); $("xyLat").value = $("xyLon").value = ""; $("xyErr").textContent = ""; marker = null; schedule();
   document.querySelector(`input[name=xyKind][value=${xyLib && xyLib.kind === "other" ? "other" : "hole"}]`).checked = true; xySync();
   $("xyDlg").hidden = false; setTimeout(() => $("xyLabel").select(), 30); }
 const xyKind = () => document.querySelector("input[name=xyKind]:checked").value;
