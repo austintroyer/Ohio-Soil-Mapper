@@ -7,14 +7,32 @@ const ownerKey = a => (a.County||"") + "|" + (a.LocalParcelID||a.OBJECTID);
 const loadOwners = () => ({});
 const updateExtInfo = () => {};
 let noteTimer = 0;
-function note(t, ms = 2600){ $("mapnote").textContent = t; clearTimeout(noteTimer); noteTimer = setTimeout(mapNote, ms); }
+function note(t, ms = 2600){ $("mapnote").textContent = t; clearTimeout(noteTimer); noteTimer = setTimeout(mapNote, ms); floatsPlace(); }
 function mapNote(){ let t = "";
   if(tool === "parcel" && view.z < LMIN.parcels) t = "Zoom in to see parcels";
-  $("mapnote").textContent = t; }
+  $("mapnote").textContent = t; floatsPlace(); }
+/* the little messages (notes, Loading… / ⚠ warnings) float on top of everything, at the bottom of the part of the screen you can see,
+   lifted above any buttons or bars down there — so nothing ever covers them (user, 2026-12-04, tablet audit) */
+const FLOAT_AVOID = ["#evalBar", "#evTip", "#sigDock", ".pvside .row", "#kpad", "#finEd", "#jobDlg:not([hidden]) .dfoot", "#hnDlg:not([hidden]) .dbox", "#mailDlg:not([hidden]) .dbox", ".attr"];
+function floatsPlace(){
+  const full = ["jobsPage", "profDlg", "ctDlg", "jmDlg", "signDlg", "jrDlg", "mailDlg", "trashDlg", "docDlg"].some(id => { const e = $(id); return e && !e.hidden; }) ||
+    (!$("finView").hidden && !$("finView").classList.contains("dock")) || !$("pv").hidden;
+  const L = full ? 0 : (typeof mapCoverLeft === "function" ? mapCoverLeft() : 0), R = full ? 0 : (typeof mapCoverRight === "function" ? mapCoverRight() : 0);
+  const vis = e => e && e.getClientRects().length && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden";
+  const obstacles = FLOAT_AVOID.flatMap(sel => [...document.querySelectorAll(sel)]).filter(vis).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+  const lift = (x0, x1, base) => { let b = base; for(let k = 0; k < 4; k++) for(const r of obstacles){ if(r.right <= x0 || r.left >= x1) continue; const top = innerHeight - b;
+      if(r.bottom > top - 30 && r.top < innerHeight - 4 && r.top < top + 4) b = Math.max(b, innerHeight - r.top + 8); } return b; };
+  const bz = $("busy"), nt = $("mapnote"), sb = Math.max(14, parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sab")) || 0);
+  let bTop = innerHeight; bz.classList.toggle("ovl", full);   // map loading / map warnings only matter while the map shows
+  if(bz.textContent && !full){ const w = bz.offsetWidth, x0 = L + 10; const b = lift(x0, x0 + w, sb); bz.style.setProperty("--fl", x0 + "px"); bz.style.setProperty("--fb", b + "px"); bTop = innerHeight - b - bz.offsetHeight; obstacles.push(bz.getBoundingClientRect()); }
+  if(nt.textContent){ const cx = L + (innerWidth - L - R)/2, w = Math.min(nt.offsetWidth, innerWidth - L - R - 16); const b = lift(cx - w/2, cx + w/2, sb);
+    nt.style.setProperty("--fl", cx + "px"); nt.style.setProperty("--fb", b + "px"); nt.style.setProperty("--fmw", Math.max(200, innerWidth - L - R - 24) + "px"); } }
+addEventListener("resize", () => { floatsPlace(); if(typeof soilHerePlace === "function") soilHerePlace(); });
+document.body.append($("busy"), $("mapnote"));   // out of the map's layer, so no panel or page can sit on top of them
 const errs = new Set();
 function reportErr(t){ errs.add(t); busy(); }
 const busy = () => { const e = [...errs].slice(-2).join(" · ");
-  $("busy").textContent = (pending > 0 ? "Loading… " : "") + (e ? "⚠ " + e : "");
+  $("busy").textContent = (pending > 0 ? "Loading… " : "") + (e ? "⚠ " + e : ""); floatsPlace();
   $("busy").title = [...errs].join("\n"); };
 function changed(){ if(typeof thumbSoon === "function") thumbSoon(); errs.clear(); schedule(); clearTimeout(loadTimer); loadVisible(); loadContoursView(); mapNote(); saveView(); }
 function changedSoon(){ scheduleView(); clearTimeout(loadTimer); loadTimer = setTimeout(() => { loadVisible(); loadContoursView(); mapNote(); saveView(); }, 220); }
@@ -1278,6 +1296,10 @@ function soilHere(){ const tag = $("soilHere"); if(!tag) return;
   const lb = $("layersBtn").getBoundingClientRect(), key = txt + "|" + Math.round(lb.top) + "|" + Math.round(lb.left);
   if(key === soilHereKey) return; soilHereKey = key;
   tag.hidden = !txt; if(!txt) return; tag.textContent = txt; tag.title = s ? [s.name, s.drain, s.hydric && "Hydric: " + String(s.hydric).toLowerCase()].filter(Boolean).join(" · ") : "";
+  soilHerePlace(); }
+/* beside the Layers button, never reaching under the side panel (user, 2026-12-04: long soil names were covered on upright tablets) */
+function soilHerePlace(){ const tag = $("soilHere"), lb = $("layersBtn").getBoundingClientRect(); if(!tag || tag.hidden) return;
+  const left = (typeof mapCoverLeft === "function" ? mapCoverLeft() : 0) + 8; tag.style.maxWidth = Math.max(160, Math.min(460, lb.left - 6 - left)) + "px";
   tag.style.top = Math.round(lb.top + (lb.height - tag.offsetHeight)/2) + "px"; tag.style.right = Math.round(innerWidth - lb.left + 6) + "px"; }
 $("L_soils").addEventListener("change", () => { if(!$("L_soils").checked) closeSoilInfo(); });
 

@@ -267,7 +267,7 @@ function openJob(isNew, msg){
     `<div class="clsave"><button type="button" class="btn alt sm" data-cl="save">${meta.clientId && ctById(meta.clientId) ? "Update client list" : "Save to client list"}</button></div>` +
     (msg ? `<p class="hint jobmsg clmsg" role="status">${esc(msg)}</p>` : "") + `<hr class="jdiv">`;   // the client message sits by the client list button (user, 2026-12-04)
   $("jobDone").textContent = jobFlowNew ? "Start evaluating" : "Go to Evaluate"; jobTop();
-  if(msg) requestAnimationFrame(() => { const m = $("jobBody").querySelector(".clmsg"); if(m) m.scrollIntoView({block: "nearest"}); });
+  if(msg) requestAnimationFrame(() => { const m = $("jobBody").querySelector(".clmsg"); if(m) m.scrollIntoView({block: "center"}); });
   $("jobDlg").hidden = false; syncPPBar(); setTimeout(() => { if(matchMedia("(pointer: coarse)").matches){ const a = document.activeElement; if(a && $("jobBody").contains(a) && a.blur) a.blur(); return; }   // touch screens: never bring the keyboard up by itself (user, 2026-12-04 — it came up after picking a client)
     const el = $("jobBody").querySelector(msg ? '[data-j="client"]' : "input"); if(el && (isNew || msg)) el.focus(); }, 30);
 }
