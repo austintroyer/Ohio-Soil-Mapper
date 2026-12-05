@@ -2,8 +2,10 @@
 /* ============================ Styles library (saved line/area and pin styles) ============================ */
 const LIB_KEY = KEY + "-styles";
 const LIB_SEED = [
-  {id: "s-soil", group: "line", name: "Soil delineation", color: "#ffd400", width: 2.5, dash: "solid", fill: "none", alpha: 0.2, legend: ""},
-  {id: "s-wet",  group: "line", name: "Wet area",         color: "#0a84ff", width: 2,   dash: "dash",  fill: "hatch", alpha: 0.25, legend: ""},
+  /* a new profile starts with these line / area styles (user's own set, 2026-12-04) */
+  {id: "s-soil",   group: "line", name: "Soil delineation", color: "#ff3b30", width: 2.5, dash: "solid", fill: "none", alpha: 0.2, legend: "Soil delineation"},
+  {id: "s-swale",  group: "line", name: "Swale",            color: "#1c1c1e", width: 2.5, dash: "flow",  fill: "none", alpha: 0.2, legend: "Swale"},
+  {id: "s-stream", group: "line", name: "Stream",           color: "#0a84ff", width: 3.8, dash: "flow",  fill: "none", alpha: 0.2, legend: "Stream"},
   {id: "s-th",   group: "pin",  name: "Test hole",        color: "#ff69b4", shape: "pin",    size: 8, kind: "hole", prefix: "TH",  legend: "Test hole locations"},
   {id: "s-pit",  group: "pin",  name: "Soil pit",         color: "#ff9500", shape: "square", size: 7, kind: "hole", prefix: "Pit", legend: "Soil pit locations"}];
 /* the Observations library (user, 2026-12-03 night): its own list — name, symbol, size, colour, legend — used by Evaluate → Add observation */
