@@ -428,3 +428,4 @@ User's choices: soil map missing = warning only; signing needs signal (numbers c
 - v212: Sign & finalize window has no signature preview / explanations (user); phone boxes get punctuation while typing (phoneLive, real typing at the end only, not on delete; 7 digits → 466-5446 on leaving; Review's editor uses the phone keypad for phone fields). tests/phone_fmt.py.
 - v213: a completed (signed) job always opens on Review; signed + unchanged → the green button reads "No changes to update" (disabled); Download PDF and Email sit beside it (#sigDock). contentHash ignores clientId/note/trash/name/title. Signed bar padding moved to the right for the ✕.
 - v214: the job panel's top bar shows the job's name (jobName: name → client → address) instead of "Ohio Soil Mapper" (#brandT, set in renderPanel); long names end in …. tests/brand_jobname.py.
+- v215: the saved-map thumbnails in the soil map panel are 150×116 (whole page shown) instead of 64×46.
