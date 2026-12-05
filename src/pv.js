@@ -1,7 +1,7 @@
 
 /* ============================ Create map: live sheet preview → PDF ============================ */
 const scaleText = s => { const r = Math.round(s); return Math.abs(s - r) < 0.05 ? String(r) : s.toFixed(1); };
-const PV = {open: false, dirty: false, page: "L-l", c: null, scale: 70, frame: null, raf: 0};
+const PV = {open: false, dirty: false, page: "L-l", c: null, scale: 70, frame: null, raf: 0, majorOnly: false};   // majorOnly: just the major contours on the map sheet (user, 2026-12-04)
 try { const s = JSON.parse(localStorage.getItem(KEY + "-sheet") || "{}"); if(PAGES[s.page]) PV.page = s.page; } catch(e){}
 const STEP = 10, snap10 = s => Math.max(STEP, Math.round(s/STEP)*STEP);
 $("pvScale").innerHTML = Array.from({length: 100}, (_, i) => (i + 1)*STEP).map(n => `<option value="${n}">1 inch = ${n} feet</option>`).join("");
@@ -26,8 +26,9 @@ function autoLocation(fr){
 }
 function locationLine(fr){ const m = (meta.loc || "").trim(); return m === "-" ? "" : m || autoLocation(fr); }
 function pvFrame(){ const L = pageLayout(PV.page), k = kft(PV.c[1]); return {L, c: PV.c, scale: PV.scale, wM: L.map[2]*PV.scale/k, hM: L.map[3]*PV.scale/k}; }
-function pvFit(){
-  const L = pageLayout(PV.page), pts = allPts();
+function pvFit(){   // centred on the job's pins and drawings; only the parcel when nothing is drawn yet (user, 2026-12-04)
+  const own = items.filter(i => !i.priv).flatMap(i => i.leader ? [...i.pts, i.leader] : i.pts);
+  const L = pageLayout(PV.page), pts = own.length ? own : allPts();
   if(!pts.length){ PV.c = [view.cx, view.cy]; const k = kft(view.cy), r = resAt(view.z); PV.scale = Math.max(70, Math.ceil(W*0.6*r*k/L.map[2]/STEP)*STEP); return; }
   const b = bbox([pts]), cx = (b[0]+b[2])/2, cy = (b[1]+b[3])/2, k = kft(cy);
   const gw = Math.max(40, (b[2]-b[0])*k*1.18), gh = Math.max(40, (b[3]-b[1])*k*1.18);
@@ -35,9 +36,9 @@ function pvFit(){
 }
 /* lay the page out to fit the preview area; returns geometry in canvas css px */
 function pvGeom(){
-  const box = $("pvMain").getBoundingClientRect(), L = pageLayout(PV.page), pad = wide() ? 28 : 10, top = wide() ? pad : 54, bot = wide() ? pad : 30;
-  const P = Math.min((box.width - 2*pad - (wide() ? 70 : 0))/L.pw, (box.height - top - bot)/L.ph);   // css px per inch
-  const pw = L.pw*P, ph = L.ph*P, ox = (box.width - (wide() ? 70 : 0) - pw)/2, oy = top + (box.height - top - bot - ph)/2;
+  const box = $("pvMain").getBoundingClientRect(), L = pageLayout(PV.page), pad = innerWidth >= 820 ? 14 : 8, top = pad, bot = pad;   // the buttons moved to the panel: the page gets the room (user)
+  const P = Math.min((box.width - 2*pad)/L.pw, (box.height - top - bot)/L.ph);   // css px per inch
+  const pw = L.pw*P, ph = L.ph*P, ox = (box.width - pw)/2, oy = top + (box.height - top - bot - ph)/2;
   return {box, L, P, ox, oy, pw, ph, map: [ox + L.map[0]*P, oy + L.map[1]*P, L.map[2]*P, L.map[3]*P]};
 }
 /* draw the live map (cached tiles, live contours) into a canvas sized for the preview */
@@ -127,9 +128,10 @@ function setScale(s, anchor){
   PV.scale = s; PV.dirty = true; pvLoad(); }
 function openPreview(){
   if(draft) setTool("select");
-  if(!PV.c || !$("pv").dataset.used) pvFit();
-  $("pv").dataset.used = "1";
+  if(!PV.c || PV.fitJob !== meta.jobId) pvFit();   // first time for each job
+  PV.fitJob = meta.jobId;
   $("pvPage").value = PV.page;
+  pvContOpts();
   $("pvFields").innerHTML = `<label class="f full">Address box (upper left)<input class="inp" data-m="address" value="${esc(meta.address || "")}" placeholder="e.g. Walnut Creek Bottom Rd. NW" autocomplete="off"></label>` +
     `<label class="f full"><span>County / township line <span style="font-weight:500">(blank = automatic, - = none)</span></span><input class="inp" id="pvLoc" data-m="loc" value="${esc(meta.loc || "")}" autocomplete="off"></label>`;
   for(const el of $("pvFields").querySelectorAll("[data-m]"))
@@ -145,6 +147,12 @@ $("pvScale").addEventListener("change", () => { const v = $("pvScale").value; if
 $("pvIn").addEventListener("click", () => setScale(PV.scale - STEP));
 $("pvOut").addEventListener("click", () => setScale(PV.scale + STEP));
 $("pvFitBtn").addEventListener("click", () => { pvFit(); PV.dirty = true; pvLoad(); });
+/* contours on the map sheet: all of them, or just the major ones (every 5th — 10 ft at a 2 ft interval); remembered (user, 2026-12-04) */
+function pvContOpts(){ const ci = +$("cint").value || 2, on = $("L_contours").checked; $("pvContW").hidden = !on;
+  $("pvCont").options[0].textContent = `All — every ${ci} ft`; $("pvCont").options[1].textContent = `Major only — every ${ci*5} ft`; $("pvCont").value = PV.majorOnly ? "major" : "all"; }
+try { PV.majorOnly = localStorage.getItem(KEY + "-majoronly") === "1"; } catch(e){}
+for(const id of ["cint", "L_contours"]) $(id).addEventListener("change", () => { if(PV.open) pvContOpts(); });
+$("pvCont").addEventListener("change", () => { PV.majorOnly = $("pvCont").value === "major"; try { localStorage.setItem(KEY + "-majoronly", PV.majorOnly ? "1" : "0"); } catch(e){} PV.dirty = true; });
 /* export resolution: 300 dpi unless you pick another; remembered */
 try { const d = localStorage.getItem(KEY + "-dpi"); if(d && $("pvDpi").querySelector(`option[value="${d}"]`)) $("pvDpi").value = d; } catch(e){}
 $("pvDpi").addEventListener("change", () => { try { localStorage.setItem(KEY + "-dpi", $("pvDpi").value); } catch(e){} });

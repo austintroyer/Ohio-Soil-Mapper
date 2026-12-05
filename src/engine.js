@@ -545,7 +545,8 @@ function render(){
   // contours
   const CL = EXP && !EXP.live ? EXP.contours : (on("L_contours") && view.z >= LMIN.contours ? contourLinesTiled(e) : []);
   if(CL.length){
-    for(const major of [false, true]){ ctx.beginPath(); trace(CL.filter(c => c.major === major && vis(c.bb, e)).map(c => c.pts), e, r, false);
+    for(const major of [false, true]){ if(!major && EXP && PV.majorOnly) continue;   // the map sheet can show just the major contours (user)
+      ctx.beginPath(); trace(CL.filter(c => c.major === major && vis(c.bb, e)).map(c => c.pts), e, r, false);
       stroke(P.topo, major ? 1.6 : .7); }
   }
   // NRCS soil survey boundaries

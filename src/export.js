@@ -115,7 +115,7 @@ function legendEntries(withContours, fr){
     if(!seen.has(key)){ const e = {name, cls, style: s}; seen.set(key, e); out.push(e); } }
   if(selected.size) out.push({name: "Parcel", cls: "parcel"});
   if($("L_soils").checked && fb && [...store.soils.values()].some(s => vis(s.bb, fb))) out.push({name: "Soil survey (NRCS)", cls: "soil"});
-  if(withContours) out.push({name: `${$("cint").value}' contour`, cls: "contour"});
+  if(withContours) out.push({name: `${(+$("cint").value || 2)*(PV.majorOnly ? 5 : 1)}' contour`, cls: "contour"});
   return out;
 }
 function wrap(g, s, maxW){ const out = []; for(const para of String(s).split("\n")){ let line = "";
